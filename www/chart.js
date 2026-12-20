@@ -19,6 +19,12 @@
     return target;
   }
 
+  function niceStep(raw) {
+    const exp = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * exp >= raw) return m * exp;
+    return 10 * exp;
+  }
+
   function createProgressChart(canvas, onSelectPoint) {
     let currentData = null;
     let activeIdx = -1;
@@ -80,9 +86,21 @@
 
       const rawMax = Math.max(...points.map((p) => p.y), 0);
       const rawMin = Math.min(...points.map((p) => p.y), 0);
-      const yMax = niceCeiling(rawMax);
-      const yMin = rawMin < 0 ? Math.floor(rawMin) : 0;
+      let yMax = niceCeiling(rawMax);
+      let yMin = rawMin < 0 ? Math.floor(rawMin) : 0;
+      let ticks = 4;
+      if (currentData.zoom) {
+        // Eje ajustado a los datos (p. ej. peso corporal): no parte de 0
+        const lo = Math.min(...points.map((p) => p.y));
+        const hi = Math.max(...points.map((p) => p.y));
+        const span = Math.max(hi - lo, 2);
+        const step = niceStep((span * 1.3) / 4);
+        yMin = Math.floor((lo - span * 0.15) / step) * step;
+        yMax = Math.ceil((hi + span * 0.15) / step) * step;
+        ticks = Math.max(2, Math.round((yMax - yMin) / step));
+      }
       const ySpan = Math.max(1, yMax - yMin);
+      const showPr = !currentData.noPr;
 
       const minTs = points[0].ts;
       const maxTs = points[points.length - 1].ts;
@@ -107,7 +125,6 @@
       }));
 
       // Grilla horizontal
-      const ticks = 4;
       ctx.font = '600 10.5px "Barlow Semi Condensed", Roboto, sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -130,7 +147,7 @@
 
       // Línea PR punteada
       const prVal = rawMax;
-      if (prVal > 0 && points.length > 1) {
+      if (showPr && prVal > 0 && points.length > 1) {
         const prY = mapY(prVal);
         ctx.save();
         ctx.setLineDash([4, 4]);
@@ -217,7 +234,7 @@
       // Puntos
       layoutCoords.forEach((p, idx) => {
         const isActive = idx === activeIdx;
-        const isPr = p.y === rawMax && rawMax > 0;
+        const isPr = showPr && p.y === rawMax && rawMax > 0;
         const baseR = layoutCoords.length > 26 ? 2.8 : 4.4;
 
         if (isActive) {

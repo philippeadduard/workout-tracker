@@ -13,6 +13,13 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.5.0
+- **Rangos de fuerza por músculo**: Novato, Bronce, Plata, Oro, Platino, Diamante, Maestro y Leyenda, según tu mejor 1RM estimado (series de 1 a 12 reps, idealmente al fallo) frente a levantadores de tu mismo sexo y peso corporal. Tablas de Strength Level (percentiles ~5, 20, 50, 80 y 95) para 21 ejercicios de referencia; desde los 40 años se ajusta por edad con los coeficientes McCulloch. En Músculos → Rango la figura se pinta con el color de cada rango y cada músculo dice cuántos kg te faltan para el siguiente.
+- **Pestaña Cuerpo**: perfil (sexo, año de nacimiento, estatura), mediciones manuales de peso, % de grasa, masa muscular y cintura, gráfico de evolución, IMC, masa magra, FFMI y resumen del nivel de fuerza.
+- **Ejercicios propios**: crea un ejercicio con nombre, equipo y músculos marcados en la figura desde el selector, desde la hoja de un músculo o en Ajustes → Ejercicios.
+- **Hoja de músculo nueva**: rango, series de la semana y ejercicios en bloques agrupados por equipo (barra, mancuernas, TRX, peso corporal), con filtro para ver solo los que lo trabajan como principal.
+- Catálogo: elevación de gemelos con barra y a una pierna.
+
 ## Novedades de la v1.4.0
 - **Entrenar con rutinas o serie suelta**: la pestaña Entrenar junta las rutinas y el registro rápido. Al empezar una rutina (o un entrenamiento libre) ves cada ejercicio con sus series en filas: kg, reps y ✓. Las filas vienen propuestas con lo que hiciste la vez anterior; al marcar ✓ la serie se guarda y arranca el descanso. Puedes agregar, quitar o cambiar ejercicios y series en el momento.
 - **Rutinas tuyas**: crea, edita (series, reps, descanso, orden), duplica y elimina rutinas. Al terminar un entrenamiento que cambió, puedes actualizar la rutina con esos cambios. Las sugeridas se pueden restaurar en Ajustes.

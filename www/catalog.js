@@ -62,6 +62,7 @@
     E('Curl Con Barra', ['biceps'], ['antebrazos'], ['barra']),
     E('Press Francés', ['triceps'], [], ['barra', 'banco']),
     E('Remo Al Mentón', ['hombros', 'trapecio'], ['biceps'], ['barra']),
+    E('Elevación De Gemelos Con Barra', ['gemelos'], [], ['barra']),
 
     // Mancuernas
     E('Press Banca Con Mancuernas', ['pectoral'], ['triceps', 'hombros'], ['mancuernas', 'banco'], { compound: true }),
@@ -84,6 +85,7 @@
     E('Peso Muerto Rumano Con Mancuernas', ['isquios', 'gluteos'], ['lumbares', 'antebrazos'], ['mancuernas'], { compound: true }),
     E('Step-Up Al Banco', ['cuadriceps', 'gluteos'], [], ['mancuernas', 'banco'], { compound: true }),
     E('Elevación De Gemelos', ['gemelos'], [], ['mancuernas']),
+    E('Elevación De Gemelos A Una Pierna', ['gemelos'], [], ['mancuernas']),
 
     // TRX
     E('Remo TRX', ['dorsales', 'trapecio'], ['biceps'], ['trx'], { compound: true }),
@@ -182,7 +184,7 @@
         R('Sentadilla Búlgara', 3, '8–10'),
         R('Hip Thrust', 3, '8–12'),
         R('Curl Femoral TRX', 3, '10–12', 60),
-        R('Elevación De Gemelos', 4, '12–15', 45)
+        R('Elevación De Gemelos Con Barra', 4, '10–15', 60)
       ]
     },
     {

@@ -27,6 +27,10 @@ let routineSheetTarget = null;  // rutina abierta en la hoja de detalle
 let routineDraft = null;        // rutina en edición
 let swapIndex = -1;             // ejercicio de la sesión que se va a cambiar
 let lastSummaryDiff = null;
+let customExercises = [];       // [{ name, equipment: [] }] creados por el usuario
+let exForm = null;              // { name, equipment: Set, muscles: Map, onSaved }
+let muscleSheetId = '';
+let muscleSheetFilter = 'principal'; // 'principal' | 'todos'
 const rest = { end: 0, total: 0, timer: null };
 let clockTimer = null;
 
@@ -108,7 +112,44 @@ function renderSelectedExerciseMuscles() {
   btn.textContent = html ? 'Editar músculos' : 'Asignar músculos';
 }
 
-// ---------- Editor de músculos sobre la figura ----------
+// ---------- Selector de músculos sobre la figura (reutilizable) ----------
+
+function cycleIn(state, id) {
+  const cur = state.get(id);
+  if (!cur) state.set(id, 'primary');
+  else if (cur === 'primary') state.set(id, 'secondary');
+  else state.delete(id);
+  haptic('tick');
+}
+
+function renderMuscleSelector(mapEl, chipsEl, state, full, onChange) {
+  const fill = (id) => {
+    const role = state.get(id);
+    return { color: CAT().muscleColor(id), opacity: role === 'primary' ? 1 : role === 'secondary' ? 0.42 : 0, role };
+  };
+  const selected = new Set(state.keys());
+  const tap = (id) => { cycleIn(state, id); onChange(); };
+  if (full || !mapEl.firstElementChild) {
+    window.WTBodyMap.render(mapEl, { fill, selected, onSelect: tap });
+  } else {
+    window.WTBodyMap.paint(mapEl.firstElementChild, { fill, selected });
+  }
+  chipsEl.innerHTML = state.size ? '' : '<p class="caption">Ningún músculo marcado. Toca la figura.</p>';
+  const order = (id) => CAT().MUSCLES.findIndex((m) => m.id === id);
+  [...state.entries()]
+    .sort((a, b) => (a[1] === b[1] ? order(a[0]) - order(b[0]) : a[1] === 'primary' ? -1 : 1))
+    .forEach(([id, role]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `mtag ${role}`;
+      b.style.setProperty('--mc', CAT().muscleColor(id));
+      b.innerHTML = `${escapeHtml(CAT().muscle(id).name)}<small>${role === 'primary' ? 'principal' : 'secundario'}</small>`;
+      b.addEventListener('click', () => tap(id));
+      chipsEl.appendChild(b);
+    });
+}
+
+// ---------- Editor de músculos de un ejercicio existente ----------
 
 function openMuscleEditor(name) {
   muscleEditTarget = name;
@@ -123,46 +164,9 @@ function openMuscleEditor(name) {
   openOverlay('sheetMuscleEdit');
 }
 
-function cycleMuscle(id) {
-  const cur = muscleEditState.get(id);
-  if (!cur) muscleEditState.set(id, 'primary');
-  else if (cur === 'primary') muscleEditState.set(id, 'secondary');
-  else muscleEditState.delete(id);
-  haptic('tick');
-  renderMuscleEditor(false);
-}
-
-function editorFill(id) {
-  const role = muscleEditState.get(id);
-  return { color: CAT().muscleColor(id), opacity: role === 'primary' ? 1 : role === 'secondary' ? 0.42 : 0, role };
-}
-
 function renderMuscleEditor(full) {
-  const mapEl = document.getElementById('muscleEditMap');
-  const selected = new Set(muscleEditState.keys());
-  if (full || !mapEl.firstElementChild) {
-    window.WTBodyMap.render(mapEl, { fill: editorFill, selected, onSelect: cycleMuscle });
-  } else {
-    window.WTBodyMap.paint(mapEl.firstElementChild, { fill: editorFill, selected });
-  }
-
-  const chips = document.getElementById('muscleEditChips');
-  chips.innerHTML = '';
-  if (!muscleEditState.size) {
-    chips.innerHTML = '<p class="caption">Ningún músculo marcado.</p>';
-  }
-  const order = (id) => CAT().MUSCLES.findIndex((m) => m.id === id);
-  [...muscleEditState.entries()]
-    .sort((a, b) => (a[1] === b[1] ? order(a[0]) - order(b[0]) : a[1] === 'primary' ? -1 : 1))
-    .forEach(([id, role]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `mtag ${role}`;
-      b.style.setProperty('--mc', CAT().muscleColor(id));
-      b.innerHTML = `${escapeHtml(CAT().muscle(id).name)}<small>${role === 'primary' ? 'principal' : 'secundario'}</small>`;
-      b.addEventListener('click', () => cycleMuscle(id));
-      chips.appendChild(b);
-    });
+  renderMuscleSelector(document.getElementById('muscleEditMap'), document.getElementById('muscleEditChips'),
+    muscleEditState, full, () => renderMuscleEditor(false));
 }
 
 async function saveMuscleEditor() {
@@ -182,6 +186,121 @@ async function resetMuscleEditor() {
   closeOverlay('sheetMuscleEdit');
   showToast('Usando los músculos del catálogo');
   refreshAllViews();
+}
+
+// =====================================================================
+// EJERCICIOS PROPIOS
+// =====================================================================
+
+async function saveCustomExercises() {
+  await window.WTDB.setSetting('custom_exercises', customExercises);
+}
+
+function findCustom(name) {
+  const f = foldText(name);
+  return customExercises.find((c) => foldText(c.name) === f) || null;
+}
+
+/** Nombres de tus ejercicios: los que tienen series y los creados sin series todavía. */
+function ownExerciseNames() {
+  const names = getExercisesSortedByRecent().map((s) => s.name);
+  const seen = new Set(names.map((n) => foldText(n)));
+  customExercises.forEach((c) => { if (!seen.has(foldText(c.name))) names.push(c.name); });
+  return names;
+}
+
+function exerciseEquipment(name) {
+  const cat = CAT().findExercise(name);
+  if (cat) return cat.equipment;
+  const c = findCustom(name);
+  return c ? c.equipment : [];
+}
+
+/**
+ * Formulario para crear un ejercicio: nombre, equipo y músculos sobre la figura.
+ * opts: { name, primary: [ids], onSaved(name) }
+ */
+function openExerciseForm(opts = {}) {
+  exForm = {
+    equipment: new Set(),
+    muscles: new Map((opts.primary || []).map((id) => [id, 'primary'])),
+    onSaved: opts.onSaved || null
+  };
+  document.getElementById('exFormName').value = opts.name || '';
+  renderExerciseForm(true);
+  openOverlay('sheetExerciseForm');
+  setTimeout(() => { if (!opts.name) document.getElementById('exFormName').focus(); }, 250);
+}
+
+function renderExerciseForm(full) {
+  const eqWrap = document.getElementById('exFormEquipment');
+  eqWrap.innerHTML = '';
+  CAT().EQUIPMENT.forEach((e) => {
+    const on = exForm.equipment.has(e.id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `eqchip${on ? ' on' : ''}`;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = e.name;
+    b.addEventListener('click', () => {
+      if (on) exForm.equipment.delete(e.id);
+      else exForm.equipment.add(e.id);
+      haptic('tick');
+      renderExerciseForm(false);
+    });
+    eqWrap.appendChild(b);
+  });
+  renderMuscleSelector(document.getElementById('exFormMap'), document.getElementById('exFormChips'),
+    exForm.muscles, full, () => renderExerciseForm(false));
+}
+
+async function saveExerciseForm() {
+  const name = toTitleCase(document.getElementById('exFormName').value);
+  if (!name) {
+    showToast('Escribe el nombre del ejercicio', 'error');
+    document.getElementById('exFormName').focus();
+    return;
+  }
+  const cat = CAT().findExercise(name);
+  if (cat) {
+    showToast(`"${cat.name}" ya está en el catálogo con sus músculos`, 'error');
+    return;
+  }
+  if (findCustom(name) || ownExerciseNames().some((n) => foldText(n) === foldText(name))) {
+    showToast('Ya tienes un ejercicio con ese nombre', 'error');
+    return;
+  }
+  const primary = [];
+  const secondary = [];
+  exForm.muscles.forEach((role, id) => (role === 'primary' ? primary : secondary).push(id));
+  if (!primary.length) {
+    showToast('Marca al menos un músculo principal en la figura', 'error');
+    return;
+  }
+  customExercises.push({ name, equipment: [...exForm.equipment] });
+  exerciseMeta[name] = { primary, secondary };
+  await saveCustomExercises();
+  await saveExerciseMeta();
+  const cb = exForm.onSaved;
+  closeOverlay('sheetExerciseForm');
+  haptic('success');
+  showToast(`${name} creado`);
+  if (cb) setTimeout(() => cb(name), 200);
+  else refreshAllViews();
+}
+
+async function removeCustomExercise(name) {
+  const before = customExercises.length;
+  customExercises = customExercises.filter((c) => foldText(c.name) !== foldText(name));
+  if (customExercises.length !== before) await saveCustomExercises();
+}
+
+async function renameCustomExercise(oldName, newName) {
+  const c = findCustom(oldName);
+  if (c) {
+    c.name = newName;
+    await saveCustomExercises();
+  }
 }
 
 // =====================================================================
@@ -1048,6 +1167,8 @@ function fmtSets(n) {
 }
 
 function renderMuscles() {
+  if (muscleRange === 'rank') return renderMusclesRank();
+  document.getElementById('rankNote').classList.add('hidden');
   const vol = muscleVolume(muscleRange);
   const target = muscleRange === 7 ? WEEK_TARGET_SETS : Math.round((WEEK_TARGET_SETS * 30) / 7);
   const selected = new Set(multiMode ? multiSelected : []);
@@ -1089,9 +1210,13 @@ function renderMuscles() {
     });
   });
 
-  document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', Number(b.dataset.range) === muscleRange));
+  syncMuscleControls();
+}
+
+function syncMuscleControls() {
+  document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
   document.getElementById('multiBar').classList.toggle('hidden', !multiMode);
-  document.getElementById('muscleHelp').classList.toggle('hidden', multiMode);
+  document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || muscleRange === 'rank');
   document.getElementById('btnMultiMuscle').textContent = multiMode ? 'Ver ejercicios' : 'Armar sesión';
   const n = multiSelected.size;
   const buildBtn = document.getElementById('btnBuildSession');
@@ -1100,6 +1225,56 @@ function renderMuscles() {
   document.getElementById('multiHint').textContent = n
     ? [...multiSelected].map((id) => CAT().muscle(id).name).join(', ')
     : 'Toca en la figura o en la lista los músculos que quieres entrenar hoy.';
+}
+
+function renderMusclesRank() {
+  const ctx = rankContext();
+  const best = bestByLift();
+  const ranks = new Map(CAT().MUSCLES.map((m) => [m.id, muscleRank(m.id, ctx, best)]));
+  const selected = new Set(multiMode ? multiSelected : []);
+  const nTiers = STD().TIERS.length - 1;
+
+  window.WTBodyMap.render(document.getElementById('bodyMap'), {
+    fill: (id) => {
+      const r = ranks.get(id);
+      if (r.status !== 'ok') return { color: '#000', opacity: 0 };
+      return { color: r.tier.color, opacity: 0.45 + 0.55 * (r.tierIndex / nTiers) };
+    },
+    selected,
+    onSelect: (id) => onMuscleTap(id)
+  });
+  document.getElementById('groupLegend').innerHTML = STD().TIERS
+    .map((t) => `<span style="--mc:${t.color}"><i class="gdot"></i>${t.name}</span>`).join('');
+
+  const note = document.getElementById('rankNote');
+  note.classList.remove('hidden');
+  note.innerHTML = ctx
+    ? `Rango según tu mejor 1RM estimado frente a levantadores de tu peso (${formatKg(ctx.bw)} kg)${ctx.age && ctx.age >= 40 ? ', ajustado por edad' : ''}. Para que sea justo, anota series al fallo o cerca.`
+    : 'Para ver tus rangos, completa tu sexo y tu peso en la pestaña Cuerpo.';
+
+  const list = document.getElementById('muscleList');
+  list.innerHTML = '';
+  CAT().GROUPS.forEach((g) => {
+    const h = document.createElement('p');
+    h.className = 'list-heading';
+    h.style.setProperty('--mc', g.color);
+    h.innerHTML = `<i class="gdot"></i>${escapeHtml(g.name)}`;
+    list.appendChild(h);
+    CAT().MUSCLES.filter((m) => m.group === g.id).forEach((m) => {
+      const r = ranks.get(m.id);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `rank-row${selected.has(m.id) ? ' selected' : ''}`;
+      row.style.setProperty('--mc', g.color);
+      row.innerHTML = `
+        ${rankBadge(r.status === 'ok' ? r.tier : null, 30)}
+        <span class="rr-text"><span class="mr-name">${escapeHtml(m.name)}</span>${rankLineHtml(r, { compact: true })}</span>
+        ${r.status === 'ok' ? `<span class="mr-bar tier"><span style="width:${Math.round(r.progress * 100)}%;background:${r.tier.color}"></span></span>` : ''}`;
+      row.addEventListener('click', () => onMuscleTap(m.id));
+      list.appendChild(row);
+    });
+  });
+  syncMuscleControls();
 }
 
 function onMuscleTap(id) {
@@ -1114,7 +1289,10 @@ function onMuscleTap(id) {
 }
 
 function exercisesForMuscle(id) {
-  const own = getExercisesSortedByRecent()
+  const stats = getExercisesSortedByRecent();
+  const statNames = new Set(stats.map((s) => foldText(s.name)));
+  const customStubs = customExercises.filter((c) => !statNames.has(foldText(c.name))).map((c) => ({ name: c.name, last: null }));
+  const own = stats.concat(customStubs)
     .map((st) => ({ st, m: getExerciseMuscles(st.name) }))
     .filter(({ st, m }) => {
       if (!m.primary.includes(id) && !m.secondary.includes(id)) return false;
@@ -1129,48 +1307,134 @@ function exercisesForMuscle(id) {
   return { own, catalog };
 }
 
+const EQUIPMENT_SECTIONS = [
+  { id: 'barra', name: 'Con barra' },
+  { id: 'mancuernas', name: 'Con mancuernas' },
+  { id: 'trx', name: 'Con TRX' },
+  { id: 'corporal', name: 'Peso corporal y banco' }
+];
+
+function equipmentSection(eq) {
+  if (eq.includes('barra')) return 'barra';
+  if (eq.includes('mancuernas')) return 'mancuernas';
+  if (eq.includes('trx')) return 'trx';
+  return 'corporal';
+}
+
+function bestRmFor(name) {
+  let best = null;
+  for (const r of records) {
+    if (r.ejercicio !== name) continue;
+    const rm = calcular1RM(r.peso, r.reps);
+    if (rm !== null && (best === null || rm > best)) best = rm;
+  }
+  return best;
+}
+
+function exTile(name, { role, sub, color, isNew }) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `ex-tile ${role}`;
+  b.style.setProperty('--mc', color);
+  b.innerHTML = `
+    <span class="ex-role" aria-label="${role === 'primary' ? 'Principal' : 'Secundario'}"></span>
+    <span class="ex-name">${escapeHtml(name)}</span>
+    <span class="ex-sub">${escapeHtml(sub)}</span>`;
+  b.addEventListener('click', () => trainExercise(name, isNew));
+  return b;
+}
+
 function openMuscleSheet(id) {
+  muscleSheetId = id;
+  renderMuscleSheet();
+  openOverlay('sheetMuscle');
+}
+
+function renderMuscleSheet() {
+  const id = muscleSheetId;
   const mu = CAT().muscle(id);
+  const color = CAT().muscleColor(id);
   const vol = muscleVolume(7).get(id);
+  const rank = muscleRank(id);
   document.getElementById('muscleSheetTitle').textContent = mu.name;
-  document.getElementById('muscleSheetStats').textContent =
-    `${fmtSets(vol.sets)} ${vol.sets === 1 ? 'serie' : 'series'} en los últimos 7 días. Última vez: ${relativeDay(vol.last).toLowerCase()}. ` +
-    (session ? 'Toca un ejercicio para sumarlo a tu entrenamiento.' : 'Toca un ejercicio para anotarlo como serie suelta.');
+
+  const pct = Math.min(100, (vol.sets / WEEK_TARGET_SETS) * 100);
+  document.getElementById('muscleSheetHead').innerHTML = `
+    <div class="ms-stats">
+      <div class="ms-card ms-rank">
+        ${rankBadge(rank.status === 'ok' ? rank.tier : null, 40)}
+        <div class="ms-rank-text">${rankLineHtml(rank)}</div>
+      </div>
+      <div class="ms-card ms-week" style="--mc:${color}">
+        <span class="ms-big">${fmtSets(vol.sets)}<small> / ${WEEK_TARGET_SETS}</small></span>
+        <span class="caption">series en 7 días</span>
+        <span class="mr-bar"><span style="width:${pct}%"></span></span>
+        <span class="caption">Última vez: ${relativeDay(vol.last).toLowerCase()}</span>
+      </div>
+    </div>
+    ${rank.status === 'ok' ? `<div class="ms-next"><span class="mr-bar tier"><span style="width:${Math.round(rank.progress * 100)}%;background:${rank.tier.color}"></span></span><p class="caption">${escapeHtml(nextTierText(rank))}</p></div>` : ''}
+    <div class="segmented slim ms-filter" role="group" aria-label="Qué ejercicios mostrar">
+      <button class="seg-btn${muscleSheetFilter === 'principal' ? ' active' : ''}" type="button" data-ms-filter="principal">Lo trabajan como principal</button>
+      <button class="seg-btn${muscleSheetFilter === 'todos' ? ' active' : ''}" type="button" data-ms-filter="todos">Todos</button>
+    </div>`;
+  document.querySelectorAll('[data-ms-filter]').forEach((b) => b.addEventListener('click', () => {
+    muscleSheetFilter = b.dataset.msFilter;
+    haptic('tick');
+    renderMuscleSheet();
+  }));
 
   const body = document.getElementById('muscleSheetBody');
   body.innerHTML = '';
+  const onlyPrimary = muscleSheetFilter === 'principal';
   const { own, catalog } = exercisesForMuscle(id);
-  const addRow = (name, sub, isPrimary, isNew) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'picker-item';
-    b.innerHTML = `
-      <div class="picker-item-left">
-        <span class="picker-item-name">${escapeHtml(name)}</span>
-        <span class="picker-item-sub">${escapeHtml(sub)}</span>
-      </div>
-      <span class="role-pill${isPrimary ? ' primary' : ''}" style="--mc:${CAT().muscleColor(id)}">${isPrimary ? 'Principal' : 'Secundario'}</span>`;
-    b.addEventListener('click', () => trainExercise(name, isNew));
-    body.appendChild(b);
+  const section = (title, tiles, note) => {
+    if (!tiles.length) return;
+    const sec = document.createElement('section');
+    sec.className = 'ms-section';
+    sec.innerHTML = `<div class="ms-section-head"><h4>${escapeHtml(title)}</h4><span class="caption">${note || tiles.length}</span></div><div class="ex-grid"></div>`;
+    tiles.forEach((t) => sec.querySelector('.ex-grid').appendChild(t));
+    body.appendChild(sec);
   };
-  const heading = (t) => {
-    const h = document.createElement('p');
-    h.className = 'list-heading';
-    h.textContent = t;
-    body.appendChild(h);
-  };
-  if (own.length) {
-    heading('Tus ejercicios');
-    own.forEach(({ st, m }) => addRow(st.name, `Última: ${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}`, m.primary.includes(id), false));
+
+  const ownTiles = own
+    .filter(({ m }) => !onlyPrimary || m.primary.includes(id))
+    .map(({ st, m }) => {
+      const rm = st.last ? bestRmFor(st.name) : null;
+      const sub = st.last
+        ? `${rm ? `1RM ${fmt1(rm)} kg. ` : ''}${relativeDay(st.last.fecha)}`
+        : 'Sin series todavía';
+      return exTile(st.name, { role: m.primary.includes(id) ? 'primary' : 'secondary', sub, color, isNew: !st.last });
+    });
+  section('Tus ejercicios', ownTiles);
+
+  EQUIPMENT_SECTIONS.forEach((sec) => {
+    const tiles = catalog
+      .filter((e) => equipmentSection(e.equipment) === sec.id && (!onlyPrimary || e.primary.includes(id)))
+      .map((e) => exTile(e.name, {
+        role: e.primary.includes(id) ? 'primary' : 'secondary',
+        sub: e.compound ? 'Multiarticular' : 'Aislamiento',
+        color,
+        isNew: true
+      }));
+    section(sec.name, tiles);
+  });
+
+  if (!body.children.length) {
+    body.innerHTML = `<div class="empty-inline">${onlyPrimary ? 'No hay ejercicios que lo trabajen como principal con tu equipo. Prueba con "Todos".' : 'No hay ejercicios para este músculo con tu equipo.'}</div>`;
   }
-  if (catalog.length) {
-    heading(own.length ? 'Más ideas del catálogo' : 'Del catálogo');
-    catalog.forEach((e) => addRow(e.name, e.equipment.map((x) => CAT().EQUIPMENT.find((q) => q.id === x)?.name).join(', '), e.primary.includes(id), true));
-  }
-  if (!own.length && !catalog.length) {
-    body.innerHTML = '<div class="empty-inline">No hay ejercicios para este músculo con tu equipo.</div>';
-  }
-  openOverlay('sheetMuscle');
+  const legend = document.createElement('p');
+  legend.className = 'ms-legend caption';
+  legend.innerHTML = `<i class="ex-role primary" style="--mc:${color}"></i>Principal <i class="ex-role secondary" style="--mc:${color}"></i>Secundario`;
+  body.appendChild(legend);
+  const create = document.createElement('button');
+  create.type = 'button';
+  create.className = 'btn btn-secondary btn-full';
+  create.textContent = `Crear ejercicio para ${mu.name.toLowerCase()}`;
+  create.addEventListener('click', () => openExerciseForm({
+    primary: [id],
+    onSaved: (name) => { renderMuscleSheet(); trainExercise(name, true); }
+  }));
+  body.appendChild(create);
 }
 
 async function trainExercise(name, isNew) {
@@ -1255,6 +1519,7 @@ function initTraining(initSettings) {
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
   trainMode = initSettings.train_mode === 'suelta' ? 'suelta' : 'rutinas';
+  customExercises = Array.isArray(initSettings.custom_exercises) ? initSettings.custom_exercises.filter((c) => c && c.name) : [];
 
   if (Array.isArray(initSettings.routines)) {
     routines = initSettings.routines;
@@ -1278,6 +1543,7 @@ function initTraining(initSettings) {
 
   on('btnEditMuscles', 'click', () => { if (selectedExerciseEntry) openMuscleEditor(selectedExerciseEntry); });
   on('btnSaveMuscles', 'click', saveMuscleEditor);
+  on('btnSaveExerciseForm', 'click', saveExerciseForm);
   on('btnResetMuscles', 'click', resetMuscleEditor);
 
   on('btnFreeSession', 'click', () => startSession({ name: 'Entrenamiento libre', items: [] }));
@@ -1343,7 +1609,7 @@ function initTraining(initSettings) {
   on('btnBuildSession', 'click', buildSessionFromMuscles);
   on('btnRestoreRoutines', 'click', restoreSuggestedRoutines);
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => {
-    muscleRange = Number(b.dataset.range);
+    muscleRange = b.dataset.range === 'rank' ? 'rank' : Number(b.dataset.range);
     haptic('tick');
     renderMuscles();
   }));

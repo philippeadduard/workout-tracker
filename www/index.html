@@ -151,6 +151,7 @@
           <div class="segmented slim" role="group" aria-label="Periodo">
             <button class="seg-btn active" type="button" data-range="7">7 días</button>
             <button class="seg-btn" type="button" data-range="30">30 días</button>
+            <button class="seg-btn" type="button" data-range="rank">Rango</button>
           </div>
           <button id="btnMultiMuscle" class="btn-text" type="button">Armar sesión</button>
         </div>
@@ -159,6 +160,7 @@
           <div id="bodyMap" class="bodymap"></div>
         </div>
         <div id="groupLegend" class="group-legend"></div>
+        <p id="rankNote" class="note hidden"></p>
 
         <div id="multiBar" class="multi-bar hidden">
           <p id="multiHint">Toca los músculos que quieres entrenar hoy.</p>
@@ -170,6 +172,56 @@
 
         <p id="muscleHelp" class="caption">Series por músculo: cada serie cuenta completa para los músculos principales y media para los secundarios. Entre 10 y 20 por semana es un buen rango.</p>
         <div id="muscleList" class="muscle-list"></div>
+      </section>
+
+      <!-- ==================== CUERPO ==================== -->
+      <section id="view-cuerpo" class="view" aria-label="Cuerpo">
+        <div id="bodyHero" class="body-hero"></div>
+        <button id="btnAddBodyEntry" class="btn btn-primary btn-full" type="button">Registrar medición</button>
+
+        <div id="bodyChartCard" class="chart-card body-chart hidden">
+          <div class="segmented slim" role="group" aria-label="Dato del gráfico">
+            <button class="seg-btn active" type="button" data-body-chart="peso">Peso</button>
+            <button class="seg-btn" type="button" data-body-chart="grasa">% grasa</button>
+            <button class="seg-btn" type="button" data-body-chart="musculo">Músculo</button>
+            <button class="seg-btn" type="button" data-body-chart="cintura">Cintura</button>
+          </div>
+          <div id="bodyChartReadout" class="chart-readout"><span class="readout-muted">Desliza sobre el gráfico</span></div>
+          <div class="canvas-box short"><canvas id="bodyChart" aria-label="Gráfico de peso y composición"></canvas></div>
+        </div>
+
+        <div class="settings-group">
+          <h2>Nivel de fuerza</h2>
+          <div id="strengthSummary" class="strength-summary"></div>
+        </div>
+
+        <div class="settings-group">
+          <h2>Perfil</h2>
+          <p class="caption">Se usa para comparar tu fuerza con levantadores de tu mismo sexo, peso y edad.</p>
+          <div class="setting-row stacked">
+            <span class="setting-title">Sexo</span>
+            <div class="segmented slim" role="group" aria-label="Sexo">
+              <button class="seg-btn" type="button" data-sex="male">Hombre</button>
+              <button class="seg-btn" type="button" data-sex="female">Mujer</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="profileBirthYear">Año de nacimiento</label>
+              <input id="profileBirthYear" type="number" inputmode="numeric" min="1920" max="2020" placeholder="2002" />
+            </div>
+            <div class="field">
+              <label for="profileHeight">Estatura (cm)</label>
+              <input id="profileHeight" type="number" inputmode="numeric" min="120" max="230" placeholder="175" />
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h2>Mediciones</h2>
+          <div id="bodyLogList" class="sheet-list"></div>
+        </div>
+        <p class="caption source-note">Estándares de fuerza: tablas de Strength Level por peso corporal y sexo. Ajuste por edad desde los 40 años con los coeficientes McCulloch.</p>
       </section>
 
       <!-- ==================== PROGRESO ==================== -->
@@ -324,9 +376,9 @@
         <div class="settings-group">
           <div class="section-head">
             <h2>Actualizaciones</h2>
-            <button id="versionBadge" class="status-pill" type="button">v1.4.2</button>
+            <button id="versionBadge" class="status-pill" type="button">v1.5.0</button>
           </div>
-          <span id="currentVersionText" class="hidden">v1.4.2</span>
+          <span id="currentVersionText" class="hidden">v1.5.0</span>
           <div class="field">
             <label for="repoInput">Repositorio en GitHub</label>
             <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
@@ -361,6 +413,10 @@
       <button class="nav-btn" type="button" data-tab="musculos">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M7 8.5h10l-1.5 6h-7z"/><path d="M9 14.5 8 21M15 14.5l1 6.5M7 8.5 4.5 13M17 8.5l2.5 4.5"/></svg>
         <span>Músculos</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="cuerpo">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8.5 9.5a3.5 3.5 0 0 1 7 0"/><path d="m12 9.5 1.5-2"/></svg>
+        <span>Cuerpo</span>
       </button>
       <button class="nav-btn" type="button" data-tab="progreso">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -421,8 +477,8 @@
         <h3 id="muscleSheetTitle">Músculo</h3>
         <button class="sheet-close" type="button" data-close-sheet="sheetMuscle" aria-label="Cerrar">✕</button>
       </div>
-      <p id="muscleSheetStats" class="caption"></p>
-      <div id="muscleSheetBody" class="sheet-list"></div>
+      <div id="muscleSheetHead"></div>
+      <div id="muscleSheetBody" class="ms-body"></div>
     </div>
   </div>
 
@@ -462,6 +518,67 @@
       <div class="stack">
         <button id="btnSaveRoutine" class="btn btn-primary btn-full" type="button">Guardar rutina</button>
         <button id="btnDeleteRoutine" class="btn btn-danger-soft btn-full hidden" type="button">Eliminar rutina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: CREAR EJERCICIO ============ -->
+  <div id="sheetExerciseForm" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exFormTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="exFormTitle">Nuevo ejercicio</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetExerciseForm" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="field">
+        <label for="exFormName">Nombre</label>
+        <input id="exFormName" type="text" maxlength="60" placeholder="Por ejemplo: Remo invertido en barra" autocomplete="off" />
+      </div>
+      <p class="form-label">Equipo</p>
+      <div id="exFormEquipment" class="chip-grid"></div>
+      <p class="form-label">Músculos</p>
+      <p class="caption">Toca un músculo una vez para principal, otra para secundario y otra para quitarlo.</p>
+      <div id="exFormMap" class="bodymap editor"></div>
+      <div id="exFormChips" class="medit-chips"></div>
+      <button id="btnSaveExerciseForm" class="btn btn-primary btn-full" type="button">Crear ejercicio</button>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: MEDICIÓN CORPORAL ============ -->
+  <div id="sheetBodyEntry" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bodyEntryTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="bodyEntryTitle">Nueva medición</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetBodyEntry" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="stack">
+        <div class="field">
+          <label for="bodyFecha">Fecha</label>
+          <input id="bodyFecha" type="date" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="bodyPeso">Peso (kg)</label>
+            <input id="bodyPeso" type="text" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="bodyGrasa">Grasa (%)</label>
+            <input id="bodyGrasa" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="bodyMusculo">Masa muscular (kg)</label>
+            <input id="bodyMusculo" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+          <div class="field">
+            <label for="bodyCintura">Cintura (cm)</label>
+            <input id="bodyCintura" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <button id="btnSaveBodyEntry" class="btn btn-primary btn-full" type="button">Guardar medición</button>
+        <button id="btnDeleteBodyEntry" class="btn btn-danger-soft btn-full hidden" type="button">Eliminar medición</button>
       </div>
     </div>
   </div>
@@ -591,9 +708,11 @@
 
   <script src="db.js"></script>
   <script src="catalog.js"></script>
+  <script src="standards.js"></script>
   <script src="bodymap.js"></script>
   <script src="chart.js"></script>
   <script src="training.js"></script>
+  <script src="body.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -986,7 +986,7 @@ body.keyboard-open .views-container { padding-bottom: 24px; }
   bottom: 0;
   z-index: 50;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   max-width: 640px;
   margin: 0 auto;
   padding: 6px max(6px, var(--safe-left)) calc(6px + var(--safe-bottom)) max(6px, var(--safe-right));
@@ -1507,6 +1507,157 @@ body.keyboard-open .rest-timer { display: none; }
 /* Apilamiento: hojas que se abren encima de otras */
 #sheetExercisePicker { z-index: 72; }
 #sheetMuscleEdit { z-index: 74; }
+#sheetExerciseForm { z-index: 75; }
 #sheetActions { z-index: 76; }
 .modal { z-index: 80; }
 .settings-group > .btn + .btn { margin-top: 10px; }
+
+/* ============================ HOJA DE MÚSCULO ============================ */
+.ms-stats { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin: 2px 0 10px; }
+.ms-card {
+  padding: 12px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.ms-rank { display: flex; align-items: center; gap: 10px; }
+.ms-rank-text { display: grid; gap: 2px; min-width: 0; font-size: 1.05rem; }
+.ms-rank-text b { font-family: var(--font-num); font-size: 1.35rem; line-height: 1; }
+.ms-week { display: grid; gap: 4px; align-content: start; }
+.ms-big { font-family: var(--font-num); font-weight: 700; font-size: 1.8rem; line-height: 1; }
+.ms-big small { font-size: 1rem; color: var(--muted); font-weight: 600; }
+.ms-week .mr-bar { margin: 4px 0 2px; }
+.ms-next { display: grid; gap: 6px; margin-bottom: 12px; }
+.mr-bar.tier { display: block; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.mr-bar.tier span { display: block; height: 100%; border-radius: 3px; }
+.ms-filter { margin-bottom: 6px; }
+.ms-filter .seg-btn { font-size: 0.85rem; white-space: normal; line-height: 1.15; padding: 4px 8px; }
+
+.ms-body { display: grid; gap: 4px; }
+.ms-section { margin-top: 12px; }
+.ms-section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.ms-section-head h4 {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+.ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ex-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 74px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  text-align: left;
+  overflow: hidden;
+}
+.ex-tile::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--mc);
+}
+.ex-tile.secondary::before { background: repeating-linear-gradient(var(--mc) 0 4px, transparent 4px 7px); }
+.ex-tile:active { background: var(--surface-3); }
+.ex-name { font-weight: 600; font-size: 0.95rem; line-height: 1.2; padding-right: 14px; }
+.ex-sub { color: var(--muted); font-size: 0.78rem; }
+.ex-role {
+  position: absolute;
+  top: 10px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mc);
+}
+.ex-tile.secondary .ex-role { background: transparent; box-shadow: inset 0 0 0 1.6px var(--mc); }
+.ms-legend { display: flex; align-items: center; gap: 6px; margin: 14px 0 10px; }
+.ms-legend .ex-role { position: static; display: inline-block; }
+.ms-legend .ex-role.primary { background: var(--mc); }
+.ms-legend .ex-role.secondary { background: transparent; box-shadow: inset 0 0 0 1.6px var(--mc); margin-left: 10px; }
+
+/* ============================ RANGOS ============================ */
+.rank-badge { flex: none; display: block; }
+.rank-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "badge text" "badge bar";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.rank-row .rank-badge { grid-area: badge; }
+.rank-row .mr-bar { grid-area: bar; }
+.rank-row.selected { background: color-mix(in srgb, var(--mc) 10%, transparent); box-shadow: inset 3px 0 0 var(--mc); padding-left: 10px; }
+.rr-text { grid-area: text; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.rr-text b { font-family: var(--font-num); font-size: 1.1rem; }
+#rankNote { margin: 4px 0 8px; }
+
+.strength-summary { margin-top: 10px; }
+.ss-overall { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.ss-title { font-family: var(--font-num); font-weight: 700; font-size: 1.7rem; line-height: 1; margin-bottom: 4px; }
+.ss-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ss-item {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 10px 4px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: center;
+}
+.ss-item.empty { opacity: 0.6; }
+.ss-name { font-weight: 600; font-size: 0.85rem; line-height: 1.15; }
+.ss-tier { color: var(--muted); font-size: 0.78rem; }
+
+/* ============================ CUERPO ============================ */
+.body-hero {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.bh-main { display: grid; gap: 2px; }
+.bh-value { font-family: var(--font-num); font-weight: 700; font-size: 3.2rem; line-height: 0.95; }
+.bh-value small { font-size: 1.3rem; color: var(--muted); }
+.bh-sub { color: var(--text-2); font-size: 0.9rem; }
+.bh-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.bh-grid div { display: grid; gap: 2px; }
+.bh-grid div + div { padding-left: 10px; border-left: 1px solid var(--line); }
+.bh-grid span { color: var(--muted); font-size: 0.78rem; }
+.bh-grid b { font-family: var(--font-num); font-size: 1.25rem; }
+.body-empty .empty-title { margin-bottom: 4px; }
+.body-chart { margin-top: 14px; }
+.canvas-box.short { height: 200px; }
+.form-label { margin: 14px 0 8px; color: var(--text-2); font-weight: 600; font-size: 0.9rem; }
+#sheetExerciseForm .bodymap.editor { margin-top: 8px; }
+#sheetExerciseForm .btn-primary { margin-top: 12px; }
+.manage-create { margin: 4px 0 8px; }
+.source-note { margin: 18px 0 4px; }
+.grid-2 .field { margin: 0; }
+#view-cuerpo .settings-group .grid-2 { margin-top: 10px; }
+.ms-next .mr-bar, .ms-week .mr-bar { grid-area: auto; width: 100%; display: block; }
+.ms-next { margin-top: 2px; }

@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.5.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -21,6 +21,7 @@ const INITIAL_SEED = [
 const TAB_META = {
   entrenar: { title: 'Entrenar', sub: 'Elige una rutina o empieza libre' },
   musculos: { title: 'Músculos', sub: 'Qué has trabajado y qué falta' },
+  cuerpo: { title: 'Cuerpo', sub: 'Peso, composición y nivel de fuerza' },
   progreso: { title: 'Progreso', sub: 'Evolución por ejercicio' },
   historial: { title: 'Historial', sub: 'Todas tus series' },
   ajustes: { title: 'Ajustes', sub: 'Equipo, respaldos y app' }
@@ -379,6 +380,8 @@ function getOpenOverlayIds() {
     'sheetExercisePicker',
     'sheetEditSet',
     'sheetMuscleEdit',
+    'sheetExerciseForm',
+    'sheetBodyEntry',
     'sheetActions',
     'modalRename',
     'modalSummary',
@@ -523,6 +526,8 @@ function switchTab(tabName) {
     renderTrain();
   } else if (tabName === 'musculos') {
     renderMuscles();
+  } else if (tabName === 'cuerpo') {
+    requestAnimationFrame(() => renderBody());
   }
 }
 
@@ -942,16 +947,25 @@ function renderExercisePickerList(rawQuery) {
   const trimmed = String(rawQuery || '').trim();
 
   const statsList = getExercisesSortedByRecent();
+  // Ejercicios creados por ti que todavía no tienen series
+  const statFolds = new Set(statsList.map((s) => foldText(s.name)));
+  if (pickerMode !== 'filter') {
+    customExercises.forEach((c) => {
+      if (!statFolds.has(foldText(c.name))) statsList.push({ name: c.name, last: null, bestRM: null });
+    });
+  }
   const filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
   const exactExists = statsList.some((s) => foldText(s.name) === qFold) ||
     (pickerMode !== 'filter' && Boolean(window.WTCatalog.findExercise(trimmed)));
 
-  if (pickerMode !== 'filter' && trimmed && !exactExists) {
-    const cleanName = toTitleCase(trimmed);
-    createBtn.textContent = `Crear "${cleanName}"`;
+  if (pickerMode !== 'filter' && !exactExists) {
+    const cleanName = trimmed ? toTitleCase(trimmed) : '';
+    createBtn.textContent = cleanName ? `Crear "${cleanName}"` : 'Crear un ejercicio nuevo';
     createBtn.classList.remove('hidden');
+    createBtn.classList.toggle('btn-primary', Boolean(cleanName));
+    createBtn.classList.toggle('btn-secondary', !cleanName);
     createBtn.onclick = () => {
-      selectExerciseFromPicker(cleanName, true);
+      openExerciseForm({ name: cleanName, onSaved: (name) => selectExerciseFromPicker(name, true) });
     };
   } else {
     createBtn.classList.add('hidden');
@@ -969,12 +983,12 @@ function renderExercisePickerList(rawQuery) {
     btn.innerHTML = `
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(st.name)}</span>
-        <span class="picker-item-sub">${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</span>
+        <span class="picker-item-sub">${st.last ? `${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : 'Creado por ti, sin series todavía'}</span>
         ${tags ? `<span class="muscle-tags">${tags}</span>` : ''}
       </div>
       ${st.bestRM ? `<span class="picker-rm">${st.bestRM.rm.toFixed(0)}<small> kg 1RM</small></span>` : ''}
     `;
-    btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
+    btn.addEventListener('click', () => selectExerciseFromPicker(st.name, !st.last));
     if (!listEl.children.length && pickerMode !== 'filter') {
       const h = document.createElement('p');
       h.className = 'list-heading';
@@ -1061,10 +1075,20 @@ function renderManageExercises() {
   const listEl = document.getElementById('manageList');
   const stats = getExerciseStats();
   const names = getExercisesSortedAlpha();
+  const folds = new Set(names.map((n) => foldText(n)));
+  customExercises.forEach((c) => { if (!folds.has(foldText(c.name))) names.push(c.name); });
+  names.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
   listEl.innerHTML = '';
 
+  const createBtn = document.createElement('button');
+  createBtn.type = 'button';
+  createBtn.className = 'btn btn-primary btn-full manage-create';
+  createBtn.textContent = 'Crear ejercicio';
+  createBtn.addEventListener('click', () => openExerciseForm({ onSaved: () => { renderManageExercises(); refreshAllViews(); } }));
+  listEl.appendChild(createBtn);
+
   if (names.length === 0) {
-    listEl.innerHTML = '<div class="empty-inline">No hay ejercicios registrados.</div>';
+    listEl.insertAdjacentHTML('beforeend', '<div class="empty-inline">No hay ejercicios registrados.</div>');
     return;
   }
 
@@ -1075,7 +1099,7 @@ function renderManageExercises() {
     row.innerHTML = `
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(name)}</span>
-        <span class="picker-item-sub">${st ? st.count : 0} ${st && st.count === 1 ? 'serie' : 'series'}</span>
+        <span class="picker-item-sub">${st ? `${st.count} ${st.count === 1 ? 'serie' : 'series'}` : 'Sin series todavía'}${findCustom(name) ? ', creado por ti' : ''}</span>
         <span class="muscle-tags">${muscleTagsHtml(name, { max: 4, compact: true }) || '<span class="caption">Sin músculos</span>'}</span>
       </div>
       <div class="manage-actions">
@@ -1096,13 +1120,14 @@ function renderManageExercises() {
     row.querySelector('.btn-purge').addEventListener('click', () => {
       openConfirm(
         'Eliminar ejercicio',
-        `Se borrarán las ${st ? st.count : 0} series registradas de "${name}". Esta acción no se puede deshacer.`,
+        st ? `Se borrarán las ${st.count} series registradas de "${name}". Esta acción no se puede deshacer.` : `Se eliminará el ejercicio "${name}".`,
         'Eliminar todo',
         async () => {
           await saveSnapshot(`antes de eliminar "${name}"`);
           records = records.filter((r) => r.ejercicio !== name);
           await window.WTDB.replaceAllRecords(records);
           await deleteExerciseMeta(name);
+          await removeCustomExercise(name);
           if (selectedExerciseEntry === name) selectedExerciseEntry = '';
           if (selectedExerciseFilter === name) selectedExerciseFilter = '';
           haptic('warning');
@@ -1145,7 +1170,10 @@ function buildJsonBackup() {
         weightStep: settings.weightStep,
         equipment: settings.equipment,
         exercise_meta: exerciseMeta,
-        routines
+        routines,
+        custom_exercises: customExercises,
+        profile,
+        body_log: bodyLog
       },
       records
     },
@@ -1448,6 +1476,7 @@ function refreshAllViews() {
   if (activeTab === 'ajustes') renderSettingsStats();
   if (activeTab === 'entrenar') renderTrain();
   if (activeTab === 'musculos') renderMuscles();
+  if (activeTab === 'cuerpo') renderBody();
 }
 
 // --- INICIALIZACIÓN ---
@@ -1545,6 +1574,7 @@ async function init() {
   }
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
   initTraining(initRes.settings);
+  initBody(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
   renderEntryPanel();
@@ -1862,6 +1892,7 @@ async function init() {
     records = records.map((r) => (r.ejercicio === renamingExerciseName ? { ...r, ejercicio: nextName } : r));
     await window.WTDB.replaceAllRecords(records);
     await renameExerciseMeta(renamingExerciseName, nextName);
+    await renameCustomExercise(renamingExerciseName, nextName);
     if (selectedExerciseEntry === renamingExerciseName) {
       selectedExerciseEntry = nextName;
       settings.selectedExercise = nextName;
@@ -1988,6 +2019,18 @@ async function init() {
       if (imp.settings.exercise_meta && typeof imp.settings.exercise_meta === 'object') {
         exerciseMeta = imp.settings.exercise_meta;
         await saveExerciseMeta();
+      }
+      if (Array.isArray(imp.settings.custom_exercises)) {
+        customExercises = imp.settings.custom_exercises;
+        await saveCustomExercises();
+      }
+      if (imp.settings.profile && typeof imp.settings.profile === 'object') {
+        profile = { ...profile, ...imp.settings.profile };
+        await saveProfile();
+      }
+      if (Array.isArray(imp.settings.body_log)) {
+        bodyLog = imp.settings.body_log;
+        await saveBodyLog();
       }
       if (Array.isArray(imp.settings.routines)) {
         routines = imp.settings.routines;
