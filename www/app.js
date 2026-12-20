@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.8.6';
+const APP_VERSION = '1.8.7';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).

@@ -96,16 +96,15 @@
     ['trapecio', [[79, 77.5], [100, 66], [103.6, 60.5], [106.5, 66.5], [107.5, 73], [97, 78], [85, 80]]],
     // Pectoral en abanico: tres haces (clavicular, esternal y bajo) que convergen en la
     // axila bajo el deltoide, como los vastos convergen en la rodilla
-    ['pectoral', [[100, 84], [119.5, 84], [119.5, 99], [98, 103], [77.5, 107], [84, 91.5]]],
-    ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [88, 117], [77.5, 107], [98, 103]]],
-    ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132], [82, 123.5], [77.5, 107], [88, 117], [103, 121]]],
-    // Oblicuo alto: fondo de la franja de las costillas, entre el pectoral y la cintura.
-    // Los dientes del serrato se dibujan encima y se intercalan con él, como en el cuerpo.
-    ['oblicuos', [[79.6, 131], [104.5, 136.5], [106.5, 139.5], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [83, 158], [78.3, 141]]],
-    // Serrato: tres dientes angostos que salen del costado y terminan en punta
-    ['serratos', [[79.4, 127], [91, 131], [100.5, 136.5], [90, 137.5], [78.4, 134]]],
-    ['serratos', [[78.4, 137.5], [92, 140.5], [102, 147], [91, 147.5], [79.6, 144]]],
-    ['serratos', [[80.2, 147.5], [94, 150.5], [103.5, 158], [92.5, 158.5], [82.6, 154.5]]],
+    ['pectoral', [[99, 83], [119.5, 83], [119.5, 99], [98, 103], [74, 108], [78.5, 90]]],
+    ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [86, 118], [74, 108], [98, 103]]],
+    ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132.5], [80, 124], [74, 108], [86, 118], [103, 121]]],
+    // Serrato: tres haces que llenan la franja de las costillas, del pectoral a la cintura,
+    // con bordes en diagonal (de afuera-arriba a adentro-abajo) y el borde externo pegado
+    // al contorno, como los vastos llenan el muslo
+    ['serratos', [[79.8, 125.5], [94, 132.5], [106.5, 135.5], [106.5, 148], [78, 136]]],
+    ['serratos', [[78, 136], [106.5, 148], [106.5, 160], [80.4, 149.5]]],
+    ['serratos', [[80.4, 149.5], [106.5, 160], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [84.2, 160]]],
     // Oblicuo externo en dos haces largos que bajan en diagonal y convergen sobre la
     // línea inguinal; el borde externo sigue la cintura
     ['oblicuos', [[87.2, 168.5], [96.5, 167], [101, 196], [106, 229], [104, 237], [88.5, 223.5], [91.2, 211], [96.2, 197]]],
