@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.8.5';
+const APP_VERSION = '1.8.6';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -1228,6 +1228,7 @@ function buildJsonBackup() {
         exercise_meta: exerciseMeta,
         routines,
         custom_exercises: customExercises,
+        week_goal: weekGoal,
         profile,
         body_log: bodyLog
       },
@@ -2080,6 +2081,10 @@ async function init() {
       if (Array.isArray(imp.settings.custom_exercises)) {
         customExercises = imp.settings.custom_exercises;
         await saveCustomExercises();
+      }
+      if (Number(imp.settings.week_goal) >= 1 && Number(imp.settings.week_goal) <= 7) {
+        weekGoal = Number(imp.settings.week_goal);
+        await window.WTDB.setSetting('week_goal', weekGoal);
       }
       if (imp.settings.profile && typeof imp.settings.profile === 'object') {
         profile = { ...profile, ...imp.settings.profile };

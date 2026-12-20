@@ -68,17 +68,18 @@
   // ------------------------------------------------------------------
   // Deltoide: la faceta interna es la cabeza frontal (de frente) o la posterior (de
   // espalda); la faceta externa es la cabeza lateral y se ve en las dos vistas.
-  const DELT_INNER = [[80, 78], [97, 82], [93, 100], [81, 116], [68, 124], [71, 100]];
+  // De frente la cabeza frontal es más angosta para dejar ver el pectoral; de espalda la
+  // posterior llega hasta el trapecio y el dorsal, sin hueco entre los tres.
+  const DELT_INNER = [[80, 78], [92.5, 81], [88, 98], [79, 114], [68, 124], [71, 100]];
+  const DELT_REAR = [[80, 78], [98, 88], [99.8, 92], [93, 101], [81, 116], [68, 124], [71, 100]];
   const DELT_OUTER = [[80, 78], [71, 100], [68, 124], [57, 115], [55, 94], [65, 81]];
 
   // Brazo (marco vertical). Bíceps: cabeza corta y larga. Tríceps: cabeza lateral
   // (afuera), larga (adentro) y medial abajo, las tres convergiendo en el codo.
   const BICEPS = [
-    // Cabeza larga (afuera) y corta (adentro) en huso, que convergen en el tendón del
-    // codo; el braquial asoma abajo por fuera
+    // Cabeza larga (afuera) y corta (adentro) en huso, que convergen en el tendón del codo
     ['biceps', [[53.5, 111], [65, 107.5], [66, 150], [64, 166], [58, 157], [52.5, 132]]],
-    ['biceps', [[65, 107.5], [76.5, 110.5], [80, 131], [75, 155], [67, 167], [66, 150]]],
-    ['biceps', [[52.5, 134], [58, 157], [64, 166], [63, 172], [56.5, 170], [52.5, 152]]]
+    ['biceps', [[65, 107.5], [76.5, 110.5], [80, 131], [75, 155], [67, 167], [66, 150]]]
   ];
   const TRICEPS = [
     ['triceps', [[53, 107], [65, 105.5], [64, 128], [59.5, 150], [54.5, 141], [51.5, 126]]],
@@ -98,11 +99,13 @@
     ['pectoral', [[100, 84], [119.5, 84], [119.5, 99], [98, 103], [77.5, 107], [84, 91.5]]],
     ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [88, 117], [77.5, 107], [98, 103]]],
     ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132], [82, 123.5], [77.5, 107], [88, 117], [103, 121]]],
-    // Serrato: tres digitaciones cortas en diagonal, como dientes bajo el pectoral
-    // (el borde externo sigue el contorno del torso, sin dejar franja oscura)
-    ['serratos', [[79.3, 126.5], [92, 131.5], [104, 136], [100, 144.5], [78, 141.5]]],
-    ['serratos', [[78.6, 143.5], [100, 146.5], [106.5, 149], [101.5, 156], [82.4, 154.5]]],
-    ['serratos', [[83, 156.5], [101.5, 158.5], [106.5, 160.5], [106.5, 166.5], [86.8, 167.5]]],
+    // Oblicuo alto: fondo de la franja de las costillas, entre el pectoral y la cintura.
+    // Los dientes del serrato se dibujan encima y se intercalan con él, como en el cuerpo.
+    ['oblicuos', [[79.6, 131], [104.5, 136.5], [106.5, 139.5], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [83, 158], [78.3, 141]]],
+    // Serrato: tres dientes angostos que salen del costado y terminan en punta
+    ['serratos', [[79.4, 127], [91, 131], [100.5, 136.5], [90, 137.5], [78.4, 134]]],
+    ['serratos', [[78.4, 137.5], [92, 140.5], [102, 147], [91, 147.5], [79.6, 144]]],
+    ['serratos', [[80.2, 147.5], [94, 150.5], [103.5, 158], [92.5, 158.5], [82.6, 154.5]]],
     // Oblicuo externo en dos haces largos que bajan en diagonal y convergen sobre la
     // línea inguinal; el borde externo sigue la cintura
     ['oblicuos', [[87.2, 168.5], [96.5, 167], [101, 196], [106, 229], [104, 237], [88.5, 223.5], [91.2, 211], [96.2, 197]]],
@@ -145,7 +148,7 @@
     ['trapecio', [[120, 55], [134, 61], [162, 76], [142, 88], [98, 88], [78, 76], [106, 61]], true],
     // Trapecio medio e inferior: rombo que baja entre las escápulas hasta media espalda
     ['trapecio', [[98, 88], [142, 88], [134, 106], [124.5, 146], [120, 156], [115.5, 146], [106, 106]], true],
-    ['deltRear', DELT_INNER],
+    ['deltRear', DELT_REAR],
     ['deltLateral', DELT_OUTER],
     // Lumbares (erectores de la columna): una columna larga junto a la columna vertebral
     // que nace bajo el trapecio y otra externa que se afina hacia arriba

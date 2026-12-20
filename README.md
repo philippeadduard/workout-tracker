@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.8.6
+
+- **Meta semanal y racha por semanas**: eliges cuántos días entrenar por semana (1 a 7) en la tarjeta Tu semana. La racha cuenta las semanas seguidas en que cumpliste esa meta; la semana en curso suma al cumplirla y no corta la racha mientras sigues a tiempo.
+- **Figura**: serratos como tres dientes angostos intercalados sobre el oblicuo alto, deltoide frontal más angosto para que se vea el pectoral, el deltoide posterior cierra el hueco entre trapecio y dorsal, y el bíceps vuelve a dos cabezas.
+
 ## Novedades de la v1.8.5
 
 - **Más piezas al estilo del cuádriceps**: pectoral en abanico de tres haces que convergen en la axila, oblicuos en dos haces diagonales que bajan a la línea inguinal, bíceps en dos husos más el braquial.

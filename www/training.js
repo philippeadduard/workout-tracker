@@ -482,7 +482,7 @@ function lastDoneDate(r) {
 // ---------------------------------------------------------------------
 // Inicio de Entrenar: semana y siguiente rutina
 // ---------------------------------------------------------------------
-const WEEK_GOAL = 3;
+let weekGoal = 3;            // días de entreno por semana que eliges
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 function weekStart(iso) {
@@ -509,16 +509,23 @@ function weekStats() {
   const daySet = new Set(days);
   const series = records.filter((r) => daySet.has(r.fecha)).length;
   const trained = days.filter((d) => trainedDays.has(d)).length;
-  // Racha: semanas seguidas con entreno, contando la actual solo si ya entrenaste
-  const weeks = new Set([...trainedDays].map((f) => isoOf(weekStart(f))));
+  // Racha: semanas seguidas en que cumpliste tu meta de días. La semana en curso suma
+  // cuando ya la cumpliste; mientras no, no corta la racha (todavía estás a tiempo).
+  const perWeek = new Map();
+  trainedDays.forEach((f) => {
+    const k = isoOf(weekStart(f));
+    perWeek.set(k, (perWeek.get(k) || 0) + 1);
+  });
+  const met = (d) => (perWeek.get(isoOf(d)) || 0) >= weekGoal;
   let streak = 0;
   const cursor = new Date(start);
-  if (!weeks.has(isoOf(cursor))) cursor.setDate(cursor.getDate() - 7);
-  while (weeks.has(isoOf(cursor))) {
+  const thisWeekMet = met(cursor);
+  if (!thisWeekMet) cursor.setDate(cursor.getDate() - 7);
+  while (met(cursor)) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 7);
   }
-  return { days, today, trainedDays, series, trained, streak };
+  return { days, today, trainedDays, series, trained, streak, thisWeekMet };
 }
 
 /** La rutina que toca: la que sigue a la última que hiciste, en el orden de tu lista. */
@@ -548,18 +555,27 @@ function routineGroupColor(r) {
 function renderTrainHero() {
   const el = document.getElementById('trainHero');
   const w = weekStats();
-  const pct = Math.min(100, Math.round((w.trained / WEEK_GOAL) * 100));
+  const pct = Math.min(100, Math.round((w.trained / weekGoal) * 100));
+  const left = Math.max(0, weekGoal - w.trained);
   const next = nextRoutine();
   const weekHtml = `
     <section class="week-card" aria-label="Tu semana">
       <div class="wk-top">
         <h2 class="wk-title">Tu semana</h2>
-        <span class="wk-streak${w.streak ? ' on' : ''}">${FAIL_ICON}${w.streak ? `Racha de ${w.streak} ${w.streak === 1 ? 'semana' : 'semanas'}` : 'Empieza tu racha'}</span>
+        <span class="wk-streak${w.streak ? ' on' : ''}">${FAIL_ICON}${w.streak ? `Racha de ${w.streak} ${w.streak === 1 ? 'semana' : 'semanas'}` : 'Sin racha aún'}</span>
       </div>
       <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
       <div class="wk-xp">
-        <div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${WEEK_GOAL}" aria-valuenow="${w.trained}"><i style="width:${pct}%"></i></div>
-        <p><b>${w.trained}</b> de ${WEEK_GOAL} entrenos${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}</p>
+        <div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${weekGoal}" aria-valuenow="${w.trained}"><i style="width:${pct}%"></i></div>
+        <p><b>${w.trained}</b> de ${weekGoal} días${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}</p>
+      </div>
+      <div class="wk-goal">
+        <p class="caption">${w.thisWeekMet ? `Meta cumplida: esta semana suma a tu racha.` : `Te ${left === 1 ? 'falta 1 día' : `faltan ${left} días`} esta semana para ${w.streak ? 'seguir' : 'empezar'} la racha.`}</p>
+        <div class="wk-goal-ctl" role="group" aria-label="Días de entreno por semana">
+          <button type="button" class="wk-step" data-goal-step="-1" aria-label="Un día menos"${weekGoal <= 1 ? ' disabled' : ''}>−</button>
+          <span><b>${weekGoal}</b> ${weekGoal === 1 ? 'día' : 'días'}/sem</span>
+          <button type="button" class="wk-step" data-goal-step="1" aria-label="Un día más"${weekGoal >= 7 ? ' disabled' : ''}>+</button>
+        </div>
       </div>
     </section>`;
   let missionHtml = '';
@@ -579,6 +595,12 @@ function renderTrainHero() {
       </section>`;
   }
   el.innerHTML = weekHtml + missionHtml;
+  el.querySelectorAll('[data-goal-step]').forEach((b) => b.addEventListener('click', async () => {
+    weekGoal = Math.min(7, Math.max(1, weekGoal + Number(b.dataset.goalStep)));
+    haptic('tick');
+    await window.WTDB.setSetting('week_goal', weekGoal);
+    renderTrainHero();
+  }));
   if (next) {
     el.querySelector('.mission-start').addEventListener('click', () => startSessionFromRoutine(next.routine));
     el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(next.routine));
@@ -1695,6 +1717,8 @@ function initTraining(initSettings) {
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
   trainMode = initSettings.train_mode === 'suelta' ? 'suelta' : 'rutinas';
+  const wg = Number(initSettings.week_goal);
+  weekGoal = wg >= 1 && wg <= 7 ? wg : 3;
   customExercises = Array.isArray(initSettings.custom_exercises) ? initSettings.custom_exercises.filter((c) => c && c.name) : [];
 
   if (Array.isArray(initSettings.routines)) {

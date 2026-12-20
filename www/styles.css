@@ -2090,3 +2090,16 @@ html, body {
 .or-mu.low { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--accent-soft); }
 .or-ladder li span { font-family: var(--font-num); font-size: 0.74rem; letter-spacing: -0.01em; overflow: visible; text-overflow: clip; }
 .or-ladder li.now span { font-size: 0.8rem; }
+
+/* ---------- v1.8.6: meta semanal ---------- */
+.wk-goal { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wk-goal .caption { flex: 1; min-width: 0; }
+.wk-goal-ctl { display: flex; align-items: center; gap: 4px; flex: none; }
+.wk-goal-ctl span { min-width: 5.6em; text-align: center; color: var(--text-2); font-size: 0.9rem; white-space: nowrap; }
+.wk-goal-ctl b { font-family: var(--font-num); font-size: 1.25rem; color: var(--text); }
+.wk-step {
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border: 1px solid var(--line-strong); border-radius: 3px;
+  background: var(--surface-3); color: var(--text); font-size: 1.2rem; font-weight: 700;
+}
+.wk-step:disabled { opacity: 0.35; }
