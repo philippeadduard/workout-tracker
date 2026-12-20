@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>Workout Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div>
+        <h1>Workout Tracker</h1>
+        <p class="subtitle">Registro offline · Progreso &amp; 1RM</p>
+      </div>
+      <button id="versionBadge" class="version-pill" type="button" title="Revisar actualizaciones">v1.0.0</button>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- 1. REGISTRO Y GESTIÓN EN TIEMPO REAL -->
+    <section class="card" aria-labelledby="sec-registro">
+      <h2 id="sec-registro" class="sr-only">Registro de series</h2>
+
+      <div class="field">
+        <label for="ejercicioSelect">Ejercicio</label>
+        <select id="ejercicioSelect"></select>
+      </div>
+
+      <!-- MODO ELIMINACIÓN -->
+      <div id="panelEliminar" class="hidden">
+        <div class="alert alert-warning">
+          ⚠️ Al eliminar un ejercicio, se borrará todo su historial asociado y desaparecerá de la lista.
+        </div>
+        <div id="eliminarVacio" class="alert alert-info hidden">
+          No hay ejercicios registrados en la base de datos.
+        </div>
+        <div id="eliminarControles">
+          <div class="field">
+            <label for="ejercicioBorrarSelect">Selecciona el ejercicio a purgar:</label>
+            <select id="ejercicioBorrarSelect"></select>
+          </div>
+          <button id="btnConfirmarEliminar" class="btn btn-danger btn-full" type="button">
+            ❌ Confirmar Eliminación
+          </button>
+        </div>
+      </div>
+
+      <!-- MODO REGISTRO -->
+      <form id="formRegistro" autocomplete="off">
+        <div id="campoNuevoEjercicio" class="field hidden">
+          <label for="nuevoEjercicioInput">Escribe el nombre del nuevo ejercicio:</label>
+          <input id="nuevoEjercicioInput" type="text" placeholder="Ej: Press Inclinado" maxlength="80" />
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="fechaInput">Fecha</label>
+            <input id="fechaInput" type="date" required />
+            <span id="fechaPreview" class="field-hint"></span>
+          </div>
+          <div class="field">
+            <label for="pesoInput">Peso (kg)</label>
+            <input id="pesoInput" type="number" min="0" step="2.5" inputmode="decimal" value="0" required />
+          </div>
+          <div class="field">
+            <label for="repsInput">Reps</label>
+            <input id="repsInput" type="number" min="1" max="36" step="1" inputmode="numeric" value="1" required />
+          </div>
+        </div>
+
+        <button id="btnGuardarSerie" class="btn btn-primary btn-full" type="submit">
+          Guardar Serie
+        </button>
+      </form>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ESTADO VACÍO -->
+    <section id="emptyState" class="card empty-state hidden">
+      <p>Registra tu primera serie para comenzar.</p>
+    </section>
+
+    <!-- 2. ANÁLISIS DE PROGRESO -->
+    <section id="seccionAnalisis" class="card" aria-labelledby="titulo-analisis">
+      <div class="section-head">
+        <h2 id="titulo-analisis">Análisis de Progreso</h2>
+      </div>
+
+      <div class="field">
+        <label for="filtroEjercicioSelect">Ver progreso de:</label>
+        <select id="filtroEjercicioSelect"></select>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="Vista del gráfico">
+        <button class="seg-btn active" type="button" data-mode="peso_dia">Peso máx./día</button>
+        <button class="seg-btn" type="button" data-mode="rm_dia">1RM máx./día</button>
+        <button class="seg-btn" type="button" data-mode="todas">Todas las series</button>
+      </div>
+
+      <div class="chart-wrapper">
+        <div id="chartContainer" class="chart-container"></div>
+        <div id="chartTooltip" class="chart-tooltip hidden"></div>
+      </div>
+
+      <div id="rmInfo" class="alert alert-info"></div>
+    </section>
+
+    <hr id="dividerTabla" class="divider" />
+
+    <!-- 3. MODIFICAR HISTORIAL -->
+    <section id="seccionTabla" class="card" aria-labelledby="titulo-tabla">
+      <h2 id="titulo-tabla">Modificar Historial</h2>
+      <p class="caption">Visualiza y modifica tu historial de entrenamiento.</p>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Ejercicio</th>
+              <th>Peso (kg)</th>
+              <th>Reps</th>
+              <th class="col-action"></th>
+            </tr>
+          </thead>
+          <tbody id="tablaBody"></tbody>
+        </table>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnAgregarFila" class="btn btn-secondary" type="button">➕ Añadir fila</button>
+        <button id="btnGuardarTabla" class="btn btn-primary" type="button">Guardar Cambios de la Tabla</button>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- 4. EXPORTAR, IMPORTAR Y ACTUALIZACIONES -->
+    <section class="card" aria-labelledby="titulo-datos">
+      <h2 id="titulo-datos">Datos y Actualizaciones</h2>
+      <div class="stack">
+        <button id="btnExportarCsv" class="btn btn-secondary btn-full" type="button">
+          📥 Descargar Historial (Para Excel)
+        </button>
+
+        <label class="btn btn-secondary btn-full file-btn" for="inputImportCsv">
+          📤 Importar CSV (Respaldo / Migración)
+          <input id="inputImportCsv" type="file" accept=".csv,text/csv,text/plain" hidden />
+        </label>
+
+        <div class="update-box">
+          <div class="update-head">
+            <span class="update-title">Parches / Actualizaciones APK</span>
+            <span id="currentVersionText" class="muted">v1.0.0</span>
+          </div>
+          <div class="field">
+            <label for="repoInput">Repositorio GitHub (usuario/repo)</label>
+            <input id="repoInput" type="text" placeholder="ej: tuusuario/workout-tracker-apk" autocapitalize="none" spellcheck="false" />
+          </div>
+          <button id="btnBuscarUpdate" class="btn btn-secondary btn-full" type="button">
+            🔄 Buscar actualización
+          </button>
+          <div id="updateStatus" class="update-status hidden"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: IMPORTAR CSV -->
+  <div id="modalImport" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalImportTitle">
+    <div class="modal-card">
+      <h3 id="modalImportTitle">Importar CSV</h3>
+      <p id="modalImportDesc" class="caption"></p>
+      <div class="stack">
+        <button id="btnImportMerge" class="btn btn-primary btn-full" type="button">Agregar al historial actual</button>
+        <button id="btnImportReplace" class="btn btn-danger btn-full" type="button">Reemplazar todo el historial</button>
+        <button id="btnImportCancel" class="btn btn-secondary btn-full" type="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FALLBACK EXPORTACIÓN CSV (Android WebView) -->
+  <div id="modalExport" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalExportTitle">
+    <div class="modal-card">
+      <h3 id="modalExportTitle">Exportar Historial (CSV Excel)</h3>
+      <p class="caption">Si el navegador/APK bloquea la descarga directa, copia este contenido o usa compartir.</p>
+      <textarea id="exportTextarea" class="export-textarea" readonly></textarea>
+      <div class="stack">
+        <button id="btnCopyCsv" class="btn btn-primary btn-full" type="button">Copiar CSV</button>
+        <button id="btnCloseExport" class="btn btn-secondary btn-full" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

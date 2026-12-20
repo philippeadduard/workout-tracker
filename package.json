@@ -1,0 +1,11 @@
+{
+  "name": "workout-tracker-apk",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:cap": "npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android",
+    "init:android": "npx cap add android",
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android"
+  }
+}

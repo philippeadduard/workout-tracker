@@ -1,0 +1,125 @@
+name: Build Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión manual (ej: 1.0.0)'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Resolver versión y versionCode
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            RAW_VER="${GITHUB_REF#refs/tags/v}"
+          else
+            RAW_VER="${{ github.event.inputs.version || '1.0.0' }}"
+          fi
+          CLEAN_VER="${RAW_VER#v}"
+          echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Compilando Workout Tracker v${CLEAN_VER} (code ${GITHUB_RUN_NUMBER})"
+
+      - name: Actualizar APP_VERSION en www/app.js
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+        run: node scripts/patch-android.mjs
+
+      - name: Instalar Capacitor e inicializar Android
+        run: |
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Preparar keystore permanente (si existen secrets)
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/release.keystore"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Firma release habilitada."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::KEYSTORE_BASE64 no configurado. Se generará APK debug (para actualizar sin perder datos configura los 4 secrets del keystore)."
+          fi
+
+      - name: Parchear versionCode, versionName y firma en Gradle
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          KEYSTORE_PATH: ${{ steps.sign.outputs.signed == 'true' && format('{0}/release.keystore', github.workspace) || '' }}
+        run: node scripts/patch-android.mjs
+
+      - name: Aceptar licencias Android SDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Compilar APK
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ steps.sign.outputs.signed == 'true' && format('{0}/release.keystore', github.workspace) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.sign.outputs.signed }}" == "true" ]; then
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/workout-tracker-v${{ steps.meta.outputs.version }}.apk"
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "${GITHUB_WORKSPACE}/workout-tracker-v${{ steps.meta.outputs.version }}-debug.apk"
+          fi
+
+      - name: Limpiar keystore temporal
+        if: always()
+        run: rm -f "${GITHUB_WORKSPACE}/release.keystore"
+
+      - name: Subir APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: workout-tracker-v${{ steps.meta.outputs.version }}
+          path: workout-tracker-v*.apk
+
+      - name: Publicar en GitHub Releases (solo en tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Workout Tracker v${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          files: workout-tracker-v*.apk

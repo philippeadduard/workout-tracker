@@ -1,0 +1,8 @@
+{
+  "appId": "cl.adduard.workouttracker",
+  "appName": "Workout Tracker",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
