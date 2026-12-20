@@ -13,6 +13,15 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.8.3
+
+- **Figura de espalda al estilo del cuádriceps**: piezas largas que comparten bordes y convergen en su inserción.
+  - Lumbares: dos columnas de erectores a cada lado de la columna, que nacen bajo el trapecio.
+  - Isquiotibiales: bíceps femoral, semitendinoso y semimembranoso (gota baja por dentro), más el aductor mayor en el borde interno.
+  - Tríceps en tres cabezas: lateral, larga y medial, que convergen en el codo.
+  - El dorsal sigue exacto el borde del trapecio y de los lumbares.
+  - Gemelos solo con las dos cabezas de arriba.
+
 ## Novedades de la v1.8.2
 
 - **Rango general en Progreso**: arriba de todo, tu rango general (promedio de todos los músculos con rango) en puntos al estilo de Apex (0 a 5.000), la escalera completa de rangos con dónde estás, cuántos puntos faltan para el siguiente y tus músculos ordenados de más bajo a más alto. Debajo sigue la vista por ejercicio.
