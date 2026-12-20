@@ -13,6 +13,14 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.8.0
+
+- **Rediseño "Arena"**: fondo azul noche con un brillo rojo arriba, piezas con esquinas cortadas como las insignias de rango, rojo para lo que se toca, dorado para el progreso y verde para lo terminado. Títulos con marca diagonal y navegación con indicador iluminado.
+- **Entrenar**: arriba está tu semana (días entrenados, meta de 3 entrenos y racha de semanas) y la rutina que te toca según la última que hiciste, con un botón grande para empezarla. Las tarjetas de rutina ya no muestran la lista entera de ejercicios.
+- **Sesión**: barra de avance de series, ejercicios numerados, el ejercicio en curso resaltado en rojo y los terminados en verde.
+- **Progreso**: muestra el rango del ejercicio elegido y cuántos kg faltan para el siguiente.
+- **Historial**: cada día agrupa las series por ejercicio, como chips que se tocan para editar, y reconoce qué rutina hiciste.
+
 ## Novedades de la v1.7.1
 
 - **Al fallo bien visible**: las rutinas Push / Pull / Legs llevan una etiqueta roja "Al fallo" en la tarjeta, en cada ejercicio y en el objetivo del entrenamiento, junto a series × reps en grande.

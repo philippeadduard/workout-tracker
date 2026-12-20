@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" id="themeColorMeta" />
+  <meta name="theme-color" content="#090c12" id="themeColorMeta" />
   <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -48,6 +48,7 @@
           </div>
 
           <div id="paneRutinas" class="pane">
+            <div id="trainHero" class="train-hero"></div>
             <div class="quick-start">
               <button id="btnFreeSession" class="qs-btn" type="button">
                 <span class="qs-title">Entrenamiento libre</span>
@@ -138,6 +139,7 @@
               <p class="sv-meta"><span id="sessionClock">0:00</span><span id="sessionStats">0 series</span></p>
             </div>
             <button id="btnFinishSession" class="btn btn-primary btn-sm" type="button">Terminar</button>
+            <div class="sv-progress" aria-hidden="true"><span id="sessionProgressFill"></span></div>
           </div>
           <div id="sessionExercises" class="sx-list"></div>
           <button id="btnSessionAddExercise" class="btn btn-secondary btn-full" type="button">Agregar ejercicio</button>
@@ -238,6 +240,8 @@
             <svg class="exercise-chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
 
+          <div id="progressRank" class="progress-rank hidden"></div>
+
           <div class="kpi-grid">
             <div class="kpi-card">
               <span class="kpi-label">1RM estimado</span>
@@ -336,10 +340,10 @@
           <div class="setting-row stacked">
             <div class="setting-text">
               <span class="setting-title">Fondo</span>
-              <span class="setting-desc">Negro puro ahorra batería en pantallas OLED</span>
+              <span class="setting-desc">Noche es azul muy oscuro; Grafito es gris, más suave</span>
             </div>
             <div class="segmented slim" role="group" aria-label="Fondo">
-              <button class="seg-btn active" type="button" data-theme-choice="oled">Negro</button>
+              <button class="seg-btn active" type="button" data-theme-choice="oled">Noche</button>
               <button class="seg-btn" type="button" data-theme-choice="charcoal">Grafito</button>
             </div>
           </div>
@@ -376,9 +380,9 @@
         <div class="settings-group">
           <div class="section-head">
             <h2>Actualizaciones</h2>
-            <button id="versionBadge" class="status-pill" type="button">v1.7.1</button>
+            <button id="versionBadge" class="status-pill" type="button">v1.8.0</button>
           </div>
-          <span id="currentVersionText" class="hidden">v1.7.1</span>
+          <span id="currentVersionText" class="hidden">v1.8.0</span>
           <div class="field">
             <label for="repoInput">Repositorio en GitHub</label>
             <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />

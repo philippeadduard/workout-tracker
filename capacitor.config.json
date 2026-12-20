@@ -2,12 +2,12 @@
   "appId": "cl.adduard.workouttracker",
   "appName": "Workout Tracker",
   "webDir": "www",
-  "backgroundColor": "#000000",
+  "backgroundColor": "#090c12",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#000000",
+    "backgroundColor": "#090c12",
     "allowMixedContent": false
   }
 }

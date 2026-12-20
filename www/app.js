@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.8.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -327,7 +327,7 @@ function applyTheme(themeName) {
   settings.theme = valid;
   document.documentElement.setAttribute('data-theme', valid);
 
-  const hex = valid === 'charcoal' ? '#16171a' : '#000000';
+  const hex = valid === 'charcoal' ? '#15181e' : '#090c12';
   const meta = document.getElementById('themeColorMeta');
   if (meta) meta.setAttribute('content', hex);
 
@@ -686,6 +686,7 @@ function renderProgress() {
     }
   }
 
+  renderProgressRank(selectedExerciseFilter, bestRM);
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
   document.getElementById('kpiMaxPeso').textContent = maxPesoRow ? `${formatKg(maxPesoRow.peso)} kg` : '—';
@@ -780,6 +781,34 @@ function renderProgress() {
   }
 }
 
+/** Rango del ejercicio elegido (si tiene tabla) y cuánto falta para el siguiente. */
+function renderProgressRank(exName, bestRM) {
+  const el = document.getElementById('progressRank');
+  const S = window.WTStandards;
+  const liftId = S ? S.liftIdFor(exName, foldText) : null;
+  const ctx = liftId && typeof rankContext === 'function' ? rankContext() : null;
+  if (!liftId || !ctx || !bestRM) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  const sc = S.score(liftId, bestRM.rm, ctx.bw, ctx.sex, ctx.age);
+  const tier = S.tierFor(sc);
+  const next = S.TIERS.find((t) => t.min > sc);
+  const nextKg = next ? S.kgForScore(liftId, next.min, ctx.bw, ctx.sex, ctx.age) : null;
+  const span = next ? next.min - tier.min : 1;
+  const pct = next ? Math.max(4, Math.min(100, Math.round(((sc - tier.min) / span) * 100))) : 100;
+  el.style.setProperty('--tc', tier.color);
+  el.innerHTML = `
+    ${rankBadge(tier, 46)}
+    <div class="pr-body">
+      <p class="pr-tier">${tier.name}</p>
+      <div class="xp-bar tier"><i style="width:${pct}%;background:${tier.color}"></i></div>
+      <p class="caption">${next ? `${next.name} con un 1RM de ${formatKg(roundPlate(nextKg))} kg (te faltan ${formatKg(Math.max(0.5, Math.ceil((nextKg - bestRM.rm) * 2) / 2))} kg)` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
+    </div>`;
+  el.classList.remove('hidden');
+}
+
 function updateChartReadout(point, vibrar) {
   const el = document.getElementById('chartReadout');
   if (!point) {
@@ -845,33 +874,59 @@ function renderHistory() {
   }
 
   cardsEl.innerHTML = '';
+  const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   for (const [fecha, dayRows] of byDate.entries()) {
+    const d = parseISODate(fecha);
     const vol = dayRows.reduce((acc, r) => acc + r.peso * r.reps, 0);
-    const card = document.createElement('div');
-    card.className = 'day-card';
+    // Orden de entrenamiento: primero lo que hiciste antes
+    const ordered = dayRows.slice().sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
+    const byEx = new Map();
+    ordered.forEach((r) => {
+      if (!byEx.has(r.ejercicio)) byEx.set(r.ejercicio, []);
+      byEx.get(r.ejercicio).push(r);
+    });
+    const routineName = typeof routineForDay === 'function' ? routineForDay(new Set(byEx.keys())) : null;
+    const hasPr = dayRows.some((r) => prIds.has(r.id));
+    const title = fecha === todayISO() ? 'Hoy' : fecha === yesterdayISO() ? 'Ayer' : (d ? WEEKDAYS[d.getDay()] : fecha);
+    const card = document.createElement('article');
+    card.className = `day-card${hasPr ? ' has-pr' : ''}`;
     card.innerHTML = `
-      <div class="day-head">
-        <span class="day-title">${escapeHtml(formatDateFriendly(fecha))}${fecha === todayISO() || fecha === yesterdayISO() ? `, ${formatDateDMY(fecha)}` : ''}</span>
-        <span class="day-meta">${dayRows.length} ${dayRows.length === 1 ? 'serie' : 'series'}, ${formatVolume(vol)}</span>
-      </div>
+      <header class="day-head">
+        <div class="day-date"><b>${d ? d.getDate() : ''}</b><span>${d ? MONTHS[d.getMonth()] : ''}</span></div>
+        <div class="day-titles">
+          <h3 class="day-title">${escapeHtml(title)}${routineName ? `<span class="day-routine">${escapeHtml(routineName)}</span>` : ''}</h3>
+          <p class="day-meta">${byEx.size} ${byEx.size === 1 ? 'ejercicio' : 'ejercicios'}, ${dayRows.length} ${dayRows.length === 1 ? 'serie' : 'series'}${vol > 0 ? `, ${formatVolume(vol)}` : ''}</p>
+        </div>
+        ${hasPr ? '<span class="pr-badge">★ PR</span>' : ''}
+      </header>
       <div class="day-body"></div>
     `;
     const body = card.querySelector('.day-body');
-    dayRows.forEach((r) => {
-      const rm = calcular1RM(r.peso, r.reps);
-      const prBadge = prIds.has(r.id) ? '<span class="pr-badge">★ PR</span>' : '';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'history-item';
-      btn.innerHTML = `
-        <div class="history-item-left">
-          <span class="history-ex">${escapeHtml(r.ejercicio)}${prBadge}</span>
-          <span class="history-rm">${rm !== null ? `1RM est. ${fmt1(rm)} kg` : 'Sin 1RM estimado'}</span>
+    byEx.forEach((rows, name) => {
+      const best = rows.reduce((acc, r) => {
+        const rm = calcular1RM(r.peso, r.reps);
+        return rm !== null && (acc === null || rm > acc) ? rm : acc;
+      }, null);
+      const block = document.createElement('div');
+      block.className = 'hx';
+      block.innerHTML = `
+        <div class="hx-head">
+          <span class="hx-name">${escapeHtml(name)}</span>
+          <span class="hx-rm">${best !== null ? `1RM ${fmt1(best)}` : ''}</span>
         </div>
-        <span class="history-right">${formatKg(r.peso)} × ${r.reps}</span>
-      `;
-      btn.addEventListener('click', () => openEditSetSheet(r));
-      body.appendChild(btn);
+        <div class="hx-sets"></div>`;
+      const setsEl = block.querySelector('.hx-sets');
+      rows.forEach((r) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `hx-set history-item${prIds.has(r.id) ? ' pr' : ''}`;
+        btn.setAttribute('aria-label', `${name}: ${formatKg(r.peso)} kilos por ${r.reps}. Editar`);
+        btn.innerHTML = `${prIds.has(r.id) ? '<i>★</i>' : ''}<b>${formatKg(r.peso)}</b><span>×${r.reps}</span>`;
+        btn.addEventListener('click', () => openEditSetSheet(r));
+        setsEl.appendChild(btn);
+      });
+      body.appendChild(block);
     });
     cardsEl.appendChild(card);
   }

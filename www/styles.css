@@ -1,8 +1,10 @@
 /* =========================================================================
-   Workout Tracker — sistema visual
-   Hierro y tiza: interfaz monocroma; el color viene solo de los discos de
-   competición, que identifican los grupos musculares (rojo empuje, azul tirón,
-   amarillo pierna, verde core). Números en Barlow Condensed.
+   Workout Tracker — sistema visual "Arena" (v1.8)
+   Noche azul profundo, rojo de acción para lo que se toca, dorado para el
+   progreso (racha, récords, barras de avance) y verde para lo terminado.
+   Las piezas tienen esquinas cortadas en diagonal, como las insignias de rango.
+   Los grupos musculares conservan los colores de los discos de competición.
+   Números en Barlow Condensed.
    ========================================================================= */
 
 @font-face {
@@ -43,24 +45,33 @@
 
 :root,
 html[data-theme="oled"] {
-  --bg: #000000;
-  --surface: #0e0f11;
-  --surface-2: #17181b;
-  --surface-3: #212327;
-  --line: #222428;
-  --line-strong: #34363b;
-  --chalk: #ECEAE4;
-  --text: #ECEAE4;
-  --text-2: #A9A8A2;
-  --muted: #76767a;
-  --danger: #E0483E;
-  --danger-soft: rgba(224, 72, 62, 0.14);
+  --bg: #090c12;
+  --surface: #111621;
+  --surface-2: #182030;
+  --surface-3: #222c40;
+  --line: #1f2838;
+  --line-strong: #303c54;
+  --chalk: #f2f4f8;
+  --text: #eef1f6;
+  --text-2: #aab3c4;
+  --muted: #6d798e;
+  --accent: #ff4655;
+  --accent-deep: #c9232f;
+  --accent-soft: rgba(255, 70, 85, 0.14);
+  --gold: #ffb938;
+  --gold-soft: rgba(255, 185, 56, 0.14);
+  --ok: #2fd49a;
+  --ok-soft: rgba(47, 212, 154, 0.12);
+  --danger: #ff5a5f;
+  --danger-soft: rgba(255, 90, 95, 0.14);
   --plate-red: #E0483E;
   --plate-blue: #3D74E0;
   --plate-yellow: #EDBB2C;
   --plate-green: #3FA463;
-  --map-idle: #2b2d33;
-  --map-body: #131417;
+  --map-idle: #283246;
+  --map-body: #121826;
+  --cut: 14px;
+  --cut-sm: 8px;
 
   --font-ui: 'Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
   --font-num: 'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
@@ -77,14 +88,14 @@ html[data-theme="oled"] {
 }
 
 html[data-theme="charcoal"] {
-  --bg: #16171a;
-  --surface: #1e2023;
-  --surface-2: #26282c;
-  --surface-3: #303237;
-  --line: #2d2f34;
-  --line-strong: #3d4046;
-  --map-idle: #3a3d44;
-  --map-body: #24262a;
+  --bg: #15181e;
+  --surface: #1d2129;
+  --surface-2: #252a34;
+  --surface-3: #2f3541;
+  --line: #2b303b;
+  --line-strong: #3b4250;
+  --map-idle: #3a404d;
+  --map-body: #23272f;
 }
 
 html, body {
@@ -1750,3 +1761,286 @@ body.keyboard-open .rest-timer { display: none; }
 .sx-target { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .sx-dose { font-family: var(--font-num); font-weight: 800; font-size: 1.45rem; line-height: 1; color: var(--text); }
 .sx-rest { color: var(--muted); font-size: 0.85rem; }
+
+
+/* =========================================================================
+   v1.8 ARENA — capa de rediseño
+   ========================================================================= */
+
+/* Esquinas cortadas: arriba a la derecha y abajo a la izquierda */
+.week-card, .mission, .routine-card, .qs-btn, .sx, .chart-card, .kpi-card,
+.day-card, .progress-rank, .ladder, .exercise-head, .entry-card, .body-hero,
+.ms-stats > *, .ss-item, .settings-group, .modal-card {
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+.btn-primary, .btn-secondary, .btn-danger, .btn-danger-soft {
+  clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, var(--cut-sm) 100%, 0 calc(100% - var(--cut-sm)));
+  border-radius: 2px;
+}
+
+/* Fondo con un brillo rojo arriba y una trama diagonal muy tenue */
+html, body {
+  background:
+    radial-gradient(130% 55% at 50% -12%, rgba(255, 70, 85, 0.13), transparent 62%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 14px),
+    var(--bg);
+  background-attachment: fixed;
+}
+:focus-visible { outline-color: var(--accent); }
+
+/* Cabecera */
+.app-header { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.header-titles h1 {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 2.25rem; font-weight: 700; letter-spacing: 0.01em;
+}
+.header-titles h1::before {
+  content: ''; flex: none; width: 6px; height: 0.82em;
+  background: var(--accent); transform: skewX(-18deg);
+  box-shadow: 0 0 14px rgba(255, 70, 85, 0.6);
+}
+.subtitle { margin-left: 16px; }
+.icon-btn { border-color: var(--line-strong); background: var(--surface); }
+.icon-btn.active { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: var(--gold-soft); }
+
+/* Títulos de sección con la marca diagonal */
+.section-head h2, .settings-group h2, .wk-title {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 700; font-size: 1.35rem;
+}
+.section-head h2::before, .settings-group h2::before, .wk-title::before {
+  content: ''; width: 4px; height: 0.9em; flex: none;
+  background: var(--accent); transform: skewX(-18deg);
+}
+
+/* Botones */
+.btn { font-family: var(--font-num); font-weight: 700; font-size: 1.08rem; letter-spacing: 0.02em; }
+.btn-lg { font-size: 1.22rem; }
+.btn-primary {
+  background: linear-gradient(180deg, #ff5664, var(--accent) 55%, var(--accent-deep));
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.btn-primary:active { filter: brightness(0.92); }
+.btn-secondary { background: var(--surface-3); border-color: transparent; }
+.btn-text { color: var(--text); text-decoration-color: var(--accent); }
+.chip-btn { border-color: var(--line-strong); background: var(--surface); }
+.btn-icon { border-color: var(--line-strong); background: var(--surface); }
+
+/* Segmentados: el activo se marca con una línea roja abajo */
+.segmented { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.seg-btn { border-radius: 2px; position: relative; font-family: var(--font-num); font-size: 1rem; letter-spacing: 0.02em; }
+.segmented.slim .seg-btn { font-size: 0.95rem; }
+.seg-btn.active { background: var(--accent-soft); color: #fff; }
+.seg-btn.active::after {
+  content: ''; position: absolute; left: 18%; right: 18%; bottom: 2px; height: 2px;
+  background: var(--accent); box-shadow: 0 0 10px var(--accent);
+}
+
+/* Navegación inferior */
+.bottom-nav { background: color-mix(in srgb, #06080c 90%, transparent); border-top-color: var(--line-strong); }
+.nav-btn { position: relative; font-family: var(--font-num); font-size: 0.82rem; letter-spacing: 0.02em; }
+.nav-btn.active { color: #fff; }
+.nav-btn.active svg { color: var(--accent); filter: drop-shadow(0 0 6px rgba(255, 70, 85, 0.65)); }
+.nav-btn.active span { text-decoration: none; }
+.nav-btn.active::before {
+  content: ''; position: absolute; top: -7px; left: 50%; width: 30px; height: 3px;
+  transform: translateX(-50%) skewX(-20deg);
+  background: var(--accent); box-shadow: 0 0 12px var(--accent);
+}
+
+/* Tarjetas genéricas */
+.sx, .chart-card, .routine-card, .qs-btn, .exercise-head, .entry-card, .day-card, .ladder, .settings-group {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.note { background: var(--surface); border-left-color: var(--gold); }
+.note strong { color: var(--gold); }
+.pr-badge { background: var(--gold); color: #1d1300; border: 0; font-weight: 700; }
+.mtag { border-radius: 3px; }
+
+/* Barras de avance tipo XP */
+.xp-bar { position: relative; height: 10px; background: var(--surface-3); overflow: hidden; transform: skewX(-18deg); }
+.xp-bar i {
+  position: absolute; inset: 0 auto 0 0; display: block;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, 0.18) 9px 11px),
+    linear-gradient(90deg, #ff9f1c, var(--gold));
+  box-shadow: 0 0 12px rgba(255, 185, 56, 0.55);
+}
+.xp-bar.tier i { box-shadow: 0 0 12px color-mix(in srgb, var(--tc, var(--gold)) 60%, transparent); }
+
+/* ---------- Entrenar: tu semana ---------- */
+.train-hero { display: grid; gap: 12px; margin-bottom: 14px; }
+.week-card { padding: 16px 16px 14px; background: linear-gradient(180deg, var(--surface-2), var(--surface)); }
+.wk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.wk-title { font-family: var(--font-num); font-size: 1.25rem; }
+.wk-streak {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--font-num); font-weight: 700; font-size: 0.98rem; color: var(--muted);
+}
+.wk-streak svg { width: 15px; height: 15px; fill: currentColor; }
+.wk-streak.on { color: var(--gold); }
+.wk-streak.on svg { filter: drop-shadow(0 0 6px rgba(255, 185, 56, 0.7)); }
+.wk-days { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wk-days li {
+  display: grid; place-items: center; aspect-ratio: 1; max-height: 44px;
+  background: var(--surface-3); color: var(--muted);
+  font-family: var(--font-num); font-weight: 700; font-size: 1.05rem;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}
+.wk-days li.on { background: linear-gradient(180deg, #ffc95c, var(--gold)); color: #241600; }
+.wk-days li.today:not(.on) { background: var(--accent-soft); color: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+.wk-days li.today.on { box-shadow: inset 0 0 0 2px #fff6; }
+.wk-xp { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.wk-xp p { color: var(--text-2); font-size: 0.92rem; white-space: nowrap; }
+.wk-xp b { font-family: var(--font-num); font-size: 1.25rem; color: var(--gold); }
+
+/* ---------- Entrenar: siguiente rutina ---------- */
+.mission {
+  position: relative;
+  padding: 18px 16px 16px 20px;
+  background:
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--mc) 30%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.mission::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: var(--mc); box-shadow: 0 0 16px var(--mc);
+}
+.mission-kicker { color: var(--text-2); font-size: 0.92rem; }
+.mission-name {
+  margin: 2px 0 4px;
+  font-family: var(--font-num); font-weight: 700; font-size: 3.1rem; line-height: 0.95;
+  text-transform: uppercase; letter-spacing: 0.02em;
+}
+.mission-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text-2); margin-bottom: 10px; }
+.mission .muscle-tags { margin-bottom: 14px; }
+.mission-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.mission-view { padding: 0 20px; }
+
+/* Accesos rápidos y lista de rutinas */
+.quick-start { margin-bottom: 22px; }
+.qs-btn { min-height: 84px; }
+.qs-title { font-size: 1.2rem; }
+.routine-card { grid-template-columns: 5px 1fr; }
+.routine-card.is-next { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent); }
+.routine-card-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; text-transform: uppercase; letter-spacing: 0.02em; }
+.routine-card-ex { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.routine-card-actions { padding-bottom: 12px; }
+.routine-card .btn-icon { border: 0; background: transparent; }
+
+/* ---------- Sesión ---------- */
+.sv-head { flex-wrap: wrap; padding-bottom: 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); border-bottom-color: var(--line-strong); }
+.sv-name { text-transform: uppercase; letter-spacing: 0.02em; font-size: 1.75rem; }
+#sessionClock { color: var(--gold); font-size: 1.15rem; }
+.sv-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--surface-3); }
+.sv-progress span {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  box-shadow: 0 0 10px rgba(255, 140, 70, 0.7);
+  transition: width 0.3s ease;
+}
+.sx { padding: 14px 14px 12px; }
+.sx-head { grid-template-columns: auto 1fr auto auto; }
+.sx-num {
+  display: grid; place-items: center; width: 34px; height: 34px; margin-top: 1px;
+  background: var(--surface-3); color: var(--text-2);
+  font-family: var(--font-num); font-weight: 700; font-size: 1.2rem;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}
+.sx.current {
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(255, 70, 85, 0.16), transparent 70%),
+    linear-gradient(180deg, var(--surface-3), var(--surface-2));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.sx.current .sx-num { background: var(--accent); color: #fff; }
+.sx.complete { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 40%, transparent); }
+.sx.complete .sx-num { background: var(--ok); color: #03140d; }
+.sx.complete .sx-count { color: var(--ok); }
+.sx.complete:not(.current) .sx-grid, .sx.complete:not(.current) .sx-foot { opacity: 0.6; }
+.sx-row { border-top-color: var(--line); }
+.sx-row input { background: var(--bg); border-color: var(--line-strong); border-radius: 3px; }
+.sx-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sx-check { border-radius: 3px; border-color: var(--line-strong); }
+.sx.current .sx-row:not(.done) .sx-check { border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); color: var(--text-2); }
+.sx-row.done { background: var(--ok-soft); }
+.sx-row.done .sx-check { background: var(--ok); border-color: var(--ok); color: #03140d; box-shadow: 0 0 12px rgba(47, 212, 154, 0.45); }
+.sx-row.done .sx-n { color: var(--ok); }
+.rest-timer { border-radius: 4px; }
+
+/* ---------- Progreso ---------- */
+.progress-rank {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px;
+  margin: 12px 0 0; padding: 14px 16px;
+  background:
+    radial-gradient(70% 120% at 0% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.pr-body { display: grid; gap: 7px; min-width: 0; }
+.pr-tier { font-family: var(--font-num); font-weight: 700; font-size: 1.55rem; line-height: 1; color: var(--tc); text-transform: uppercase; letter-spacing: 0.03em; }
+.kpi-grid { gap: 8px; border: 0; margin: 12px 0 14px; }
+.kpi-card, .kpi-card + .kpi-card {
+  padding: 12px 12px 12px; border: 0;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.kpi-card:first-child .kpi-value { color: var(--gold); }
+.kpi-value { font-size: 1.6rem; }
+.chart-card .segmented { margin-bottom: 2px; }
+
+/* ---------- Historial ---------- */
+.history-toolbar { gap: 8px; }
+.search-wrap { border-radius: 3px; background: var(--surface); border: 1px solid var(--line-strong); }
+.search-wrap:focus-within { border-color: var(--accent); }
+.day-card { margin-bottom: 12px; padding: 14px 14px 10px; }
+.day-card.has-pr { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
+.day-head {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.day-date {
+  display: grid; place-items: center; width: 50px; height: 52px;
+  background: var(--accent-soft); color: #fff;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.day-date b { font-family: var(--font-num); font-size: 1.6rem; line-height: 0.9; }
+.day-date span { font-size: 0.75rem; color: var(--text-2); margin-top: -4px; }
+.day-titles { min-width: 0; display: grid; gap: 2px; }
+.day-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 1.35rem; line-height: 1.05; }
+.day-routine {
+  padding: 2px 8px; border-radius: 3px;
+  background: var(--surface-3); color: var(--text);
+  font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.day-meta { color: var(--muted); font-size: 0.86rem; }
+.day-body { display: grid; }
+.hx { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.hx:last-child { border-bottom: 0; padding-bottom: 4px; }
+.hx-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hx-name { font-weight: 600; font-size: 1rem; }
+.hx-rm { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.hx-sets { display: flex; flex-wrap: wrap; gap: 6px; }
+.hx-set {
+  display: inline-flex; align-items: baseline; gap: 2px;
+  width: auto; min-height: 36px; padding: 6px 10px;
+  border: 1px solid var(--line-strong); border-radius: 3px;
+  background: var(--surface-3); color: var(--text);
+}
+.hx-set b { font-family: var(--font-num); font-size: 1.15rem; }
+.hx-set span { font-family: var(--font-num); font-size: 1rem; color: var(--text-2); }
+.hx-set.pr { border-color: var(--gold); background: var(--gold-soft); }
+.hx-set.pr i { font-style: normal; color: var(--gold); margin-right: 3px; font-size: 0.85rem; }
+.hx-set:active { background: var(--surface-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-progress span { transition: none; }
+}
+.routine-card-name .fail-pill, .mission-meta .fail-pill { text-transform: none; letter-spacing: 0.02em; }
+.rest-timer {
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+  border: 0;
+  box-shadow: 0 -1px 0 var(--accent), 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.rest-fill { background: linear-gradient(90deg, var(--accent), var(--gold)); }
+.rest-time { color: var(--gold); }

@@ -479,6 +479,125 @@ function lastDoneDate(r) {
   return best;
 }
 
+// ---------------------------------------------------------------------
+// Inicio de Entrenar: semana y siguiente rutina
+// ---------------------------------------------------------------------
+const WEEK_GOAL = 3;
+const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+function weekStart(iso) {
+  const d = parseISODate(iso);
+  const dow = (d.getDay() + 6) % 7; // lunes = 0
+  d.setDate(d.getDate() - dow);
+  return d;
+}
+
+function isoOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Días entrenados esta semana, series de la semana y racha de semanas seguidas con al menos un entreno. */
+function weekStats() {
+  const today = todayISO();
+  const start = weekStart(today);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return isoOf(d);
+  });
+  const trainedDays = new Set(records.map((r) => r.fecha));
+  const daySet = new Set(days);
+  const series = records.filter((r) => daySet.has(r.fecha)).length;
+  const trained = days.filter((d) => trainedDays.has(d)).length;
+  // Racha: semanas seguidas con entreno, contando la actual solo si ya entrenaste
+  const weeks = new Set([...trainedDays].map((f) => isoOf(weekStart(f))));
+  let streak = 0;
+  const cursor = new Date(start);
+  if (!weeks.has(isoOf(cursor))) cursor.setDate(cursor.getDate() - 7);
+  while (weeks.has(isoOf(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return { days, today, trainedDays, series, trained, streak };
+}
+
+/** La rutina que toca: la que sigue a la última que hiciste, en el orden de tu lista. */
+function nextRoutine() {
+  if (!routines.length) return null;
+  let lastIdx = -1;
+  let lastDate = '';
+  routines.forEach((r, i) => {
+    const d = lastDoneDate(r);
+    if (d && d > lastDate) { lastDate = d; lastIdx = i; }
+  });
+  return { routine: routines[(lastIdx + 1) % routines.length], prev: lastIdx >= 0 ? routines[lastIdx] : null };
+}
+
+function routineGroupColor(r) {
+  const counts = new Map();
+  r.items.forEach((it) => {
+    getExerciseMuscles(it.name).primary.forEach((id) => {
+      const g = CAT().muscle(id)?.group;
+      if (g) counts.set(g, (counts.get(g) || 0) + 1);
+    });
+  });
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return top ? CAT().group(top[0]).color : 'var(--accent)';
+}
+
+function renderTrainHero() {
+  const el = document.getElementById('trainHero');
+  const w = weekStats();
+  const pct = Math.min(100, Math.round((w.trained / WEEK_GOAL) * 100));
+  const next = nextRoutine();
+  const weekHtml = `
+    <section class="week-card" aria-label="Tu semana">
+      <div class="wk-top">
+        <h2 class="wk-title">Tu semana</h2>
+        <span class="wk-streak${w.streak ? ' on' : ''}">${FAIL_ICON}${w.streak ? `Racha de ${w.streak} ${w.streak === 1 ? 'semana' : 'semanas'}` : 'Empieza tu racha'}</span>
+      </div>
+      <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
+      <div class="wk-xp">
+        <div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${WEEK_GOAL}" aria-valuenow="${w.trained}"><i style="width:${pct}%"></i></div>
+        <p><b>${w.trained}</b> de ${WEEK_GOAL} entrenos${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}</p>
+      </div>
+    </section>`;
+  let missionHtml = '';
+  if (next) {
+    const r = next.routine;
+    const sets = r.items.reduce((a, it) => a + (Number(it.sets) || 0), 0);
+    missionHtml = `
+      <section class="mission" style="--mc:${routineGroupColor(r)}">
+        <p class="mission-kicker">${next.prev ? `Te toca después de ${escapeHtml(next.prev.name)}` : 'Para empezar'}</p>
+        <h2 class="mission-name">${escapeHtml(r.name)}</h2>
+        <p class="mission-meta">${r.items.length} ejercicios, ${sets} series, unos ${routineMinutes(r)} min${r.failure ? failPill() : ''}</p>
+        <div class="muscle-tags">${muscleTagsForIds(routineMuscleIds(r.items).slice(0, 5))}</div>
+        <div class="mission-actions">
+          <button class="btn btn-primary btn-lg mission-start" type="button">Empezar ${escapeHtml(r.name)}</button>
+          <button class="btn btn-secondary btn-lg mission-view" type="button">Ver</button>
+        </div>
+      </section>`;
+  }
+  el.innerHTML = weekHtml + missionHtml;
+  if (next) {
+    el.querySelector('.mission-start').addEventListener('click', () => startSessionFromRoutine(next.routine));
+    el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(next.routine));
+  }
+}
+
+/** Nombre de la rutina que se hizo un día (si se hizo al menos la mitad de sus ejercicios). */
+function routineForDay(names) {
+  let best = null;
+  let bestHits = 0;
+  routines.forEach((r) => {
+    const own = new Set(r.items.map((it) => it.name));
+    if (!own.size) return;
+    const hits = [...names].filter((n) => own.has(n)).length;
+    if (hits >= Math.ceil(own.size / 2) && hits > bestHits) { best = r.name; bestHits = hits; }
+  });
+  return best;
+}
+
 function renderRoutines() {
   const list = document.getElementById('routineList');
   list.innerHTML = '';
@@ -486,18 +605,19 @@ function renderRoutines() {
     list.innerHTML = '<div class="empty-inline">No tienes rutinas. Crea una con "Nueva rutina" o restaura las sugeridas en Ajustes.</div>';
     return;
   }
+  const next = nextRoutine();
   routines.forEach((r) => {
     const ids = routineMuscleIds(r.items);
     const groups = CAT().GROUPS.filter((g) => ids.some((id) => CAT().muscle(id).group === g.id));
     const last = lastDoneDate(r);
     const card = document.createElement('div');
-    card.className = 'routine-card';
+    card.className = `routine-card${next && next.routine === r ? ' is-next' : ''}`;
     card.innerHTML = `
       <div class="routine-stripe">${groups.map((g) => `<i style="--mc:${g.color}"></i>`).join('') || '<i style="--mc:var(--line-strong)"></i>'}</div>
       <button class="routine-card-body" type="button">
         <span class="routine-card-name">${escapeHtml(r.name)}${r.failure ? failPill() : ''}</span>
         <span class="routine-card-meta">${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, unos ${routineMinutes(r)} min${last ? `. Última vez: ${formatDateFriendly(last).toLowerCase()}` : ''}</span>
-        <span class="routine-card-ex">${r.items.map((it) => escapeHtml(it.name)).join(', ') || 'Sin ejercicios todavía'}</span>
+        <span class="routine-card-ex">${r.items.length ? `${r.items.slice(0, 2).map((it) => escapeHtml(it.name)).join(', ')}${r.items.length > 2 ? ` y ${r.items.length - 2} más` : ''}` : 'Sin ejercicios todavía'}</span>
       </button>
       <div class="routine-card-actions">
         <button class="btn btn-primary btn-sm rc-start" type="button">Empezar</button>
@@ -760,7 +880,10 @@ function renderTrain() {
     document.querySelectorAll('[data-train-mode]').forEach((b) => b.classList.toggle('active', b.dataset.trainMode === trainMode));
     document.getElementById('paneRutinas').classList.toggle('hidden', trainMode !== 'rutinas');
     document.getElementById('paneSuelta').classList.toggle('hidden', trainMode !== 'suelta');
-    if (trainMode === 'rutinas') renderRoutines();
+    if (trainMode === 'rutinas') {
+      renderTrainHero();
+      renderRoutines();
+    }
     if (activeTab === 'entrenar') {
       document.getElementById('headerSubtitle').textContent =
         trainMode === 'rutinas' ? 'Elige una rutina o empieza libre' : 'Una serie a la vez, sin rutina';
@@ -793,8 +916,10 @@ function renderSessionStats() {
     const rec = s.done ? records.find((r) => r.id === s.recordId) : null;
     return b + (rec ? rec.peso * rec.reps : 0);
   }, 0), 0);
+  const total = session.exercises.reduce((a, ex) => a + ex.sets.length, 0);
   document.getElementById('sessionStats').textContent =
-    `${n} ${n === 1 ? 'serie' : 'series'}${vol > 0 ? `, ${formatVolume(vol)}` : ''}`;
+    `${n}${total ? ` de ${total}` : ''} ${(total || n) === 1 ? 'serie' : 'series'}${vol > 0 ? `, ${formatVolume(vol)}` : ''}`;
+  document.getElementById('sessionProgressFill').style.width = `${total ? Math.round((n / total) * 100) : 0}%`;
 }
 
 function renderSession() {
@@ -805,7 +930,12 @@ function renderSession() {
   if (!session.exercises.length) {
     wrap.innerHTML = '<div class="empty-inline">Agrega el primer ejercicio para empezar.</div>';
   }
-  session.exercises.forEach((ex, exIdx) => wrap.appendChild(renderSessionExercise(ex, exIdx)));
+  const current = session.exercises.findIndex((ex) => !ex.sets.length || ex.sets.some((x) => !x.done));
+  session.exercises.forEach((ex, exIdx) => {
+    const card = renderSessionExercise(ex, exIdx);
+    if (exIdx === current) card.classList.add('current');
+    wrap.appendChild(card);
+  });
 }
 
 /** Ejercicio con mancuernas: el peso que se anota es el de una mancuerna. */
@@ -842,6 +972,7 @@ function renderSessionExercise(ex, exIdx) {
     : '';
   card.innerHTML = `
     <header class="sx-head">
+      <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
         <h3 class="sx-name">${escapeHtml(ex.name)}</h3>
         ${tags ? `<div class="muscle-tags">${tags}</div>` : ''}

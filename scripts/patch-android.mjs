@@ -170,7 +170,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applySystemBars("#000000");
+        applySystemBars("#090c12");
         ensureNativeBridge();
     }
 
@@ -296,7 +296,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void setSystemBars(final String hexColor) {
-            runOnUiThread(() -> applySystemBars(hexColor != null ? hexColor : "#000000"));
+            runOnUiThread(() -> applySystemBars(hexColor != null ? hexColor : "#090c12"));
         }
     }
 }
