@@ -48,9 +48,11 @@
 
   // Brazo izquierdo en su marco vertical: el brazo gira desde el hombro y el antebrazo
   // (con la mano) gira además desde el codo.
-  const UPPER_BASE = [[[53, 94], [79, 94], [81, 130], [78, 176], [54, 176], [51, 130]]];
+  // Contorno del brazo con más vértices: curva del bíceps/tríceps y codo más fino
+  const UPPER_BASE = [[[54, 96], [66, 92], [78, 96], [81.5, 116], [81.2, 136], [78.6, 156], [76.6, 174], [66, 178], [55.6, 174], [52.2, 154], [51, 132], [52, 110]]];
   const FORE_BASE = [
-    [[55, 168], [77, 168], [80, 190], [74, 251], [58, 251], [52, 190]],
+    // Antebrazo: ancho bajo el codo (braquiorradial) y afinándose hacia la muñeca
+    [[54.5, 168], [66, 166], [77.5, 168], [80.6, 184], [79.6, 200], [75.6, 232], [73.6, 251], [58.4, 251], [55.4, 232], [52, 198], [52.6, 182]],
     // Mano relajada, dedos juntos y el pulgar pegado
     [[58, 249], [74, 249], [79, 257], [81, 267], [77.5, 271], [78, 280], [73, 289], [64, 292], [57, 284], [55, 266]]
   ];
@@ -87,8 +89,8 @@
     ['triceps', [[59.5, 150], [64, 128], [66.5, 139], [70.5, 160], [65.5, 172], [57.5, 162]]]
   ];
   const FOREARM = [
-    ['antebrazos', [[56, 178], [66, 178], [64, 212], [61, 244], [55, 196]]],
-    ['antebrazos', [[66, 178], [76, 178], [78, 194], [72, 242], [61, 244], [64, 212]]]
+    ['antebrazos', [[55.2, 178], [66, 176], [64.5, 212], [61, 246], [56.6, 226], [53.2, 196]]],
+    ['antebrazos', [[66, 176], [77, 178], [79.4, 192], [78.6, 204], [74.6, 234], [71.6, 246], [61, 246], [64.5, 212]]]
   ];
 
   const FRONT_TORSO = [
@@ -99,12 +101,14 @@
     ['pectoral', [[99, 83], [119.5, 83], [119.5, 99], [98, 103], [74, 108], [78.5, 90]]],
     ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [86, 118], [74, 108], [98, 103]]],
     ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132.5], [80, 124], [74, 108], [86, 118], [103, 121]]],
-    // Serrato: tres haces que llenan la franja de las costillas, del pectoral a la cintura,
-    // con bordes en diagonal (de afuera-arriba a adentro-abajo) y el borde externo pegado
-    // al contorno, como los vastos llenan el muslo
-    ['serratos', [[79.8, 125.5], [94, 132.5], [106.5, 135.5], [106.5, 148], [78, 136]]],
-    ['serratos', [[78, 136], [106.5, 148], [106.5, 160], [80.4, 149.5]]],
-    ['serratos', [[80.4, 149.5], [106.5, 160], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [84.2, 160]]],
+    // Serrato: tres haces que llenan la franja de las costillas, con el borde externo
+    // pegado al contorno. Hacia el abdomen cada haz termina en un diente, y entre los
+    // dientes entran los dedos del oblicuo: así se intercalan como en el cuerpo.
+    ['serratos', [[79.8, 125.5], [94, 132.5], [106.5, 135.5], [106.5, 141], [99.5, 146.5], [78, 137]]],
+    ['serratos', [[78, 137], [99.5, 146.5], [106.5, 153.5], [100.5, 159], [80.6, 150.5]]],
+    ['serratos', [[80.6, 150.5], [100.5, 159], [106.5, 165], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [84.2, 160]]],
+    ['oblicuos', [[106.5, 141], [106.5, 153.5], [99.5, 146.5]]],
+    ['oblicuos', [[106.5, 153.5], [106.5, 165], [100.5, 159]]],
     // Oblicuo externo en dos haces largos que bajan en diagonal y convergen sobre la
     // línea inguinal; el borde externo sigue la cintura
     ['oblicuos', [[87.2, 168.5], [96.5, 167], [101, 196], [106, 229], [104, 237], [88.5, 223.5], [91.2, 211], [96.2, 197]]],
@@ -143,12 +147,11 @@
     // más abajo, la columna de los lumbares: las piezas encajan sin huecos.
     ['dorsales', [[80, 100], [99.8, 92], [106, 106], [109.4, 121], [113.6, 138], [80, 142], [76, 135], [76, 114]]],
     ['dorsales', [[80, 142], [113.6, 138], [115.5, 146], [112.5, 166], [106, 190], [104.5, 204], [99, 202], [95, 188], [86, 163]]],
-    // Trapecio: porción alta y media/baja
-    ['trapecio', [[120, 55], [134, 61], [162, 76], [142, 88], [98, 88], [78, 76], [106, 61]], true],
-    // Trapecio medio e inferior: rombo que baja entre las escápulas hasta media espalda
-    ['trapecio', [[98, 88], [142, 88], [134, 106], [124.5, 146], [120, 156], [115.5, 146], [106, 106]], true],
     ['deltRear', DELT_REAR],
     ['deltLateral', DELT_OUTER],
+    // Trapecio en una sola pieza (alto, medio e inferior en rombo hasta media espalda),
+    // encima de los deltoides para que se vea entero al seleccionarlo
+    ['trapecio', [[120, 55], [134, 61], [162, 76], [142, 88], [134, 106], [124.5, 146], [120, 156], [115.5, 146], [106, 106], [98, 88], [78, 76], [106, 61]], true],
     // Lumbares (erectores de la columna): una columna larga junto a la columna vertebral
     // que nace bajo el trapecio y otra externa que se afina hacia arriba
     ['lumbares', [[115.5, 147], [119.5, 156.5], [119.5, 213], [113.5, 210], [112, 198], [112.5, 168]]],
@@ -182,17 +185,20 @@
   const bodyPolys = (list, f, cls = 'bm-body') => `<g class="${cls}">${list.map((p) => poly(f(p))).join('')}</g>`;
   const musclePolys = (list, f) => list.map(([id, p]) => poly(f(p), 'bm-muscle', id)).join('');
 
-  function legs(front) {
-    const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) =>
+  function legs(front, outline = false) {
+    const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) => outline ? bodyPolys(LEG_BASE, f, 'bm-outline') :
       bodyPolys(LEG_BASE, f) +
       (front ? bodyPolys(FRONT_KNEE, f, 'bm-facet') : '') +
       musclePolys(front ? FRONT_LEG : BACK_LEG, f));
     return one(false) + one(true);
   }
 
-  function arms(front) {
+  function arms(front, outline = false) {
     const upperMuscles = front ? BICEPS : TRICEPS;
     const one = (mirror) => side(mirror, SHOULDER, ARM_ANGLE, (f) => {
+      if (outline) {
+        return side(mirror, ELBOW, FORE_ANGLE, (g) => bodyPolys(FORE_BASE, g, 'bm-outline')) + bodyPolys(UPPER_BASE, f, 'bm-outline');
+      }
       // Antebrazo primero: el brazo tapa la unión del codo
       const fore = side(mirror, ELBOW, FORE_ANGLE, (g) => bodyPolys(FORE_BASE, g) + musclePolys(FOREARM, g));
       return fore + bodyPolys(UPPER_BASE, f) + musclePolys(upperMuscles, f);
@@ -203,6 +209,9 @@
   function figure(view, offsetX) {
     const front = view === 'front';
     let out = `<g transform="translate(${offsetX + PAD} 0)">`;
+    // Contorno de la silueta: la misma figura con un trazo ancho, debajo de todo; las
+    // piezas de encima tapan las uniones internas y solo queda el borde exterior
+    out += `<g class="bm-silhouette">${legs(front, true)}${arms(front, true)}<g class="bm-outline">${poly(NECK)}${poly(TORSO)}${poly(HEAD)}</g></g>`;
     // Piernas y brazos primero: el torso y los deltoides quedan encima de sus uniones
     out += legs(front);
     out += arms(front);
