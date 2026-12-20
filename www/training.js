@@ -1679,9 +1679,11 @@ function buildSessionItems(muscleIds) {
     for (const c of candidates) if (picks.length < perMuscle && !picks.includes(c)) picks.push(c);
     picks.slice(0, perMuscle).forEach((c) => {
       used.add(foldText(c.name));
+      // Mismo criterio que Push / Pull / Legs: series al fallo, básicos pesados con
+      // descanso largo y aislamiento en 8–12 con 2 series
       chosen.push(c.compound
-        ? { name: c.name, sets: 3, reps: '6–10', rest: 120 }
-        : { name: c.name, sets: 3, reps: '10–15', rest: 60 });
+        ? { name: c.name, sets: 3, reps: '6–8', rest: 150 }
+        : { name: c.name, sets: 2, reps: '8–12', rest: 90 });
     });
   }
   return chosen.sort((a, b) => b.rest - a.rest).slice(0, 7);
@@ -1698,7 +1700,8 @@ function buildSessionFromMuscles() {
   const r = {
     id: newId('r'),
     name: names.length <= 3 ? names.join(', ') : `${names.slice(0, 2).join(', ')} y ${names.length - 2} más`,
-    desc: 'Sesión armada según los músculos que elegiste.',
+    desc: 'Sesión armada según los músculos que elegiste. Todas las series al fallo.',
+    failure: true,
     items
   };
   multiMode = false;
