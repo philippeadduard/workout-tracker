@@ -68,8 +68,9 @@ html[data-theme="oled"] {
   --plate-blue: #3D74E0;
   --plate-yellow: #EDBB2C;
   --plate-green: #3FA463;
-  --map-idle: #283246;
-  --map-body: #121826;
+  --map-idle: #2d3850;
+  --map-body: #1b2232;
+  --map-edge: #2c364b;
   --cut: 14px;
   --cut-sm: 8px;
 
@@ -95,7 +96,8 @@ html[data-theme="charcoal"] {
   --line: #2b303b;
   --line-strong: #3b4250;
   --map-idle: #3a404d;
-  --map-body: #23272f;
+  --map-body: #2a2f38;
+  --map-edge: #3a414d;
 }
 
 html, body {
@@ -578,7 +580,7 @@ body.keyboard-open .views-container { padding-bottom: 24px; }
 .bodymap-svg { display: block; width: 100%; height: auto; }
 
 
-.bm-body * { fill: var(--map-body); }
+.bm-body * { fill: var(--map-body); stroke: var(--map-edge); stroke-width: 1.2; stroke-linejoin: round; }
 .bm-facet * { fill: color-mix(in srgb, var(--map-idle) 40%, var(--map-body)); stroke: var(--bg); stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
 .bm-label { fill: var(--muted); font: 500 17px var(--font-ui); }
 .bm-muscle {

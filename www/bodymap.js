@@ -74,8 +74,11 @@
   // Brazo (marco vertical). Bíceps: cabeza corta y larga. Tríceps: cabeza lateral
   // (afuera), larga (adentro) y medial abajo, las tres convergiendo en el codo.
   const BICEPS = [
-    ['biceps', [[56, 110], [66, 110], [66, 170], [57, 160], [52, 131]]],
-    ['biceps', [[66, 110], [76, 110], [80, 131], [75, 159], [66, 170]]]
+    // Cabeza larga (afuera) y corta (adentro) en huso, que convergen en el tendón del
+    // codo; el braquial asoma abajo por fuera
+    ['biceps', [[53.5, 111], [65, 107.5], [66, 150], [64, 166], [58, 157], [52.5, 132]]],
+    ['biceps', [[65, 107.5], [76.5, 110.5], [80, 131], [75, 155], [67, 167], [66, 150]]],
+    ['biceps', [[52.5, 134], [58, 157], [64, 166], [63, 172], [56.5, 170], [52.5, 152]]]
   ];
   const TRICEPS = [
     ['triceps', [[53, 107], [65, 105.5], [64, 128], [59.5, 150], [54.5, 141], [51.5, 126]]],
@@ -88,16 +91,22 @@
   ];
 
   const FRONT_TORSO = [
-    ['trapecio', [[108, 60], [113, 73], [99, 79], [80, 80], [93, 68]]],
-    // Pectoral: porción clavicular (arriba) y esternal (abajo)
-    ['pectoral', [[119.5, 84], [119.5, 102], [97, 104], [79, 108], [77, 105], [84, 91], [100, 84]]],
-    ['pectoral', [[119.5, 102], [119.5, 125], [106, 133], [88, 131], [77, 121], [79, 108], [97, 104]]],
+    // Trapecio superior: la pendiente del cuello al hombro, pegada al contorno
+    ['trapecio', [[79, 77.5], [100, 66], [103.6, 60.5], [106.5, 66.5], [107.5, 73], [97, 78], [85, 80]]],
+    // Pectoral en abanico: tres haces (clavicular, esternal y bajo) que convergen en la
+    // axila bajo el deltoide, como los vastos convergen en la rodilla
+    ['pectoral', [[100, 84], [119.5, 84], [119.5, 99], [98, 103], [77.5, 107], [84, 91.5]]],
+    ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [88, 117], [77.5, 107], [98, 103]]],
+    ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132], [82, 123.5], [77.5, 107], [88, 117], [103, 121]]],
     // Serrato: tres digitaciones cortas en diagonal, como dientes bajo el pectoral
-    ['serratos', [[79, 127], [92, 132], [104, 136], [100, 144.5], [81, 141.5]]],
-    ['serratos', [[81.5, 143.5], [100, 146.5], [106.5, 149], [101.5, 156], [84, 154]]],
-    ['serratos', [[84.5, 156], [101.5, 158.5], [106.5, 160.5], [106.5, 166.5], [89, 167]]],
-    // Oblicuo externo, que baja hasta la línea inguinal
-    ['oblicuos', [[89, 167], [106, 166], [107.5, 206], [111, 238], [104, 236], [91, 221], [92, 210], [94, 197]]],
+    // (el borde externo sigue el contorno del torso, sin dejar franja oscura)
+    ['serratos', [[79.3, 126.5], [92, 131.5], [104, 136], [100, 144.5], [78, 141.5]]],
+    ['serratos', [[78.6, 143.5], [100, 146.5], [106.5, 149], [101.5, 156], [82.4, 154.5]]],
+    ['serratos', [[83, 156.5], [101.5, 158.5], [106.5, 160.5], [106.5, 166.5], [86.8, 167.5]]],
+    // Oblicuo externo en dos haces largos que bajan en diagonal y convergen sobre la
+    // línea inguinal; el borde externo sigue la cintura
+    ['oblicuos', [[87.2, 168.5], [96.5, 167], [101, 196], [106, 229], [104, 237], [88.5, 223.5], [91.2, 211], [96.2, 197]]],
+    ['oblicuos', [[96.5, 167], [106.5, 166.5], [107.5, 206], [111, 238], [106, 229], [101, 196]]],
     // Recto abdominal: el bloque alto sigue el borde inferior del pectoral y es el más
     // ancho; los bloques se estrechan hacia abajo y el último es una sola pieza larga
     ['abdominales', [[106.5, 135.5], [119.5, 128.5], [119.5, 154], [107.5, 155]]],
@@ -150,11 +159,11 @@
     // Isquiotibiales teselados como el cuádriceps: bíceps femoral afuera, semitendinoso
     // al centro y semimembranoso como gota baja por dentro; convergen a los lados de la
     // rodilla. Arrancan bajo el pliegue del glúteo, que los tapa arriba.
-    ['isquios', [[76.5, 250], [93, 251], [95, 290], [96, 330], [91, 338], [84, 326], [77.5, 292], [76, 262]]],
-    ['isquios', [[93, 251], [107, 252], [106, 290], [103, 318], [100, 336], [96, 330], [95, 290]]],
+    ['isquios', [[87.5, 218], [93, 236], [95, 290], [96, 330], [91, 338], [84, 326], [77.5, 292], [76.6, 252], [81.5, 236]]],
+    ['isquios', [[93, 236], [107, 244], [106, 290], [103, 318], [100, 336], [96, 330], [95, 290]]],
     ['isquios', [[106, 290], [111, 300], [113.5, 322], [112, 334], [106, 341], [100, 336], [103, 318]]],
     // Aductor mayor: franja interna, la misma que se ve de frente
-    ['aductores', [[107, 252], [118.5, 250], [118, 280], [116, 300], [114.2, 318], [113.5, 322], [111, 300], [106, 290]]],
+    ['aductores', [[107, 244], [118.5, 246], [118, 280], [116, 300], [114.2, 318], [113.5, 322], [111, 300], [106, 290]]],
     // Gemelos: cabeza externa (más corta) e interna (más baja), con forma de rombo
     ['gemelos', [[87, 358], [101, 355.5], [101.5, 390], [97.5, 411], [91.5, 403], [86.5, 384]]],
     ['gemelos', [[102.5, 355.5], [116.5, 358], [120.5, 377], [118.5, 400], [111, 417], [104, 413], [102, 390]]]
