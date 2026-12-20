@@ -89,6 +89,13 @@ function migrateExerciseMeta(meta) {
       changed = true;
     });
     if (m.secondary) m.secondary = m.secondary.filter((id) => !(m.primary || []).includes(id));
+    // v1.9: los serratos ya no existen como músculo
+    ['primary', 'secondary'].forEach((role) => {
+      if (Array.isArray(m[role]) && m[role].some((id) => !CAT().muscle(id))) {
+        m[role] = m[role].filter((id) => CAT().muscle(id));
+        changed = true;
+      }
+    });
   });
   return changed;
 }

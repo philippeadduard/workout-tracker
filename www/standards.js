@@ -168,7 +168,7 @@
     gluteos: ['hipThrust', 'rdl'],
     gemelos: ['calf'],
     lumbares: ['deadlift', 'rdl']
-    // abdominales, oblicuos, serratos y aductores: no hay un estándar con carga confiable
+    // abdominales, oblicuos y aductores: no hay un estándar con carga confiable
   };
 
   // Rangos: el puntaje es un nivel continuo (1 = principiante … 5 = élite)

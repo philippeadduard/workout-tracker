@@ -106,16 +106,13 @@
     ['pectoral', [[99, 83], [119.5, 83], [119.5, 99], [98, 103], [74, 108], [78.5, 90]]],
     ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [86, 118], [74, 108], [98, 103]]],
     ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132.5], [80, 124], [74, 108], [86, 118], [103, 121]]],
-    // Serrato: tres haces diagonales pegados al contorno que terminan en dientes. El
-    // oblicuo sube por el borde del abdomen y entra entre los dientes en una sola pieza,
-    // así no hay piezas encimadas y cada músculo se selecciona entero.
-    ['serratos', [[79.8, 125.5], [94, 132.5], [103, 135], [102, 140], [96, 146], [78, 137]]],
-    ['serratos', [[78, 137], [96, 146], [103, 152.5], [97.5, 158], [80.6, 150.5]]],
-    ['serratos', [[80.6, 150.5], [97.5, 158], [104, 164], [104, 166.8], [96.5, 167], [87.2, 168.5], [84.2, 160]]],
+    // Oblicuo alto: la franja de las costillas entre el pectoral y la cintura, pegada al
+    // contorno del torso
+    ['oblicuos', [[79.8, 125.5], [94, 132.5], [106.5, 135.5], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [84.2, 160], [80.4, 149.5], [78, 137]]],
     // Oblicuo externo en dos haces largos que bajan en diagonal y convergen sobre la
     // línea inguinal; el borde externo sigue la cintura
     ['oblicuos', [[87.2, 168.5], [96.5, 167], [101, 196], [106, 229], [104, 237], [88.5, 223.5], [91.2, 211], [96.2, 197]]],
-    ['oblicuos', [[103, 135], [106.5, 135.5], [106.5, 166.5], [107.5, 206], [111, 238], [106, 229], [101, 196], [96.5, 167], [104, 166.8], [104, 164], [97.5, 158], [103, 152.5], [96, 146], [102, 140]]],
+    ['oblicuos', [[96.5, 167], [106.5, 166.5], [107.5, 206], [111, 238], [106, 229], [101, 196]]],
     // Recto abdominal: el bloque alto sigue el borde inferior del pectoral y es el más
     // ancho; los bloques se estrechan hacia abajo y el último es una sola pieza larga
     ['abdominales', [[106.5, 135.5], [119.5, 128.5], [119.5, 154], [107.5, 155]]],
