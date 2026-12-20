@@ -495,8 +495,8 @@ function renderRoutines() {
     card.innerHTML = `
       <div class="routine-stripe">${groups.map((g) => `<i style="--mc:${g.color}"></i>`).join('') || '<i style="--mc:var(--line-strong)"></i>'}</div>
       <button class="routine-card-body" type="button">
-        <span class="routine-card-name">${escapeHtml(r.name)}</span>
-        <span class="routine-card-meta">${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, unos ${routineMinutes(r)} min${r.failure ? ', al fallo' : ''}${last ? `. Última vez: ${formatDateFriendly(last).toLowerCase()}` : ''}</span>
+        <span class="routine-card-name">${escapeHtml(r.name)}${r.failure ? failPill() : ''}</span>
+        <span class="routine-card-meta">${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, unos ${routineMinutes(r)} min${last ? `. Última vez: ${formatDateFriendly(last).toLowerCase()}` : ''}</span>
         <span class="routine-card-ex">${r.items.map((it) => escapeHtml(it.name)).join(', ') || 'Sin ejercicios todavía'}</span>
       </button>
       <div class="routine-card-actions">
@@ -526,7 +526,7 @@ function openRoutineSheet(r, { generated = false } = {}) {
         <span class="rd-name">${escapeHtml(it.name)}</span>
         <span class="muscle-tags">${muscleTagsHtml(it.name, { max: 3, compact: true })}</span>
       </div>
-      <span class="rd-dose">${it.sets} × ${escapeHtml(it.reps)}${r.failure ? '<small>al fallo</small>' : ''}</span>
+      <span class="rd-dose"><b>${it.sets} × ${escapeHtml(it.reps)}</b>${r.failure ? failPill() : ''}</span>
     </li>`).join('');
   document.getElementById('btnEditRoutine').classList.toggle('hidden', generated);
   document.getElementById('btnSaveGenerated').classList.toggle('hidden', !generated);
@@ -808,6 +808,17 @@ function renderSession() {
   session.exercises.forEach((ex, exIdx) => wrap.appendChild(renderSessionExercise(ex, exIdx)));
 }
 
+/** Ejercicio con mancuernas: el peso que se anota es el de una mancuerna. */
+const FAIL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
+const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">${FAIL_ICON}Al fallo</span>`;
+
+function isDumbbellExercise(name) {
+  const cat = CAT().findExercise(name);
+  const custom = customExercises.find((c) => CAT().foldName(c.name) === CAT().foldName(name));
+  const eq = cat ? cat.equipment : custom && Array.isArray(custom.equipment) ? custom.equipment : [];
+  return eq.includes('mancuernas');
+}
+
 function placeholderFor(ex, i, prev) {
   const p = prev[i] || prev[prev.length - 1];
   if (p) return { kg: formatKg(p.peso), reps: String(p.reps) };
@@ -827,7 +838,7 @@ function renderSessionExercise(ex, exIdx) {
   if (ex.sets.length > 0 && doneCount === ex.sets.length) card.classList.add('complete');
   const tags = muscleTagsHtml(ex.name, { max: 3, compact: true });
   const target = ex.target
-    ? `Objetivo ${ex.target.sets} × ${escapeHtml(ex.target.reps)}${ex.target.failure ? ' al fallo' : ''}, descanso ${formatRest(ex.target.rest || DEFAULT_REST)}`
+    ? `<span class="sx-dose">${ex.target.sets} × ${escapeHtml(ex.target.reps)}</span>${ex.target.failure ? failPill() : ''}<span class="sx-rest">Descanso ${formatRest(ex.target.rest || DEFAULT_REST)}</span>`
     : '';
   card.innerHTML = `
     <header class="sx-head">
@@ -842,7 +853,7 @@ function renderSessionExercise(ex, exIdx) {
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
         <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
-        <span role="columnheader">kg</span><span role="columnheader">Reps</span><span></span>
+        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : 'kg'}</span><span role="columnheader">Reps</span><span></span>
       </div>
     </div>
     <div class="sx-foot">
@@ -1591,7 +1602,7 @@ function initTraining(initSettings) {
   on('btnStartRoutine', 'click', () => {
     if (!routineSheetTarget) return;
     const saved = routines.some((r) => r.id === routineSheetTarget.id);
-    startSession({ name: routineSheetTarget.name, routineId: saved ? routineSheetTarget.id : null, items: routineSheetTarget.items });
+    startSession({ name: routineSheetTarget.name, routineId: saved ? routineSheetTarget.id : null, items: routineSheetTarget.items, failure: Boolean(routineSheetTarget.failure) });
   });
   on('btnEditRoutine', 'click', () => { if (routineSheetTarget) openRoutineEditor(routineSheetTarget); });
   on('btnSaveGenerated', 'click', async () => {

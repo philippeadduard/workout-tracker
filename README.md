@@ -13,6 +13,13 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.7.1
+
+- **Al fallo bien visible**: las rutinas Push / Pull / Legs llevan una etiqueta roja "Al fallo" en la tarjeta, en cada ejercicio y en el objetivo del entrenamiento, junto a series × reps en grande.
+- **Serratos en digitaciones**: tres franjas cortas en diagonal por lado. El abdomen alto sigue el borde del pectoral y el bloque de abajo es una sola pieza larga.
+- **Rangos revisados**: las tablas coinciden con Strength Level; lo que se corrigió fue qué ejercicio mide cada músculo. Ahora cada músculo se mide solo con ejercicios donde él limita el peso (antes el peso muerto daba rango a los antebrazos, la sentadilla a los aductores y el press militar al hombro lateral). El curl martillo tiene su propia tabla y mide antebrazos. Aductores, serratos, abdominales y oblicuos quedan sin rango.
+- **Kilos por mancuerna**: en ejercicios con mancuernas la columna dice "kg c/u" y las metas aclaran que el peso es de una mancuerna, como en las tablas.
+
 ## Novedades de la v1.7.0
 
 - **Rutinas Push / Pull / Legs**: las seis rutinas sugeridas se cambian por tres, al estilo de Jeff Nippard: todas las series al fallo y como máximo 3 por ejercicio, con descansos largos en los básicos. Las rutinas que creaste o duplicaste se mantienen.

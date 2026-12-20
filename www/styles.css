@@ -1308,8 +1308,8 @@ body.keyboard-open .bottom-nav { display: none; }
 }
 .routine-detail li > div { display: grid; gap: 6px; min-width: 0; }
 .rd-name { font-weight: 600; }
-.rd-dose { font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; white-space: nowrap; }
-.rd-dose small { display: block; font-family: var(--font-body, inherit); font-size: 0.72rem; font-weight: 600; color: var(--muted); text-align: right; }
+.rd-dose { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+.rd-dose b { font-family: var(--font-num); font-weight: 800; font-size: 1.6rem; line-height: 1; letter-spacing: 0.01em; }
 
 /* Entrenamiento en curso */
 .sv-head {
@@ -1730,3 +1730,23 @@ body.keyboard-open .rest-timer { display: none; }
 .tier-legend { justify-content: center; margin-bottom: 8px; }
 .ss-hint { text-align: center; margin-bottom: 14px; }
 .ss-item:not(.empty) .ss-tier { color: var(--tc); font-weight: 600; }
+.ladder-db { margin: -2px 0 10px; color: var(--text-2); }
+
+/* ---------- v1.7.1: al fallo ---------- */
+.fail-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: #e5333f;
+  color: #fff;
+  font-family: var(--font-num);
+  font-size: 0.85rem; font-weight: 800; line-height: 1.1;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px -4px rgba(229, 51, 63, 0.7);
+}
+.fail-pill svg { width: 13px; height: 13px; fill: #ffd34a; }
+.routine-card-name .fail-pill { margin-left: 10px; font-size: 0.8rem; position: relative; top: -2px; }
+.sx-target { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sx-dose { font-family: var(--font-num); font-weight: 800; font-size: 1.45rem; line-height: 1; color: var(--text); }
+.sx-rest { color: var(--muted); font-size: 0.85rem; }

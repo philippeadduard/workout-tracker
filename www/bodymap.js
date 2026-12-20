@@ -86,14 +86,18 @@
     // Pectoral: porción clavicular (arriba) y esternal (abajo)
     ['pectoral', [[119.5, 84], [119.5, 102], [97, 104], [79, 108], [77, 105], [84, 91], [100, 84]]],
     ['pectoral', [[119.5, 102], [119.5, 125], [106, 133], [88, 131], [77, 121], [79, 108], [97, 104]]],
-    // Serrato (arriba, bajo el pectoral) y oblicuo (abajo)
-    ['serratos', [[80, 129], [92, 134], [102, 137.5], [98, 144], [105.5, 148], [100, 154], [106, 159], [106, 166], [89, 167], [82, 148]]],
+    // Serrato: tres digitaciones cortas en diagonal, como dientes bajo el pectoral
+    ['serratos', [[80, 129], [92, 134], [102, 137.5], [98.5, 143], [82, 140]]],
+    ['serratos', [[82, 142.5], [98.5, 145.5], [105.5, 148], [100.5, 154], [84.5, 152]]],
+    ['serratos', [[85, 154.5], [100.5, 156.5], [106, 159], [106, 166], [89, 167]]],
+    // Oblicuo externo, que baja hasta la línea inguinal
     ['oblicuos', [[89, 167], [106, 166], [107.5, 206], [111, 238], [104, 236], [91, 221], [92, 210], [94, 197]]],
-    // Abdominales: tres pares de bloques y uno inferior en punta
-    ['abdominales', [[107.5, 137], [119.5, 137], [119.5, 155], [108, 155]]],
+    // Recto abdominal: el bloque alto sigue el borde inferior del pectoral y es el más
+    // ancho; los bloques se estrechan hacia abajo y el último es una sola pieza larga
+    ['abdominales', [[106.5, 135.5], [119.5, 128.5], [119.5, 154], [107.5, 155]]],
     ['abdominales', [[108, 158], [119.5, 158], [119.5, 176], [108.5, 176]]],
     ['abdominales', [[108.5, 179], [119.5, 179], [119.5, 197], [109, 197]]],
-    ['abdominales', [[109.5, 200], [119.5, 200], [119.5, 246], [112.5, 236], [109.5, 210]]],
+    ['abdominales', [[109.5, 200], [130.5, 200], [129.5, 213], [126.5, 236], [120, 247], [113.5, 236], [110.5, 213]], true],
     // Deltoides al final: cubren el borde del pectoral
     ['deltFront', DELT_INNER],
     ['deltLateral', DELT_OUTER]
