@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -2018,6 +2018,7 @@ async function init() {
       }
       if (imp.settings.exercise_meta && typeof imp.settings.exercise_meta === 'object') {
         exerciseMeta = imp.settings.exercise_meta;
+        migrateExerciseMeta(exerciseMeta);
         await saveExerciseMeta();
       }
       if (Array.isArray(imp.settings.custom_exercises)) {

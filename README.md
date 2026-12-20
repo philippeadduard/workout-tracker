@@ -13,8 +13,15 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.6.0
+
+- **Metas de rango por músculo**: al tocar un músculo aparece una escalera con los kilos que pide cada rango, de Bronce a Depredador, para tu sexo, peso y edad. Se puede ver en 1RM o en el peso para 5, 8 o 12 reps al fallo, elegir el ejercicio de referencia, y marca qué rangos ya lograste y cuánto falta para el siguiente.
+- **Figura por rangos**: en Cuerpo → Nivel de fuerza y en Músculos → Rangos cada músculo se pinta con el color de su rango (paleta de las ligas de Apex). Si faltan sexo o peso, se completan ahí mismo con un formulario corto.
+- **Hombro en tres**: hombro frontal, lateral y posterior son músculos distintos, con su propio rango (el posterior usa los pájaros con mancuernas). Las etiquetas guardadas de "Hombros" se reparten solas.
+- **Figura retocada**: el aductor baja por todo el borde interno del muslo hasta la rodilla, los cuádriceps convergen sobre la rótula, brazos más relajados con el codo algo flexionado y las manos más abajo, piernas más largas y sin gemelos en la vista de frente.
+
 ## Novedades de la v1.5.0
-- **Rangos de fuerza por músculo**: Novato, Bronce, Plata, Oro, Platino, Diamante, Maestro y Leyenda, según tu mejor 1RM estimado (series de 1 a 12 reps, idealmente al fallo) frente a levantadores de tu mismo sexo y peso corporal. Tablas de Strength Level (percentiles ~5, 20, 50, 80 y 95) para 21 ejercicios de referencia; desde los 40 años se ajusta por edad con los coeficientes McCulloch. En Músculos → Rango la figura se pinta con el color de cada rango y cada músculo dice cuántos kg te faltan para el siguiente.
+- **Rangos de fuerza por músculo**: Novato, Bronce, Plata, Oro, Platino, Diamante, Maestro y Depredador (los colores de las ligas de Apex), según tu mejor 1RM estimado (series de 1 a 12 reps, idealmente al fallo) frente a levantadores de tu mismo sexo y peso corporal. Tablas de Strength Level (percentiles ~5, 20, 50, 80 y 95) para 21 ejercicios de referencia; desde los 40 años se ajusta por edad con los coeficientes McCulloch. En Músculos → Rango la figura se pinta con el color de cada rango y cada músculo dice cuántos kg te faltan para el siguiente.
 - **Pestaña Cuerpo**: perfil (sexo, año de nacimiento, estatura), mediciones manuales de peso, % de grasa, masa muscular y cintura, gráfico de evolución, IMC, masa magra, FFMI y resumen del nivel de fuerza.
 - **Ejercicios propios**: crea un ejercicio con nombre, equipo y músculos marcados en la figura desde el selector, desde la hoja de un músculo o en Ajustes → Ejercicios.
 - **Hoja de músculo nueva**: rango, series de la semana y ejercicios en bloques agrupados por equipo (barra, mancuernas, TRX, peso corporal), con filtro para ver solo los que lo trabajan como principal.

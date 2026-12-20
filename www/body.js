@@ -11,6 +11,9 @@ let bodyLog = [];          // [{ id, fecha, peso, grasa, musculo, cintura }]
 let bodyChartMode = 'peso';
 let bodyChart = null;
 let editingBodyId = null;
+const ladderLift = {};     // músculo → ejercicio de referencia elegido en la escalera
+let ladderReps = 1;        // 1 = 1RM; 5, 8 o 12 = peso para esas reps al fallo
+let quickSex = '';
 
 const STD = () => window.WTStandards;
 
@@ -177,7 +180,135 @@ function rankLineHtml(r, { compact = false } = {}) {
 function nextTierText(r) {
   if (r.status !== 'ok') return '';
   if (!r.next) return 'Rango máximo. Estás sobre el nivel élite para tu peso.';
-  return `Te faltan ${formatKg(Math.ceil(r.next.kgMissing * 2) / 2)} kg de 1RM en ${r.liftName} para ${r.next.tier.name} (${formatKg(Math.round(r.next.kgTarget))} kg).`;
+  return `Te faltan ${formatKg(Math.ceil(r.next.kgMissing * 2) / 2)} kg de 1RM en ${r.liftName} para ${r.next.tier.name} (${formatKg(roundPlate(r.next.kgTarget))} kg).`;
+}
+
+/** Peso que se mueve para `reps` al fallo con ese 1RM (Brzycki inverso). */
+function weightForReps(oneRm, reps) {
+  return reps <= 1 ? oneRm : (oneRm * (37 - reps)) / 36;
+}
+
+function roundPlate(kg) {
+  return kg >= 20 ? Math.round(kg / 2.5) * 2.5 : Math.round(kg * 2) / 2;
+}
+
+/**
+ * Escalera de rangos de un músculo: cuántos kg pide cada rango para tu peso, sexo y edad.
+ * Devuelve '' si el músculo no tiene tabla.
+ */
+function rankLadderHtml(muscleId) {
+  const lifts = STD().MUSCLE_LIFTS[muscleId];
+  if (!lifts) return '';
+  const ctx = rankContext();
+  if (!ctx) {
+    return `<section class="ladder">
+      <div class="ladder-head"><h4>Metas de rango</h4></div>
+      ${rankProfilePromptHtml()}
+    </section>`;
+  }
+  const best = bestByLift();
+  const rank = muscleRank(muscleId, ctx, best);
+  let liftId = ladderLift[muscleId];
+  if (!lifts.includes(liftId)) liftId = rank.status === 'ok' ? rank.liftId : lifts.find((id) => best.has(id)) || lifts[0];
+  const mine = best.get(liftId);
+  const myScore = mine ? STD().score(liftId, mine.e1rm, ctx.bw, ctx.sex, ctx.age) : null;
+  const tiers = STD().TIERS.slice(1);
+  const nextIdx = myScore === null ? 0 : tiers.findIndex((t) => myScore < t.min);
+  const repsLabel = ladderReps === 1 ? '1RM' : `${ladderReps} reps`;
+
+  const rows = tiers.map((t, i) => {
+    const kg1 = STD().kgForScore(liftId, t.min, ctx.bw, ctx.sex, ctx.age);
+    const kg = roundPlate(weightForReps(kg1, ladderReps));
+    const done = myScore !== null && myScore >= t.min;
+    const isNext = i === nextIdx;
+    const cls = done ? 'done' : isNext ? 'next' : '';
+    const missing = isNext && mine ? Math.max(0, weightForReps(kg1, ladderReps) - weightForReps(mine.e1rm, ladderReps)) : null;
+    return `<li class="ladder-row ${cls}" style="--tc:${t.color}">
+      ${rankBadge(t, 24)}
+      <span class="lr-name">${t.name}</span>
+      <span class="lr-tag">${done ? 'Logrado' : isNext ? (missing !== null ? `Faltan ${formatKg(Math.max(0.5, Math.ceil(missing * 2) / 2))} kg` : 'Primera meta') : ''}</span>
+      <span class="lr-kg">${formatKg(kg)}<small> kg</small></span>
+    </li>`;
+  }).reverse().join('');
+
+  const youLine = mine
+    ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps} (1RM ${fmt1(mine.e1rm)} kg${ladderReps > 1 ? `, unos ${formatKg(roundPlate(weightForReps(mine.e1rm, ladderReps)))} kg × ${ladderReps}` : ''}).`
+    : `Aún no anotas ${escapeHtml(STD().LIFTS[liftId].name)}. La primera meta es Bronce.`;
+
+  return `<section class="ladder">
+    <div class="ladder-head">
+      <h4>Metas de rango</h4>
+      <span class="caption">${formatKg(ctx.bw)} kg${ctx.age ? `, ${ctx.age} años` : ''}</span>
+    </div>
+    ${lifts.length > 1 ? `<div class="chip-grid ladder-lifts">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : `<p class="ladder-lift-one">${escapeHtml(STD().LIFTS[liftId].name)}</p>`}
+    <div class="segmented slim ladder-reps" role="group" aria-label="Mostrar peso para">
+      ${[1, 5, 8, 12].map((r) => `<button class="seg-btn${r === ladderReps ? ' active' : ''}" type="button" data-ladder-reps="${r}">${r === 1 ? '1RM' : `× ${r}`}</button>`).join('')}
+    </div>
+    <ol class="ladder-list" aria-label="Kilos para cada rango, ${repsLabel}">${rows}</ol>
+    <p class="caption ladder-you">${youLine}</p>
+  </section>`;
+}
+
+function bindRankLadder(root, muscleId, rerender) {
+  root.querySelectorAll('[data-ladder-lift]').forEach((b) => b.addEventListener('click', () => {
+    ladderLift[muscleId] = b.dataset.ladderLift;
+    haptic('tick');
+    rerender();
+  }));
+  root.querySelectorAll('[data-ladder-reps]').forEach((b) => b.addEventListener('click', () => {
+    ladderReps = Number(b.dataset.ladderReps);
+    haptic('tick');
+    rerender();
+  }));
+  bindRankProfilePrompt(root, rerender);
+}
+
+/** Formulario corto para cuando faltan sexo o peso: lo único que piden los rangos. */
+function rankProfilePromptHtml() {
+  const sex = profile.sex || quickSex;
+  const bw = currentBodyweight();
+  return `<div class="rank-prompt">
+    <p class="caption">Los rangos comparan tu fuerza con personas de tu sexo y peso. Con estos dos datos ya puedes verlos.</p>
+    <div class="rank-prompt-row">
+      <div class="segmented slim" role="group" aria-label="Sexo">
+        <button class="seg-btn${sex === 'male' ? ' active' : ''}" type="button" data-quick-sex="male">Hombre</button>
+        <button class="seg-btn${sex === 'female' ? ' active' : ''}" type="button" data-quick-sex="female">Mujer</button>
+      </div>
+      <label class="rank-prompt-kg"><input type="text" inputmode="decimal" data-quick-weight placeholder="Peso" value="${bw ? formatKg(bw) : ''}" aria-label="Peso corporal en kg"><span>kg</span></label>
+    </div>
+    <button type="button" class="btn btn-primary btn-full" data-quick-save>Ver mis rangos</button>
+  </div>`;
+}
+
+function bindRankProfilePrompt(root, onDone) {
+  root.querySelectorAll('[data-quick-sex]').forEach((b) => b.addEventListener('click', () => {
+    quickSex = b.dataset.quickSex;
+    root.querySelectorAll('[data-quick-sex]').forEach((x) => x.classList.toggle('active', x === b));
+    haptic('tick');
+  }));
+  const save = root.querySelector('[data-quick-save]');
+  if (!save) return;
+  save.addEventListener('click', async () => {
+    const sex = quickSex || profile.sex;
+    const raw = root.querySelector('[data-quick-weight]').value;
+    const peso = optNumber(raw);
+    if (!sex) return showToast('Elige hombre o mujer', 'error');
+    if (peso === null || peso < 25 || peso > 350) return showToast('Anota tu peso en kg', 'error');
+    profile.sex = sex;
+    await saveProfile();
+    if (currentBodyweight() !== peso) {
+      const fecha = todayISO();
+      const today = bodyLog.find((e) => e.fecha === fecha);
+      if (today) today.peso = peso;
+      else bodyLog.push({ id: uid(), fecha, peso, grasa: null, musculo: null, cintura: null, createdAt: Date.now() });
+      await saveBodyLog();
+    }
+    haptic('success');
+    showToast('Listo, ya tienes rangos');
+    if (activeTab === 'cuerpo') renderBody();
+    if (activeTab === 'musculos') renderMuscles();
+    onDone();
+  });
 }
 
 // =====================================================================
@@ -260,15 +391,25 @@ function renderBody() {
   });
 }
 
+function rankFill(r) {
+  return r && r.status === 'ok' ? { color: r.tier.color, opacity: 1 } : { color: '#000', opacity: 0 };
+}
+
+function tierLegendHtml() {
+  return STD().TIERS.map((t) => `<span style="--mc:${t.color}"><i class="gdot"></i>${t.name}</span>`).join('');
+}
+
 function renderStrengthSummary() {
   const wrap = document.getElementById('strengthSummary');
   const ctx = rankContext();
   if (!ctx) {
-    wrap.innerHTML = `<p class="caption">Para calcular tus rangos necesito tu sexo y tu peso. Complétalos en Perfil y en Registrar medición.</p>`;
+    wrap.innerHTML = rankProfilePromptHtml();
+    bindRankProfilePrompt(wrap, () => {});
     return;
   }
   const best = bestByLift();
   const ranks = Object.keys(STD().MUSCLE_LIFTS).map((id) => ({ id, r: muscleRank(id, ctx, best) }));
+  const byId = new Map(ranks.map((x) => [x.id, x.r]));
   const ok = ranks.filter((x) => x.r.status === 'ok');
   const avg = ok.length ? ok.reduce((a, x) => a + x.r.score, 0) / ok.length : null;
   const overall = avg !== null ? STD().tierFor(avg) : null;
@@ -276,17 +417,25 @@ function renderStrengthSummary() {
     <div class="ss-overall">
       ${rankBadge(overall, 52)}
       <div>
-        <p class="ss-title">${overall ? overall.name : 'Sin rango todavía'}</p>
+        <p class="ss-title"${overall ? ` style="color:${overall.color}"` : ''}>${overall ? overall.name : 'Sin rango todavía'}</p>
         <p class="caption">${overall ? `Promedio de ${ok.length} ${ok.length === 1 ? 'músculo' : 'músculos'} con rango` : 'Anota ejercicios de referencia, como press banca o sentadilla, para empezar.'}</p>
       </div>
     </div>
+    <div class="bodymap-wrap ss-map"></div>
+    <div class="group-legend tier-legend">${tierLegendHtml()}</div>
+    <p class="caption ss-hint">Toca un músculo para ver cuántos kg pide cada rango.</p>
     <div class="ss-grid"></div>`;
+  window.WTBodyMap.render(wrap.querySelector('.ss-map'), {
+    fill: (id) => rankFill(byId.get(id)),
+    onSelect: (id) => openMuscleSheet(id)
+  });
   const grid = wrap.querySelector('.ss-grid');
   ranks.forEach(({ id, r }) => {
     const mu = CAT().muscle(id);
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `ss-item${r.status === 'ok' ? '' : ' empty'}`;
+    if (r.status === 'ok') b.style.setProperty('--tc', r.tier.color);
     b.innerHTML = `${rankBadge(r.status === 'ok' ? r.tier : null, 26)}<span class="ss-name">${escapeHtml(mu.name)}</span><span class="ss-tier">${r.status === 'ok' ? r.tier.name : '—'}</span>`;
     b.addEventListener('click', () => openMuscleSheet(id));
     grid.appendChild(b);

@@ -68,6 +68,31 @@ function muscleTagsHtml(name, { max = 6, compact = false } = {}) {
   return shown.join('') + extra;
 }
 
+// v1.6: el antiguo músculo 'hombros' se dividió en frontal, lateral y posterior.
+const DELTS = ['deltFront', 'deltLateral', 'deltRear'];
+function migrateExerciseMeta(meta) {
+  let changed = false;
+  Object.keys(meta || {}).forEach((name) => {
+    const m = meta[name];
+    if (!m) return;
+    const cat = CAT().findExercise(name);
+    ['primary', 'secondary'].forEach((role) => {
+      const list = Array.isArray(m[role]) ? m[role] : [];
+      if (!list.includes('hombros')) return;
+      const fromCat = cat ? cat[role].filter((id) => DELTS.includes(id)) : [];
+      const repl = fromCat.length ? fromCat : role === 'primary' ? ['deltFront', 'deltLateral'] : ['deltFront'];
+      const next = [];
+      list.forEach((id) => {
+        (id === 'hombros' ? repl : [id]).forEach((x) => { if (!next.includes(x)) next.push(x); });
+      });
+      m[role] = next;
+      changed = true;
+    });
+    if (m.secondary) m.secondary = m.secondary.filter((id) => !(m.primary || []).includes(id));
+  });
+  return changed;
+}
+
 async function saveExerciseMeta() {
   await window.WTDB.setSetting('exercise_meta', exerciseMeta);
 }
@@ -1232,25 +1257,24 @@ function renderMusclesRank() {
   const best = bestByLift();
   const ranks = new Map(CAT().MUSCLES.map((m) => [m.id, muscleRank(m.id, ctx, best)]));
   const selected = new Set(multiMode ? multiSelected : []);
-  const nTiers = STD().TIERS.length - 1;
 
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
-    fill: (id) => {
-      const r = ranks.get(id);
-      if (r.status !== 'ok') return { color: '#000', opacity: 0 };
-      return { color: r.tier.color, opacity: 0.45 + 0.55 * (r.tierIndex / nTiers) };
-    },
+    fill: (id) => rankFill(ranks.get(id)),
     selected,
     onSelect: (id) => onMuscleTap(id)
   });
-  document.getElementById('groupLegend').innerHTML = STD().TIERS
-    .map((t) => `<span style="--mc:${t.color}"><i class="gdot"></i>${t.name}</span>`).join('');
+  document.getElementById('groupLegend').innerHTML = tierLegendHtml();
 
   const note = document.getElementById('rankNote');
   note.classList.remove('hidden');
-  note.innerHTML = ctx
-    ? `Rango según tu mejor 1RM estimado frente a levantadores de tu peso (${formatKg(ctx.bw)} kg)${ctx.age && ctx.age >= 40 ? ', ajustado por edad' : ''}. Para que sea justo, anota series al fallo o cerca.`
-    : 'Para ver tus rangos, completa tu sexo y tu peso en la pestaña Cuerpo.';
+  if (ctx) {
+    note.className = 'note';
+    note.innerHTML = `Rango según tu mejor 1RM estimado frente a levantadores de tu peso (${formatKg(ctx.bw)} kg)${ctx.age && ctx.age >= 40 ? ', ajustado por edad' : ''}. Toca un músculo para ver los kg de cada rango. Para que sea justo, anota series al fallo o cerca.`;
+  } else {
+    note.className = 'note rank-note-prompt';
+    note.innerHTML = rankProfilePromptHtml();
+    bindRankProfilePrompt(note, () => {});
+  }
 
   const list = document.getElementById('muscleList');
   list.innerHTML = '';
@@ -1373,10 +1397,12 @@ function renderMuscleSheet() {
       </div>
     </div>
     ${rank.status === 'ok' ? `<div class="ms-next"><span class="mr-bar tier"><span style="width:${Math.round(rank.progress * 100)}%;background:${rank.tier.color}"></span></span><p class="caption">${escapeHtml(nextTierText(rank))}</p></div>` : ''}
+    ${rankLadderHtml(id)}
     <div class="segmented slim ms-filter" role="group" aria-label="Qué ejercicios mostrar">
       <button class="seg-btn${muscleSheetFilter === 'principal' ? ' active' : ''}" type="button" data-ms-filter="principal">Lo trabajan como principal</button>
       <button class="seg-btn${muscleSheetFilter === 'todos' ? ' active' : ''}" type="button" data-ms-filter="todos">Todos</button>
     </div>`;
+  bindRankLadder(document.getElementById('muscleSheetHead'), id, renderMuscleSheet);
   document.querySelectorAll('[data-ms-filter]').forEach((b) => b.addEventListener('click', () => {
     muscleSheetFilter = b.dataset.msFilter;
     haptic('tick');
@@ -1516,6 +1542,7 @@ function refreshTrainingViews() {
 
 function initTraining(initSettings) {
   exerciseMeta = initSettings.exercise_meta && typeof initSettings.exercise_meta === 'object' ? initSettings.exercise_meta : {};
+  if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
   trainMode = initSettings.train_mode === 'suelta' ? 'suelta' : 'rutinas';

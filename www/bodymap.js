@@ -18,16 +18,25 @@
 (function (global) {
   const FW = 240;          // ancho de cada figura
   const CX = FW / 2;       // eje central
-  const ARM_ANGLE = 17;    // apertura de brazos (grados)
-  const LEG_ANGLE = 6;     // apertura de piernas (grados)
+  const ARM_ANGLE = 11;    // apertura del brazo desde el hombro (grados)
+  const FORE_ANGLE = -7;   // el antebrazo cae un poco hacia el cuerpo (codo relajado)
+  const LEG_ANGLE = 4.5;   // apertura de piernas (grados)
   const PAD = 16;          // margen entre vistas
+  const H = 532;           // alto del lienzo
   const SHOULDER = [66, 96];
+  const ELBOW = [66, 173];
   const HIP = [110, 234];
 
   const mx = (pts) => pts.map(([x, y]) => [FW - x, y]);
   const pts = (p) => p.map(([x, y]) => `${x},${y}`).join(' ');
   const poly = (p, cls = '', muscle = '') =>
     `<polygon${cls ? ` class="${cls}"` : ''}${muscle ? ` data-muscle="${muscle}"` : ''} points="${pts(p)}"/>`;
+
+  // Las piernas se dibujan con la rodilla en y≈348 y luego se alargan: muslo y pierna
+  // crecen ~16 % por debajo de la unión con el glúteo, el pie se desplaza entero.
+  const K = 1.16;
+  const legY = (y) => (y <= 260 ? y : y <= 452 ? 260 + (y - 260) * K : 260 + 192 * K + (y - 452));
+  const L = (p) => p.map(([x, y]) => [x, Math.round(legY(y) * 10) / 10]);
 
   // ------------------------------------------------------------------
   // Cuerpo base (sin músculo asignado)
@@ -36,43 +45,43 @@
   const NECK = [[106, 50], [134, 50], [141, 74], [99, 74]];
   const TORSO = [[78, 78], [100, 66], [140, 66], [162, 78], [166, 104], [160, 124], [163, 140], [152, 172], [144, 196], [147, 214], [145, 236], [120, 246], [95, 236], [93, 214], [96, 196], [88, 172], [77, 140], [80, 124], [74, 104]];
 
-  // Brazo izquierdo en su marco vertical (antes de rotar desde el hombro)
-  const ARM_BASE = {
-    upper: [[53, 94], [79, 94], [81, 130], [77, 172], [55, 174], [51, 130]],
-    fore: [[54, 172], [78, 172], [80, 190], [73, 244], [59, 244], [52, 190]],
-    hand: [[58, 246], [73, 246], [77, 256], [76, 272], [70, 282], [61, 283], [55, 273], [53, 257]],
-    thumb: [[74, 250], [80, 257], [79, 266], [75, 263]]
-  };
+  // Brazo izquierdo en su marco vertical: el brazo gira desde el hombro y el antebrazo
+  // (con la mano) gira además desde el codo.
+  const UPPER_BASE = [[[53, 94], [79, 94], [81, 130], [78, 176], [54, 176], [51, 130]]];
+  const FORE_BASE = [
+    [[55, 168], [77, 168], [80, 190], [74, 251], [58, 251], [52, 190]],
+    // Mano relajada, dedos juntos y el pulgar pegado
+    [[58, 249], [74, 249], [79, 257], [81, 267], [77.5, 271], [78, 280], [73, 289], [64, 292], [57, 284], [55, 266]]
+  ];
 
-  // Pierna izquierda en su marco vertical (antes de rotar desde la cadera)
-  const LEG_BASE = {
-    thigh: [[78, 222], [120, 234], [119.5, 270], [114, 338], [90, 342], [74, 292], [73, 250]],
-    knee: [[91, 338], [113, 338], [116, 349], [111, 359], [94, 359], [88, 349]],
-    shin: [[86, 356], [116, 356], [121, 380], [113, 452], [96, 454], [85, 396]],
-    foot: [[93, 452], [113, 452], [118, 461], [117, 469], [97, 472], [87, 467], [89, 460]]
-  };
+  // Pierna izquierda en su marco vertical (antes de alargar y rotar desde la cadera)
+  const LEG_BASE = [
+    [[78, 222], [120, 234], [119.5, 270], [114, 338], [90, 342], [74, 292], [73, 250]],
+    [[91, 336], [113, 336], [116, 348], [111, 358], [94, 358], [88, 348]],
+    [[86, 354], [116, 354], [121, 378], [113, 452], [96, 454], [85, 394]],
+    [[93, 452], [113, 452], [118, 461], [117, 469], [97, 472], [87, 467], [89, 460]]
+  ].map(L);
 
   // ------------------------------------------------------------------
   // Músculos (lado izquierdo). Cada entrada: [id, puntos]
   // ------------------------------------------------------------------
-  // Deltoide en dos facetas (cabeza anterior/posterior y lateral)
-  const DELTOID = [
-    ['hombros', [[80, 78], [97, 82], [93, 100], [81, 116], [67, 125], [71, 100]]],
-    ['hombros', [[80, 78], [71, 100], [67, 125], [56, 114], [55, 94], [65, 81]]]
-  ];
+  // Deltoide: la faceta interna es la cabeza frontal (de frente) o la posterior (de
+  // espalda); la faceta externa es la cabeza lateral y se ve en las dos vistas.
+  const DELT_INNER = [[80, 78], [97, 82], [93, 100], [81, 116], [68, 124], [71, 100]];
+  const DELT_OUTER = [[80, 78], [71, 100], [68, 124], [57, 115], [55, 94], [65, 81]];
+
   // Brazo (marco vertical): dos cabezas en el brazo, dos facetas en el antebrazo
   const UPPER_ARM = (id) => [
-    [id, [[56, 110], [66, 110], [66, 169], [57, 159], [52, 131]]],
-    [id, [[66, 110], [76, 110], [80, 131], [75, 158], [66, 169]]]
+    [id, [[56, 110], [66, 110], [66, 170], [57, 160], [52, 131]]],
+    [id, [[66, 110], [76, 110], [80, 131], [75, 159], [66, 170]]]
   ];
   const FOREARM = [
-    ['antebrazos', [[56, 179], [66, 179], [64, 210], [61, 238], [55, 195]]],
-    ['antebrazos', [[66, 179], [76, 179], [78, 193], [72, 236], [61, 238], [64, 210]]]
+    ['antebrazos', [[56, 178], [66, 178], [64, 212], [61, 244], [55, 196]]],
+    ['antebrazos', [[66, 178], [76, 178], [78, 194], [72, 242], [61, 244], [64, 212]]]
   ];
 
   const FRONT_TORSO = [
     ['trapecio', [[108, 60], [113, 73], [99, 79], [80, 80], [93, 68]]],
-    ...DELTOID,
     // Pectoral: porción clavicular (arriba) y esternal (abajo)
     ['pectoral', [[119.5, 84], [119.5, 102], [97, 104], [79, 108], [77, 105], [84, 91], [100, 84]]],
     ['pectoral', [[119.5, 102], [119.5, 125], [106, 133], [88, 131], [77, 121], [79, 108], [97, 104]]],
@@ -83,21 +92,28 @@
     ['abdominales', [[107.5, 137], [119.5, 137], [119.5, 155], [108, 155]]],
     ['abdominales', [[108, 158], [119.5, 158], [119.5, 176], [108.5, 176]]],
     ['abdominales', [[108.5, 179], [119.5, 179], [119.5, 197], [109, 197]]],
-    ['abdominales', [[109, 200], [119.5, 200], [119.5, 232], [113, 224]]]
+    ['abdominales', [[109, 200], [119.5, 200], [119.5, 232], [113, 224]]],
+    // Deltoides al final: cubren el borde del pectoral
+    ['deltFront', DELT_INNER],
+    ['deltLateral', DELT_OUTER]
   ];
-  const FRONT_ARM = [...UPPER_ARM('biceps'), ...FOREARM];
-  // Muslo teselado: las secciones comparten bordes, como piezas de armadura
+
+  // Muslo teselado. Los tres vastos y el recto convergen sobre la rótula; el aductor es
+  // una franja larga y fina por todo el borde interno, de la ingle a la rodilla.
   const FRONT_LEG = [
-    // Cuádriceps: vasto externo, recto femoral y vasto interno (gota sobre la rodilla)
-    ['cuadriceps', [[77, 232], [93, 238], [95, 290], [94, 328], [88, 338], [79, 312], [75, 280], [75, 250]]],
-    ['cuadriceps', [[93, 238], [108, 244], [107, 291], [104, 331], [99, 338], [94, 328], [95, 290]]],
-    ['cuadriceps', [[107, 291], [113, 297], [116, 306], [113, 334], [106, 340], [104, 331]]],
-    // Aductor: largo y fino en la parte alta e interna del muslo
-    ['aductores', [[108, 244], [119.5, 241], [119.5, 273], [113, 297], [107, 291]]],
-    // Pierna: gemelo externo e interno; la tibia queda al centro
-    ['gemelos', [[86, 364], [96, 360], [98, 392], [95, 424], [89, 420], [85, 386]]],
-    ['gemelos', [[104, 360], [115, 364], [120, 384], [117, 416], [110, 430], [104, 428], [102, 396]]]
-  ];
+    // Vasto externo
+    ['cuadriceps', [[77, 232], [93, 238], [94, 290], [97, 333], [92, 339], [84, 325], [76, 288], [75, 250]]],
+    // Recto femoral
+    ['cuadriceps', [[93, 238], [107, 244], [107, 290], [104, 314], [100, 335], [97, 333], [94, 290]]],
+    // Vasto interno: gota corta justo encima de la rodilla
+    ['cuadriceps', [[104, 314], [109, 308], [112.5, 322], [113.5, 333], [107, 342], [100, 335]]],
+    // Aductores: de la ingle hasta la rodilla, afinándose hacia abajo
+    ['aductores', [[107, 244], [119.5, 241], [119.5, 272], [117.5, 298], [116, 320], [114.5, 333], [113.5, 333], [112.5, 322], [109, 308], [107, 290]]]
+  ].map(([id, p]) => [id, L(p)]);
+  // Rótula y tendón del cuádriceps: solo relieve, no se tocan
+  const FRONT_KNEE = [
+    [[93, 339], [100, 335], [107, 342], [110, 349], [104, 357], [96, 357], [90, 349]]
+  ].map(L);
 
   const BACK_TORSO = [
     // Dorsal en dos facetas (alta y baja)
@@ -106,38 +122,49 @@
     // Trapecio: porción alta y media/baja
     ['trapecio', [[120, 55], [134, 61], [162, 76], [142, 88], [98, 88], [78, 76], [106, 61]], true],
     ['trapecio', [[98, 88], [142, 88], [130, 116], [120, 140], [110, 116]], true],
-    ...DELTOID,
+    ['deltRear', DELT_INNER],
+    ['deltLateral', DELT_OUTER],
     // Lumbares a cada lado de la columna
     ['lumbares', [[108, 179], [119.5, 179], [119.5, 221], [104, 207]]],
     // Glúteo medio (arriba) y mayor
     ['gluteos', [[93, 215], [119.5, 219], [119.5, 232], [90, 236], [89, 227]]],
     ['gluteos', [[90, 236], [119.5, 232], [119.5, 252], [110, 263], [96, 261], [88, 245]]]
   ];
-  const BACK_ARM = [...UPPER_ARM('triceps'), ...FOREARM];
   const BACK_LEG = [
     // Isquiotibiales: bíceps femoral (externo) y semitendinoso (interno), teselados
-    ['isquios', [[77, 266], [99, 269], [99, 316], [95, 338], [86, 334], [78, 300]]],
-    ['isquios', [[99, 269], [118.5, 265], [117, 300], [110, 334], [101, 338], [99, 316]]],
+    ['isquios', [[77, 264], [99, 267], [99, 316], [95, 338], [86, 334], [78, 300]]],
+    ['isquios', [[99, 267], [118.5, 263], [117, 300], [110, 334], [101, 338], [99, 316]]],
     // Gemelos: dos cabezas largas que terminan en el tendón
     ['gemelos', [[86, 357], [102, 354], [103, 396], [99, 424], [91, 420], [85, 390]]],
     ['gemelos', [[103, 354], [117, 357], [121, 381], [118, 414], [110, 426], [103, 424], [103, 396]]]
-  ];
+  ].map(([id, p]) => [id, L(p)]);
 
   // ------------------------------------------------------------------
   // Armado de cada vista
   // ------------------------------------------------------------------
-  function limb(baseParts, muscles, pivot, angle) {
-    const [px, py] = pivot;
-    const one = (mirror) => {
-      const a = mirror ? -angle : angle;
-      const cx = mirror ? FW - px : px;
-      const f = mirror ? mx : (p) => p;
-      let g = `<g transform="rotate(${a} ${cx} ${py})"><g class="bm-body">`;
-      baseParts.forEach((p) => { g += poly(f(p)); });
-      g += '</g>';
-      muscles.forEach(([id, p]) => { g += poly(f(p), 'bm-muscle', id); });
-      return g + '</g>';
-    };
+  function side(mirror, pivot, angle, inner) {
+    const a = mirror ? -angle : angle;
+    const cx = mirror ? FW - pivot[0] : pivot[0];
+    return `<g transform="rotate(${a} ${cx} ${pivot[1]})">${inner(mirror ? mx : (p) => p)}</g>`;
+  }
+  const bodyPolys = (list, f, cls = 'bm-body') => `<g class="${cls}">${list.map((p) => poly(f(p))).join('')}</g>`;
+  const musclePolys = (list, f) => list.map(([id, p]) => poly(f(p), 'bm-muscle', id)).join('');
+
+  function legs(front) {
+    const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) =>
+      bodyPolys(LEG_BASE, f) +
+      (front ? bodyPolys(FRONT_KNEE, f, 'bm-facet') : '') +
+      musclePolys(front ? FRONT_LEG : BACK_LEG, f));
+    return one(false) + one(true);
+  }
+
+  function arms(front) {
+    const upperMuscles = UPPER_ARM(front ? 'biceps' : 'triceps');
+    const one = (mirror) => side(mirror, SHOULDER, ARM_ANGLE, (f) => {
+      // Antebrazo primero: el brazo tapa la unión del codo
+      const fore = side(mirror, ELBOW, FORE_ANGLE, (g) => bodyPolys(FORE_BASE, g) + musclePolys(FOREARM, g));
+      return fore + bodyPolys(UPPER_BASE, f) + musclePolys(upperMuscles, f);
+    });
     return one(false) + one(true);
   }
 
@@ -145,8 +172,8 @@
     const front = view === 'front';
     let out = `<g transform="translate(${offsetX + PAD} 0)">`;
     // Piernas y brazos primero: el torso y los deltoides quedan encima de sus uniones
-    out += limb(Object.values(LEG_BASE), front ? FRONT_LEG : BACK_LEG, HIP, LEG_ANGLE);
-    out += limb(Object.values(ARM_BASE), front ? FRONT_ARM : BACK_ARM, SHOULDER, ARM_ANGLE);
+    out += legs(front);
+    out += arms(front);
     out += `<g class="bm-body">${poly(NECK)}${poly(TORSO)}${poly(HEAD)}</g>`;
     for (const [id, p, central] of front ? FRONT_TORSO : BACK_TORSO) {
       out += poly(p, 'bm-muscle', id);
@@ -164,9 +191,9 @@
    */
   function render(container, opts) {
     const labels = opts.labels === false ? '' :
-      `<text class="bm-label" x="${PAD + CX}" y="496" text-anchor="middle">Frente</text>
-       <text class="bm-label" x="${FW + 2 * PAD + CX}" y="496" text-anchor="middle">Espalda</text>`;
-    container.innerHTML = `<svg class="bodymap-svg" viewBox="0 0 ${FW * 2 + 3 * PAD} 504" role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
+      `<text class="bm-label" x="${PAD + CX}" y="${H - 8}" text-anchor="middle">Frente</text>
+       <text class="bm-label" x="${FW + 2 * PAD + CX}" y="${H - 8}" text-anchor="middle">Espalda</text>`;
+    container.innerHTML = `<svg class="bodymap-svg" viewBox="0 0 ${FW * 2 + 3 * PAD} ${H}" role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
       ${figure('front', 0)}${figure('back', FW + PAD)}${labels}
     </svg>`;
     const el = container.firstElementChild;

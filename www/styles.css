@@ -568,6 +568,7 @@ body.keyboard-open .views-container { padding-bottom: 24px; }
 
 
 .bm-body * { fill: var(--map-body); }
+.bm-facet * { fill: color-mix(in srgb, var(--map-idle) 40%, var(--map-body)); stroke: var(--bg); stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
 .bm-label { fill: var(--muted); font: 500 17px var(--font-ui); }
 .bm-muscle {
   fill: var(--map-idle);
@@ -1661,3 +1662,70 @@ body.keyboard-open .rest-timer { display: none; }
 #view-cuerpo .settings-group .grid-2 { margin-top: 10px; }
 .ms-next .mr-bar, .ms-week .mr-bar { grid-area: auto; width: 100%; display: block; }
 .ms-next { margin-top: 2px; }
+
+/* ---------- v1.6: metas de rango ---------- */
+.chip-btn.active { background: var(--chalk); border-color: var(--chalk); color: #0a0a0a; }
+
+.ladder {
+  margin: 4px 0 16px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card, 14px);
+  background: var(--surface);
+}
+.ladder-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ladder-head h4 { margin: 0; font-family: var(--font-num); font-size: 1.15rem; font-weight: 700; }
+.ladder-lifts { margin-bottom: 10px; }
+.ladder-lifts .chip-btn { min-height: 32px; font-size: 0.82rem; padding: 0 12px; }
+.ladder-lift-one { font-weight: 600; color: var(--text-2); margin-bottom: 10px; }
+.ladder-reps { margin-bottom: 10px; }
+.ladder-list { list-style: none; display: grid; gap: 2px; margin: 0; padding: 0; }
+.ladder-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  color: var(--text-2);
+}
+.ladder-row .rank-badge { opacity: 0.55; }
+.lr-name { font-weight: 600; }
+.lr-tag { font-size: 0.78rem; color: var(--muted); text-align: right; }
+.lr-kg { font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; color: var(--text); font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: right; }
+.lr-kg small { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.ladder-row.done { color: var(--text); }
+.ladder-row.done .rank-badge { opacity: 1; }
+.ladder-row.done .lr-name { color: var(--tc); }
+.ladder-row.done .lr-tag { color: var(--tc); }
+.ladder-row.done .lr-kg { color: var(--text-2); }
+.ladder-row.next {
+  background: color-mix(in srgb, var(--tc) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--tc);
+  color: var(--text);
+}
+.ladder-row.next .rank-badge { opacity: 1; }
+.ladder-row.next .lr-name { color: var(--tc); }
+.ladder-row.next .lr-tag { color: var(--text); font-weight: 600; }
+.ladder-you { margin-top: 10px; }
+
+.rank-prompt { display: grid; gap: 12px; }
+.rank-prompt-row { display: flex; gap: 10px; align-items: stretch; }
+.rank-prompt-row .segmented { flex: 1; margin: 0; }
+.rank-prompt-kg {
+  display: flex; align-items: center; gap: 6px;
+  width: 8.5em; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--r-ctl);
+  background: var(--surface-2);
+}
+.rank-prompt-kg input { width: 100%; min-width: 0; border: 0; background: transparent; font-size: 1rem; color: var(--text); padding: 10px 0; }
+.rank-prompt-kg input:focus { outline: none; }
+.rank-prompt-kg:focus-within { border-color: var(--chalk); }
+.rank-prompt-kg span { color: var(--muted); font-size: 0.9rem; }
+#rankNote.rank-note-prompt { border-left-color: var(--chalk); color: var(--text); }
+
+.ss-map { margin-top: 4px; margin-bottom: 6px; }
+.tier-legend { justify-content: center; margin-bottom: 8px; }
+.ss-hint { text-align: center; margin-bottom: 14px; }
+.ss-item:not(.empty) .ss-tier { color: var(--tc); font-weight: 600; }

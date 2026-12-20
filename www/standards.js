@@ -118,6 +118,11 @@
       male: M([[50, 6, 12, 21, 32, 45], [60, 8, 15, 25, 38, 52], [70, 11, 19, 29, 43, 57], [80, 13, 22, 33, 47, 63], [90, 15, 25, 37, 52, 68], [100, 18, 28, 40, 56, 72], [110, 20, 30, 44, 59, 77], [120, 22, 33, 47, 63, 81], [140, 26, 38, 52, 69, 88]]),
       female: M([[40, 5, 10, 16, 25, 35], [50, 6, 11, 18, 28, 38], [60, 7, 12, 20, 30, 41], [70, 8, 14, 22, 32, 43], [80, 9, 15, 23, 33, 45], [90, 9, 16, 24, 35, 46], [100, 10, 17, 26, 36, 48], [120, 11, 18, 28, 39, 51]])
     },
+    reverseFly: {
+      name: 'Pájaros Con Mancuernas',
+      male: M([[50, 1, 4, 10, 20, 31], [60, 2, 6, 13, 23, 35], [70, 2, 7, 15, 26, 39], [80, 3, 9, 17, 29, 42], [90, 4, 10, 19, 31, 45], [100, 5, 12, 21, 34, 48], [110, 6, 13, 23, 36, 51], [120, 7, 14, 25, 38, 53], [140, 9, 17, 28, 42, 58]]),
+      female: M([[40, 2, 4, 8, 13, 19], [50, 2, 5, 9, 14, 20], [60, 3, 5, 10, 15, 21], [70, 3, 6, 10, 16, 22], [80, 3, 6, 11, 17, 23], [90, 4, 7, 12, 17, 24], [100, 4, 7, 12, 18, 25], [120, 4, 8, 13, 19, 26]])
+    },
     dbRdl: {
       name: 'Peso Muerto Rumano Con Mancuernas',
       male: M([[50, 9, 17, 27, 41, 56], [60, 12, 21, 33, 48, 65], [70, 16, 26, 39, 55, 72], [80, 19, 30, 44, 61, 79], [90, 22, 34, 48, 66, 85], [100, 25, 37, 53, 71, 91], [110, 28, 41, 57, 76, 97], [120, 31, 44, 61, 81, 102], [140, 36, 50, 68, 89, 111]]),
@@ -133,7 +138,9 @@
   // Qué ejercicios de referencia definen el rango de cada músculo
   const MUSCLE_LIFTS = {
     pectoral: ['bench', 'dbBench'],
-    hombros: ['ohp', 'dbShoulder', 'latRaise'],
+    deltFront: ['ohp', 'dbShoulder'],
+    deltLateral: ['latRaise', 'ohp', 'dbShoulder'],
+    deltRear: ['reverseFly'],
     triceps: ['closeGrip', 'skull'],
     dorsales: ['row', 'dbRow'],
     trapecio: ['dbShrug', 'row'],
@@ -149,15 +156,16 @@
   };
 
   // Rangos: el puntaje es un nivel continuo (1 = principiante … 5 = élite)
+  // Nombres y colores al estilo de las ligas de Apex Legends
   const TIERS = [
-    { id: 'novato', name: 'Novato', min: 0, color: '#7b7f88' },
-    { id: 'bronce', name: 'Bronce', min: 1, color: '#b9804f' },
-    { id: 'plata', name: 'Plata', min: 2, color: '#c3cad3' },
-    { id: 'oro', name: 'Oro', min: 3, color: '#e6b93d' },
-    { id: 'platino', name: 'Platino', min: 3.5, color: '#58c9bf' },
-    { id: 'diamante', name: 'Diamante', min: 4, color: '#6aa6ff' },
-    { id: 'maestro', name: 'Maestro', min: 4.5, color: '#b27cff' },
-    { id: 'leyenda', name: 'Leyenda', min: 5, color: '#ff5d6c' }
+    { id: 'novato', name: 'Novato', min: 0, color: '#8c7f6e' },
+    { id: 'bronce', name: 'Bronce', min: 1, color: '#b2703f' },
+    { id: 'plata', name: 'Plata', min: 2, color: '#c3ccd6' },
+    { id: 'oro', name: 'Oro', min: 3, color: '#eec04a' },
+    { id: 'platino', name: 'Platino', min: 3.5, color: '#3fc4cc' },
+    { id: 'diamante', name: 'Diamante', min: 4, color: '#4f8df5' },
+    { id: 'maestro', name: 'Maestro', min: 4.5, color: '#a85cf2' },
+    { id: 'depredador', name: 'Depredador', min: 5, color: '#e5333f' }
   ];
 
   const AGE_ANCHORS = [[40, 1.0], [45, 1.052], [50, 1.13], [55, 1.22], [60, 1.34], [70, 1.645], [80, 2.05]];
