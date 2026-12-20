@@ -13,6 +13,10 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.8.4
+
+- La categoría Core pasa a llamarse **Abdominales** (abdominales y oblicuos) y los lumbares tienen su propia categoría, **Espalda baja**, en blanco (como el disco de 5 kg).
+
 ## Novedades de la v1.8.3
 
 - **Figura de espalda al estilo del cuádriceps**: piezas largas que comparten bordes y convergen en su inserción.

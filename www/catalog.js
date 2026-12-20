@@ -6,14 +6,16 @@
  * para que un ejercicio del catálogo y uno escrito a mano coincidan.
  *
  * Grupos de músculos con los colores de los discos de competición:
- *   empuje = rojo (25 kg), tirón = azul (20 kg), pierna = amarillo (15 kg), core = verde (10 kg).
+ *   empuje = rojo (25 kg), tirón = azul (20 kg), pierna = amarillo (15 kg), abdominales = verde (10 kg),
+ *   espalda baja = blanco (5 kg).
  */
 (function (global) {
   const GROUPS = [
     { id: 'empuje', name: 'Empuje', color: '#E0483E' },
     { id: 'tiron', name: 'Tirón', color: '#3D74E0' },
     { id: 'pierna', name: 'Pierna', color: '#EDBB2C' },
-    { id: 'core', name: 'Core', color: '#3FA463' }
+    { id: 'core', name: 'Abdominales', color: '#3FA463' },
+    { id: 'espalda', name: 'Espalda baja', color: '#D5DAE3' }
   ];
 
   const MUSCLES = [
@@ -34,7 +36,7 @@
     { id: 'gemelos', name: 'Gemelos', group: 'pierna' },
     { id: 'abdominales', name: 'Abdominales', group: 'core' },
     { id: 'oblicuos', name: 'Oblicuos', group: 'core' },
-    { id: 'lumbares', name: 'Lumbares', group: 'core' }
+    { id: 'lumbares', name: 'Lumbares', group: 'espalda' }
   ];
 
   const EQUIPMENT = [
