@@ -1309,6 +1309,7 @@ body.keyboard-open .bottom-nav { display: none; }
 .routine-detail li > div { display: grid; gap: 6px; min-width: 0; }
 .rd-name { font-weight: 600; }
 .rd-dose { font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; white-space: nowrap; }
+.rd-dose small { display: block; font-family: var(--font-body, inherit); font-size: 0.72rem; font-weight: 600; color: var(--muted); text-align: right; }
 
 /* Entrenamiento en curso */
 .sv-head {

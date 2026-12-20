@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.7.0
+
+- **Rutinas Push / Pull / Legs**: las seis rutinas sugeridas se cambian por tres, al estilo de Jeff Nippard: todas las series al fallo y como máximo 3 por ejercicio, con descansos largos en los básicos. Las rutinas que creaste o duplicaste se mantienen.
+- **Serratos**: el bloque de arriba del costado, bajo el pectoral, ahora es el serrato (con su borde dentado). Los oblicuos quedan abajo. Lo trabajan como secundario las flexiones, el pullover, el press militar, la plancha y los ejercicios de TRX con apoyo de manos.
+
 ## Novedades de la v1.6.1
 
 - **Cadera rehecha**: la cadera baja en V por la línea inguinal y el muslo arranca justo debajo, sin escalón ni cortes sobre los cuádriceps. Los oblicuos y el abdomen bajan hasta esa línea, los glúteos de la espalda llenan el ancho de la cadera y la tibia tiene un relieve suave.

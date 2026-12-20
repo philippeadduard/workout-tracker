@@ -496,7 +496,7 @@ function renderRoutines() {
       <div class="routine-stripe">${groups.map((g) => `<i style="--mc:${g.color}"></i>`).join('') || '<i style="--mc:var(--line-strong)"></i>'}</div>
       <button class="routine-card-body" type="button">
         <span class="routine-card-name">${escapeHtml(r.name)}</span>
-        <span class="routine-card-meta">${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, unos ${routineMinutes(r)} min${last ? `. Última vez: ${formatDateFriendly(last).toLowerCase()}` : ''}</span>
+        <span class="routine-card-meta">${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, unos ${routineMinutes(r)} min${r.failure ? ', al fallo' : ''}${last ? `. Última vez: ${formatDateFriendly(last).toLowerCase()}` : ''}</span>
         <span class="routine-card-ex">${r.items.map((it) => escapeHtml(it.name)).join(', ') || 'Sin ejercicios todavía'}</span>
       </button>
       <div class="routine-card-actions">
@@ -526,7 +526,7 @@ function openRoutineSheet(r, { generated = false } = {}) {
         <span class="rd-name">${escapeHtml(it.name)}</span>
         <span class="muscle-tags">${muscleTagsHtml(it.name, { max: 3, compact: true })}</span>
       </div>
-      <span class="rd-dose">${it.sets} × ${escapeHtml(it.reps)}</span>
+      <span class="rd-dose">${it.sets} × ${escapeHtml(it.reps)}${r.failure ? '<small>al fallo</small>' : ''}</span>
     </li>`).join('');
   document.getElementById('btnEditRoutine').classList.toggle('hidden', generated);
   document.getElementById('btnSaveGenerated').classList.toggle('hidden', !generated);
@@ -552,6 +552,13 @@ async function duplicateRoutine(r) {
   await saveRoutines();
   showToast('Rutina duplicada');
   renderRoutines();
+}
+
+/** Quita las rutinas sugeridas antiguas y pone Push / Pull / Legs delante de las tuyas. */
+function migrateRoutines(list) {
+  const kept = list.filter((r) => !CAT().OLD_ROUTINE_IDS.includes(r.id));
+  const have = new Set(kept.map((r) => r.id));
+  return CAT().ROUTINES.filter((r) => !have.has(r.id)).map(clone).concat(kept);
 }
 
 async function restoreSuggestedRoutines() {
@@ -693,7 +700,7 @@ async function saveSession() {
   await window.WTDB.setSetting('active_session', session);
 }
 
-async function startSession({ name, routineId = null, items = [] }) {
+async function startSession({ name, routineId = null, items = [], failure = false }) {
   if (session) {
     showToast('Ya tienes un entrenamiento en curso', 'error');
     closeOverlay('sheetRoutine');
@@ -706,7 +713,7 @@ async function startSession({ name, routineId = null, items = [] }) {
     routineId,
     fecha: todayISO(),
     startedAt: Date.now(),
-    exercises: items.map((it) => makeExercise(it.name, { sets: it.sets, reps: it.reps, rest: it.rest }))
+    exercises: items.map((it) => makeExercise(it.name, { sets: it.sets, reps: it.reps, rest: it.rest, failure }))
   };
   await saveSession();
   closeOverlay('sheetRoutine');
@@ -717,7 +724,7 @@ async function startSession({ name, routineId = null, items = [] }) {
 }
 
 function startSessionFromRoutine(r) {
-  startSession({ name: r.name, routineId: r.id, items: r.items });
+  startSession({ name: r.name, routineId: r.id, items: r.items, failure: Boolean(r.failure) });
 }
 
 function sessionSetCount() {
@@ -820,7 +827,7 @@ function renderSessionExercise(ex, exIdx) {
   if (ex.sets.length > 0 && doneCount === ex.sets.length) card.classList.add('complete');
   const tags = muscleTagsHtml(ex.name, { max: 3, compact: true });
   const target = ex.target
-    ? `Objetivo ${ex.target.sets} × ${escapeHtml(ex.target.reps)}, descanso ${formatRest(ex.target.rest || DEFAULT_REST)}`
+    ? `Objetivo ${ex.target.sets} × ${escapeHtml(ex.target.reps)}${ex.target.failure ? ' al fallo' : ''}, descanso ${formatRest(ex.target.rest || DEFAULT_REST)}`
     : '';
   card.innerHTML = `
     <header class="sx-head">
@@ -1550,10 +1557,16 @@ function initTraining(initSettings) {
 
   if (Array.isArray(initSettings.routines)) {
     routines = initSettings.routines;
+    // v1.7: las sugeridas antiguas se cambian por Push / Pull / Legs (las tuyas se quedan)
+    if (initSettings.routines_version !== 2) {
+      routines = migrateRoutines(routines);
+      window.WTDB.setSetting('routines', routines);
+    }
   } else {
     routines = CAT().ROUTINES.map(clone);
     window.WTDB.setSetting('routines', routines);
   }
+  if (initSettings.routines_version !== 2) window.WTDB.setSetting('routines_version', 2);
   const s = initSettings.active_session;
   // Un entrenamiento sigue abierto hasta 12 horas (cubre sesiones que cruzan la medianoche)
   session = s && Array.isArray(s.exercises) && Date.now() - s.startedAt < 12 * 3600 * 1000 ? s : null;

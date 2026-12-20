@@ -86,8 +86,8 @@
     // Pectoral: porción clavicular (arriba) y esternal (abajo)
     ['pectoral', [[119.5, 84], [119.5, 102], [97, 104], [79, 108], [77, 105], [84, 91], [100, 84]]],
     ['pectoral', [[119.5, 102], [119.5, 125], [106, 133], [88, 131], [77, 121], [79, 108], [97, 104]]],
-    // Serrato/oblicuo superior y oblicuo inferior
-    ['oblicuos', [[80, 129], [92, 134], [105, 139], [106, 166], [89, 167], [82, 148]]],
+    // Serrato (arriba, bajo el pectoral) y oblicuo (abajo)
+    ['serratos', [[80, 129], [92, 134], [102, 137.5], [98, 144], [105.5, 148], [100, 154], [106, 159], [106, 166], [89, 167], [82, 148]]],
     ['oblicuos', [[89, 167], [106, 166], [107.5, 206], [111, 238], [104, 236], [91, 221], [92, 210], [94, 197]]],
     // Abdominales: tres pares de bloques y uno inferior en punta
     ['abdominales', [[107.5, 137], [119.5, 137], [119.5, 155], [108, 155]]],
