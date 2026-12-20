@@ -1447,7 +1447,7 @@ function renderMusclesRank() {
   note.classList.remove('hidden');
   if (ctx) {
     note.className = 'note';
-    note.innerHTML = `Rango según tu mejor 1RM estimado frente a levantadores de tu peso (${formatKg(ctx.bw)} kg)${ctx.age && ctx.age >= 40 ? ', ajustado por edad' : ''}. Toca un músculo para ver los kg de cada rango. Para que sea justo, anota series al fallo o cerca.`;
+    note.innerHTML = `Rango según tu mejor 1RM estimado frente a levantadores de tu peso (${formatKg(ctx.bw)} kg)${ctx.age && (ctx.age >= 40 || ctx.age < 21) ? ', ajustado por tu edad' : ''}. Toca un músculo para ver los kg de cada rango. Para que sea justo, anota series al fallo o cerca.`;
   } else {
     note.className = 'note rank-note-prompt';
     note.innerHTML = rankProfilePromptHtml();

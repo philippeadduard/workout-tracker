@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.9.5
+
+- El ajuste por edad llega hasta los 95 años (antes se detenía en 80; sobre 80 se extiende la pendiente de McCulloch).
+- Los rangos se ajustan también para menores de 21 años (antes solo desde los 40), con la curva de fuerza por edad de los datos de powerlifting: a los 16 un mismo levantamiento vale un 31 % más que a los 25.
+
 ## Novedades de la v1.9.4
 
 - "Por músculos" arma la sesión con el mismo criterio que Push / Pull / Legs: al fallo, básicos 3 × 6–8 con 2:30 de descanso y aislamiento 2 × 8–12 con 1:30.

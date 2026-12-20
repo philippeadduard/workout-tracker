@@ -9,7 +9,7 @@
  * Avanzado y Élite. Aquí se guardan filas de referencia y se interpola linealmente
  * entre ellas. En mancuernas, el peso es el de UNA mancuerna.
  *
- * Ajuste por edad: a partir de los 40 años se multiplica el 1RM por el coeficiente de
+ * Ajuste por edad: menores de 21 con la curva de fuerza por edad (ver YOUTH_ANCHORS); a partir de los 40 años se multiplica el 1RM por el coeficiente de
  * McCulloch para masters (1,000 a los 40; 1,130 a los 50; 1,340 a los 60; 1,645 a los 70;
  * 2,050 a los 80), igual que en las competencias de powerlifting. Entre 18 y 39: sin ajuste.
  *
@@ -184,7 +184,9 @@
     { id: 'depredador', name: 'Depredador', min: 5, color: '#e5333f' }
   ];
 
-  const AGE_ANCHORS = [[40, 1.0], [45, 1.052], [50, 1.13], [55, 1.22], [60, 1.34], [70, 1.645], [80, 2.05]];
+  // McCulloch hasta los 80. Después no hay valores publicados confiables: se sigue la
+  // misma pendiente de los 70–80 (+0,04 por año) hasta los 95.
+  const AGE_ANCHORS = [[40, 1.0], [45, 1.052], [50, 1.13], [55, 1.22], [60, 1.34], [70, 1.645], [80, 2.05], [90, 2.455], [95, 2.66]];
 
   function interp(anchors, x) {
     if (x <= anchors[0][0]) return anchors[0].slice(1);
@@ -203,9 +205,16 @@
     return a.map((v, k) => v + (b[k] - v) * t);
   }
 
+  // Jóvenes: la fuerza sigue subiendo hasta los ~21 años. Coeficiente = fuerza relativa
+  // promedio en el pico (21 años) / la de esa edad, según la curva por edad de más de un
+  // millón de participaciones en powerlifting raw (DOTS promedio, Fitness Volt).
+  const YOUTH_ANCHORS = [[14, 1.77], [15, 1.48], [16, 1.31], [17, 1.18], [18, 1.106], [19, 1.046], [20, 1.01], [21, 1.0]];
+
   function ageFactor(age) {
-    if (!Number.isFinite(age) || age < 40) return 1;
-    return interp(AGE_ANCHORS, Math.min(age, 80))[0];
+    if (!Number.isFinite(age)) return 1;
+    if (age < 21) return interp(YOUTH_ANCHORS, Math.max(age, 14))[0];
+    if (age < 40) return 1;
+    return interp(AGE_ANCHORS, Math.min(age, 95))[0];
   }
 
   function liftIdFor(exerciseName, foldFn) {
