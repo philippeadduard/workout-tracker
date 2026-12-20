@@ -1,0 +1,249 @@
+'use strict';
+
+/**
+ * Capa de persistencia offline en IndexedDB (wt_db_v1).
+ * Migra automáticamente los datos previos de localStorage (wt_records_v1)
+ * sin borrar la copia antigua como respaldo de seguridad.
+ * Si IndexedDB falla en algún entorno restringido, cae a localStorage.
+ */
+(function (global) {
+  const DB_NAME = 'wt_db_v1';
+  const DB_VERSION = 1;
+  const STORE_RECORDS = 'records';
+  const STORE_SETTINGS = 'settings';
+  const LEGACY_STORAGE_KEY = 'wt_records_v1';
+  const LEGACY_REPO_KEY = 'wt_github_repo_v1';
+  const FALLBACK_SETTINGS_KEY = 'wt_settings_v2';
+
+  let db = null;
+  let engine = 'indexeddb';
+  let migratedCount = null;
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!global.indexedDB) {
+        reject(new Error('IndexedDB no soportado'));
+        return;
+      }
+      const req = global.indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (event) => {
+        const database = event.target.result;
+        if (!database.objectStoreNames.contains(STORE_RECORDS)) {
+          const store = database.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
+          store.createIndex('fecha', 'fecha', { unique: false });
+          store.createIndex('ejercicio', 'ejercicio', { unique: false });
+        }
+        if (!database.objectStoreNames.contains(STORE_SETTINGS)) {
+          database.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('No se pudo abrir IndexedDB'));
+    });
+  }
+
+  function idbGetAll(storeName) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbGetSetting(key) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readonly');
+      const req = tx.objectStore(STORE_SETTINGS).get(key);
+      req.onsuccess = () => resolve(req.result ? req.result.value : undefined);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbPutSetting(key, value) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+      tx.objectStore(STORE_SETTINGS).put({ key, value });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function idbReplaceAllRecords(records) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_RECORDS, 'readwrite');
+      const store = tx.objectStore(STORE_RECORDS);
+      store.clear();
+      for (const r of records) {
+        store.put(r);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function idbPutRecord(record) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_RECORDS, 'readwrite');
+      tx.objectStore(STORE_RECORDS).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function idbDeleteRecord(id) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_RECORDS, 'readwrite');
+      tx.objectStore(STORE_RECORDS).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function readLegacyRecords() {
+    try {
+      const raw = global.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (raw === null) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return null;
+    }
+  }
+
+  function readFallbackSettings() {
+    try {
+      const raw = global.localStorage.getItem(FALLBACK_SETTINGS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  async function init(normalizeRecord, initialSeed, defaultRepo) {
+    try {
+      db = await openDatabase();
+      engine = 'indexeddb';
+
+      const migratedFlag = await idbGetSetting('migrated_from_ls');
+      let existingRecords = await idbGetAll(STORE_RECORDS);
+
+      if (!migratedFlag && existingRecords.length === 0) {
+        const legacy = readLegacyRecords();
+        if (legacy !== null) {
+          const clean = legacy.map(normalizeRecord).filter(Boolean);
+          await idbReplaceAllRecords(clean);
+          await idbPutSetting('migrated_from_ls', {
+            done: true,
+            at: new Date().toISOString(),
+            count: clean.length
+          });
+          existingRecords = clean;
+          migratedCount = clean.length;
+        } else {
+          const seed = initialSeed.map(normalizeRecord).filter(Boolean);
+          await idbReplaceAllRecords(seed);
+          await idbPutSetting('migrated_from_ls', {
+            done: true,
+            at: new Date().toISOString(),
+            count: 0,
+            seeded: true
+          });
+          existingRecords = seed;
+        }
+      }
+
+      const savedRepo = await idbGetSetting('github_repo');
+      if (!savedRepo) {
+        let legacyRepo = '';
+        try {
+          legacyRepo = global.localStorage.getItem(LEGACY_REPO_KEY) || '';
+        } catch {}
+        await idbPutSetting('github_repo', legacyRepo || defaultRepo);
+      }
+
+      const allSettingsRows = await idbGetAll(STORE_SETTINGS);
+      const settingsObj = {};
+      for (const row of allSettingsRows) {
+        settingsObj[row.key] = row.value;
+      }
+
+      return {
+        engine,
+        records: existingRecords.map(normalizeRecord).filter(Boolean),
+        settings: settingsObj,
+        migratedCount
+      };
+    } catch (err) {
+      console.warn('Usando fallback localStorage:', err);
+      engine = 'localstorage';
+      const legacy = readLegacyRecords();
+      const recs = legacy !== null
+        ? legacy.map(normalizeRecord).filter(Boolean)
+        : initialSeed.map(normalizeRecord).filter(Boolean);
+      try {
+        global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(recs));
+      } catch {}
+      const s = readFallbackSettings();
+      if (!s.github_repo) {
+        try {
+          s.github_repo = global.localStorage.getItem(LEGACY_REPO_KEY) || defaultRepo;
+        } catch {
+          s.github_repo = defaultRepo;
+        }
+      }
+      return {
+        engine,
+        records: recs,
+        settings: s,
+        migratedCount: null
+      };
+    }
+  }
+
+  async function putRecord(record, allRecordsFallback) {
+    if (engine === 'indexeddb' && db) {
+      await idbPutRecord(record);
+    } else if (allRecordsFallback) {
+      global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(allRecordsFallback));
+    }
+  }
+
+  async function deleteRecord(id, allRecordsFallback) {
+    if (engine === 'indexeddb' && db) {
+      await idbDeleteRecord(id);
+    } else if (allRecordsFallback) {
+      global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(allRecordsFallback));
+    }
+  }
+
+  async function replaceAllRecords(records) {
+    if (engine === 'indexeddb' && db) {
+      await idbReplaceAllRecords(records);
+    } else {
+      global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(records));
+    }
+  }
+
+  async function setSetting(key, value) {
+    if (engine === 'indexeddb' && db) {
+      await idbPutSetting(key, value);
+    } else {
+      const s = readFallbackSettings();
+      s[key] = value;
+      global.localStorage.setItem(FALLBACK_SETTINGS_KEY, JSON.stringify(s));
+      if (key === 'github_repo') {
+        global.localStorage.setItem(LEGACY_REPO_KEY, String(value || ''));
+      }
+    }
+  }
+
+  global.WTDB = {
+    init,
+    putRecord,
+    deleteRecord,
+    replaceAllRecords,
+    setSetting,
+    getEngine: () => engine
+  };
+})(window);

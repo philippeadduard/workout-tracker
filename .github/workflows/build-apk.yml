@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión manual (ej: 1.0.0)'
+        description: 'Versión manual (ej: 1.1.0)'
         required: false
-        default: '1.0.0'
+        default: '1.1.0'
 
 permissions:
   contents: write
@@ -40,7 +40,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             RAW_VER="${GITHUB_REF#refs/tags/v}"
           else
-            RAW_VER="${{ github.event.inputs.version || '1.0.0' }}"
+            RAW_VER="${{ github.event.inputs.version || '1.1.0' }}"
           fi
           CLEAN_VER="${RAW_VER#v}"
           echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
@@ -54,8 +54,11 @@ jobs:
         run: node scripts/patch-android.mjs
 
       - name: Instalar Capacitor e inicializar Android
+        shell: bash
         run: |
           npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          CAP_MAJOR=$(node -p "require('./node_modules/@capacitor/core/package.json').version.split('.')[0]")
+          npm install --no-audit --no-fund "@capacitor/haptics@${CAP_MAJOR}" || echo "::warning::@capacitor/haptics@${CAP_MAJOR} no se instaló; usando puente háptico nativo en MainActivity."
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -76,7 +79,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 no configurado. Se generará APK debug (para actualizar sin perder datos configura los 4 secrets del keystore)."
           fi
 
-      - name: Parchear versionCode, versionName y firma en Gradle
+      - name: Parchear versionCode, versionName, puente nativo y firma en Android
         env:
           VERSION_NAME: ${{ steps.meta.outputs.version }}
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}

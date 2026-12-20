@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const gradlePath = path.join('android', 'app', 'build.gradle');
+const manifestPath = path.join('android', 'app', 'src', 'main', 'AndroidManifest.xml');
+const javaRootDir = path.join('android', 'app', 'src', 'main', 'java');
 const appJsPath = path.join('www', 'app.js');
 
-const versionName = (process.env.VERSION_NAME || '1.0.0').replace(/^v/i, '').trim();
+const versionName = (process.env.VERSION_NAME || '1.1.0').replace(/^v/i, '').trim();
 const versionCode = parseInt(process.env.VERSION_CODE || '1', 10) || 1;
 const keystorePath = process.env.KEYSTORE_PATH || '';
 
@@ -25,7 +27,7 @@ if (fs.existsSync(appJsPath)) {
 
 // 2. Parchado de android/app/build.gradle (versionCode, versionName, firma release)
 if (!fs.existsSync(gradlePath)) {
-  console.log('android/app/build.gradle aún no existe; saltando paso de Gradle.');
+  console.log('android/app/build.gradle aún no existe; saltando paso de Android.');
   process.exit(0);
 }
 
@@ -67,3 +69,246 @@ if (keystorePath && !gradle.includes('signingConfigs {')) {
 
 fs.writeFileSync(gradlePath, gradle, 'utf8');
 console.log(`build.gradle actualizado: versionName=${versionName}, versionCode=${versionCode}`);
+
+// 3. Permiso VIBRATE + adjustResize en AndroidManifest.xml (idempotente y seguro)
+if (fs.existsSync(manifestPath)) {
+  try {
+    let manifest = fs.readFileSync(manifestPath, 'utf8');
+    let changed = false;
+
+    if (!manifest.includes('android.permission.VIBRATE')) {
+      const updated = manifest.replace(
+        /<application\b/,
+        '    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application'
+      );
+      if (updated !== manifest) {
+        manifest = updated;
+        changed = true;
+      }
+    }
+
+    if (manifest.includes('android:name=".MainActivity"')) {
+      if (/android:windowSoftInputMode="[^"]*"/.test(manifest)) {
+        const updated = manifest.replace(
+          /android:windowSoftInputMode="[^"]*"/,
+          'android:windowSoftInputMode="adjustResize"'
+        );
+        if (updated !== manifest) {
+          manifest = updated;
+          changed = true;
+        }
+      } else {
+        const updated = manifest.replace(
+          /(<activity[^>]*android:name="\.MainActivity"[^>]*)/,
+          '$1\n            android:windowSoftInputMode="adjustResize"'
+        );
+        if (updated !== manifest) {
+          manifest = updated;
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      fs.writeFileSync(manifestPath, manifest, 'utf8');
+      console.log('AndroidManifest.xml actualizado (VIBRATE + adjustResize).');
+    }
+  } catch (err) {
+    console.warn('WARN: No se pudo parchar AndroidManifest.xml:', err.message);
+  }
+}
+
+// 4. Puente nativo en MainActivity.java (Keep Awake, Háptica, OLED bars, bloqueo zoom)
+function findMainActivity(dir) {
+  if (!fs.existsSync(dir)) return null;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = findMainActivity(full);
+      if (found) return found;
+    } else if (entry.name === 'MainActivity.java') {
+      return full;
+    }
+  }
+  return null;
+}
+
+const mainActivityPath = findMainActivity(javaRootDir);
+if (mainActivityPath) {
+  try {
+    const orig = fs.readFileSync(mainActivityPath, 'utf8');
+    if (orig.includes('AndroidNative')) {
+      console.log('MainActivity.java ya contiene AndroidNative; saltando.');
+    } else if (orig.includes('extends BridgeActivity')) {
+      const pkgMatch = orig.match(/^package\s+([^;]+);/m);
+      const pkgLine = pkgMatch ? `package ${pkgMatch[1]};` : 'package cl.adduard.workouttracker;';
+
+      const patchedJava = `${pkgLine}
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    private boolean nativeBridgeAdded = false;
+    private boolean keepAwakeEnabled = true;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        applySystemBars("#000000");
+        ensureNativeBridge();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ensureNativeBridge();
+        applyKeepAwake(keepAwakeEnabled);
+    }
+
+    private void ensureNativeBridge() {
+        if (this.bridge == null) return;
+        WebView webView = this.bridge.getWebView();
+        if (webView == null) return;
+
+        if (!nativeBridgeAdded) {
+            nativeBridgeAdded = true;
+            webView.addJavascriptInterface(new AndroidNativeBridge(), "AndroidNative");
+            webView.setBackgroundColor(Color.BLACK);
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            WebSettings settings = webView.getSettings();
+            if (settings != null) {
+                settings.setSupportZoom(false);
+                settings.setBuiltInZoomControls(false);
+                settings.setDisplayZoomControls(false);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applySystemBars(String hexColor) {
+        try {
+            int color = Color.parseColor(hexColor);
+            Window window = getWindow();
+            if (window == null) return;
+            window.setBackgroundDrawable(new ColorDrawable(color));
+            if (Build.VERSION.SDK_INT < 35) {
+                window.setStatusBarColor(color);
+                window.setNavigationBarColor(color);
+            }
+            View decor = window.getDecorView();
+            if (decor != null) {
+                WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(window, decor);
+                if (ctrl != null) {
+                    ctrl.setAppearanceLightStatusBars(false);
+                    ctrl.setAppearanceLightNavigationBars(false);
+                }
+            }
+            if (this.bridge != null && this.bridge.getWebView() != null) {
+                this.bridge.getWebView().setBackgroundColor(color);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void applyKeepAwake(boolean enabled) {
+        keepAwakeEnabled = enabled;
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            if (enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void triggerHaptic(String kind) {
+        try {
+            View target = (this.bridge != null && this.bridge.getWebView() != null)
+                ? this.bridge.getWebView()
+                : getWindow().getDecorView();
+
+            if (target != null) {
+                if ("success".equals(kind)) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        target.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                    } else {
+                        target.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    }
+                } else if ("warning".equals(kind) || "error".equals(kind)) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        target.performHapticFeedback(HapticFeedbackConstants.REJECT);
+                    } else {
+                        target.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    }
+                } else if ("tick".equals(kind)) {
+                    target.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                } else {
+                    target.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                }
+            }
+
+            if ("success".equals(kind) || "error".equals(kind) || "warning".equals(kind) || "medium".equals(kind)) {
+                Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (vib != null && vib.hasVibrator()) {
+                    long ms = "success".equals(kind) ? 28L : ("error".equals(kind) || "warning".equals(kind) ? 50L : 16L);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        int amp = "success".equals(kind) ? 170 : ("error".equals(kind) || "warning".equals(kind) ? 210 : 110);
+                        vib.vibrate(VibrationEffect.createOneShot(ms, amp));
+                    } else {
+                        vib.vibrate(ms);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private final class AndroidNativeBridge {
+        @JavascriptInterface
+        public void setKeepAwake(final boolean enabled) {
+            runOnUiThread(() -> applyKeepAwake(enabled));
+        }
+
+        @JavascriptInterface
+        public void haptic(final String kind) {
+            runOnUiThread(() -> triggerHaptic(kind != null ? kind : "light"));
+        }
+
+        @JavascriptInterface
+        public void setSystemBars(final String hexColor) {
+            runOnUiThread(() -> applySystemBars(hexColor != null ? hexColor : "#000000"));
+        }
+    }
+}
+`;
+      fs.writeFileSync(mainActivityPath, patchedJava, 'utf8');
+      console.log(`MainActivity.java parchado con AndroidNative bridge (${mainActivityPath}).`);
+    } else {
+      console.warn('WARN: MainActivity.java no extiende BridgeActivity; saltando parche nativo.');
+    }
+  } catch (err) {
+    console.warn('WARN: Error parchando MainActivity.java:', err.message);
+  }
+} else {
+  console.warn('WARN: No se encontró MainActivity.java.');
+}

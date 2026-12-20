@@ -1,11 +1,12 @@
 {
   "name": "Workout Tracker",
   "short_name": "Workout",
-  "description": "Registro de series, progreso y 1RM estimado offline.",
-  "start_url": "./index.html",
+  "description": "Registro offline de entrenamientos, progreso y 1RM estimado.",
+  "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#0f1115",
-  "theme_color": "#0f1115",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "icon-192.png",

@@ -1,22 +1,46 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.0.0';
-const STORAGE_KEY = 'wt_records_v1';
-const REPO_KEY = 'wt_github_repo_v1';
-const OPT_NEW = '__NEW__';
-const OPT_DELETE = '__DELETE__';
+const APP_VERSION = '1.1.0';
+const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
-// Registro inicial tomado del historial.csv original (solo si no existe historial previo guardado)
 const INITIAL_SEED = [
   { id: 'seed-1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 }
 ];
 
+const TAB_META = {
+  entrenar: { title: 'Entrenar', sub: 'Offline · Registro rápido' },
+  progreso: { title: 'Progreso', sub: '1RM estimado & evolución' },
+  historial: { title: 'Historial', sub: 'Sesiones & edición' },
+  ajustes: { title: 'Ajustes', sub: 'App nativa & respaldos' }
+};
+
 let records = [];
+let settings = {
+  keepAwake: true,
+  haptics: true,
+  theme: 'oled',
+  github_repo: DEFAULT_REPO,
+  weightStep: 2.5,
+  selectedExercise: ''
+};
+
+let activeTab = 'entrenar';
 let chartMode = 'peso_dia';
+let selectedExerciseEntry = '';
 let selectedExerciseFilter = '';
-let pendingImportRows = [];
+let historyViewMode = 'cards';
+let pickerMode = 'entry';
+let editingSetId = null;
+let renamingExerciseName = '';
+let pendingImport = null; // { kind: 'csv'|'json', rows: [], settings?: {} }
+let confirmCallback = null;
 let toastTimer = null;
+let toastUndoCallback = null;
+let wakeLockSentinel = null;
+let progressChart = null;
+let modalHistoryDepth = 0;
+let pendingHistoryBacks = 0;
 
 // --- UTILIDADES ---
 
@@ -33,6 +57,14 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function foldText(str) {
+  return String(str ?? '')
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
 function toTitleCase(str) {
   return String(str ?? '')
     .trim()
@@ -46,6 +78,15 @@ function todayISO() {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function yesterdayISO() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() - 1);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
@@ -79,10 +120,16 @@ function formatDateDMY(iso) {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+function formatDateFriendly(iso) {
+  if (iso === todayISO()) return 'Hoy';
+  if (iso === yesterdayISO()) return 'Ayer';
+  return formatDateDMY(iso);
+}
+
 function formatDateShort(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ''));
   if (!match) return String(iso ?? '');
-  return `${match[3]}/${match[2]}/${match[1].slice(2)}`;
+  return `${match[3]}/${match[2]}`;
 }
 
 function parseNumberFlexible(raw, preferCommaDecimal = false) {
@@ -98,14 +145,22 @@ function parseNumberFlexible(raw, preferCommaDecimal = false) {
   return Number.isFinite(n) ? n : NaN;
 }
 
-function formatKg(val) {
-  if (!Number.isFinite(val)) return '0';
-  return Number.isInteger(val) ? String(val) : val.toFixed(1).replace(/\.0$/, '');
+function roundClean(num) {
+  return Math.round(num * 100) / 100;
 }
 
-/**
- * Fórmula de Brzycki con resguardos contra división por cero y resultados inválidos.
- */
+function formatKg(val) {
+  if (!Number.isFinite(val)) return '0';
+  const r = roundClean(val);
+  if (Number.isInteger(r)) return String(r);
+  return String(r).replace(/(\.\d*?)0+$/, '$1');
+}
+
+function formatVolume(val) {
+  if (!Number.isFinite(val) || val <= 0) return '0 kg';
+  return `${Math.round(val).toLocaleString('es-CL')} kg`;
+}
+
 function calcular1RM(peso, reps) {
   if (!Number.isFinite(peso) || !Number.isFinite(reps) || peso <= 0 || reps < 1 || reps >= 37) {
     return null;
@@ -114,364 +169,622 @@ function calcular1RM(peso, reps) {
   return peso * (36 / (37 - reps));
 }
 
-function showToast(msg, type = 'success') {
+function normalizeRecord(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ejercicio = toTitleCase(raw.ejercicio || '');
+  const fecha = normalizeDate(raw.fecha) || todayISO();
+  const peso = roundClean(parseNumberFlexible(raw.peso, false));
+  const reps = Math.round(parseNumberFlexible(raw.reps, false));
+  if (!ejercicio || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
+    return null;
+  }
+  return {
+    id: raw.id ? String(raw.id) : uid(),
+    fecha,
+    ejercicio,
+    peso,
+    reps,
+    createdAt: Number(raw.createdAt) || Date.now()
+  };
+}
+
+// --- HÁPTICA, KEEP AWAKE Y TEMA NATIVO ---
+
+function haptic(kind = 'light') {
+  if (!settings.haptics) return;
+
+  // 1. Plugin oficial @capacitor/haptics si está compilado en el APK
+  try {
+    const capHaptics = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (capHaptics) {
+      if (kind === 'success' && typeof capHaptics.notification === 'function') {
+        capHaptics.notification({ type: 'SUCCESS' }).catch(() => {});
+        return;
+      }
+      if ((kind === 'error' || kind === 'warning') && typeof capHaptics.notification === 'function') {
+        capHaptics.notification({ type: 'WARNING' }).catch(() => {});
+        return;
+      }
+      if (kind === 'tick' && typeof capHaptics.selectionChanged === 'function') {
+        capHaptics.selectionChanged().catch(() => {});
+        return;
+      }
+      if (typeof capHaptics.impact === 'function') {
+        capHaptics.impact({ style: kind === 'medium' ? 'MEDIUM' : 'LIGHT' }).catch(() => {});
+        return;
+      }
+    }
+  } catch {}
+
+  // 2. Puente nativo Java en MainActivity.java
+  try {
+    if (window.AndroidNative && typeof window.AndroidNative.haptic === 'function') {
+      window.AndroidNative.haptic(kind);
+      return;
+    }
+  } catch {}
+
+  // 3. Fallback Web Vibration API
+  try {
+    if (navigator.vibrate) {
+      if (kind === 'success') navigator.vibrate([18, 35, 22]);
+      else if (kind === 'error' || kind === 'warning') navigator.vibrate([30, 45, 30]);
+      else if (kind === 'tick') navigator.vibrate(6);
+      else navigator.vibrate(11);
+    }
+  } catch {}
+}
+
+async function applyKeepAwake(enabled) {
+  settings.keepAwake = Boolean(enabled);
+
+  // Botón superior + switch ajustes sincronizados
+  const btnHeader = document.getElementById('btnHeaderAwake');
+  const toggle = document.getElementById('toggleKeepAwake');
+  if (btnHeader) btnHeader.classList.toggle('active', settings.keepAwake);
+  if (toggle) toggle.checked = settings.keepAwake;
+
+  // 1. Puente nativo FLAG_KEEP_SCREEN_ON
+  try {
+    if (window.AndroidNative && typeof window.AndroidNative.setKeepAwake === 'function') {
+      window.AndroidNative.setKeepAwake(settings.keepAwake);
+    }
+  } catch {}
+
+  // 2. W3C Screen Wake Lock API (respaldo en navegadores y WebView)
+  try {
+    if (settings.keepAwake) {
+      if ('wakeLock' in navigator && !wakeLockSentinel && document.visibilityState === 'visible') {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          wakeLockSentinel = null;
+        });
+      }
+    } else if (wakeLockSentinel) {
+      await wakeLockSentinel.release();
+      wakeLockSentinel = null;
+    }
+  } catch {}
+}
+
+function applyTheme(themeName) {
+  const valid = themeName === 'charcoal' ? 'charcoal' : 'oled';
+  settings.theme = valid;
+  document.documentElement.setAttribute('data-theme', valid);
+
+  const hex = valid === 'charcoal' ? '#0f1115' : '#000000';
+  const meta = document.getElementById('themeColorMeta');
+  if (meta) meta.setAttribute('content', hex);
+
+  try {
+    if (window.AndroidNative && typeof window.AndroidNative.setSystemBars === 'function') {
+      window.AndroidNative.setSystemBars(hex);
+    }
+  } catch {}
+
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.themeChoice === valid);
+  });
+
+  if (progressChart) {
+    progressChart.redraw();
+  }
+}
+
+// --- TOAST CON UNDO ---
+
+function showToast(msg, type = 'success', undoCallback = null) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  const txt = document.getElementById('toastText');
+  const act = document.getElementById('toastAction');
+  txt.textContent = msg;
+  toastUndoCallback = undoCallback;
+
+  if (undoCallback) {
+    act.classList.remove('hidden');
+  } else {
+    act.classList.add('hidden');
+  }
+
   el.className = `toast show ${type}`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.remove('show');
-  }, 2600);
+    toastUndoCallback = null;
+  }, undoCallback ? 4500 : 2500);
 }
 
-// --- PERSISTENCIA LOCAL (se conserva al actualizar APK con el mismo keystore) ---
+// --- MODALES & BOTTOM SHEETS (CON SOPORTE BOTÓN ATRÁS ANDROID) ---
 
-function loadRecords() {
+function getOpenOverlayIds() {
+  const ids = [
+    'sheetExercisePicker',
+    'sheetEditSet',
+    'sheetManageExercises',
+    'modalRename',
+    'modalConfirm',
+    'modalImport',
+    'modalExport'
+  ];
+  return ids.filter((id) => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains('hidden');
+  });
+}
+
+function openOverlay(id) {
+  const el = document.getElementById(id);
+  if (!el || !el.classList.contains('hidden')) return;
+  el.classList.remove('hidden');
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) {
-      records = INITIAL_SEED.map((r) => ({ ...r }));
-      saveRecords();
-      return;
+    history.pushState({ wtOverlay: id }, '');
+    modalHistoryDepth += 1;
+  } catch {}
+}
+
+function closeOverlay(id, fromPopState = false) {
+  const el = document.getElementById(id);
+  if (!el || el.classList.contains('hidden')) return;
+  el.classList.add('hidden');
+  if (!fromPopState && modalHistoryDepth > 0) {
+    modalHistoryDepth -= 1;
+    pendingHistoryBacks += 1;
+    try {
+      history.back();
+    } catch {
+      pendingHistoryBacks = Math.max(0, pendingHistoryBacks - 1);
     }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      records = parsed
-        .map((r) => ({
-          id: r.id || uid(),
-          fecha: normalizeDate(r.fecha) || todayISO(),
-          ejercicio: toTitleCase(r.ejercicio || ''),
-          peso: Number(r.peso),
-          reps: Math.round(Number(r.reps))
-        }))
-        .filter((r) => r.ejercicio && Number.isFinite(r.peso) && r.peso >= 0 && Number.isFinite(r.reps) && r.reps >= 1 && r.reps <= 36);
-    } else {
-      records = [];
-    }
-  } catch (err) {
-    console.error('Error cargando datos:', err);
-    records = [];
-    showToast('No se pudo leer el almacenamiento local.', 'error');
   }
 }
 
-function saveRecords() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-  } catch (err) {
-    console.error('Error guardando datos:', err);
-    showToast('Error al guardar en el dispositivo.', 'error');
-  }
+function closeTopOverlay(fromPopState = false) {
+  const openIds = getOpenOverlayIds();
+  if (openIds.length === 0) return false;
+  closeOverlay(openIds[openIds.length - 1], fromPopState);
+  return true;
 }
 
-function getExercisesSorted() {
+function openConfirm(title, desc, yesLabel, onYes) {
+  document.getElementById('modalConfirmTitle').textContent = title;
+  document.getElementById('modalConfirmDesc').textContent = desc;
+  document.getElementById('btnConfirmYes').textContent = yesLabel || 'Confirmar';
+  confirmCallback = onYes;
+  openOverlay('modalConfirm');
+}
+
+// --- CONSULTAS Y CÁLCULOS ---
+
+function getExerciseStats() {
+  const map = new Map();
+  for (const r of records) {
+    let st = map.get(r.ejercicio);
+    if (!st) {
+      st = { name: r.ejercicio, count: 0, last: r, bestRM: null, maxPeso: r.peso };
+      map.set(r.ejercicio, st);
+    }
+    st.count += 1;
+    if (r.peso > st.maxPeso) st.maxPeso = r.peso;
+    const rm = calcular1RM(r.peso, r.reps);
+    if (rm !== null && (st.bestRM === null || rm > st.bestRM.rm)) {
+      st.bestRM = { ...r, rm };
+    }
+    if (
+      r.fecha > st.last.fecha ||
+      (r.fecha === st.last.fecha && (r.createdAt || 0) >= (st.last.createdAt || 0))
+    ) {
+      st.last = r;
+    }
+  }
+  return map;
+}
+
+function getExercisesSortedByRecent() {
+  const stats = getExerciseStats();
+  return Array.from(stats.values()).sort((a, b) => {
+    if (a.last.fecha !== b.last.fecha) return b.last.fecha.localeCompare(a.last.fecha);
+    return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+  });
+}
+
+function getExercisesSortedAlpha() {
   const set = new Set(records.map((r) => r.ejercicio).filter(Boolean));
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 }
 
-// --- RENDER PRINCIPAL ---
+function buildPrIdSet() {
+  const bestByEx = new Map();
+  for (const r of records) {
+    const rm = calcular1RM(r.peso, r.reps);
+    if (rm === null) continue;
+    const cur = bestByEx.get(r.ejercicio);
+    if (!cur || rm > cur.rm || (rm === cur.rm && r.fecha < cur.fecha)) {
+      bestByEx.set(r.ejercicio, { id: r.id, rm, fecha: r.fecha });
+    }
+  }
+  return new Set(Array.from(bestByEx.values()).map((v) => v.id));
+}
 
-function renderAll(preferredExercise = null) {
-  const exercises = getExercisesSorted();
+// --- NAVEGACIÓN DE PESTAÑAS ---
 
-  // Selector de registro / gestión
-  const ejSelect = document.getElementById('ejercicioSelect');
-  const prevEj = preferredExercise || ejSelect.value;
-  ejSelect.innerHTML = '';
+function switchTab(tabName) {
+  if (!TAB_META[tabName]) return;
+  const changed = tabName !== activeTab;
+  activeTab = tabName;
 
-  exercises.forEach((ej) => {
-    const opt = document.createElement('option');
-    opt.value = ej;
-    opt.textContent = ej;
-    ejSelect.appendChild(opt);
+  document.getElementById('headerTitle').textContent = TAB_META[tabName].title;
+  const engineLabel = window.WTDB.getEngine() === 'indexeddb' ? 'IndexedDB' : 'Local';
+  document.getElementById('headerSubtitle').textContent =
+    tabName === 'ajustes' ? `v${APP_VERSION} · ${engineLabel}` : TAB_META[tabName].sub;
+
+  document.querySelectorAll('.view').forEach((v) => {
+    v.classList.toggle('active', v.id === `view-${tabName}`);
+  });
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    const isAct = btn.dataset.tab === tabName;
+    btn.classList.toggle('active', isAct);
+    if (isAct) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
 
-  const optNew = document.createElement('option');
-  optNew.value = OPT_NEW;
-  optNew.textContent = '➕ Agregar nuevo';
-  ejSelect.appendChild(optNew);
-
-  const optDel = document.createElement('option');
-  optDel.value = OPT_DELETE;
-  optDel.textContent = '🗑️ Eliminar un ejercicio';
-  ejSelect.appendChild(optDel);
-
-  if (prevEj && (exercises.includes(prevEj) || prevEj === OPT_NEW || prevEj === OPT_DELETE)) {
-    ejSelect.value = prevEj;
-  } else if (exercises.length > 0) {
-    ejSelect.value = exercises[0];
-  } else {
-    ejSelect.value = OPT_NEW;
+  if (changed) {
+    haptic('tick');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  // Selector de borrado
-  const delSelect = document.getElementById('ejercicioBorrarSelect');
-  delSelect.innerHTML = '';
-  exercises.forEach((ej) => {
-    const opt = document.createElement('option');
-    opt.value = ej;
-    opt.textContent = ej;
-    delSelect.appendChild(opt);
-  });
+  if (tabName === 'progreso') {
+    requestAnimationFrame(() => renderProgress());
+  } else if (tabName === 'historial') {
+    renderHistory();
+  } else if (tabName === 'ajustes') {
+    renderSettingsStats();
+  }
+}
 
-  syncExerciseMode();
+// --- RENDER: TAB ENTRENAR ---
 
-  // Visibilidad si no hay registros
-  const emptyState = document.getElementById('emptyState');
-  const secAnalisis = document.getElementById('seccionAnalisis');
-  const secTabla = document.getElementById('seccionTabla');
-  const divTabla = document.getElementById('dividerTabla');
+function syncLiveRmPreview() {
+  const peso = parseNumberFlexible(document.getElementById('pesoInput').value, false);
+  const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value, false));
+  const rm = calcular1RM(peso, reps);
+  document.getElementById('liveRmPreview').textContent =
+    rm !== null ? `1RM est.: ${rm.toFixed(1)} kg` : '1RM est.: —';
+}
 
-  if (records.length === 0) {
-    emptyState.classList.remove('hidden');
-    secAnalisis.classList.add('hidden');
-    secTabla.classList.add('hidden');
-    divTabla.classList.add('hidden');
+function updateFechaChipLabel() {
+  const iso = document.getElementById('fechaInput').value;
+  document.getElementById('fechaPreview').textContent = iso ? formatDateFriendly(iso) : 'Fecha';
+  const sessionTitle = document.getElementById('sessionTitle');
+  if (iso === todayISO()) sessionTitle.textContent = 'Series de hoy';
+  else if (iso === yesterdayISO()) sessionTitle.textContent = 'Series de ayer';
+  else sessionTitle.textContent = `Series del ${formatDateDMY(iso)}`;
+}
+
+function renderEntryPanel() {
+  const stats = getExerciseStats();
+  const exercises = getExercisesSortedAlpha();
+
+  if (selectedExerciseEntry && !exercises.includes(selectedExerciseEntry) && exercises.length > 0 && !settings.selectedExercise) {
+    selectedExerciseEntry = exercises[0];
+  } else if (!selectedExerciseEntry && exercises.length > 0) {
+    selectedExerciseEntry = settings.selectedExercise && exercises.includes(settings.selectedExercise)
+      ? settings.selectedExercise
+      : getExercisesSortedByRecent()[0].name;
+  }
+
+  const labelEl = document.getElementById('selectedExerciseLabel');
+  const metaEl = document.getElementById('selectedExerciseMeta');
+  if (selectedExerciseEntry) {
+    labelEl.textContent = selectedExerciseEntry;
+    const st = stats.get(selectedExerciseEntry);
+    if (st) {
+      const rmTxt = st.bestRM ? ` · Mejor 1RM ${st.bestRM.rm.toFixed(1)} kg` : '';
+      metaEl.textContent = `Última: ${formatKg(st.last.peso)} kg × ${st.last.reps}${rmTxt}`;
+    } else {
+      metaEl.textContent = 'Ejercicio nuevo · listo para primera serie';
+    }
+  } else {
+    labelEl.textContent = 'Toca para elegir ejercicio';
+    metaEl.textContent = 'Crea tu primer ejercicio para empezar';
+  }
+
+  updateFechaChipLabel();
+  syncLiveRmPreview();
+  renderTodaySets();
+}
+
+function renderTodaySets() {
+  const selectedDate = document.getElementById('fechaInput').value || todayISO();
+  const container = document.getElementById('todaySetsList');
+  const summaryEl = document.getElementById('sessionSummary');
+  const prIds = buildPrIdSet();
+
+  const daySets = records
+    .filter((r) => r.fecha === selectedDate)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  const totalVol = daySets.reduce((acc, r) => acc + r.peso * r.reps, 0);
+  summaryEl.textContent = `${daySets.length} ${daySets.length === 1 ? 'serie' : 'series'} · ${formatVolume(totalVol)}`;
+
+  if (daySets.length === 0) {
+    container.innerHTML = '<div class="empty-inline">Aún no hay series registradas para esta fecha.</div>';
     return;
   }
 
-  emptyState.classList.add('hidden');
-  secAnalisis.classList.remove('hidden');
-  secTabla.classList.remove('hidden');
-  divTabla.classList.remove('hidden');
-
-  // Filtro de progreso (ordenado alfabéticamente)
-  const filtroSelect = document.getElementById('filtroEjercicioSelect');
-  if (preferredExercise && exercises.includes(preferredExercise)) {
-    selectedExerciseFilter = preferredExercise;
-  } else if (!exercises.includes(selectedExerciseFilter)) {
-    selectedExerciseFilter = exercises[0] || '';
-  }
-
-  filtroSelect.innerHTML = '';
-  exercises.forEach((ej) => {
-    const opt = document.createElement('option');
-    opt.value = ej;
-    opt.textContent = ej;
-    filtroSelect.appendChild(opt);
+  container.innerHTML = '';
+  daySets.forEach((r) => {
+    const rm = calcular1RM(r.peso, r.reps);
+    const prBadge = prIds.has(r.id) ? '<span class="pr-badge">★ PR</span>' : '';
+    const div = document.createElement('div');
+    div.className = 'set-row';
+    div.innerHTML = `
+      <div class="set-row-main">
+        <div class="set-row-title">${escapeHtml(r.ejercicio)}${prBadge}</div>
+        <div class="set-row-metrics">${formatKg(r.peso)} kg × ${r.reps} reps${rm !== null ? ` · 1RM ${rm.toFixed(1)}` : ''}</div>
+      </div>
+      <div class="set-row-actions">
+        <button class="btn-icon btn-dup" type="button" title="Duplicar serie" aria-label="Duplicar serie">＋</button>
+        <button class="btn-icon danger btn-del" type="button" title="Eliminar serie" aria-label="Eliminar serie">✕</button>
+      </div>
+    `;
+    div.querySelector('.btn-dup').addEventListener('click', () => duplicateSet(r));
+    div.querySelector('.btn-del').addEventListener('click', () => deleteSingleSet(r.id));
+    container.appendChild(div);
   });
-  filtroSelect.value = selectedExerciseFilter;
-
-  renderChartAndRM();
-  renderTable();
 }
 
-function syncExerciseMode() {
-  const mode = document.getElementById('ejercicioSelect').value;
-  const panelEliminar = document.getElementById('panelEliminar');
-  const formRegistro = document.getElementById('formRegistro');
-  const campoNuevo = document.getElementById('campoNuevoEjercicio');
-  const eliminarVacio = document.getElementById('eliminarVacio');
-  const eliminarControles = document.getElementById('eliminarControles');
-  const exercises = getExercisesSorted();
+function fillLastSetValues(exerciseName) {
+  const st = getExerciseStats().get(exerciseName);
+  if (!st) return false;
+  document.getElementById('pesoInput').value = formatKg(st.last.peso);
+  document.getElementById('repsInput').value = String(st.last.reps);
+  syncLiveRmPreview();
+  return true;
+}
 
-  if (mode === OPT_DELETE) {
-    panelEliminar.classList.remove('hidden');
-    formRegistro.classList.add('hidden');
-    if (exercises.length === 0) {
-      eliminarVacio.classList.remove('hidden');
-      eliminarControles.classList.add('hidden');
-    } else {
-      eliminarVacio.classList.add('hidden');
-      eliminarControles.classList.remove('hidden');
-    }
-  } else {
-    panelEliminar.classList.add('hidden');
-    formRegistro.classList.remove('hidden');
-    if (mode === OPT_NEW) {
-      campoNuevo.classList.remove('hidden');
-    } else {
-      campoNuevo.classList.add('hidden');
-    }
+// --- RENDER: TAB PROGRESO ---
+
+function renderProgress() {
+  const emptyEl = document.getElementById('progresoEmpty');
+  const contentEl = document.getElementById('progresoContent');
+
+  if (records.length === 0) {
+    emptyEl.classList.remove('hidden');
+    contentEl.classList.add('hidden');
+    return;
   }
-}
 
-// --- GRÁFICO SVG INTERACTIVO (100% OFFLINE) ---
+  emptyEl.classList.add('hidden');
+  contentEl.classList.remove('hidden');
 
-function renderChartAndRM() {
-  const container = document.getElementById('chartContainer');
-  const tooltip = document.getElementById('chartTooltip');
-  const rmInfo = document.getElementById('rmInfo');
-  tooltip.classList.add('hidden');
+  const exercises = getExercisesSortedAlpha();
+  if (!exercises.includes(selectedExerciseFilter)) {
+    selectedExerciseFilter = exercises.includes(selectedExerciseEntry) ? selectedExerciseEntry : exercises[0];
+  }
+  document.getElementById('filterExerciseLabel').textContent = selectedExerciseFilter;
 
   const filtered = records
     .filter((r) => r.ejercicio === selectedExerciseFilter)
     .map((r) => ({ ...r, rm: calcular1RM(r.peso, r.reps), ts: parseISODate(r.fecha)?.getTime() || 0 }))
-    .sort((a, b) => a.ts - b.ts);
+    .sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : (a.createdAt || 0) - (b.createdAt || 0)));
 
-  if (filtered.length === 0) {
-    container.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:0.9rem;">Sin datos para este ejercicio.</div>';
-    rmInfo.textContent = 'Sin series válidas para estimar 1RM.';
-    return;
-  }
-
-  // Mejor 1RM estimado (corrige idxmax por peso solo)
-  let best = null;
-  for (const row of filtered) {
-    if (row.rm !== null && (best === null || row.rm > best.rm)) {
-      best = row;
+  let bestRM = null;
+  let maxPesoRow = null;
+  for (const r of filtered) {
+    if (r.rm !== null && (!bestRM || r.rm > bestRM.rm)) bestRM = r;
+    if (!maxPesoRow || r.peso > maxPesoRow.peso || (r.peso === maxPesoRow.peso && r.reps > maxPesoRow.reps)) {
+      maxPesoRow = r;
     }
   }
 
-  if (best) {
-    const note = best.reps > 12 ? ' · Nota: sobre 12 reps Brzycki pierde precisión.' : '';
-    rmInfo.innerHTML = `<strong>1RM Estimado Actual: ${best.rm.toFixed(1)} kg</strong> (${formatKg(best.peso)} kg × ${best.reps} reps · ${formatDateDMY(best.fecha)})${note}`;
+  document.getElementById('kpi1RM').textContent = bestRM ? `${bestRM.rm.toFixed(1)} kg` : 'N/D';
+  document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
+  document.getElementById('kpiMaxPeso').textContent = maxPesoRow ? `${formatKg(maxPesoRow.peso)} kg` : '—';
+  document.getElementById('kpiMaxPesoSub').textContent = maxPesoRow ? `${maxPesoRow.reps} reps` : 'PR histórico';
+  document.getElementById('kpiTotalSets').textContent = String(filtered.length);
+
+  // Delta vs sesión anterior (por 1RM máx./día)
+  const dayBestRM = new Map();
+  for (const r of filtered) {
+    if (r.rm === null) continue;
+    const prev = dayBestRM.get(r.fecha);
+    if (!prev || r.rm > prev) dayBestRM.set(r.fecha, r.rm);
+  }
+  const dayEntries = Array.from(dayBestRM.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  const deltaInfoEl = document.getElementById('deltaInfo');
+  const kpiDeltaSub = document.getElementById('kpiDeltaSub');
+  if (dayEntries.length >= 2) {
+    const last = dayEntries[dayEntries.length - 1];
+    const prev = dayEntries[dayEntries.length - 2];
+    const diff = last[1] - prev[1];
+    const sign = diff > 0 ? '+' : '';
+    kpiDeltaSub.textContent = `${sign}${diff.toFixed(1)} kg 1RM`;
+    deltaInfoEl.innerHTML = `Última sesión (${formatDateDMY(last[0])}) vs anterior (${formatDateDMY(prev[0])}): <strong>${sign}${diff.toFixed(1)} kg</strong> en 1RM estimado.`;
+    deltaInfoEl.classList.remove('hidden');
   } else {
-    rmInfo.innerHTML = '<strong>1RM Estimado Actual: N/D</strong> (requiere peso &gt; 0 y reps entre 1 y 36).';
+    kpiDeltaSub.textContent = `${dayEntries.length || 1} sesión`;
+    deltaInfoEl.classList.add('hidden');
   }
 
-  // Construcción de puntos según modo
+  const rmInfoEl = document.getElementById('rmInfo');
+  if (bestRM) {
+    const warn = bestRM.reps > 12 ? ' · Sobre 12 reps Brzycki pierde precisión.' : '';
+    rmInfoEl.innerHTML = `<strong>Mejor 1RM estimado: ${bestRM.rm.toFixed(1)} kg</strong> (${formatKg(bestRM.peso)} kg × ${bestRM.reps} reps el ${formatDateDMY(bestRM.fecha)})${warn}`;
+  } else {
+    rmInfoEl.innerHTML = '<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y reps entre 1 y 36).';
+  }
+
+  // Construcción de puntos para WTChart
   let points = [];
-  let yLabel = 'Peso (kg)';
   if (chartMode === 'todas') {
-    points = filtered.map((r, idx) => ({
-      xIndex: idx,
+    points = filtered.map((r) => ({
       ts: r.ts,
       fecha: r.fecha,
+      shortDate: formatDateShort(r.fecha),
       y: r.peso,
       peso: r.peso,
       reps: r.reps,
       rm: r.rm,
-      count: 1
+      count: 1,
+      mode: chartMode
     }));
-    yLabel = 'Peso (kg)';
   } else {
     const byDay = new Map();
     for (const r of filtered) {
-      const existing = byDay.get(r.fecha);
-      if (chartMode === 'peso_dia') {
-        if (!existing || r.peso > existing.peso || (r.peso === existing.peso && r.reps > existing.reps)) {
-          byDay.set(r.fecha, { ...r, count: (existing?.count || 0) + 1 });
+      const ex = byDay.get(r.fecha);
+      if (chartMode === 'volumen_dia') {
+        const vol = r.peso * r.reps;
+        if (!ex) {
+          byDay.set(r.fecha, { ts: r.ts, fecha: r.fecha, y: vol, peso: r.peso, reps: r.reps, rm: r.rm, count: 1 });
         } else {
-          existing.count += 1;
+          ex.y += vol;
+          ex.count += 1;
+          if (r.peso > ex.peso) {
+            ex.peso = r.peso;
+            ex.reps = r.reps;
+          }
+          if (r.rm !== null && (ex.rm === null || r.rm > ex.rm)) ex.rm = r.rm;
+        }
+      } else if (chartMode === 'rm_dia') {
+        const val = r.rm ?? -1;
+        if (!ex || val > (ex.rm ?? -1)) {
+          byDay.set(r.fecha, { ts: r.ts, fecha: r.fecha, y: Math.max(0, r.rm ?? 0), peso: r.peso, reps: r.reps, rm: r.rm, count: (ex?.count || 0) + 1 });
+        } else {
+          ex.count += 1;
         }
       } else {
-        const val = r.rm ?? -1;
-        const prev = existing ? (existing.rm ?? -1) : -1;
-        if (!existing || val > prev) {
-          byDay.set(r.fecha, { ...r, count: (existing?.count || 0) + 1 });
+        if (!ex || r.peso > ex.peso || (r.peso === ex.peso && r.reps > ex.reps)) {
+          byDay.set(r.fecha, { ts: r.ts, fecha: r.fecha, y: r.peso, peso: r.peso, reps: r.reps, rm: r.rm, count: (ex?.count || 0) + 1 });
         } else {
-          existing.count += 1;
+          ex.count += 1;
         }
       }
     }
-    const grouped = Array.from(byDay.values()).sort((a, b) => a.ts - b.ts);
-    points = grouped.map((r, idx) => ({
-      xIndex: idx,
-      ts: r.ts,
-      fecha: r.fecha,
-      y: chartMode === 'rm_dia' ? (r.rm ?? 0) : r.peso,
-      peso: r.peso,
-      reps: r.reps,
-      rm: r.rm,
-      count: r.count
-    }));
-    yLabel = chartMode === 'rm_dia' ? '1RM est. (kg)' : 'Peso máx. (kg)';
+    points = Array.from(byDay.values())
+      .sort((a, b) => a.ts - b.ts)
+      .map((p) => ({ ...p, shortDate: formatDateShort(p.fecha), mode: chartMode }));
   }
 
-  const W = 640;
-  const H = 260;
-  const padL = 52;
-  const padR = 24;
-  const padT = 20;
-  const padB = 42;
-  const innerW = W - padL - padR;
-  const innerH = H - padT - padB;
-
-  const maxYData = Math.max(...points.map((p) => p.y), 0);
-  const yMax = Math.max(20, Math.ceil((maxYData + 20) / 10) * 10);
-
-  const minTs = points[0].ts;
-  const maxTs = points[points.length - 1].ts;
-  const singleX = points.length === 1 || (chartMode !== 'todas' && minTs === maxTs);
-
-  function mapX(p, idx) {
-    if (singleX) return padL + innerW / 2;
-    if (chartMode === 'todas' && minTs === maxTs) {
-      return padL + (idx / (points.length - 1)) * innerW;
-    }
-    if (chartMode === 'todas') {
-      // Pequeño desplazamiento horizontal si hay varias series el mismo día
-      return padL + (idx / (points.length - 1)) * innerW;
-    }
-    return padL + ((p.ts - minTs) / (maxTs - minTs)) * innerW;
+  if (progressChart) {
+    progressChart.setData({ mode: chartMode, points });
   }
+}
 
-  function mapY(val) {
-    const ratio = Math.min(Math.max(val / yMax, 0), 1);
-    return padT + innerH - ratio * innerH;
+function updateChartReadout(point, vibrar) {
+  const el = document.getElementById('chartReadout');
+  if (!point) {
+    el.innerHTML = '<span class="readout-muted">Desliza el dedo sobre el gráfico para inspeccionar</span>';
+    return;
   }
+  if (vibrar) haptic('tick');
 
-  const coords = points.map((p, idx) => ({ ...p, cx: mapX(p, idx), cy: mapY(p.y) }));
-
-  // Líneas de grilla Y
-  const yTicks = 4;
-  let gridSvg = '';
-  for (let i = 0; i <= yTicks; i++) {
-    const val = (yMax / yTicks) * i;
-    const yy = mapY(val);
-    gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#242b38" stroke-width="1" />`;
-    gridSvg += `<text x="${padL - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="11">${Math.round(val)}</text>`;
+  if (point.mode === 'volumen_dia') {
+    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatVolume(point.y)} · ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
+  } else {
+    const rmTxt = point.rm !== null ? `1RM ${point.rm.toFixed(1)}` : '1RM N/D';
+    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatKg(point.peso)} kg × ${point.reps} · ${rmTxt}</span>`;
   }
+}
 
-  // Etiquetas eje X (evita solapamientos en móvil)
-  const maxLabels = 5;
-  const step = Math.max(1, Math.ceil(coords.length / maxLabels));
-  let xLabelsSvg = '';
-  coords.forEach((p, idx) => {
-    const isLast = idx === coords.length - 1;
-    if (coords.length <= maxLabels || idx % step === 0 || isLast) {
-      if (isLast && coords.length > maxLabels && idx % step !== 0 && idx - step < Math.floor(step / 2)) return;
-      xLabelsSvg += `<text x="${p.cx.toFixed(1)}" y="${H - 16}" text-anchor="middle" fill="#94a3b8" font-size="11">${formatDateShort(p.fecha)}</text>`;
-    }
-  });
+// --- RENDER: TAB HISTORIAL ---
 
-  // Línea y área sutil
-  let lineSvg = '';
-  if (coords.length > 1) {
-    const dLine = coords.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.cy.toFixed(1)}`).join(' ');
-    const dArea = `${dLine} L ${coords[coords.length - 1].cx.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${coords[0].cx.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
-    lineSvg = `
-      <path d="${dArea}" fill="rgba(59,130,246,0.12)" />
-      <path d="${dLine}" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
-    `;
-  }
+function getFilteredHistoryRecords() {
+  const q = foldText(document.getElementById('historySearch').value);
+  const clearBtn = document.getElementById('btnClearSearch');
+  clearBtn.classList.toggle('hidden', !q);
 
-  const dotsSvg = coords
-    .map(
-      (p, idx) => `
-      <g class="chart-pt" data-idx="${idx}" style="cursor:pointer;">
-        <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="16" fill="transparent" />
-        <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="5.5" fill="#60a5fa" stroke="#0f1115" stroke-width="2" />
-      </g>`
-    )
-    .join('');
-
-  container.innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de progreso de ${escapeHtml(selectedExerciseFilter)}">
-      ${gridSvg}
-      <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="#334155" stroke-width="1.2" />
-      <text x="14" y="${padT + innerH / 2}" text-anchor="middle" fill="#64748b" font-size="10.5" transform="rotate(-90 14 ${padT + innerH / 2})">${escapeHtml(yLabel)}</text>
-      ${lineSvg}
-      ${dotsSvg}
-      ${xLabelsSvg}
-    </svg>
-  `;
-
-  // Interacción táctil/clic en puntos
-  container.querySelectorAll('.chart-pt').forEach((node) => {
-    node.addEventListener('click', () => {
-      const p = coords[Number(node.getAttribute('data-idx'))];
-      if (!p) return;
-      const rmTxt = p.rm !== null ? `${p.rm.toFixed(1)} kg` : 'N/D';
-      const extra = p.count > 1 ? ` · ${p.count} series ese día` : '';
-      tooltip.innerHTML = `<strong>${formatDateDMY(p.fecha)}</strong> · ${formatKg(p.peso)} kg × ${p.reps} reps · 1RM est.: ${rmTxt}${extra}`;
-      tooltip.classList.remove('hidden');
-    });
+  if (!q) return records.slice();
+  return records.filter((r) => {
+    const hay = foldText(`${r.ejercicio} ${r.fecha} ${formatDateDMY(r.fecha)} ${formatDateFriendly(r.fecha)}`);
+    return hay.includes(q);
   });
 }
 
-// --- TABLA EDITABLE ---
+function renderHistory() {
+  const cardsEl = document.getElementById('historyCardsView');
+  const tableEl = document.getElementById('historyTableView');
+
+  document.getElementById('btnModeCards').classList.toggle('active', historyViewMode === 'cards');
+  document.getElementById('btnModeTable').classList.toggle('active', historyViewMode === 'table');
+
+  if (historyViewMode === 'table') {
+    cardsEl.classList.add('hidden');
+    tableEl.classList.remove('hidden');
+    renderTable();
+    return;
+  }
+
+  cardsEl.classList.remove('hidden');
+  tableEl.classList.add('hidden');
+
+  const items = getFilteredHistoryRecords().sort((a, b) => {
+    if (a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+
+  if (items.length === 0) {
+    cardsEl.innerHTML = '<div class="card empty-state"><p class="empty-title">Sin resultados</p><p class="caption">No hay series que coincidan con la búsqueda.</p></div>';
+    return;
+  }
+
+  const prIds = buildPrIdSet();
+  const byDate = new Map();
+  for (const r of items) {
+    if (!byDate.has(r.fecha)) byDate.set(r.fecha, []);
+    byDate.get(r.fecha).push(r);
+  }
+
+  cardsEl.innerHTML = '';
+  for (const [fecha, dayRows] of byDate.entries()) {
+    const vol = dayRows.reduce((acc, r) => acc + r.peso * r.reps, 0);
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.innerHTML = `
+      <div class="day-head">
+        <span class="day-title">${escapeHtml(formatDateFriendly(fecha))}${fecha === todayISO() || fecha === yesterdayISO() ? ` · ${formatDateDMY(fecha)}` : ''}</span>
+        <span class="day-meta">${dayRows.length} ${dayRows.length === 1 ? 'serie' : 'series'} · ${formatVolume(vol)}</span>
+      </div>
+      <div class="day-body"></div>
+    `;
+    const body = card.querySelector('.day-body');
+    dayRows.forEach((r) => {
+      const rm = calcular1RM(r.peso, r.reps);
+      const prBadge = prIds.has(r.id) ? '<span class="pr-badge">★ PR</span>' : '';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'history-item';
+      btn.innerHTML = `
+        <div class="history-item-left">
+          <span class="history-ex">${escapeHtml(r.ejercicio)}${prBadge}</span>
+          <span class="history-rm">${rm !== null ? `1RM est. ${rm.toFixed(1)} kg` : 'Sin 1RM'} · Toca para editar</span>
+        </div>
+        <span class="history-right">${formatKg(r.peso)} × ${r.reps}</span>
+      `;
+      btn.addEventListener('click', () => openEditSetSheet(r));
+      body.appendChild(btn);
+    });
+    cardsEl.appendChild(card);
+  }
+}
 
 function createTableRowElement(row) {
   const tr = document.createElement('tr');
@@ -479,21 +792,217 @@ function createTableRowElement(row) {
   tr.innerHTML = `
     <td><input class="t-fecha" type="date" value="${escapeHtml(row.fecha)}" required /></td>
     <td><input class="t-ejercicio" type="text" value="${escapeHtml(row.ejercicio)}" maxlength="80" required /></td>
-    <td><input class="t-peso" type="number" min="0" step="2.5" inputmode="decimal" value="${escapeHtml(row.peso)}" required /></td>
+    <td><input class="t-peso" type="text" inputmode="decimal" value="${escapeHtml(formatKg(row.peso))}" required /></td>
     <td><input class="t-reps" type="number" min="1" max="36" step="1" inputmode="numeric" value="${escapeHtml(row.reps)}" required /></td>
-    <td class="col-action"><button class="btn-icon btn-del-row" type="button" title="Eliminar fila" aria-label="Eliminar fila">✕</button></td>
+    <td class="col-action"><button class="btn-icon danger btn-del-row" type="button" aria-label="Eliminar fila">✕</button></td>
   `;
-  tr.querySelector('.btn-del-row').addEventListener('click', () => tr.remove());
+  tr.querySelector('.btn-del-row').addEventListener('click', () => {
+    haptic('light');
+    tr.remove();
+  });
   return tr;
 }
 
 function renderTable() {
   const tbody = document.getElementById('tablaBody');
   tbody.innerHTML = '';
-  records.forEach((row) => tbody.appendChild(createTableRowElement(row)));
+  const items = getFilteredHistoryRecords().sort((a, b) => {
+    if (a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+  items.forEach((row) => tbody.appendChild(createTableRowElement(row)));
 }
 
-// --- EXPORTAR / IMPORTAR CSV ---
+// --- RENDER: TAB AJUSTES ---
+
+function renderSettingsStats() {
+  const engine = window.WTDB.getEngine();
+  const badge = document.getElementById('dbStatusBadge');
+  badge.textContent = engine === 'indexeddb' ? 'IndexedDB' : 'LocalStorage';
+  badge.classList.toggle('ok', engine === 'indexeddb');
+
+  const exCount = getExercisesSortedAlpha().length;
+  document.getElementById('dbStatsText').textContent =
+    `${records.length} ${records.length === 1 ? 'serie' : 'series'} guardadas · ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'} · offline.`;
+  document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
+  document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
+  document.getElementById('toggleHaptics').checked = Boolean(settings.haptics);
+  document.getElementById('toggleKeepAwake').checked = Boolean(settings.keepAwake);
+}
+
+// --- SELECTOR BOTTOM SHEET ---
+
+function openExercisePicker(mode) {
+  pickerMode = mode;
+  document.getElementById('sheetPickerTitle').textContent =
+    mode === 'filter' ? 'Analizar ejercicio' : 'Seleccionar ejercicio';
+  const searchEl = document.getElementById('pickerSearch');
+  searchEl.value = '';
+  searchEl.placeholder = mode === 'filter' ? 'Buscar ejercicio...' : 'Buscar o escribir nuevo ejercicio...';
+  renderExercisePickerList('');
+  openOverlay('sheetExercisePicker');
+}
+
+function renderExercisePickerList(rawQuery) {
+  const listEl = document.getElementById('pickerList');
+  const createBtn = document.getElementById('btnCreateFromSearch');
+  const qFold = foldText(rawQuery);
+  const trimmed = String(rawQuery || '').trim();
+
+  const statsList = getExercisesSortedByRecent();
+  const filtered = qFold ? statsList.filter((s) => foldText(s.name).includes(qFold)) : statsList;
+  const exactExists = statsList.some((s) => foldText(s.name) === qFold);
+
+  if (pickerMode === 'entry' && trimmed && !exactExists) {
+    const cleanName = toTitleCase(trimmed);
+    createBtn.textContent = `+ Crear "${cleanName}"`;
+    createBtn.classList.remove('hidden');
+    createBtn.onclick = () => {
+      selectExerciseFromPicker(cleanName, true);
+    };
+  } else {
+    createBtn.classList.add('hidden');
+  }
+
+  listEl.innerHTML = '';
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="empty-inline">${pickerMode === 'entry' ? 'Escribe arriba el nombre para crear este ejercicio.' : 'Sin ejercicios que coincidan.'}</div>`;
+    return;
+  }
+
+  const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : selectedExerciseEntry;
+  filtered.forEach((st) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `picker-item${st.name === currentSel ? ' selected' : ''}`;
+    const rmTxt = st.bestRM ? `1RM ${st.bestRM.rm.toFixed(1)}` : 'Sin 1RM';
+    btn.innerHTML = `
+      <div class="picker-item-left">
+        <span class="picker-item-name">${escapeHtml(st.name)}</span>
+        <span class="picker-item-sub">Última: ${formatKg(st.last.peso)} kg × ${st.last.reps} · ${formatDateFriendly(st.last.fecha)}</span>
+      </div>
+      <span class="muted">${rmTxt}</span>
+    `;
+    btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
+    listEl.appendChild(btn);
+  });
+}
+
+async function selectExerciseFromPicker(name, isNew) {
+  haptic('light');
+  closeOverlay('sheetExercisePicker');
+  if (pickerMode === 'filter') {
+    selectedExerciseFilter = name;
+    renderProgress();
+  } else {
+    selectedExerciseEntry = name;
+    settings.selectedExercise = name;
+    await window.WTDB.setSetting('selectedExercise', name);
+    if (!isNew) {
+      fillLastSetValues(name);
+    }
+    renderEntryPanel();
+  }
+}
+
+// --- EDITAR / DUPLICAR / ELIMINAR SERIE ---
+
+function openEditSetSheet(record) {
+  editingSetId = record.id;
+  document.getElementById('editEjercicio').value = record.ejercicio;
+  document.getElementById('editFecha').value = record.fecha;
+  document.getElementById('editPeso').value = formatKg(record.peso);
+  document.getElementById('editReps').value = String(record.reps);
+  openOverlay('sheetEditSet');
+}
+
+async function duplicateSet(record) {
+  const copy = {
+    id: uid(),
+    fecha: document.getElementById('fechaInput').value || todayISO(),
+    ejercicio: record.ejercicio,
+    peso: record.peso,
+    reps: record.reps,
+    createdAt: Date.now()
+  };
+  records.push(copy);
+  await window.WTDB.putRecord(copy, records);
+  haptic('success');
+  showToast(`Serie duplicada: ${formatKg(copy.peso)} kg × ${copy.reps}`);
+  refreshAllViews();
+}
+
+async function deleteSingleSet(id) {
+  const idx = records.findIndex((r) => r.id === id);
+  if (idx === -1) return;
+  const removed = records[idx];
+  records.splice(idx, 1);
+  await window.WTDB.deleteRecord(id, records);
+  haptic('warning');
+  refreshAllViews();
+  showToast('Serie eliminada', 'error', async () => {
+    records.push(removed);
+    await window.WTDB.putRecord(removed, records);
+    haptic('light');
+    refreshAllViews();
+  });
+}
+
+// --- GESTIONAR EJERCICIOS (RENOMBRAR / PURGAR) ---
+
+function renderManageExercises() {
+  const listEl = document.getElementById('manageList');
+  const stats = getExerciseStats();
+  const names = getExercisesSortedAlpha();
+  listEl.innerHTML = '';
+
+  if (names.length === 0) {
+    listEl.innerHTML = '<div class="empty-inline">No hay ejercicios registrados.</div>';
+    return;
+  }
+
+  names.forEach((name) => {
+    const st = stats.get(name);
+    const row = document.createElement('div');
+    row.className = 'manage-item';
+    row.innerHTML = `
+      <div class="picker-item-left">
+        <span class="picker-item-name">${escapeHtml(name)}</span>
+        <span class="picker-item-sub">${st ? st.count : 0} ${st && st.count === 1 ? 'serie' : 'series'}</span>
+      </div>
+      <div class="manage-actions">
+        <button class="btn-icon btn-rename" type="button" aria-label="Renombrar" title="Renombrar">✎</button>
+        <button class="btn-icon danger btn-purge" type="button" aria-label="Eliminar ejercicio" title="Eliminar">✕</button>
+      </div>
+    `;
+    row.querySelector('.btn-rename').addEventListener('click', () => {
+      renamingExerciseName = name;
+      document.getElementById('modalRenameDesc').textContent = `Se actualizarán todas las series de "${name}".`;
+      document.getElementById('renameInput').value = name;
+      openOverlay('modalRename');
+    });
+    row.querySelector('.btn-purge').addEventListener('click', () => {
+      openConfirm(
+        'Eliminar ejercicio',
+        `Se borrarán las ${st ? st.count : 0} series registradas de "${name}". Esta acción no se puede deshacer.`,
+        'Eliminar todo',
+        async () => {
+          records = records.filter((r) => r.ejercicio !== name);
+          await window.WTDB.replaceAllRecords(records);
+          if (selectedExerciseEntry === name) selectedExerciseEntry = '';
+          if (selectedExerciseFilter === name) selectedExerciseFilter = '';
+          haptic('warning');
+          showToast(`"${name}" eliminado.`, 'error');
+          refreshAllViews();
+          renderManageExercises();
+        }
+      );
+    });
+    listEl.appendChild(row);
+  });
+}
+
+// --- EXPORTAR / IMPORTAR (CSV EXCEL + JSON COMPLETO) ---
 
 function buildExcelCsv() {
   const header = 'fecha;ejercicio;peso;reps';
@@ -501,33 +1010,50 @@ function buildExcelCsv() {
     const ejClean = String(r.ejercicio).includes(';') || String(r.ejercicio).includes('"')
       ? `"${String(r.ejercicio).replace(/"/g, '""')}"`
       : String(r.ejercicio);
-    const pesoExcel = String(r.peso).replace('.', ',');
+    const pesoExcel = formatKg(r.peso).replace('.', ',');
     return `${r.fecha};${ejClean};${pesoExcel};${r.reps}`;
   });
   return '\uFEFF' + [header, ...lines].join('\r\n') + '\r\n';
 }
 
-async function exportCsvExcel() {
-  const csvContent = buildExcelCsv();
-  const fileName = 'historial_entrenamiento.csv';
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+function buildJsonBackup() {
+  return JSON.stringify(
+    {
+      app: 'workout-tracker',
+      schema: 2,
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      settings: {
+        keepAwake: settings.keepAwake,
+        haptics: settings.haptics,
+        theme: settings.theme,
+        github_repo: settings.github_repo,
+        weightStep: settings.weightStep
+      },
+      records
+    },
+    null,
+    2
+  );
+}
 
-  // 1. Intenta Web Share API (funciona nativamente en Android / Galaxy S24 Ultra)
+async function exportTextFile(content, fileName, mimeType, modalTitle) {
+  const blob = new Blob([content], { type: mimeType });
+
   if (typeof navigator.share === 'function' && typeof File === 'function') {
     try {
-      const file = new File([blob], fileName, { type: 'text/csv' });
+      const file = new File([blob], fileName, { type: mimeType.split(';')[0] });
       if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Historial Workout Tracker' });
-        showToast('Historial listo para guardar o compartir.');
+        await navigator.share({ files: [file], title: modalTitle });
+        haptic('success');
+        showToast('Respaldo listo para guardar o compartir.');
         return;
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      // Si falla share, cae al método descarga/copiar
     }
   }
 
-  // 2. Descarga estándar navegador
   try {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -537,17 +1063,14 @@ async function exportCsvExcel() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-  } catch (err) {
-    console.warn('Descarga directa no disponible:', err);
-  }
+  } catch {}
 
-  // 3. Si es Android WebView donde <a download> suele no responder, ofrece copiar
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  if (isAndroid) {
-    document.getElementById('exportTextarea').value = csvContent.replace(/^\uFEFF/, '');
-    document.getElementById('modalExport').classList.remove('hidden');
+  if (/Android/i.test(navigator.userAgent)) {
+    document.getElementById('modalExportTitle').textContent = modalTitle;
+    document.getElementById('exportTextarea').value = content.replace(/^\uFEFF/, '');
+    openOverlay('modalExport');
   } else {
-    showToast('Archivo CSV descargado.');
+    showToast(`${fileName} descargado.`);
   }
 }
 
@@ -604,7 +1127,7 @@ function parseCsvText(text) {
     if (!fecha || !ejercicio || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
       continue;
     }
-    parsed.push({ id: uid(), fecha, ejercicio, peso, reps });
+    parsed.push({ id: uid(), fecha, ejercicio, peso: roundClean(peso), reps, createdAt: Date.now() + i });
   }
   return parsed;
 }
@@ -626,16 +1149,21 @@ function compareSemver(a, b) {
 async function checkForUpdates() {
   const repoInput = document.getElementById('repoInput');
   const statusEl = document.getElementById('updateStatus');
-  const repo = repoInput.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  const repo = repoInput.value
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/\/+$/, '');
 
   statusEl.classList.remove('hidden');
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
-    statusEl.innerHTML = 'Escribe el repositorio como <strong>usuario/repositorio</strong> (ej: philippe/workout-tracker-apk).';
+    statusEl.innerHTML = 'Escribe el repositorio como <strong>usuario/repo</strong>.';
     return;
   }
 
-  localStorage.setItem(REPO_KEY, repo);
-  statusEl.textContent = 'Consultando última versión en GitHub...';
+  settings.github_repo = repo;
+  await window.WTDB.setSetting('github_repo', repo);
+  statusEl.textContent = 'Consultando última versión en GitHub…';
 
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
@@ -652,7 +1180,8 @@ async function checkForUpdates() {
       const notes = data.body ? `<div class="muted" style="margin-top:6px;">${escapeHtml(data.body.slice(0, 240))}</div>` : '';
       const dlUrl = apkAsset ? apkAsset.browser_download_url : data.html_url;
       const btnText = apkAsset ? `Descargar ${escapeHtml(apkAsset.name)}` : 'Abrir Release en GitHub';
-      statusEl.innerHTML = `<strong>Nueva versión disponible: ${escapeHtml(latestTag)}</strong> (instalada: v${escapeHtml(APP_VERSION)})${notes}<a href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener">${btnText}</a>`;
+      statusEl.innerHTML = `<strong>Nueva versión: ${escapeHtml(latestTag)}</strong> (instalada: v${escapeHtml(APP_VERSION)})${notes}<a href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener">${btnText}</a>`;
+      haptic('success');
     } else {
       statusEl.innerHTML = `<strong>App al día</strong> (v${escapeHtml(APP_VERSION)} · última en GitHub: ${escapeHtml(latestTag || 'N/D')}).`;
     }
@@ -661,188 +1190,540 @@ async function checkForUpdates() {
   }
 }
 
-// --- INICIALIZACIÓN Y EVENTOS ---
+// --- REFRESH GLOBAL ---
 
-function init() {
+function refreshAllViews() {
+  renderEntryPanel();
+  if (activeTab === 'progreso') renderProgress();
+  if (activeTab === 'historial') renderHistory();
+  if (activeTab === 'ajustes') renderSettingsStats();
+}
+
+// --- INICIALIZACIÓN ---
+
+async function init() {
   document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
   document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
-  document.getElementById('repoInput').value = localStorage.getItem(REPO_KEY) || '';
 
-  const fechaInput = document.getElementById('fechaInput');
-  fechaInput.value = todayISO();
-  const updateFechaHint = () => {
-    document.getElementById('fechaPreview').textContent = fechaInput.value ? formatDateDMY(fechaInput.value) : '';
+  // Bloqueo de zoom táctil accidental (pinch)
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+  // Detectar teclado abierto para ocultar bottom-nav
+  const syncKeyboardClass = () => {
+    if (!window.visualViewport) return;
+    const isKb = window.innerHeight - window.visualViewport.height > 150;
+    document.body.classList.toggle('keyboard-open', isKb);
   };
-  updateFechaHint();
-  fechaInput.addEventListener('change', updateFechaHint);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncKeyboardClass);
+  }
 
-  loadRecords();
-  renderAll();
+  // Botón Atrás de Android cierra bottom sheets/modales primero
+  window.addEventListener('popstate', () => {
+    if (pendingHistoryBacks > 0) {
+      pendingHistoryBacks -= 1;
+      return;
+    }
+    if (getOpenOverlayIds().length > 0) {
+      modalHistoryDepth = Math.max(0, modalHistoryDepth - 1);
+      closeTopOverlay(true);
+    }
+  });
+
+  // Inicializar IndexedDB con migración segura desde localStorage
+  const initRes = await window.WTDB.init(normalizeRecord, INITIAL_SEED, DEFAULT_REPO);
+  records = initRes.records;
+  settings = {
+    keepAwake: initRes.settings.keepAwake !== false,
+    haptics: initRes.settings.haptics !== false,
+    theme: initRes.settings.theme === 'charcoal' ? 'charcoal' : 'oled',
+    github_repo: initRes.settings.github_repo || DEFAULT_REPO,
+    weightStep: Number(initRes.settings.weightStep) || 2.5,
+    selectedExercise: initRes.settings.selectedExercise || ''
+  };
+
+  document.getElementById('repoInput').value = settings.github_repo;
+  document.getElementById('fechaInput').value = todayISO();
+
+  // Inicializar gráfico HiDPI local
+  progressChart = window.WTChart.createProgressChart(
+    document.getElementById('progressChart'),
+    updateChartReadout
+  );
+  window.addEventListener('resize', () => {
+    if (activeTab === 'progreso' && progressChart) progressChart.redraw();
+  });
+
+  // Aplicar preferencias nativas
+  applyTheme(settings.theme);
+  await applyKeepAwake(settings.keepAwake);
+  document.getElementById('toggleHaptics').checked = settings.haptics;
+  document.querySelectorAll('.step-pill').forEach((pill) => {
+    pill.classList.toggle('active', Number(pill.dataset.step) === settings.weightStep);
+  });
+
+  // Re-adquirir Wake Lock al volver de segundo plano
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && settings.keepAwake) {
+      applyKeepAwake(true);
+    }
+  });
+
+  // Seleccionar último ejercicio usado y precargar peso/reps
+  const recents = getExercisesSortedByRecent();
+  if (settings.selectedExercise && records.some((r) => r.ejercicio === settings.selectedExercise)) {
+    selectedExerciseEntry = settings.selectedExercise;
+  } else if (recents.length > 0) {
+    selectedExerciseEntry = recents[0].name;
+  }
+  selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
+  if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
+
+  renderEntryPanel();
+  renderSettingsStats();
+
+  if (initRes.migratedCount && initRes.migratedCount > 0) {
+    showToast(`Historial migrado a IndexedDB (${initRes.migratedCount} series).`);
+  }
+
+  // --- EVENTOS ---
+
+  // Bottom tabs
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Header
+  document.getElementById('btnHeaderAwake').addEventListener('click', async () => {
+    const next = !settings.keepAwake;
+    await applyKeepAwake(next);
+    await window.WTDB.setSetting('keepAwake', next);
+    haptic('light');
+    showToast(next ? 'Pantalla activa activada' : 'Pantalla activa desactivada');
+  });
 
   document.getElementById('versionBadge').addEventListener('click', () => {
-    document.getElementById('btnBuscarUpdate').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    switchTab('ajustes');
+    setTimeout(() => {
+      document.getElementById('btnBuscarUpdate').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
   });
 
-  document.getElementById('ejercicioSelect').addEventListener('change', syncExerciseMode);
-
-  // Confirmar eliminación de ejercicio completo
-  document.getElementById('btnConfirmarEliminar').addEventListener('click', () => {
-    const ej = document.getElementById('ejercicioBorrarSelect').value;
-    if (!ej) return;
-    records = records.filter((r) => r.ejercicio !== ej);
-    saveRecords();
-    showToast(`Ejercicio '${ej}' eliminado por completo.`);
-    renderAll();
+  // Toast Undo
+  document.getElementById('toastAction').addEventListener('click', async () => {
+    const cb = toastUndoCallback;
+    toastUndoCallback = null;
+    clearTimeout(toastTimer);
+    document.getElementById('toast').classList.remove('show');
+    if (cb) await cb();
   });
 
-  // Guardar serie
-  document.getElementById('formRegistro').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const sel = document.getElementById('ejercicioSelect').value;
-    const rawName = sel === OPT_NEW ? document.getElementById('nuevoEjercicioInput').value : sel;
-    const nombre = toTitleCase(rawName);
-    const fecha = normalizeDate(document.getElementById('fechaInput').value);
-    const peso = parseNumberFlexible(document.getElementById('pesoInput').value);
-    const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value));
-
-    if (!nombre) {
-      showToast('Por favor, escribe un nombre válido para el ejercicio.', 'error');
-      return;
-    }
-    if (!fecha) {
-      showToast('Por favor, selecciona una fecha válida.', 'error');
-      return;
-    }
-    if (!Number.isFinite(peso) || peso < 0) {
-      showToast('El peso debe ser un número igual o mayor a 0.', 'error');
-      return;
-    }
-    if (!Number.isFinite(reps) || reps < 1 || reps > 36) {
-      showToast('Las repeticiones deben estar entre 1 y 36.', 'error');
-      return;
-    }
-
-    records.push({ id: uid(), fecha, ejercicio: nombre, peso, reps });
-    saveRecords();
-    document.getElementById('nuevoEjercicioInput').value = '';
-    showToast(`Serie de ${nombre} registrada.`);
-    renderAll(nombre);
+  // Cerrar bottom sheets por botón o backdrop
+  document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
+    btn.addEventListener('click', () => closeOverlay(btn.dataset.closeSheet));
   });
-
-  // Filtro de progreso
-  document.getElementById('filtroEjercicioSelect').addEventListener('change', (e) => {
-    selectedExerciseFilter = e.target.value;
-    renderChartAndRM();
-  });
-
-  // Selector de modo de gráfico
-  document.querySelectorAll('.seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      chartMode = btn.dataset.mode;
-      renderChartAndRM();
+  document.querySelectorAll('.sheet-backdrop').forEach((bd) => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) closeOverlay(bd.id);
     });
   });
 
-  // Añadir fila a la tabla
-  document.getElementById('btnAgregarFila').addEventListener('click', () => {
-    const tbody = document.getElementById('tablaBody');
-    const defaultEj = selectedExerciseFilter || getExercisesSorted()[0] || '';
-    tbody.appendChild(createTableRowElement({
-      id: uid(),
-      fecha: todayISO(),
-      ejercicio: defaultEj,
-      peso: 0,
-      reps: 1
-    }));
+  // Picker ejercicio
+  document.getElementById('btnOpenExercisePicker').addEventListener('click', () => openExercisePicker('entry'));
+  document.getElementById('btnOpenFilterPicker').addEventListener('click', () => openExercisePicker('filter'));
+  document.getElementById('pickerSearch').addEventListener('input', (e) => renderExercisePickerList(e.target.value));
+
+  // Fecha y chips rápidos
+  document.getElementById('fechaInput').addEventListener('change', () => {
+    updateFechaChipLabel();
+    renderTodaySets();
+  });
+  document.getElementById('btnSetToday').addEventListener('click', () => {
+    document.getElementById('fechaInput').value = todayISO();
+    haptic('tick');
+    updateFechaChipLabel();
+    renderTodaySets();
+  });
+  document.getElementById('btnRepeatLast').addEventListener('click', () => {
+    if (!selectedExerciseEntry || !fillLastSetValues(selectedExerciseEntry)) {
+      showToast('Sin serie previa para este ejercicio.', 'error');
+      return;
+    }
+    haptic('light');
+    showToast('Último peso y reps cargados.');
   });
 
-  // Guardar cambios de la tabla con validación
-  document.getElementById('btnGuardarTabla').addEventListener('click', () => {
+  // Incremento de peso
+  document.querySelectorAll('.step-pill').forEach((pill) => {
+    pill.addEventListener('click', async () => {
+      const val = Number(pill.dataset.step) || 2.5;
+      settings.weightStep = val;
+      await window.WTDB.setSetting('weightStep', val);
+      document.querySelectorAll('.step-pill').forEach((p) => p.classList.toggle('active', p === pill));
+      haptic('tick');
+    });
+  });
+
+  // Steppers peso/reps
+  const bumpPeso = (dir) => {
+    const input = document.getElementById('pesoInput');
+    const cur = parseNumberFlexible(input.value, false);
+    const base = Number.isFinite(cur) ? cur : 0;
+    const next = Math.max(0, roundClean(base + dir * settings.weightStep));
+    input.value = formatKg(next);
+    syncLiveRmPreview();
+    haptic('tick');
+  };
+  document.getElementById('btnPesoMinus').addEventListener('click', () => bumpPeso(-1));
+  document.getElementById('btnPesoPlus').addEventListener('click', () => bumpPeso(1));
+
+  const bumpReps = (dir) => {
+    const input = document.getElementById('repsInput');
+    const cur = Math.round(parseNumberFlexible(input.value, false));
+    const base = Number.isFinite(cur) ? cur : 1;
+    const next = Math.min(36, Math.max(1, base + dir));
+    input.value = String(next);
+    syncLiveRmPreview();
+    haptic('tick');
+  };
+  document.getElementById('btnRepsMinus').addEventListener('click', () => bumpReps(-1));
+  document.getElementById('btnRepsPlus').addEventListener('click', () => bumpReps(1));
+
+  document.getElementById('pesoInput').addEventListener('input', syncLiveRmPreview);
+  document.getElementById('repsInput').addEventListener('input', syncLiveRmPreview);
+
+  // Guardar serie
+  document.getElementById('formRegistro').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!selectedExerciseEntry) {
+      haptic('error');
+      openExercisePicker('entry');
+      showToast('Elige o crea un ejercicio primero.', 'error');
+      return;
+    }
+
+    const fecha = normalizeDate(document.getElementById('fechaInput').value) || todayISO();
+    const peso = roundClean(parseNumberFlexible(document.getElementById('pesoInput').value, false));
+    const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value, false));
+
+    if (!Number.isFinite(peso) || peso < 0) {
+      haptic('error');
+      showToast('Ingresa un peso válido (>= 0).', 'error');
+      return;
+    }
+    if (!Number.isFinite(reps) || reps < 1 || reps > 36) {
+      haptic('error');
+      showToast('Las reps deben estar entre 1 y 36.', 'error');
+      return;
+    }
+
+    const rec = { id: uid(), fecha, ejercicio: selectedExerciseEntry, peso, reps, createdAt: Date.now() };
+    records.push(rec);
+    await window.WTDB.putRecord(rec, records);
+    selectedExerciseFilter = selectedExerciseEntry;
+    haptic('success');
+
+    const card = document.querySelector('.entry-card');
+    card.classList.remove('pulse-saved');
+    void card.offsetWidth;
+    card.classList.add('pulse-saved');
+
+    showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}`);
+    refreshAllViews();
+  });
+
+  // Modos gráfico
+  document.querySelectorAll('#view-progreso .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#view-progreso .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      chartMode = btn.dataset.mode;
+      haptic('tick');
+      renderProgress();
+    });
+  });
+
+  // Historial búsqueda y vista Tarjetas/Tabla
+  document.getElementById('historySearch').addEventListener('input', renderHistory);
+  document.getElementById('btnClearSearch').addEventListener('click', () => {
+    document.getElementById('historySearch').value = '';
+    haptic('tick');
+    renderHistory();
+  });
+  document.getElementById('btnModeCards').addEventListener('click', () => {
+    historyViewMode = 'cards';
+    haptic('tick');
+    renderHistory();
+  });
+  document.getElementById('btnModeTable').addEventListener('click', () => {
+    historyViewMode = 'table';
+    haptic('tick');
+    renderHistory();
+  });
+
+  // Tabla clásica
+  document.getElementById('btnAgregarFila').addEventListener('click', () => {
+    const tbody = document.getElementById('tablaBody');
+    const defaultEj = selectedExerciseEntry || getExercisesSortedAlpha()[0] || '';
+    tbody.prepend(createTableRowElement({ id: uid(), fecha: todayISO(), ejercicio: defaultEj, peso: 0, reps: 8 }));
+    haptic('light');
+  });
+
+  document.getElementById('btnGuardarTabla').addEventListener('click', async () => {
+    const isFiltered = Boolean(foldText(document.getElementById('historySearch').value));
     const rows = Array.from(document.querySelectorAll('#tablaBody tr'));
-    const next = [];
+    const edited = [];
     for (let i = 0; i < rows.length; i++) {
       const tr = rows[i];
       const fecha = normalizeDate(tr.querySelector('.t-fecha').value);
       const ejercicio = toTitleCase(tr.querySelector('.t-ejercicio').value);
-      const peso = parseNumberFlexible(tr.querySelector('.t-peso').value);
-      const reps = Math.round(parseNumberFlexible(tr.querySelector('.t-reps').value));
-
+      const peso = parseNumberFlexible(tr.querySelector('.t-peso').value, false);
+      const reps = Math.round(parseNumberFlexible(tr.querySelector('.t-reps').value, false));
       if (!fecha || !ejercicio || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
-        showToast(`Fila ${i + 1} inválida: revisa fecha, nombre, peso (>=0) y reps (1-36).`, 'error');
+        haptic('error');
+        showToast(`Fila ${i + 1} inválida: revisa los campos.`, 'error');
         return;
       }
-      next.push({ id: tr.dataset.id || uid(), fecha, ejercicio, peso, reps });
+      const existing = records.find((r) => r.id === tr.dataset.id);
+      edited.push({
+        id: tr.dataset.id || uid(),
+        fecha,
+        ejercicio,
+        peso: roundClean(peso),
+        reps,
+        createdAt: existing ? (existing.createdAt || Date.now()) : Date.now() + i
+      });
     }
-    records = next;
-    saveRecords();
-    showToast('Historial actualizado correctamente.');
-    renderAll();
+
+    if (isFiltered) {
+      const visibleIds = new Set(getFilteredHistoryRecords().map((r) => r.id));
+      records = records.filter((r) => !visibleIds.has(r.id)).concat(edited);
+    } else {
+      records = edited;
+    }
+    await window.WTDB.replaceAllRecords(records);
+    haptic('success');
+    showToast('Tabla guardada en IndexedDB.');
+    refreshAllViews();
   });
 
-  // Exportar CSV Excel
-  document.getElementById('btnExportarCsv').addEventListener('click', exportCsvExcel);
+  // Editar serie individual (sheet)
+  document.getElementById('formEditSet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const idx = records.findIndex((r) => r.id === editingSetId);
+    if (idx === -1) {
+      closeOverlay('sheetEditSet');
+      return;
+    }
+    const ejercicio = toTitleCase(document.getElementById('editEjercicio').value);
+    const fecha = normalizeDate(document.getElementById('editFecha').value);
+    const peso = roundClean(parseNumberFlexible(document.getElementById('editPeso').value, false));
+    const reps = Math.round(parseNumberFlexible(document.getElementById('editReps').value, false));
+    if (!ejercicio || !fecha || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
+      haptic('error');
+      showToast('Revisa los datos de la serie.', 'error');
+      return;
+    }
+    records[idx] = { ...records[idx], ejercicio, fecha, peso, reps };
+    await window.WTDB.putRecord(records[idx], records);
+    closeOverlay('sheetEditSet');
+    haptic('success');
+    showToast('Serie actualizada.');
+    refreshAllViews();
+  });
 
-  // Importar CSV
+  document.getElementById('btnDuplicateSet').addEventListener('click', async () => {
+    const rec = records.find((r) => r.id === editingSetId);
+    if (!rec) return;
+    closeOverlay('sheetEditSet');
+    await duplicateSet({ ...rec });
+  });
+
+  document.getElementById('btnDeleteSet').addEventListener('click', async () => {
+    const id = editingSetId;
+    closeOverlay('sheetEditSet');
+    await deleteSingleSet(id);
+  });
+
+  // Ajustes
+  document.getElementById('toggleKeepAwake').addEventListener('change', async (e) => {
+    await applyKeepAwake(e.target.checked);
+    await window.WTDB.setSetting('keepAwake', e.target.checked);
+    haptic('light');
+  });
+
+  document.getElementById('toggleHaptics').addEventListener('change', async (e) => {
+    settings.haptics = e.target.checked;
+    await window.WTDB.setSetting('haptics', settings.haptics);
+    if (settings.haptics) haptic('success');
+  });
+
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const choice = btn.dataset.themeChoice;
+      applyTheme(choice);
+      await window.WTDB.setSetting('theme', choice);
+      haptic('tick');
+    });
+  });
+
+  // Gestionar ejercicios
+  document.getElementById('btnOpenManageExercises').addEventListener('click', () => {
+    renderManageExercises();
+    openOverlay('sheetManageExercises');
+  });
+
+  document.getElementById('btnCancelRename').addEventListener('click', () => closeOverlay('modalRename'));
+  document.getElementById('btnConfirmRename').addEventListener('click', async () => {
+    const nextName = toTitleCase(document.getElementById('renameInput').value);
+    if (!nextName) {
+      showToast('Escribe un nombre válido.', 'error');
+      return;
+    }
+    records = records.map((r) => (r.ejercicio === renamingExerciseName ? { ...r, ejercicio: nextName } : r));
+    await window.WTDB.replaceAllRecords(records);
+    if (selectedExerciseEntry === renamingExerciseName) {
+      selectedExerciseEntry = nextName;
+      settings.selectedExercise = nextName;
+      await window.WTDB.setSetting('selectedExercise', nextName);
+    }
+    if (selectedExerciseFilter === renamingExerciseName) selectedExerciseFilter = nextName;
+    closeOverlay('modalRename');
+    haptic('success');
+    showToast(`Renombrado a "${nextName}".`);
+    refreshAllViews();
+    renderManageExercises();
+  });
+
+  // Confirmación nativa
+  document.getElementById('btnConfirmNo').addEventListener('click', () => {
+    confirmCallback = null;
+    closeOverlay('modalConfirm');
+  });
+  document.getElementById('btnConfirmYes').addEventListener('click', async () => {
+    const cb = confirmCallback;
+    confirmCallback = null;
+    closeOverlay('modalConfirm');
+    if (cb) await cb();
+  });
+
+  // Exportar / Importar CSV y JSON
+  document.getElementById('btnExportarCsv').addEventListener('click', () => {
+    exportTextFile(buildExcelCsv(), 'historial_entrenamiento.csv', 'text/csv;charset=utf-8;', 'Exportar CSV (Excel)');
+  });
+  document.getElementById('btnExportarJson').addEventListener('click', () => {
+    exportTextFile(buildJsonBackup(), `workout-tracker-backup-${todayISO()}.json`, 'application/json;charset=utf-8;', 'Respaldo JSON');
+  });
+
   document.getElementById('inputImportCsv').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
     try {
-      const text = await file.text();
-      pendingImportRows = parseCsvText(text);
-      if (pendingImportRows.length === 0) {
+      const rows = parseCsvText(await file.text());
+      if (rows.length === 0) {
         showToast('No se encontraron filas válidas en el CSV.', 'error');
         return;
       }
-      document.getElementById('modalImportDesc').textContent = `Se encontraron ${pendingImportRows.length} series válidas. ¿Qué deseas hacer?`;
-      document.getElementById('modalImport').classList.remove('hidden');
+      pendingImport = { kind: 'csv', rows };
+      document.getElementById('modalImportTitle').textContent = 'Importar CSV';
+      document.getElementById('modalImportDesc').textContent = `Se encontraron ${rows.length} series válidas. ¿Qué deseas hacer?`;
+      openOverlay('modalImport');
     } catch (err) {
+      haptic('error');
       showToast(err.message || 'Error al leer el CSV.', 'error');
     }
   });
 
-  document.getElementById('btnImportMerge').addEventListener('click', () => {
-    records = records.concat(pendingImportRows);
-    pendingImportRows = [];
-    saveRecords();
-    document.getElementById('modalImport').classList.add('hidden');
-    showToast('Series agregadas al historial.');
-    renderAll();
+  document.getElementById('inputImportJson').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const rawArr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : null);
+      if (!rawArr) throw new Error('Formato JSON no reconocido.');
+      const rows = rawArr.map(normalizeRecord).filter(Boolean);
+      if (rows.length === 0) throw new Error('El respaldo JSON no contiene series válidas.');
+      pendingImport = { kind: 'json', rows, settings: parsed.settings || null };
+      document.getElementById('modalImportTitle').textContent = 'Restaurar respaldo JSON';
+      document.getElementById('modalImportDesc').textContent = `Se encontraron ${rows.length} series válidas. ¿Qué deseas hacer?`;
+      openOverlay('modalImport');
+    } catch (err) {
+      haptic('error');
+      showToast(err.message || 'Error al leer JSON.', 'error');
+    }
   });
 
-  document.getElementById('btnImportReplace').addEventListener('click', () => {
-    records = pendingImportRows.slice();
-    pendingImportRows = [];
-    saveRecords();
-    document.getElementById('modalImport').classList.add('hidden');
+  document.getElementById('btnImportMerge').addEventListener('click', async () => {
+    if (!pendingImport) return;
+    const existingIds = new Set(records.map((r) => r.id));
+    const toAdd = pendingImport.rows.map((r) => (existingIds.has(r.id) ? { ...r, id: uid() } : r));
+    records = records.concat(toAdd);
+    await window.WTDB.replaceAllRecords(records);
+    pendingImport = null;
+    closeOverlay('modalImport');
+    haptic('success');
+    showToast(`${toAdd.length} series agregadas.`);
+    refreshAllViews();
+  });
+
+  document.getElementById('btnImportReplace').addEventListener('click', async () => {
+    if (!pendingImport) return;
+    records = pendingImport.rows.slice();
+    await window.WTDB.replaceAllRecords(records);
+    if (pendingImport.settings) {
+      if (pendingImport.settings.theme) {
+        applyTheme(pendingImport.settings.theme);
+        await window.WTDB.setSetting('theme', settings.theme);
+      }
+      if (typeof pendingImport.settings.keepAwake === 'boolean') {
+        await applyKeepAwake(pendingImport.settings.keepAwake);
+        await window.WTDB.setSetting('keepAwake', settings.keepAwake);
+      }
+      if (typeof pendingImport.settings.haptics === 'boolean') {
+        settings.haptics = pendingImport.settings.haptics;
+        await window.WTDB.setSetting('haptics', settings.haptics);
+      }
+      if (Number(pendingImport.settings.weightStep) > 0) {
+        settings.weightStep = Number(pendingImport.settings.weightStep);
+        await window.WTDB.setSetting('weightStep', settings.weightStep);
+        document.querySelectorAll('.step-pill').forEach((pill) => {
+          pill.classList.toggle('active', Number(pill.dataset.step) === settings.weightStep);
+        });
+      }
+    }
+    pendingImport = null;
+    closeOverlay('modalImport');
+    haptic('success');
     showToast('Historial reemplazado correctamente.');
-    renderAll();
+    refreshAllViews();
   });
 
   document.getElementById('btnImportCancel').addEventListener('click', () => {
-    pendingImportRows = [];
-    document.getElementById('modalImport').classList.add('hidden');
+    pendingImport = null;
+    closeOverlay('modalImport');
   });
 
-  // Modal exportar fallback
-  document.getElementById('btnCopyCsv').addEventListener('click', async () => {
+  // Fallback export modal
+  document.getElementById('btnCopyExport').addEventListener('click', async () => {
     const ta = document.getElementById('exportTextarea');
     ta.select();
     try {
       await navigator.clipboard.writeText(ta.value);
-      showToast('CSV copiado al portapapeles.');
+      haptic('success');
+      showToast('Copiado al portapapeles.');
     } catch {
       document.execCommand('copy');
-      showToast('CSV copiado.');
+      showToast('Copiado.');
     }
   });
-  document.getElementById('btnCloseExport').addEventListener('click', () => {
-    document.getElementById('modalExport').classList.add('hidden');
-  });
+  document.getElementById('btnCloseExport').addEventListener('click', () => closeOverlay('modalExport'));
 
-  // Actualizaciones / Parches
+  // Actualizaciones APK
   document.getElementById('btnBuscarUpdate').addEventListener('click', checkForUpdates);
 }
 
