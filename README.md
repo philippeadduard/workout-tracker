@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.8.9
+
+- Brazos un 15 % más delgados (contorno, mano y músculos).
+- El oblicuo sube por el borde del abdomen y entra entre los dientes del serrato en una sola pieza: ya no hay piezas encimadas y al seleccionar oblicuos o serratos se marca cada músculo entero.
+
 ## Novedades de la v1.8.8
 
 - Serratos con dientes hacia el abdomen y los dedos del oblicuo intercalados entre ellos.

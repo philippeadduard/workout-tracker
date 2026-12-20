@@ -48,14 +48,19 @@
 
   // Brazo izquierdo en su marco vertical: el brazo gira desde el hombro y el antebrazo
   // (con la mano) gira además desde el codo.
+  // Brazos un 15 % más delgados: se dibujan con el ancho original y se estrechan
+  // hacia el eje del brazo (x = 66)
+  const ARM_K = 0.85;
+  const A = (p) => p.map(([x, y]) => [Math.round((66 + (x - 66) * ARM_K) * 10) / 10, y]);
+
   // Contorno del brazo con más vértices: curva del bíceps/tríceps y codo más fino
-  const UPPER_BASE = [[[54, 96], [66, 92], [78, 96], [81.5, 116], [81.2, 136], [78.6, 156], [76.6, 174], [66, 178], [55.6, 174], [52.2, 154], [51, 132], [52, 110]]];
+  const UPPER_BASE = [[[54, 96], [66, 92], [78, 96], [81.5, 116], [81.2, 136], [78.6, 156], [76.6, 174], [66, 178], [55.6, 174], [52.2, 154], [51, 132], [52, 110]]].map(A);
   const FORE_BASE = [
     // Antebrazo: ancho bajo el codo (braquiorradial) y afinándose hacia la muñeca
     [[54.5, 168], [66, 166], [77.5, 168], [80.6, 184], [79.6, 200], [75.6, 232], [73.6, 251], [58.4, 251], [55.4, 232], [52, 198], [52.6, 182]],
     // Mano relajada, dedos juntos y el pulgar pegado
     [[58, 249], [74, 249], [79, 257], [81, 267], [77.5, 271], [78, 280], [73, 289], [64, 292], [57, 284], [55, 266]]
-  ];
+  ].map(A);
 
   // Pierna izquierda en su marco vertical (antes de alargar y rotar desde la cadera)
   const LEG_BASE = [
@@ -82,16 +87,16 @@
     // Cabeza larga (afuera) y corta (adentro) en huso, que convergen en el tendón del codo
     ['biceps', [[53.5, 111], [65, 107.5], [66, 150], [64, 166], [58, 157], [52.5, 132]]],
     ['biceps', [[65, 107.5], [76.5, 110.5], [80, 131], [75, 155], [67, 167], [66, 150]]]
-  ];
+  ].map(([id, p]) => [id, A(p)]);
   const TRICEPS = [
     ['triceps', [[53, 107], [65, 105.5], [64, 128], [59.5, 150], [54.5, 141], [51.5, 126]]],
     ['triceps', [[65, 105.5], [77, 107.5], [80.5, 130], [77.5, 151], [70.5, 160], [66.5, 139], [64, 128]]],
     ['triceps', [[59.5, 150], [64, 128], [66.5, 139], [70.5, 160], [65.5, 172], [57.5, 162]]]
-  ];
+  ].map(([id, p]) => [id, A(p)]);
   const FOREARM = [
     ['antebrazos', [[55.2, 178], [66, 176], [64.5, 212], [61, 246], [56.6, 226], [53.2, 196]]],
     ['antebrazos', [[66, 176], [77, 178], [79.4, 192], [78.6, 204], [74.6, 234], [71.6, 246], [61, 246], [64.5, 212]]]
-  ];
+  ].map(([id, p]) => [id, A(p)]);
 
   const FRONT_TORSO = [
     // Trapecio superior: la pendiente del cuello al hombro, pegada al contorno
@@ -101,18 +106,16 @@
     ['pectoral', [[99, 83], [119.5, 83], [119.5, 99], [98, 103], [74, 108], [78.5, 90]]],
     ['pectoral', [[119.5, 99], [119.5, 116], [103, 121], [86, 118], [74, 108], [98, 103]]],
     ['pectoral', [[119.5, 116], [119.5, 126], [107, 133.5], [94, 132.5], [80, 124], [74, 108], [86, 118], [103, 121]]],
-    // Serrato: tres haces que llenan la franja de las costillas, con el borde externo
-    // pegado al contorno. Hacia el abdomen cada haz termina en un diente, y entre los
-    // dientes entran los dedos del oblicuo: así se intercalan como en el cuerpo.
-    ['serratos', [[79.8, 125.5], [94, 132.5], [106.5, 135.5], [106.5, 141], [99.5, 146.5], [78, 137]]],
-    ['serratos', [[78, 137], [99.5, 146.5], [106.5, 153.5], [100.5, 159], [80.6, 150.5]]],
-    ['serratos', [[80.6, 150.5], [100.5, 159], [106.5, 165], [106.5, 166.5], [96.5, 167], [87.2, 168.5], [84.2, 160]]],
-    ['oblicuos', [[106.5, 141], [106.5, 153.5], [99.5, 146.5]]],
-    ['oblicuos', [[106.5, 153.5], [106.5, 165], [100.5, 159]]],
+    // Serrato: tres haces diagonales pegados al contorno que terminan en dientes. El
+    // oblicuo sube por el borde del abdomen y entra entre los dientes en una sola pieza,
+    // así no hay piezas encimadas y cada músculo se selecciona entero.
+    ['serratos', [[79.8, 125.5], [94, 132.5], [103, 135], [102, 140], [96, 146], [78, 137]]],
+    ['serratos', [[78, 137], [96, 146], [103, 152.5], [97.5, 158], [80.6, 150.5]]],
+    ['serratos', [[80.6, 150.5], [97.5, 158], [104, 164], [104, 166.8], [96.5, 167], [87.2, 168.5], [84.2, 160]]],
     // Oblicuo externo en dos haces largos que bajan en diagonal y convergen sobre la
     // línea inguinal; el borde externo sigue la cintura
     ['oblicuos', [[87.2, 168.5], [96.5, 167], [101, 196], [106, 229], [104, 237], [88.5, 223.5], [91.2, 211], [96.2, 197]]],
-    ['oblicuos', [[96.5, 167], [106.5, 166.5], [107.5, 206], [111, 238], [106, 229], [101, 196]]],
+    ['oblicuos', [[103, 135], [106.5, 135.5], [106.5, 166.5], [107.5, 206], [111, 238], [106, 229], [101, 196], [96.5, 167], [104, 166.8], [104, 164], [97.5, 158], [103, 152.5], [96, 146], [102, 140]]],
     // Recto abdominal: el bloque alto sigue el borde inferior del pectoral y es el más
     // ancho; los bloques se estrechan hacia abajo y el último es una sola pieza larga
     ['abdominales', [[106.5, 135.5], [119.5, 128.5], [119.5, 154], [107.5, 155]]],
