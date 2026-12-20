@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -22,7 +22,7 @@ const TAB_META = {
   entrenar: { title: 'Entrenar', sub: 'Elige una rutina o empieza libre' },
   musculos: { title: 'Músculos', sub: 'Qué has trabajado y qué falta' },
   cuerpo: { title: 'Cuerpo', sub: 'Peso, composición y nivel de fuerza' },
-  progreso: { title: 'Progreso', sub: 'Evolución por ejercicio' },
+  progreso: { title: 'Progreso', sub: 'Tu rango y tu evolución' },
   historial: { title: 'Historial', sub: 'Todas tus series' },
   ajustes: { title: 'Ajustes', sub: 'Equipo, respaldos y app' }
 };
@@ -686,6 +686,7 @@ function renderProgress() {
     }
   }
 
+  if (typeof renderOverallRank === 'function') renderOverallRank(document.getElementById('overallRank'));
   renderProgressRank(selectedExerciseFilter, bestRM);
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';

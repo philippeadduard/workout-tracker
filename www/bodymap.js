@@ -87,9 +87,9 @@
     ['pectoral', [[119.5, 84], [119.5, 102], [97, 104], [79, 108], [77, 105], [84, 91], [100, 84]]],
     ['pectoral', [[119.5, 102], [119.5, 125], [106, 133], [88, 131], [77, 121], [79, 108], [97, 104]]],
     // Serrato: tres digitaciones cortas en diagonal, como dientes bajo el pectoral
-    ['serratos', [[80, 129], [92, 134], [102, 137.5], [98.5, 143], [82, 140]]],
-    ['serratos', [[82, 142.5], [98.5, 145.5], [105.5, 148], [100.5, 154], [84.5, 152]]],
-    ['serratos', [[85, 154.5], [100.5, 156.5], [106, 159], [106, 166], [89, 167]]],
+    ['serratos', [[79, 127], [92, 132], [104, 136], [100, 144.5], [81, 141.5]]],
+    ['serratos', [[81.5, 143.5], [100, 146.5], [106.5, 149], [101.5, 156], [84, 154]]],
+    ['serratos', [[84.5, 156], [101.5, 158.5], [106.5, 160.5], [106.5, 166.5], [89, 167]]],
     // Oblicuo externo, que baja hasta la línea inguinal
     ['oblicuos', [[89, 167], [106, 166], [107.5, 206], [111, 238], [104, 236], [91, 221], [92, 210], [94, 197]]],
     // Recto abdominal: el bloque alto sigue el borde inferior del pectoral y es el más
@@ -97,7 +97,7 @@
     ['abdominales', [[106.5, 135.5], [119.5, 128.5], [119.5, 154], [107.5, 155]]],
     ['abdominales', [[108, 158], [119.5, 158], [119.5, 176], [108.5, 176]]],
     ['abdominales', [[108.5, 179], [119.5, 179], [119.5, 197], [109, 197]]],
-    ['abdominales', [[109.5, 200], [130.5, 200], [129.5, 213], [126.5, 236], [120, 247], [113.5, 236], [110.5, 213]], true],
+    ['abdominales', [[109.5, 200], [130.5, 200], [129.5, 213], [128.5, 236], [125.5, 241], [114.5, 241], [111.5, 236], [110.5, 213]], true],
     // Deltoides al final: cubren el borde del pectoral
     ['deltFront', DELT_INNER],
     ['deltLateral', DELT_OUTER]
@@ -121,29 +121,39 @@
     [[91, 364], [100, 361], [101, 404], [98, 438], [94, 436], [89, 392]]
   ].map(L);
 
+  // Tendón de Aquiles: solo relieve
+  const BACK_ANKLE = [
+    [[99, 432], [104.5, 429], [109.5, 434.5], [106.5, 451], [100, 451]]
+  ].map(L);
+
   const BACK_TORSO = [
     // Dorsal en dos facetas (alta y baja)
     ['dorsales', [[80, 100], [97, 92], [108, 120], [113, 138], [80, 142], [76, 135], [76, 114]]],
     ['dorsales', [[80, 142], [113, 138], [116, 146], [116, 174], [106, 199], [96, 189], [86, 163]]],
     // Trapecio: porción alta y media/baja
     ['trapecio', [[120, 55], [134, 61], [162, 76], [142, 88], [98, 88], [78, 76], [106, 61]], true],
-    ['trapecio', [[98, 88], [142, 88], [130, 116], [120, 140], [110, 116]], true],
+    // Trapecio medio e inferior: rombo que baja entre las escápulas hasta media espalda
+    ['trapecio', [[98, 88], [142, 88], [134, 106], [124.5, 146], [120, 156], [115.5, 146], [106, 106]], true],
     ['deltRear', DELT_INNER],
     ['deltLateral', DELT_OUTER],
     // Lumbares a cada lado de la columna
     ['lumbares', [[108, 179], [119.5, 179], [119.5, 211], [108.5, 203]]],
     // Glúteo medio (arriba, hacia la cadera) y glúteo mayor, que llena el ancho de la cadera
     ['gluteos', [[91, 211], [107.5, 206], [119.5, 214], [119.5, 225], [101, 228], [88, 223]]],
-    ['gluteos', [[88, 225.5], [101, 230], [119.5, 227], [119.5, 258], [112, 268], [96, 268], [86.5, 253], [85.5, 237]]]
+    ['gluteos', [[88, 225.5], [101, 230], [119.5, 227], [119.5, 259], [113, 266.5], [103, 268.5], [94, 265], [87, 255], [85.5, 237]]]
   ];
   const BACK_LEG = [
-    // Isquiotibiales: bíceps femoral (externo) y semitendinoso (interno), teselados
-    ['isquios', [[77, 264], [99, 267], [99, 316], [95, 338], [86, 334], [78, 300]]],
-    ['isquios', [[99, 267], [118.5, 263], [117, 300], [110, 334], [101, 338], [99, 316]]],
-    // Gemelos: dos cabezas largas que terminan en el tendón
-    ['gemelos', [[86, 357], [102, 354], [103, 396], [99, 424], [91, 420], [85, 390]]],
-    ['gemelos', [[103, 354], [117, 357], [121, 381], [118, 414], [110, 426], [103, 424], [103, 396]]]
-  ].map(([id, p]) => [id, L(p)]);
+    // Isquiotibiales: arrancan bajo el glúteo (que los tapa arriba), así el pliegue del
+    // glúteo es el único borde visible y no quedan huecos en la cadera
+    ['isquios', [[77, 247], [99, 249], [99, 316], [95, 338], [86, 334], [78, 300], [76.5, 262]]],
+    ['isquios', [[99, 249], [118.5, 248], [117, 300], [110, 334], [101, 338], [99, 316]]],
+    // Gemelos: cabeza externa (más corta) e interna (más baja), con forma de rombo
+    ['gemelos', [[87, 358], [101, 355.5], [101.5, 390], [97.5, 411], [91.5, 403], [86.5, 384]]],
+    ['gemelos', [[102.5, 355.5], [116.5, 358], [120.5, 377], [118.5, 400], [111, 417], [104, 413], [102, 390]]],
+    // Sóleo: asoma a los lados, debajo de los gemelos
+    ['gemelos', [[86.5, 389], [91.5, 406], [97.5, 414], [98.5, 428], [94.5, 436], [89.5, 417]]],
+    ['gemelos', [[118.5, 405], [116.5, 421], [110.5, 432], [103.5, 427], [104, 417.5], [111, 421]]]
+].map(([id, p]) => [id, L(p)]);
 
   // ------------------------------------------------------------------
   // Armado de cada vista
@@ -159,7 +169,7 @@
   function legs(front) {
     const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) =>
       bodyPolys(LEG_BASE, f) +
-      (front ? bodyPolys(FRONT_KNEE, f, 'bm-facet') : '') +
+      bodyPolys(front ? FRONT_KNEE : BACK_ANKLE, f, 'bm-facet') +
       musclePolys(front ? FRONT_LEG : BACK_LEG, f));
     return one(false) + one(true);
   }

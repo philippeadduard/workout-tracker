@@ -400,6 +400,78 @@ function tierLegendHtml() {
   return STD().TIERS.map((t) => `<span style="--mc:${t.color}"><i class="gdot"></i>${t.name}</span>`).join('');
 }
 
+/** Rango general: promedio de los puntajes de todos los músculos que tienen rango. */
+function overallRank(ctx = rankContext()) {
+  if (!ctx) return null;
+  const best = bestByLift();
+  const ranks = Object.keys(STD().MUSCLE_LIFTS).map((id) => ({ id, r: muscleRank(id, ctx, best) }));
+  const byId = new Map(ranks.map((x) => [x.id, x.r]));
+  const ok = ranks.filter((x) => x.r.status === 'ok');
+  const avg = ok.length ? ok.reduce((a, x) => a + x.r.score, 0) / ok.length : null;
+  const tier = avg !== null ? STD().tierFor(avg) : null;
+  const next = avg !== null ? STD().TIERS.find((t) => t.min > avg) || null : null;
+  return { ranks, byId, ok, avg, tier, next };
+}
+
+/** Puntos de rango, al estilo de Apex: el puntaje 0–5 por mil. */
+const rankPoints = (score) => Math.round(Math.max(0, score) * 1000);
+
+/**
+ * Vista general para Progreso: rango general, la escalera completa de rangos con tu
+ * posición, cuánto falta para el siguiente y qué músculos lo están bajando.
+ */
+function overallRankHtml() {
+  const ctx = rankContext();
+  if (!ctx) {
+    return `<section class="or-card">
+      <h2 class="or-heading">Rango general</h2>
+      ${rankProfilePromptHtml()}
+    </section>`;
+  }
+  const o = overallRank(ctx);
+  const tiers = STD().TIERS;
+  if (!o.ok.length) {
+    return `<section class="or-card">
+      <h2 class="or-heading">Rango general</h2>
+      <p class="caption">Anota series de ejercicios de referencia (press banca, sentadilla, remo, curl…) y aquí verás tu rango general.</p>
+      <ol class="or-ladder">${tiers.map((t) => `<li style="--tc:${t.color}">${rankBadge(null, 26)}<span>${t.name}</span></li>`).join('')}</ol>
+    </section>`;
+  }
+  const curIdx = tiers.indexOf(o.tier);
+  const span = o.next ? o.next.min - o.tier.min : 1;
+  const pct = o.next ? Math.max(3, Math.min(100, Math.round(((o.avg - o.tier.min) / span) * 100))) : 100;
+  const pts = rankPoints(o.avg);
+  const sorted = o.ok.slice().sort((a, b) => a.r.score - b.r.score);
+  const lowest = sorted.slice(0, 3);
+  const needed = o.next ? rankPoints(o.next.min) - pts : 0;
+  return `<section class="or-card" style="--tc:${o.tier.color}">
+    <h2 class="or-heading">Rango general</h2>
+    <div class="or-hero">
+      ${rankBadge(o.tier, 72)}
+      <div class="or-main">
+        <p class="or-tier">${o.tier.name}</p>
+        <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b> pts${o.next ? ` <span>de ${rankPoints(o.next.min).toLocaleString('es-CL')} para ${o.next.name}</span>` : ''}</p>
+        <div class="xp-bar tier"><i style="width:${pct}%;background:${o.tier.color}"></i></div>
+      </div>
+    </div>
+    <ol class="or-ladder" aria-label="Rangos">${tiers.map((t, i) => `<li class="${i < curIdx ? 'past' : i === curIdx ? 'now' : 'future'}" style="--tc:${t.color}">
+      ${rankBadge(i <= curIdx ? t : null, i === curIdx ? 34 : 24)}
+      <span>${t.name}</span>
+      <small>${rankPoints(t.min).toLocaleString('es-CL')}</small>
+    </li>`).join('')}</ol>
+    <p class="caption or-explain">Es el promedio de tus ${o.ok.length} ${o.ok.length === 1 ? 'músculo' : 'músculos'} con rango. Cada músculo suma de 0 a 5.000 pts según su mejor 1RM frente a gente de tu sexo, peso y edad.${o.next ? ` Te faltan ${needed.toLocaleString('es-CL')} pts de promedio para ${o.next.name}: lo más rápido es subir los músculos más bajos.` : ' Estás en el rango máximo.'}</p>
+    <div class="or-muscles">${sorted.map((x, i) => `<button type="button" class="or-mu${i < lowest.length && o.next ? ' low' : ''}" data-or-muscle="${x.id}" style="--tc:${x.r.tier.color}">
+      ${rankBadge(x.r.tier, 20)}<span>${escapeHtml(CAT().muscle(x.id).name)}</span><b>${rankPoints(x.r.score).toLocaleString('es-CL')}</b>
+    </button>`).join('')}</div>
+  </section>`;
+}
+
+function renderOverallRank(el) {
+  el.innerHTML = overallRankHtml();
+  el.querySelectorAll('[data-or-muscle]').forEach((b) => b.addEventListener('click', () => openMuscleSheet(b.dataset.orMuscle)));
+  bindRankProfilePrompt(el, () => renderOverallRank(el));
+}
+
 function renderStrengthSummary() {
   const wrap = document.getElementById('strengthSummary');
   const ctx = rankContext();
@@ -408,12 +480,7 @@ function renderStrengthSummary() {
     bindRankProfilePrompt(wrap, () => {});
     return;
   }
-  const best = bestByLift();
-  const ranks = Object.keys(STD().MUSCLE_LIFTS).map((id) => ({ id, r: muscleRank(id, ctx, best) }));
-  const byId = new Map(ranks.map((x) => [x.id, x.r]));
-  const ok = ranks.filter((x) => x.r.status === 'ok');
-  const avg = ok.length ? ok.reduce((a, x) => a + x.r.score, 0) / ok.length : null;
-  const overall = avg !== null ? STD().tierFor(avg) : null;
+  const { ranks, byId, ok, tier: overall } = overallRank(ctx);
   wrap.innerHTML = `
     <div class="ss-overall">
       ${rankBadge(overall, 52)}
