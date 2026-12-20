@@ -5,15 +5,16 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 ## Funciones incluidas (paridad completa + correcciones)
 - Registro de series (`fecha`, `ejercicio`, `peso`, `reps`) con normalización Title Case.
 - `➕ Agregar nuevo` y `🗑️ Eliminar un ejercicio` (con purga total de historial).
-- **Análisis de Progreso**: selector ordenado alfabéticamente, gráfico SVG interactivo offline (`Peso máx./día`, `1RM máx./día`, `Todas las series`), tooltip táctil e indicador de **1RM Estimado Actual** (fórmula de Brzycki protegida contra `reps >= 37` y corregida para elegir el mayor 1RM real, no solo el mayor peso).
+- **Análisis de Progreso**: selector ordenado alfabéticamente, gráfico Canvas interactivo offline (`Peso máx./día`, `1RM máx./día`, `Todas las series`), tooltip táctil e indicador de **1RM Estimado Actual** (Brzycki, calculado solo con series de 1 a 12 reps; sobre eso la fórmula se dispara y no se usa para 1RM ni PRs). Se pueden registrar series de hasta 200 reps.
 - **Modificar Historial**: tabla editable con añadir/eliminar filas y validación antes de guardar.
-- **Exportar CSV para Excel** (`;`, coma decimal, UTF-8 BOM, `historial_entrenamiento.csv`), con soporte para Share Sheet en Android y respaldo de copia manual.
-- **Importar CSV**: acepta tanto formato Excel (`;`/`,`) como `historial.csv` estándar (`,`/`.`).
+- **Exportar CSV para Excel** (`;`, coma decimal, UTF-8 BOM) y **respaldo JSON**. En el APK el archivo se escribe con `@capacitor/filesystem` y se abre el menú de compartir de Android con `@capacitor/share` (el WebView no tiene `navigator.share`). Ajustes muestra cuándo fue el último respaldo y avisa si pasaron más de 14 días.
+- **Importar CSV/JSON**: acepta `;` o `,`, decimales con punto o coma y fechas `AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AA` o ISO con hora. Avisa cuántas filas no se importarán y por qué. Al "Agregar" un respaldo JSON, las series que ya existen (mismo id) no se duplican.
+- **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Ajustes.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
 ## 1. Generar tu keystore permanente (hazlo UNA sola vez)
-Para que los parches se instalen **encima** de la app sin borrar tu `localStorage`, todos los APKs deben firmarse con la misma llave.
+Para que los parches se instalen **encima** de la app sin borrar tus datos, todos los APKs deben firmarse con la misma llave.
 
 ```bash
 keytool -genkey -v -keystore workout-release.keystore -alias workout -keyalg RSA -keysize 2048 -validity 10000
@@ -35,7 +36,7 @@ Convierte el archivo a Base64 (en Windows PowerShell):
    - `KEY_ALIAS`: `workout` (o el alias que usaste).
    - `KEY_PASSWORD`: la contraseña de la clave.
 
-*(Si aún no creas los secrets, el workflow genera un APK debug para probar, pero para instalar parches futuros conservando datos usa los 4 secrets desde la primera instalación real.)*
+*(Sin secrets, un build manual (`workflow_dispatch`) genera un APK debug solo como artifact para probar. **Un tag `v*` sin keystore falla a propósito**: un APK debug no se instala encima de la versión firmada y obligaría a desinstalar, borrando el historial.)*
 
 ## 3. Compilar la v1.0.0 (primer APK)
 ```bash
@@ -62,8 +63,10 @@ git push origin v1.0.1
 *(Nota: si en algún momento el repo es privado, descarga el APK directamente desde la pestaña Releases en la app/web de GitHub autenticada, porque la API pública sin token solo lee repos públicos.)*
 
 ## 5. Desarrollo local opcional
+Las versiones de Capacitor están fijadas en `package.json` + `package-lock.json` (Capacitor 8, Node 22). Para subir de versión, cámbialas ahí a propósito, prueba y sube el lockfile; el workflow usa `npm ci` y falla si la CLI y `@capacitor/android` no tienen la misma versión mayor. (Capacitor 9 pide Node ≥ 24.)
+
 ```bash
-npm run install:cap
+npm ci
 npm run init:android
 npm run sync
 npm run open:android

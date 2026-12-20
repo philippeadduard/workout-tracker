@@ -27,7 +27,7 @@
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
         </button>
-        <button id="versionBadge" class="version-pill" type="button" title="Revisar actualizaciones">v1.1.0</button>
+        <button id="versionBadge" class="version-pill" type="button" title="Revisar actualizaciones">v1.2.0</button>
       </div>
     </header>
 
@@ -87,7 +87,7 @@
               </div>
               <div class="stepper-row">
                 <button id="btnRepsMinus" class="stepper-btn" type="button" aria-label="Restar repetición">−</button>
-                <input id="repsInput" class="hero-input" type="number" min="1" max="36" step="1" inputmode="numeric" enterkeyhint="done" value="8" aria-label="Repeticiones" />
+                <input id="repsInput" class="hero-input" type="number" min="1" max="200" step="1" inputmode="numeric" enterkeyhint="done" value="8" aria-label="Repeticiones" />
                 <button id="btnRepsPlus" class="stepper-btn" type="button" aria-label="Sumar repetición">+</button>
               </div>
             </div>
@@ -255,6 +255,7 @@
             <span id="dbStatusBadge" class="status-pill">IndexedDB</span>
           </div>
           <p id="dbStatsText" class="caption">Cargando estado del almacenamiento…</p>
+          <p id="backupStatusText" class="caption backup-status"></p>
           <div class="stack">
             <button id="btnExportarCsv" class="btn btn-secondary btn-full" type="button">
               Exportar CSV (Excel)
@@ -270,13 +271,16 @@
               Restaurar respaldo (JSON)
               <input id="inputImportJson" type="file" accept=".json,application/json,text/plain" hidden />
             </label>
+            <button id="btnRestoreSnapshot" class="btn btn-secondary btn-full hidden" type="button">
+              Restaurar copia automática
+            </button>
           </div>
         </div>
 
         <div class="card settings-card">
           <div class="section-head">
             <h2>Actualizaciones APK</h2>
-            <span id="currentVersionText" class="status-pill">v1.1.0</span>
+            <span id="currentVersionText" class="status-pill">v1.2.0</span>
           </div>
           <div class="field">
             <label for="repoInput">Repositorio GitHub (usuario/repo)</label>
@@ -378,7 +382,7 @@
           </div>
           <div class="field">
             <label for="editReps">Reps</label>
-            <input id="editReps" type="number" min="1" max="36" step="1" inputmode="numeric" required />
+            <input id="editReps" type="number" min="1" max="200" step="1" inputmode="numeric" required />
           </div>
         </div>
         <button class="btn btn-primary btn-full" type="submit">Guardar cambios</button>

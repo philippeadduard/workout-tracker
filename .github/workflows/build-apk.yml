@@ -9,7 +9,7 @@ on:
       version:
         description: 'Versión manual (ej: 1.1.0)'
         required: false
-        default: '1.1.0'
+        default: '1.2.0'
 
 permissions:
   contents: write
@@ -26,6 +26,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -40,7 +41,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             RAW_VER="${GITHUB_REF#refs/tags/v}"
           else
-            RAW_VER="${{ github.event.inputs.version || '1.1.0' }}"
+            RAW_VER="${{ github.event.inputs.version || '1.2.0' }}"
           fi
           CLEAN_VER="${RAW_VER#v}"
           echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
@@ -53,16 +54,22 @@ jobs:
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: node scripts/patch-android.mjs
 
-      - name: Instalar Capacitor e inicializar Android
+      - name: Instalar dependencias fijadas (package-lock.json) e inicializar Android
         shell: bash
         run: |
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
-          CAP_MAJOR=$(node -p "require('./node_modules/@capacitor/core/package.json').version.split('.')[0]")
-          npm install --no-audit --no-fund "@capacitor/haptics@${CAP_MAJOR}" || echo "::warning::@capacitor/haptics@${CAP_MAJOR} no se instaló; usando puente háptico nativo en MainActivity."
+          npm ci --no-audit --no-fund
+          npx cap --version
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
+          # Falla si la CLI y @capacitor/android no comparten versión mayor
+          CLI_MAJOR=$(node -p "require('./node_modules/@capacitor/cli/package.json').version.split('.')[0]")
+          AND_MAJOR=$(node -p "require('./node_modules/@capacitor/android/package.json').version.split('.')[0]")
+          if [ "$CLI_MAJOR" != "$AND_MAJOR" ]; then
+            echo "::error::@capacitor/cli v${CLI_MAJOR} y @capacitor/android v${AND_MAJOR} no coinciden."
+            exit 1
+          fi
 
       - name: Preparar keystore permanente (si existen secrets)
         id: sign
@@ -74,9 +81,14 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/release.keystore"
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Firma release habilitada."
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            # Un APK debug publicado como release no se instala encima de la versión firmada
+            # y obligaría a desinstalar (borrando el historial). Mejor fallar.
+            echo "::error::KEYSTORE_BASE64 no está configurado. Un tag v* no puede publicar un APK debug."
+            exit 1
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::KEYSTORE_BASE64 no configurado. Se generará APK debug (para actualizar sin perder datos configura los 4 secrets del keystore)."
+            echo "::warning::KEYSTORE_BASE64 no configurado. Se genera APK debug solo como artifact (no se publica como release)."
           fi
 
       - name: Parchear versionCode, versionName, puente nativo y firma en Android

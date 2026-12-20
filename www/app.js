@@ -1,8 +1,18 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
+
+// Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
+const MAX_REPS = 200;
+// Brzycki deja de ser fiable con muchas reps: sobre este límite no se estima 1RM.
+const MAX_REPS_1RM = 12;
+// Si la app vuelve del segundo plano en otro día y la última serie es más antigua que esto,
+// la fecha de registro vuelve a "hoy" (evita partir una sesión que cruza la medianoche).
+const STALE_DATE_MS = 3 * 60 * 60 * 1000;
+// Días sin respaldo antes de mostrar un recordatorio.
+const BACKUP_REMINDER_DAYS = 14;
 
 const INITIAL_SEED = [
   { id: 'seed-1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 }
@@ -17,6 +27,8 @@ const TAB_META = {
 
 let records = [];
 let settings = {
+  lastBackupAt: 0,
+  autoSnapshot: null,
   keepAwake: true,
   haptics: true,
   theme: 'oled',
@@ -41,6 +53,7 @@ let wakeLockSentinel = null;
 let progressChart = null;
 let modalHistoryDepth = 0;
 let pendingHistoryBacks = 0;
+let fechaElegidaManual = false; // true si el usuario eligió a mano una fecha distinta de hoy
 
 // --- UTILIDADES ---
 
@@ -73,12 +86,16 @@ function toTitleCase(str) {
     .replace(/(^|[\s\-/(])([\p{L}])/gu, (_, p1, p2) => p1 + p2.toLocaleUpperCase('es'));
 }
 
-function todayISO() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+function localISOFromTs(ts) {
+  const dt = new Date(ts);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+function todayISO() {
+  return localISOFromTs(Date.now());
 }
 
 function yesterdayISO() {
@@ -103,12 +120,17 @@ function parseISODate(iso) {
 
 function normalizeDate(raw) {
   const s = String(raw ?? '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    return parseISODate(s) ? s : null;
+  // AAAA-M-D, AAAA-MM-DD y también fecha+hora ISO (2026-06-16T10:00:00Z)
+  const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/.exec(s);
+  if (ymd) {
+    const iso = `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+    return parseISODate(iso) ? iso : null;
   }
-  const dmy = /^(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})$/.exec(s);
+  // D/M/AAAA, D-M-AAAA, D.M.AAAA y años de 2 dígitos (16/06/26 → 2026)
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(s);
   if (dmy) {
-    const iso = `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+    const year = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
+    const iso = `${year}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
     return parseISODate(iso) ? iso : null;
   }
   return null;
@@ -132,13 +154,21 @@ function formatDateShort(iso) {
   return `${match[3]}/${match[2]}`;
 }
 
-function parseNumberFlexible(raw, preferCommaDecimal = false) {
+/**
+ * Acepta "62.5", "62,5", "1.062,5" y "1,062.5": el último separador es el decimal.
+ * Antes, en CSV con ";" se borraban todos los puntos y "62.5" se importaba como 625.
+ */
+function parseNumberFlexible(raw) {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
-  let s = String(raw ?? '').trim();
+  let s = String(raw ?? '').trim().replace(/\s/g, '');
   if (!s) return NaN;
-  if (preferCommaDecimal) {
-    s = s.replace(/\./g, '').replace(',', '.');
-  } else {
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if (lastComma !== -1 && lastDot !== -1) {
+    const decimalSep = lastComma > lastDot ? ',' : '.';
+    const thousandsSep = decimalSep === ',' ? '.' : ',';
+    s = s.split(thousandsSep).join('').replace(decimalSep, '.');
+  } else if (lastComma !== -1) {
     s = s.replace(',', '.');
   }
   const n = Number(s);
@@ -162,28 +192,39 @@ function formatVolume(val) {
 }
 
 function calcular1RM(peso, reps) {
-  if (!Number.isFinite(peso) || !Number.isFinite(reps) || peso <= 0 || reps < 1 || reps >= 37) {
+  if (!Number.isFinite(peso) || !Number.isFinite(reps) || peso <= 0 || reps < 1 || reps > MAX_REPS_1RM) {
     return null;
   }
   if (reps === 1) return peso;
   return peso * (36 / (37 - reps));
 }
 
+/**
+ * Única validación de una serie (formulario, edición, tabla, CSV y JSON).
+ * Devuelve { ok: true, value } o { ok: false, error } con el motivo en texto.
+ */
+function validarSerie(raw) {
+  const fecha = normalizeDate(raw.fecha);
+  const ejercicio = toTitleCase(raw.ejercicio || '');
+  const peso = roundClean(parseNumberFlexible(raw.peso));
+  const reps = Math.round(parseNumberFlexible(raw.reps));
+  if (!fecha) return { ok: false, error: 'fecha inválida' };
+  if (!ejercicio) return { ok: false, error: 'falta el ejercicio' };
+  if (!Number.isFinite(peso) || peso < 0) return { ok: false, error: 'peso inválido' };
+  if (!Number.isFinite(reps) || reps < 1 || reps > MAX_REPS) {
+    return { ok: false, error: `reps deben estar entre 1 y ${MAX_REPS}` };
+  }
+  return { ok: true, value: { fecha, ejercicio, peso, reps } };
+}
+
 function normalizeRecord(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const ejercicio = toTitleCase(raw.ejercicio || '');
-  const fecha = normalizeDate(raw.fecha) || todayISO();
-  const peso = roundClean(parseNumberFlexible(raw.peso, false));
-  const reps = Math.round(parseNumberFlexible(raw.reps, false));
-  if (!ejercicio || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
-    return null;
-  }
+  // Una fecha que no se entiende descarta la serie (antes se guardaba como "hoy").
+  const v = validarSerie(raw);
+  if (!v.ok) return null;
   return {
     id: raw.id ? String(raw.id) : uid(),
-    fecha,
-    ejercicio,
-    peso,
-    reps,
+    ...v.value,
     createdAt: Number(raw.createdAt) || Date.now()
   };
 }
@@ -463,11 +504,13 @@ function switchTab(tabName) {
 // --- RENDER: TAB ENTRENAR ---
 
 function syncLiveRmPreview() {
-  const peso = parseNumberFlexible(document.getElementById('pesoInput').value, false);
-  const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value, false));
+  const peso = parseNumberFlexible(document.getElementById('pesoInput').value);
+  const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value));
   const rm = calcular1RM(peso, reps);
-  document.getElementById('liveRmPreview').textContent =
-    rm !== null ? `1RM est.: ${rm.toFixed(1)} kg` : '1RM est.: —';
+  let txt = '1RM est.: —';
+  if (rm !== null) txt = `1RM est.: ${rm.toFixed(1)} kg`;
+  else if (reps > MAX_REPS_1RM) txt = `1RM est.: — (más de ${MAX_REPS_1RM} reps)`;
+  document.getElementById('liveRmPreview').textContent = txt;
 }
 
 function updateFechaChipLabel() {
@@ -477,6 +520,21 @@ function updateFechaChipLabel() {
   if (iso === todayISO()) sessionTitle.textContent = 'Series de hoy';
   else if (iso === yesterdayISO()) sessionTitle.textContent = 'Series de ayer';
   else sessionTitle.textContent = `Series del ${formatDateDMY(iso)}`;
+}
+
+/**
+ * Si la app quedó abierta en segundo plano y ya es otro día, vuelve la fecha a hoy.
+ * No la toca si el usuario eligió otra fecha a mano, ni si la última serie es reciente
+ * (una sesión que cruza la medianoche sigue en el mismo día).
+ */
+function refreshStaleDate() {
+  const input = document.getElementById('fechaInput');
+  const hoy = todayISO();
+  if (fechaElegidaManual || !input.value || input.value === hoy) return;
+  const ultimaSerie = records.reduce((max, r) => Math.max(max, r.createdAt || 0), 0);
+  if (ultimaSerie && Date.now() - ultimaSerie < STALE_DATE_MS) return;
+  input.value = hoy;
+  renderEntryPanel();
 }
 
 function renderEntryPanel() {
@@ -627,10 +685,9 @@ function renderProgress() {
 
   const rmInfoEl = document.getElementById('rmInfo');
   if (bestRM) {
-    const warn = bestRM.reps > 12 ? ' · Sobre 12 reps Brzycki pierde precisión.' : '';
-    rmInfoEl.innerHTML = `<strong>Mejor 1RM estimado: ${bestRM.rm.toFixed(1)} kg</strong> (${formatKg(bestRM.peso)} kg × ${bestRM.reps} reps el ${formatDateDMY(bestRM.fecha)})${warn}`;
+    rmInfoEl.innerHTML = `<strong>Mejor 1RM estimado: ${bestRM.rm.toFixed(1)} kg</strong> (${formatKg(bestRM.peso)} kg × ${bestRM.reps} reps el ${formatDateDMY(bestRM.fecha)}) · Solo cuentan series de hasta ${MAX_REPS_1RM} reps.`;
   } else {
-    rmInfoEl.innerHTML = '<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y reps entre 1 y 36).';
+    rmInfoEl.innerHTML = `<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y una serie de 1 a ${MAX_REPS_1RM} reps).`;
   }
 
   // Construcción de puntos para WTChart
@@ -665,6 +722,8 @@ function renderProgress() {
           if (r.rm !== null && (ex.rm === null || r.rm > ex.rm)) ex.rm = r.rm;
         }
       } else if (chartMode === 'rm_dia') {
+        // Series sin 1RM válido (peso 0 o más de MAX_REPS_1RM reps) no aportan a esta vista
+        if (r.rm === null) continue;
         const val = r.rm ?? -1;
         if (!ex || val > (ex.rm ?? -1)) {
           byDay.set(r.fecha, { ts: r.ts, fecha: r.fecha, y: Math.max(0, r.rm ?? 0), peso: r.peso, reps: r.reps, rm: r.rm, count: (ex?.count || 0) + 1 });
@@ -793,7 +852,7 @@ function createTableRowElement(row) {
     <td><input class="t-fecha" type="date" value="${escapeHtml(row.fecha)}" required /></td>
     <td><input class="t-ejercicio" type="text" value="${escapeHtml(row.ejercicio)}" maxlength="80" required /></td>
     <td><input class="t-peso" type="text" inputmode="decimal" value="${escapeHtml(formatKg(row.peso))}" required /></td>
-    <td><input class="t-reps" type="number" min="1" max="36" step="1" inputmode="numeric" value="${escapeHtml(row.reps)}" required /></td>
+    <td><input class="t-reps" type="number" min="1" max="${MAX_REPS}" step="1" inputmode="numeric" value="${escapeHtml(row.reps)}" required /></td>
     <td class="col-action"><button class="btn-icon danger btn-del-row" type="button" aria-label="Eliminar fila">✕</button></td>
   `;
   tr.querySelector('.btn-del-row').addEventListener('click', () => {
@@ -828,6 +887,7 @@ function renderSettingsStats() {
   document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
   document.getElementById('toggleHaptics').checked = Boolean(settings.haptics);
   document.getElementById('toggleKeepAwake').checked = Boolean(settings.keepAwake);
+  renderBackupStatus();
 }
 
 // --- SELECTOR BOTTOM SHEET ---
@@ -987,6 +1047,7 @@ function renderManageExercises() {
         `Se borrarán las ${st ? st.count : 0} series registradas de "${name}". Esta acción no se puede deshacer.`,
         'Eliminar todo',
         async () => {
+          await saveSnapshot(`antes de eliminar "${name}"`);
           records = records.filter((r) => r.ejercicio !== name);
           await window.WTDB.replaceAllRecords(records);
           if (selectedExerciseEntry === name) selectedExerciseEntry = '';
@@ -1037,7 +1098,69 @@ function buildJsonBackup() {
   );
 }
 
+function getNativePlugin(name) {
+  try {
+    const cap = window.Capacitor;
+    if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+    if (typeof cap.isPluginAvailable === 'function' && !cap.isPluginAvailable(name)) return null;
+    return (cap.Plugins && cap.Plugins[name]) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function markBackupDone() {
+  settings.lastBackupAt = Date.now();
+  await window.WTDB.setSetting('lastBackupAt', settings.lastBackupAt);
+  renderBackupStatus();
+}
+
+/**
+ * En el APK: escribe el archivo en la caché con @capacitor/filesystem y abre el menú
+ * de compartir de Android con @capacitor/share (Drive, WhatsApp, correo, Archivos…).
+ * El WebView de Android no implementa navigator.share, por eso antes caía al textarea.
+ * Devuelve true si el flujo nativo se encargó (aunque el usuario haya cancelado).
+ */
+async function exportNative(content, fileName, modalTitle) {
+  const Filesystem = getNativePlugin('Filesystem');
+  const Share = getNativePlugin('Share');
+  if (!Filesystem || !Share) return false;
+
+  let uri;
+  try {
+    const res = await Filesystem.writeFile({
+      path: fileName,
+      data: content,
+      directory: 'CACHE',
+      encoding: 'utf8',
+      recursive: true
+    });
+    uri = res.uri;
+  } catch (err) {
+    console.warn('Filesystem.writeFile falló, usando fallback:', err);
+    return false;
+  }
+
+  try {
+    await Share.share({ title: modalTitle, dialogTitle: modalTitle, files: [uri] });
+    haptic('success');
+    showToast('Respaldo listo para guardar o compartir.');
+    await markBackupDone();
+  } catch (err) {
+    const msg = String((err && err.message) || err || '');
+    if (/cancel/i.test(msg)) {
+      showToast('Exportación cancelada.', 'error');
+    } else {
+      console.warn('Share.share falló:', err);
+      return false;
+    }
+  }
+  return true;
+}
+
 async function exportTextFile(content, fileName, mimeType, modalTitle) {
+  if (await exportNative(content, fileName, modalTitle)) return;
+
   const blob = new Blob([content], { type: mimeType });
 
   if (typeof navigator.share === 'function' && typeof File === 'function') {
@@ -1047,6 +1170,7 @@ async function exportTextFile(content, fileName, mimeType, modalTitle) {
         await navigator.share({ files: [file], title: modalTitle });
         haptic('success');
         showToast('Respaldo listo para guardar o compartir.');
+        await markBackupDone();
         return;
       }
     } catch (err) {
@@ -1071,6 +1195,7 @@ async function exportTextFile(content, fileName, mimeType, modalTitle) {
     openOverlay('modalExport');
   } else {
     showToast(`${fileName} descargado.`);
+    await markBackupDone();
   }
 }
 
@@ -1098,14 +1223,18 @@ function splitCsvLine(line, delimiter) {
   return out;
 }
 
+/**
+ * Devuelve { rows, skipped } donde skipped = [{ line, error }] para avisar qué filas
+ * no se importaron (antes se saltaban en silencio).
+ */
 function parseCsvText(text) {
+  const empty = { rows: [], skipped: [] };
   const cleaned = String(text || '').replace(/^\uFEFF/, '').trim();
-  if (!cleaned) return [];
+  if (!cleaned) return empty;
   const rawLines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (rawLines.length === 0) return [];
+  if (rawLines.length === 0) return empty;
 
   const delimiter = rawLines[0].includes(';') ? ';' : ',';
-  const preferCommaDec = delimiter === ';';
   const headerCols = splitCsvLine(rawLines[0], delimiter).map((h) => h.trim().toLowerCase());
 
   const idxFecha = headerCols.indexOf('fecha');
@@ -1117,19 +1246,83 @@ function parseCsvText(text) {
     throw new Error('El CSV debe tener columnas: fecha, ejercicio, peso, reps.');
   }
 
-  const parsed = [];
+  const rows = [];
+  const skipped = [];
+  const baseTs = Date.now();
   for (let i = 1; i < rawLines.length; i++) {
     const cols = splitCsvLine(rawLines[i], delimiter);
-    const fecha = normalizeDate(cols[idxFecha]);
-    const ejercicio = toTitleCase(cols[idxEj] || '');
-    const peso = parseNumberFlexible(cols[idxPeso], preferCommaDec);
-    const reps = Math.round(parseNumberFlexible(cols[idxReps], preferCommaDec));
-    if (!fecha || !ejercicio || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
+    const v = validarSerie({
+      fecha: cols[idxFecha],
+      ejercicio: cols[idxEj],
+      peso: cols[idxPeso],
+      reps: cols[idxReps]
+    });
+    if (!v.ok) {
+      skipped.push({ line: i + 1, error: v.error });
       continue;
     }
-    parsed.push({ id: uid(), fecha, ejercicio, peso: roundClean(peso), reps, createdAt: Date.now() + i });
+    rows.push({ id: uid(), ...v.value, createdAt: baseTs + i });
   }
-  return parsed;
+  return { rows, skipped };
+}
+
+function describeSkipped(skipped) {
+  if (!skipped.length) return '';
+  const ejemplos = skipped.slice(0, 3).map((s) => `línea ${s.line}: ${s.error}`).join('; ');
+  const extra = skipped.length > 3 ? '…' : '';
+  return ` ${skipped.length} ${skipped.length === 1 ? 'fila no se importará' : 'filas no se importarán'} (${ejemplos}${extra}).`;
+}
+
+// --- COPIA AUTOMÁTICA ANTES DE CAMBIOS MASIVOS ---
+
+/**
+ * Guarda el historial completo antes de reemplazar, purgar, renombrar o guardar la tabla,
+ * para poder volver atrás desde Ajustes aunque ya haya pasado el toast de "Deshacer".
+ */
+async function saveSnapshot(reason) {
+  settings.autoSnapshot = { at: Date.now(), reason, records: records.map((r) => ({ ...r })) };
+  await window.WTDB.setSetting('autoSnapshot', settings.autoSnapshot);
+  renderBackupStatus();
+}
+
+async function restoreSnapshot() {
+  const snap = settings.autoSnapshot;
+  if (!snap || !Array.isArray(snap.records)) return;
+  const current = records.map((r) => ({ ...r }));
+  records = snap.records.map(normalizeRecord).filter(Boolean);
+  await window.WTDB.replaceAllRecords(records);
+  // El estado previo a restaurar pasa a ser la nueva copia: restaurar es reversible.
+  settings.autoSnapshot = { at: Date.now(), reason: 'antes de restaurar la copia', records: current };
+  await window.WTDB.setSetting('autoSnapshot', settings.autoSnapshot);
+  haptic('success');
+  showToast(`Copia restaurada (${records.length} series).`);
+  refreshAllViews();
+  renderBackupStatus();
+}
+
+function daysSince(ts) {
+  return Math.floor((Date.now() - ts) / 86400000);
+}
+
+function renderBackupStatus() {
+  const el = document.getElementById('backupStatusText');
+  if (el) {
+    if (!settings.lastBackupAt) {
+      el.textContent = 'Nunca has exportado un respaldo. Tus datos viven solo en este teléfono.';
+    } else {
+      const d = daysSince(settings.lastBackupAt);
+      el.textContent = `Último respaldo: ${d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`}.`;
+    }
+    el.classList.toggle('warn', !settings.lastBackupAt || daysSince(settings.lastBackupAt) >= BACKUP_REMINDER_DAYS);
+  }
+  const btn = document.getElementById('btnRestoreSnapshot');
+  if (btn) {
+    const snap = settings.autoSnapshot;
+    btn.classList.toggle('hidden', !snap);
+    if (snap) {
+      btn.textContent = `Restaurar copia automática (${formatDateDMY(localISOFromTs(snap.at))}, ${snap.reason})`;
+    }
+  }
 }
 
 // --- VERIFICADOR DE ACTUALIZACIONES (GITHUB RELEASES) ---
@@ -1242,7 +1435,9 @@ async function init() {
     theme: initRes.settings.theme === 'charcoal' ? 'charcoal' : 'oled',
     github_repo: initRes.settings.github_repo || DEFAULT_REPO,
     weightStep: Number(initRes.settings.weightStep) || 2.5,
-    selectedExercise: initRes.settings.selectedExercise || ''
+    selectedExercise: initRes.settings.selectedExercise || '',
+    lastBackupAt: Number(initRes.settings.lastBackupAt) || 0,
+    autoSnapshot: initRes.settings.autoSnapshot || null
   };
 
   document.getElementById('repoInput').value = settings.github_repo;
@@ -1265,12 +1460,22 @@ async function init() {
     pill.classList.toggle('active', Number(pill.dataset.step) === settings.weightStep);
   });
 
-  // Re-adquirir Wake Lock al volver de segundo plano
+  // Al volver de segundo plano: re-adquirir Wake Lock y corregir la fecha si cambió el día
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && settings.keepAwake) {
-      applyKeepAwake(true);
-    }
+    if (document.visibilityState !== 'visible') return;
+    if (settings.keepAwake) applyKeepAwake(true);
+    refreshStaleDate();
   });
+
+  // Recordatorio de respaldo
+  renderBackupStatus();
+  if (records.length > 0 && (!settings.lastBackupAt || daysSince(settings.lastBackupAt) >= BACKUP_REMINDER_DAYS)) {
+    setTimeout(() => {
+      showToast(settings.lastBackupAt
+        ? `Último respaldo hace ${daysSince(settings.lastBackupAt)} días. Exporta uno en Ajustes.`
+        : 'Aún no exportas un respaldo. Hazlo en Ajustes.', 'error');
+    }, 1200);
+  }
 
   // Seleccionar último ejercicio usado y precargar peso/reps
   const recents = getExercisesSortedByRecent();
@@ -1338,11 +1543,13 @@ async function init() {
 
   // Fecha y chips rápidos
   document.getElementById('fechaInput').addEventListener('change', () => {
+    fechaElegidaManual = document.getElementById('fechaInput').value !== todayISO();
     updateFechaChipLabel();
     renderTodaySets();
   });
   document.getElementById('btnSetToday').addEventListener('click', () => {
     document.getElementById('fechaInput').value = todayISO();
+    fechaElegidaManual = false;
     haptic('tick');
     updateFechaChipLabel();
     renderTodaySets();
@@ -1370,7 +1577,7 @@ async function init() {
   // Steppers peso/reps
   const bumpPeso = (dir) => {
     const input = document.getElementById('pesoInput');
-    const cur = parseNumberFlexible(input.value, false);
+    const cur = parseNumberFlexible(input.value);
     const base = Number.isFinite(cur) ? cur : 0;
     const next = Math.max(0, roundClean(base + dir * settings.weightStep));
     input.value = formatKg(next);
@@ -1382,9 +1589,9 @@ async function init() {
 
   const bumpReps = (dir) => {
     const input = document.getElementById('repsInput');
-    const cur = Math.round(parseNumberFlexible(input.value, false));
+    const cur = Math.round(parseNumberFlexible(input.value));
     const base = Number.isFinite(cur) ? cur : 1;
-    const next = Math.min(36, Math.max(1, base + dir));
+    const next = Math.min(MAX_REPS, Math.max(1, base + dir));
     input.value = String(next);
     syncLiveRmPreview();
     haptic('tick');
@@ -1405,22 +1612,21 @@ async function init() {
       return;
     }
 
-    const fecha = normalizeDate(document.getElementById('fechaInput').value) || todayISO();
-    const peso = roundClean(parseNumberFlexible(document.getElementById('pesoInput').value, false));
-    const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value, false));
-
-    if (!Number.isFinite(peso) || peso < 0) {
+    refreshStaleDate();
+    const v = validarSerie({
+      fecha: document.getElementById('fechaInput').value || todayISO(),
+      ejercicio: selectedExerciseEntry,
+      peso: document.getElementById('pesoInput').value,
+      reps: document.getElementById('repsInput').value
+    });
+    if (!v.ok) {
       haptic('error');
-      showToast('Ingresa un peso válido (>= 0).', 'error');
+      showToast(`Revisa la serie: ${v.error}.`, 'error');
       return;
     }
-    if (!Number.isFinite(reps) || reps < 1 || reps > 36) {
-      haptic('error');
-      showToast('Las reps deben estar entre 1 y 36.', 'error');
-      return;
-    }
+    const { peso, reps } = v.value;
 
-    const rec = { id: uid(), fecha, ejercicio: selectedExerciseEntry, peso, reps, createdAt: Date.now() };
+    const rec = { id: uid(), ...v.value, ejercicio: selectedExerciseEntry, createdAt: Date.now() };
     records.push(rec);
     await window.WTDB.putRecord(rec, records);
     selectedExerciseFilter = selectedExerciseEntry;
@@ -1478,26 +1684,27 @@ async function init() {
     const edited = [];
     for (let i = 0; i < rows.length; i++) {
       const tr = rows[i];
-      const fecha = normalizeDate(tr.querySelector('.t-fecha').value);
-      const ejercicio = toTitleCase(tr.querySelector('.t-ejercicio').value);
-      const peso = parseNumberFlexible(tr.querySelector('.t-peso').value, false);
-      const reps = Math.round(parseNumberFlexible(tr.querySelector('.t-reps').value, false));
-      if (!fecha || !ejercicio || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
+      const v = validarSerie({
+        fecha: tr.querySelector('.t-fecha').value,
+        ejercicio: tr.querySelector('.t-ejercicio').value,
+        peso: tr.querySelector('.t-peso').value,
+        reps: tr.querySelector('.t-reps').value
+      });
+      if (!v.ok) {
         haptic('error');
-        showToast(`Fila ${i + 1} inválida: revisa los campos.`, 'error');
+        showToast(`Fila ${i + 1}: ${v.error}.`, 'error');
         return;
       }
       const existing = records.find((r) => r.id === tr.dataset.id);
       edited.push({
         id: tr.dataset.id || uid(),
-        fecha,
-        ejercicio,
-        peso: roundClean(peso),
-        reps,
+        ...v.value,
         createdAt: existing ? (existing.createdAt || Date.now()) : Date.now() + i
       });
     }
 
+    await saveSnapshot('antes de guardar la tabla');
+    const previous = records.slice();
     if (isFiltered) {
       const visibleIds = new Set(getFilteredHistoryRecords().map((r) => r.id));
       records = records.filter((r) => !visibleIds.has(r.id)).concat(edited);
@@ -1506,7 +1713,11 @@ async function init() {
     }
     await window.WTDB.replaceAllRecords(records);
     haptic('success');
-    showToast('Tabla guardada en IndexedDB.');
+    showToast('Tabla guardada.', 'success', async () => {
+      records = previous;
+      await window.WTDB.replaceAllRecords(records);
+      refreshAllViews();
+    });
     refreshAllViews();
   });
 
@@ -1518,16 +1729,18 @@ async function init() {
       closeOverlay('sheetEditSet');
       return;
     }
-    const ejercicio = toTitleCase(document.getElementById('editEjercicio').value);
-    const fecha = normalizeDate(document.getElementById('editFecha').value);
-    const peso = roundClean(parseNumberFlexible(document.getElementById('editPeso').value, false));
-    const reps = Math.round(parseNumberFlexible(document.getElementById('editReps').value, false));
-    if (!ejercicio || !fecha || !Number.isFinite(peso) || peso < 0 || !Number.isFinite(reps) || reps < 1 || reps > 36) {
+    const v = validarSerie({
+      ejercicio: document.getElementById('editEjercicio').value,
+      fecha: document.getElementById('editFecha').value,
+      peso: document.getElementById('editPeso').value,
+      reps: document.getElementById('editReps').value
+    });
+    if (!v.ok) {
       haptic('error');
-      showToast('Revisa los datos de la serie.', 'error');
+      showToast(`Revisa la serie: ${v.error}.`, 'error');
       return;
     }
-    records[idx] = { ...records[idx], ejercicio, fecha, peso, reps };
+    records[idx] = { ...records[idx], ...v.value };
     await window.WTDB.putRecord(records[idx], records);
     closeOverlay('sheetEditSet');
     haptic('success');
@@ -1583,6 +1796,7 @@ async function init() {
       showToast('Escribe un nombre válido.', 'error');
       return;
     }
+    await saveSnapshot(`antes de renombrar "${renamingExerciseName}"`);
     records = records.map((r) => (r.ejercicio === renamingExerciseName ? { ...r, ejercicio: nextName } : r));
     await window.WTDB.replaceAllRecords(records);
     if (selectedExerciseEntry === renamingExerciseName) {
@@ -1623,14 +1837,15 @@ async function init() {
     e.target.value = '';
     if (!file) return;
     try {
-      const rows = parseCsvText(await file.text());
+      const { rows, skipped } = parseCsvText(await file.text());
       if (rows.length === 0) {
-        showToast('No se encontraron filas válidas en el CSV.', 'error');
+        showToast(`No se encontraron filas válidas en el CSV.${describeSkipped(skipped)}`, 'error');
         return;
       }
       pendingImport = { kind: 'csv', rows };
       document.getElementById('modalImportTitle').textContent = 'Importar CSV';
-      document.getElementById('modalImportDesc').textContent = `Se encontraron ${rows.length} series válidas. ¿Qué deseas hacer?`;
+      document.getElementById('modalImportDesc').textContent =
+        `Se encontraron ${rows.length} series válidas.${describeSkipped(skipped)} ¿Qué deseas hacer?`;
       openOverlay('modalImport');
     } catch (err) {
       haptic('error');
@@ -1646,11 +1861,22 @@ async function init() {
       const parsed = JSON.parse(await file.text());
       const rawArr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : null);
       if (!rawArr) throw new Error('Formato JSON no reconocido.');
-      const rows = rawArr.map(normalizeRecord).filter(Boolean);
+      const rows = [];
+      const skipped = [];
+      rawArr.forEach((raw, i) => {
+        const rec = normalizeRecord(raw);
+        if (rec) rows.push(rec);
+        else skipped.push({ line: i + 1, error: raw && typeof raw === 'object' ? validarSerie(raw).error || 'inválida' : 'inválida' });
+      });
       if (rows.length === 0) throw new Error('El respaldo JSON no contiene series válidas.');
+      const existingIds = new Set(records.map((r) => r.id));
+      const repetidas = rows.filter((r) => existingIds.has(r.id)).length;
       pendingImport = { kind: 'json', rows, settings: parsed.settings || null };
       document.getElementById('modalImportTitle').textContent = 'Restaurar respaldo JSON';
-      document.getElementById('modalImportDesc').textContent = `Se encontraron ${rows.length} series válidas. ¿Qué deseas hacer?`;
+      document.getElementById('modalImportDesc').textContent =
+        `Se encontraron ${rows.length} series válidas` +
+        (repetidas ? ` (${repetidas} ya están en el teléfono y no se duplicarán al agregar)` : '') +
+        `.${describeSkipped(skipped).replace(/fila/g, 'serie').replace(/línea/g, 'n.º')} ¿Qué deseas hacer?`;
       openOverlay('modalImport');
     } catch (err) {
       haptic('error');
@@ -1659,47 +1885,54 @@ async function init() {
   });
 
   document.getElementById('btnImportMerge').addEventListener('click', async () => {
-    if (!pendingImport) return;
+    // Se toma y se limpia al inicio: un doble toque no importa dos veces
+    const imp = pendingImport;
+    pendingImport = null;
+    if (!imp) return;
+    // Un id repetido es la misma serie: se omite en vez de duplicarla con un id nuevo
     const existingIds = new Set(records.map((r) => r.id));
-    const toAdd = pendingImport.rows.map((r) => (existingIds.has(r.id) ? { ...r, id: uid() } : r));
+    const toAdd = imp.rows.filter((r) => !existingIds.has(r.id));
+    const omitidas = imp.rows.length - toAdd.length;
+    await saveSnapshot('antes de importar');
     records = records.concat(toAdd);
     await window.WTDB.replaceAllRecords(records);
-    pendingImport = null;
     closeOverlay('modalImport');
     haptic('success');
-    showToast(`${toAdd.length} series agregadas.`);
+    showToast(`${toAdd.length} series agregadas${omitidas ? ` · ${omitidas} ya existían` : ''}.`);
     refreshAllViews();
   });
 
   document.getElementById('btnImportReplace').addEventListener('click', async () => {
-    if (!pendingImport) return;
-    records = pendingImport.rows.slice();
+    const imp = pendingImport;
+    pendingImport = null;
+    if (!imp) return;
+    await saveSnapshot('antes de reemplazar el historial');
+    records = imp.rows.slice();
     await window.WTDB.replaceAllRecords(records);
-    if (pendingImport.settings) {
-      if (pendingImport.settings.theme) {
-        applyTheme(pendingImport.settings.theme);
+    if (imp.settings) {
+      if (imp.settings.theme) {
+        applyTheme(imp.settings.theme);
         await window.WTDB.setSetting('theme', settings.theme);
       }
-      if (typeof pendingImport.settings.keepAwake === 'boolean') {
-        await applyKeepAwake(pendingImport.settings.keepAwake);
+      if (typeof imp.settings.keepAwake === 'boolean') {
+        await applyKeepAwake(imp.settings.keepAwake);
         await window.WTDB.setSetting('keepAwake', settings.keepAwake);
       }
-      if (typeof pendingImport.settings.haptics === 'boolean') {
-        settings.haptics = pendingImport.settings.haptics;
+      if (typeof imp.settings.haptics === 'boolean') {
+        settings.haptics = imp.settings.haptics;
         await window.WTDB.setSetting('haptics', settings.haptics);
       }
-      if (Number(pendingImport.settings.weightStep) > 0) {
-        settings.weightStep = Number(pendingImport.settings.weightStep);
+      if (Number(imp.settings.weightStep) > 0) {
+        settings.weightStep = Number(imp.settings.weightStep);
         await window.WTDB.setSetting('weightStep', settings.weightStep);
         document.querySelectorAll('.step-pill').forEach((pill) => {
           pill.classList.toggle('active', Number(pill.dataset.step) === settings.weightStep);
         });
       }
     }
-    pendingImport = null;
     closeOverlay('modalImport');
     haptic('success');
-    showToast('Historial reemplazado correctamente.');
+    showToast('Historial reemplazado. Puedes volver atrás desde Ajustes → Restaurar copia automática.');
     refreshAllViews();
   });
 
@@ -1716,12 +1949,25 @@ async function init() {
       await navigator.clipboard.writeText(ta.value);
       haptic('success');
       showToast('Copiado al portapapeles.');
+      await markBackupDone();
     } catch {
       document.execCommand('copy');
       showToast('Copiado.');
     }
   });
   document.getElementById('btnCloseExport').addEventListener('click', () => closeOverlay('modalExport'));
+
+  // Restaurar copia automática
+  document.getElementById('btnRestoreSnapshot').addEventListener('click', () => {
+    const snap = settings.autoSnapshot;
+    if (!snap) return;
+    openConfirm(
+      'Restaurar copia automática',
+      `Volverás a las ${snap.records.length} series guardadas ${snap.reason}. Tu historial actual quedará como nueva copia, así que puedes revertirlo.`,
+      'Restaurar',
+      restoreSnapshot
+    );
+  });
 
   // Actualizaciones APK
   document.getElementById('btnBuscarUpdate').addEventListener('click', checkForUpdates);

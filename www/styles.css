@@ -1479,3 +1479,8 @@ body.keyboard-open .toast {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Estado del último respaldo (Ajustes) */
+.backup-status.warn {
+  color: #fbbf24;
+}

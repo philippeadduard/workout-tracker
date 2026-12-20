@@ -1,11 +1,24 @@
 {
   "name": "workout-tracker-apk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
+  "engines": {
+    "node": ">=22 <24"
+  },
   "scripts": {
-    "install:cap": "npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android",
     "init:android": "npx cap add android",
     "sync": "npx cap sync android",
-    "open:android": "npx cap open android"
+    "open:android": "npx cap open android",
+    "doctor": "npx cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
   }
 }
