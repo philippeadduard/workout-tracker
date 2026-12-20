@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.9.1
+
+- Oblicuos en tres haces largos teselados como el cuádriceps: uno pegado al contorno que se afina en la cintura, uno central que baja hasta la cadera y uno junto al abdomen.
+- El contorno de la pierna sigue a los gemelos: más angosto bajo la rodilla, abombado en los gemelos y fino hasta el tobillo; los gemelos llenan ese contorno.
+
 ## Novedades de la v1.9.0
 
 - Se quitan los serratos: el oblicuo ocupa la franja de las costillas entre el pectoral y la cintura. Los ejercicios y las etiquetas guardadas que los usaban se limpian solos.
