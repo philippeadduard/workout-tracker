@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.4.0
+- **Entrenar con rutinas o serie suelta**: la pestaña Entrenar junta las rutinas y el registro rápido. Al empezar una rutina (o un entrenamiento libre) ves cada ejercicio con sus series en filas: kg, reps y ✓. Las filas vienen propuestas con lo que hiciste la vez anterior; al marcar ✓ la serie se guarda y arranca el descanso. Puedes agregar, quitar o cambiar ejercicios y series en el momento.
+- **Rutinas tuyas**: crea, edita (series, reps, descanso, orden), duplica y elimina rutinas. Al terminar un entrenamiento que cambió, puedes actualizar la rutina con esos cambios. Las sugeridas se pueden restaurar en Ajustes.
+- **Figura humana nueva**, más anatómica, usada en la pestaña Músculos y en el editor de músculos de cada ejercicio: tocas un músculo para marcarlo como principal, otra vez para secundario y otra para quitarlo.
+- **Resumen al terminar**: duración, series, volumen y récords del entrenamiento.
+
 ## Novedades de la v1.3.0
 - **Músculos por ejercicio**: cada ejercicio tiene músculos principales y secundarios. Los del catálogo vienen asignados; para los tuyos, toca *Editar músculos* en Entrenar o en Ajustes → Ejercicios.
 - **Pestaña Músculos**: mapa del cuerpo (frente y espalda) pintado según las series de los últimos 7 o 30 días, con la lista de músculos y cuándo los entrenaste por última vez. Tocar un músculo muestra tus ejercicios y otros del catálogo para entrenarlo.

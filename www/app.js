@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -19,8 +19,7 @@ const INITIAL_SEED = [
 ];
 
 const TAB_META = {
-  entrenar: { title: 'Entrenar', sub: 'Registro rápido' },
-  rutinas: { title: 'Rutinas', sub: 'Para barra, mancuernas, banco y TRX' },
+  entrenar: { title: 'Entrenar', sub: 'Elige una rutina o empieza libre' },
   musculos: { title: 'Músculos', sub: 'Qué has trabajado y qué falta' },
   progreso: { title: 'Progreso', sub: 'Evolución por ejercicio' },
   historial: { title: 'Historial', sub: 'Todas tus series' },
@@ -373,13 +372,16 @@ function showToast(msg, type = 'success', undoCallback = null) {
 
 function getOpenOverlayIds() {
   const ids = [
-    'sheetExercisePicker',
-    'sheetRoutine',
-    'sheetMuscle',
-    'sheetMuscleEdit',
-    'sheetEditSet',
     'sheetManageExercises',
+    'sheetRoutine',
+    'sheetRoutineEdit',
+    'sheetMuscle',
+    'sheetExercisePicker',
+    'sheetEditSet',
+    'sheetMuscleEdit',
+    'sheetActions',
     'modalRename',
+    'modalSummary',
     'modalConfirm',
     'modalImport',
     'modalExport'
@@ -517,8 +519,8 @@ function switchTab(tabName) {
   } else if (tabName === 'ajustes') {
     renderSettingsStats();
     renderEquipmentChips();
-  } else if (tabName === 'rutinas') {
-    renderRoutines();
+  } else if (tabName === 'entrenar') {
+    renderTrain();
   } else if (tabName === 'musculos') {
     renderMuscles();
   }
@@ -590,7 +592,6 @@ function renderEntryPanel() {
   }
 
   renderSelectedExerciseMuscles();
-  renderRoutineBar();
   updateFechaChipLabel();
   syncLiveRmPreview();
   renderTodaySets();
@@ -920,8 +921,13 @@ function renderSettingsStats() {
 
 function openExercisePicker(mode) {
   pickerMode = mode;
-  document.getElementById('sheetPickerTitle').textContent =
-    mode === 'filter' ? 'Ver progreso de' : 'Elegir ejercicio';
+  const titles = {
+    filter: 'Ver progreso de',
+    'session-add': 'Agregar ejercicio',
+    'session-swap': 'Cambiar ejercicio',
+    'routine-add': 'Agregar a la rutina'
+  };
+  document.getElementById('sheetPickerTitle').textContent = titles[mode] || 'Elegir ejercicio';
   const searchEl = document.getElementById('pickerSearch');
   searchEl.value = '';
   searchEl.placeholder = mode === 'filter' ? 'Buscar ejercicio' : 'Buscar o escribir uno nuevo';
@@ -938,9 +944,9 @@ function renderExercisePickerList(rawQuery) {
   const statsList = getExercisesSortedByRecent();
   const filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
   const exactExists = statsList.some((s) => foldText(s.name) === qFold) ||
-    (pickerMode === 'entry' && Boolean(window.WTCatalog.findExercise(trimmed)));
+    (pickerMode !== 'filter' && Boolean(window.WTCatalog.findExercise(trimmed)));
 
-  if (pickerMode === 'entry' && trimmed && !exactExists) {
+  if (pickerMode !== 'filter' && trimmed && !exactExists) {
     const cleanName = toTitleCase(trimmed);
     createBtn.textContent = `Crear "${cleanName}"`;
     createBtn.classList.remove('hidden');
@@ -952,9 +958,9 @@ function renderExercisePickerList(rawQuery) {
   }
 
   listEl.innerHTML = '';
-  document.getElementById('pickerFilters').classList.toggle('hidden', pickerMode !== 'entry');
+  document.getElementById('pickerFilters').classList.toggle('hidden', pickerMode === 'filter');
 
-  const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : selectedExerciseEntry;
+  const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : pickerMode === 'entry' ? selectedExerciseEntry : '';
   filtered.forEach((st) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -969,7 +975,7 @@ function renderExercisePickerList(rawQuery) {
       ${st.bestRM ? `<span class="picker-rm">${st.bestRM.rm.toFixed(0)}<small> kg 1RM</small></span>` : ''}
     `;
     btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
-    if (!listEl.children.length && pickerMode === 'entry') {
+    if (!listEl.children.length && pickerMode !== 'filter') {
       const h = document.createElement('p');
       h.className = 'list-heading';
       h.textContent = 'Tus ejercicios';
@@ -978,15 +984,16 @@ function renderExercisePickerList(rawQuery) {
     listEl.appendChild(btn);
   });
 
-  const catalogCount = pickerMode === 'entry' ? appendCatalogToPicker(listEl, qFold, statsList.map((s) => s.name)) : 0;
+  const catalogCount = pickerMode !== 'filter' ? appendCatalogToPicker(listEl, qFold, statsList.map((s) => s.name)) : 0;
   if (filtered.length === 0 && catalogCount === 0) {
-    listEl.innerHTML = `<div class="empty-inline">${pickerMode === 'entry' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
+    listEl.innerHTML = `<div class="empty-inline">${pickerMode !== 'filter' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
   }
 }
 
 async function selectExerciseFromPicker(name, isNew) {
   haptic('light');
   closeOverlay('sheetExercisePicker');
+  if (handlePickerChoice(name, isNew)) return;
   if (pickerMode === 'filter') {
     selectedExerciseFilter = name;
     renderProgress();
@@ -1137,7 +1144,8 @@ function buildJsonBackup() {
         github_repo: settings.github_repo,
         weightStep: settings.weightStep,
         equipment: settings.equipment,
-        exercise_meta: exerciseMeta
+        exercise_meta: exerciseMeta,
+        routines
       },
       records
     },
@@ -1438,7 +1446,7 @@ function refreshAllViews() {
   if (activeTab === 'progreso') renderProgress();
   if (activeTab === 'historial') renderHistory();
   if (activeTab === 'ajustes') renderSettingsStats();
-  if (activeTab === 'rutinas') renderRoutines();
+  if (activeTab === 'entrenar') renderTrain();
   if (activeTab === 'musculos') renderMuscles();
 }
 
@@ -1540,6 +1548,7 @@ async function init() {
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
   renderEntryPanel();
+  renderTrain();
   renderSettingsStats();
 
   if (initRes.migratedCount && initRes.migratedCount > 0) {
@@ -1979,6 +1988,10 @@ async function init() {
       if (imp.settings.exercise_meta && typeof imp.settings.exercise_meta === 'object') {
         exerciseMeta = imp.settings.exercise_meta;
         await saveExerciseMeta();
+      }
+      if (Array.isArray(imp.settings.routines)) {
+        routines = imp.settings.routines;
+        await saveRoutines();
       }
       if (Array.isArray(imp.settings.equipment)) {
         settings.equipment = imp.settings.equipment;
