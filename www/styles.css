@@ -59,8 +59,8 @@ html[data-theme="oled"] {
   --plate-blue: #3D74E0;
   --plate-yellow: #EDBB2C;
   --plate-green: #3FA463;
-  --map-idle: #1e2024;
-  --map-body: #141518;
+  --map-idle: #2b2d33;
+  --map-body: #131417;
 
   --font-ui: 'Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
   --font-num: 'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
@@ -83,8 +83,8 @@ html[data-theme="charcoal"] {
   --surface-3: #303237;
   --line: #2d2f34;
   --line-strong: #3d4046;
-  --map-idle: #2a2c31;
-  --map-body: #222428;
+  --map-idle: #3a3d44;
+  --map-body: #24262a;
 }
 
 html, body {
