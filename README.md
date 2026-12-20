@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.8.1
+
+- Trae juntas la 1.7.0, la 1.7.1 y la 1.8.0: los tags v1.7.1 y v1.8.0 se publicaron sobre el código de la 1.6.1 porque el patch no se aplicó.
+- El build ahora falla si el número del tag no coincide con la versión de package.json, para que no vuelva a salir un APK viejo con número nuevo.
+
 ## Novedades de la v1.8.0
 
 - **Rediseño "Arena"**: fondo azul noche con un brillo rojo arriba, piezas con esquinas cortadas como las insignias de rango, rojo para lo que se toca, dorado para el progreso y verde para lo terminado. Títulos con marca diagonal y navegación con indicador iluminado.

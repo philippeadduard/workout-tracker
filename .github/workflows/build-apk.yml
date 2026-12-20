@@ -44,6 +44,14 @@ jobs:
             RAW_VER="${{ github.event.inputs.version || '1.2.0' }}"
           fi
           CLEAN_VER="${RAW_VER#v}"
+          # Un tag cuya versión no coincide con package.json casi siempre significa que el
+          # código nuevo no llegó a main (por ejemplo, un git am que falló). Mejor fallar
+          # aquí que publicar un APK viejo con número nuevo.
+          PKG_VER=$(node -p "require('./package.json').version")
+          if [[ "${GITHUB_REF}" == refs/tags/v* && "${CLEAN_VER}" != "${PKG_VER}" ]]; then
+            echo "::error::El tag v${CLEAN_VER} no coincide con package.json (${PKG_VER}). Revisa que el patch se aplicó y que subiste main antes del tag."
+            exit 1
+          fi
           echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
           echo "version_code=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           echo "Compilando Workout Tracker v${CLEAN_VER} (code ${GITHUB_RUN_NUMBER})"
