@@ -559,14 +559,16 @@ body.keyboard-open .views-container { padding-bottom: 24px; }
 
 .bodymap-wrap {
   position: relative;
-  margin: 4px auto 0;
-  max-width: 440px;
+  margin: 4px calc(-1 * var(--pad)) 0;
+}
+@media (min-width: 560px) {
+  .bodymap-wrap { margin: 4px auto 0; max-width: 520px; }
 }
 .bodymap-svg { display: block; width: 100%; height: auto; }
 
 
 .bm-body * { fill: var(--map-body); }
-.bm-label { fill: var(--muted); font: 500 13px var(--font-ui); }
+.bm-label { fill: var(--muted); font: 500 17px var(--font-ui); }
 .bm-muscle {
   fill: var(--map-idle);
   stroke: var(--bg);
@@ -584,7 +586,7 @@ body.keyboard-open .views-container { padding-bottom: 24px; }
   stroke-width: 1.8;
 }
 .bm-muscle.secondary.selected { stroke-dasharray: 3 2.5; }
-.bodymap.editor { margin: 4px auto 6px; max-width: 360px; }
+.bodymap.editor { margin: 4px calc(-1 * var(--pad)) 6px; }
 
 .group-legend {
   display: flex;
