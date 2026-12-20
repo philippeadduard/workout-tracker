@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -19,10 +19,12 @@ const INITIAL_SEED = [
 ];
 
 const TAB_META = {
-  entrenar: { title: 'Entrenar', sub: 'Offline · Registro rápido' },
-  progreso: { title: 'Progreso', sub: '1RM estimado & evolución' },
-  historial: { title: 'Historial', sub: 'Sesiones & edición' },
-  ajustes: { title: 'Ajustes', sub: 'App nativa & respaldos' }
+  entrenar: { title: 'Entrenar', sub: 'Registro rápido' },
+  rutinas: { title: 'Rutinas', sub: 'Para barra, mancuernas, banco y TRX' },
+  musculos: { title: 'Músculos', sub: 'Qué has trabajado y qué falta' },
+  progreso: { title: 'Progreso', sub: 'Evolución por ejercicio' },
+  historial: { title: 'Historial', sub: 'Todas tus series' },
+  ajustes: { title: 'Ajustes', sub: 'Equipo, respaldos y app' }
 };
 
 let records = [];
@@ -81,9 +83,16 @@ function foldText(str) {
 function toTitleCase(str) {
   return String(str ?? '')
     .trim()
-    .replace(/\s+/g, ' ')
-    .toLocaleLowerCase('es')
-    .replace(/(^|[\s\-/(])([\p{L}])/gu, (_, p1, p2) => p1 + p2.toLocaleUpperCase('es'));
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      // Siglas de 2 a 4 letras escritas en mayúsculas se respetan: TRX, RDL, EZ
+      if (/^\p{Lu}{2,4}$/u.test(word)) return word;
+      return word
+        .toLocaleLowerCase('es')
+        .replace(/(^|[\-/(])([\p{L}])/gu, (_, p1, p2) => p1 + p2.toLocaleUpperCase('es'));
+    })
+    .join(' ');
 }
 
 function localISOFromTs(ts) {
@@ -183,7 +192,12 @@ function formatKg(val) {
   if (!Number.isFinite(val)) return '0';
   const r = roundClean(val);
   if (Number.isInteger(r)) return String(r);
-  return String(r).replace(/(\.\d*?)0+$/, '$1');
+  return String(r).replace(/(\.\d*?)0+$/, '$1').replace('.', ',');
+}
+
+/** Un decimal con coma: 93,1 */
+function fmt1(n) {
+  return Number(n).toFixed(1).replace('.', ',');
 }
 
 function formatVolume(val) {
@@ -313,7 +327,7 @@ function applyTheme(themeName) {
   settings.theme = valid;
   document.documentElement.setAttribute('data-theme', valid);
 
-  const hex = valid === 'charcoal' ? '#0f1115' : '#000000';
+  const hex = valid === 'charcoal' ? '#16171a' : '#000000';
   const meta = document.getElementById('themeColorMeta');
   if (meta) meta.setAttribute('content', hex);
 
@@ -360,6 +374,9 @@ function showToast(msg, type = 'success', undoCallback = null) {
 function getOpenOverlayIds() {
   const ids = [
     'sheetExercisePicker',
+    'sheetRoutine',
+    'sheetMuscle',
+    'sheetMuscleEdit',
     'sheetEditSet',
     'sheetManageExercises',
     'modalRename',
@@ -475,7 +492,8 @@ function switchTab(tabName) {
   document.getElementById('headerTitle').textContent = TAB_META[tabName].title;
   const engineLabel = window.WTDB.getEngine() === 'indexeddb' ? 'IndexedDB' : 'Local';
   document.getElementById('headerSubtitle').textContent =
-    tabName === 'ajustes' ? `v${APP_VERSION} · ${engineLabel}` : TAB_META[tabName].sub;
+    tabName === 'ajustes' ? `Versión ${APP_VERSION}, datos en ${engineLabel}` : TAB_META[tabName].sub;
+  document.getElementById('btnOpenSettings').classList.toggle('active', tabName === 'ajustes');
 
   document.querySelectorAll('.view').forEach((v) => {
     v.classList.toggle('active', v.id === `view-${tabName}`);
@@ -498,6 +516,11 @@ function switchTab(tabName) {
     renderHistory();
   } else if (tabName === 'ajustes') {
     renderSettingsStats();
+    renderEquipmentChips();
+  } else if (tabName === 'rutinas') {
+    renderRoutines();
+  } else if (tabName === 'musculos') {
+    renderMuscles();
   }
 }
 
@@ -508,7 +531,7 @@ function syncLiveRmPreview() {
   const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value));
   const rm = calcular1RM(peso, reps);
   let txt = '1RM est.: —';
-  if (rm !== null) txt = `1RM est.: ${rm.toFixed(1)} kg`;
+  if (rm !== null) txt = `1RM est.: ${fmt1(rm)} kg`;
   else if (reps > MAX_REPS_1RM) txt = `1RM est.: — (más de ${MAX_REPS_1RM} reps)`;
   document.getElementById('liveRmPreview').textContent = txt;
 }
@@ -517,6 +540,7 @@ function updateFechaChipLabel() {
   const iso = document.getElementById('fechaInput').value;
   document.getElementById('fechaPreview').textContent = iso ? formatDateFriendly(iso) : 'Fecha';
   const sessionTitle = document.getElementById('sessionTitle');
+  document.getElementById('btnSetToday').classList.toggle('hidden', iso === todayISO());
   if (iso === todayISO()) sessionTitle.textContent = 'Series de hoy';
   else if (iso === yesterdayISO()) sessionTitle.textContent = 'Series de ayer';
   else sessionTitle.textContent = `Series del ${formatDateDMY(iso)}`;
@@ -555,16 +579,18 @@ function renderEntryPanel() {
     labelEl.textContent = selectedExerciseEntry;
     const st = stats.get(selectedExerciseEntry);
     if (st) {
-      const rmTxt = st.bestRM ? ` · Mejor 1RM ${st.bestRM.rm.toFixed(1)} kg` : '';
-      metaEl.textContent = `Última: ${formatKg(st.last.peso)} kg × ${st.last.reps}${rmTxt}`;
+      const rmTxt = st.bestRM ? `, mejor 1RM ${fmt1(st.bestRM.rm)} kg` : '';
+      metaEl.textContent = `Última vez ${formatKg(st.last.peso)} kg × ${st.last.reps}${rmTxt}`;
     } else {
-      metaEl.textContent = 'Ejercicio nuevo · listo para primera serie';
+      metaEl.textContent = 'Primera vez con este ejercicio';
     }
   } else {
-    labelEl.textContent = 'Toca para elegir ejercicio';
-    metaEl.textContent = 'Crea tu primer ejercicio para empezar';
+    labelEl.textContent = 'Elegir ejercicio';
+    metaEl.textContent = 'Toca para elegir uno o crearlo';
   }
 
+  renderSelectedExerciseMuscles();
+  renderRoutineBar();
   updateFechaChipLabel();
   syncLiveRmPreview();
   renderTodaySets();
@@ -581,7 +607,7 @@ function renderTodaySets() {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
   const totalVol = daySets.reduce((acc, r) => acc + r.peso * r.reps, 0);
-  summaryEl.textContent = `${daySets.length} ${daySets.length === 1 ? 'serie' : 'series'} · ${formatVolume(totalVol)}`;
+  summaryEl.textContent = `${daySets.length} ${daySets.length === 1 ? 'serie' : 'series'}, ${formatVolume(totalVol)}`;
 
   if (daySets.length === 0) {
     container.innerHTML = '<div class="empty-inline">Aún no hay series registradas para esta fecha.</div>';
@@ -597,7 +623,7 @@ function renderTodaySets() {
     div.innerHTML = `
       <div class="set-row-main">
         <div class="set-row-title">${escapeHtml(r.ejercicio)}${prBadge}</div>
-        <div class="set-row-metrics">${formatKg(r.peso)} kg × ${r.reps} reps${rm !== null ? ` · 1RM ${rm.toFixed(1)}` : ''}</div>
+        <div class="set-row-metrics">${formatKg(r.peso)} kg × ${r.reps}${rm !== null ? `<span class="set-row-rm">1RM ${fmt1(rm)}</span>` : ''}</div>
       </div>
       <div class="set-row-actions">
         <button class="btn-icon btn-dup" type="button" title="Duplicar serie" aria-label="Duplicar serie">＋</button>
@@ -654,7 +680,7 @@ function renderProgress() {
     }
   }
 
-  document.getElementById('kpi1RM').textContent = bestRM ? `${bestRM.rm.toFixed(1)} kg` : 'N/D';
+  document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
   document.getElementById('kpiMaxPeso').textContent = maxPesoRow ? `${formatKg(maxPesoRow.peso)} kg` : '—';
   document.getElementById('kpiMaxPesoSub').textContent = maxPesoRow ? `${maxPesoRow.reps} reps` : 'PR histórico';
@@ -675,8 +701,8 @@ function renderProgress() {
     const prev = dayEntries[dayEntries.length - 2];
     const diff = last[1] - prev[1];
     const sign = diff > 0 ? '+' : '';
-    kpiDeltaSub.textContent = `${sign}${diff.toFixed(1)} kg 1RM`;
-    deltaInfoEl.innerHTML = `Última sesión (${formatDateDMY(last[0])}) vs anterior (${formatDateDMY(prev[0])}): <strong>${sign}${diff.toFixed(1)} kg</strong> en 1RM estimado.`;
+    kpiDeltaSub.textContent = `${sign}${fmt1(diff)} kg 1RM`;
+    deltaInfoEl.innerHTML = `Última sesión (${formatDateDMY(last[0])}) vs anterior (${formatDateDMY(prev[0])}): <strong>${sign}${fmt1(diff)} kg</strong> en 1RM estimado.`;
     deltaInfoEl.classList.remove('hidden');
   } else {
     kpiDeltaSub.textContent = `${dayEntries.length || 1} sesión`;
@@ -685,7 +711,7 @@ function renderProgress() {
 
   const rmInfoEl = document.getElementById('rmInfo');
   if (bestRM) {
-    rmInfoEl.innerHTML = `<strong>Mejor 1RM estimado: ${bestRM.rm.toFixed(1)} kg</strong> (${formatKg(bestRM.peso)} kg × ${bestRM.reps} reps el ${formatDateDMY(bestRM.fecha)}) · Solo cuentan series de hasta ${MAX_REPS_1RM} reps.`;
+    rmInfoEl.innerHTML = `<strong>Mejor 1RM estimado: ${fmt1(bestRM.rm)} kg</strong> (${formatKg(bestRM.peso)} kg × ${bestRM.reps} reps el ${formatDateDMY(bestRM.fecha)}). Solo cuentan series de hasta ${MAX_REPS_1RM} reps.`;
   } else {
     rmInfoEl.innerHTML = `<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y una serie de 1 a ${MAX_REPS_1RM} reps).`;
   }
@@ -757,10 +783,10 @@ function updateChartReadout(point, vibrar) {
   if (vibrar) haptic('tick');
 
   if (point.mode === 'volumen_dia') {
-    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatVolume(point.y)} · ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
+    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatVolume(point.y)} en ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
   } else {
-    const rmTxt = point.rm !== null ? `1RM ${point.rm.toFixed(1)}` : '1RM N/D';
-    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatKg(point.peso)} kg × ${point.reps} · ${rmTxt}</span>`;
+    const rmTxt = point.rm !== null ? `1RM ${fmt1(point.rm)}` : '1RM N/D';
+    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatKg(point.peso)} kg × ${point.reps}, ${rmTxt}</span>`;
   }
 }
 
@@ -819,8 +845,8 @@ function renderHistory() {
     card.className = 'day-card';
     card.innerHTML = `
       <div class="day-head">
-        <span class="day-title">${escapeHtml(formatDateFriendly(fecha))}${fecha === todayISO() || fecha === yesterdayISO() ? ` · ${formatDateDMY(fecha)}` : ''}</span>
-        <span class="day-meta">${dayRows.length} ${dayRows.length === 1 ? 'serie' : 'series'} · ${formatVolume(vol)}</span>
+        <span class="day-title">${escapeHtml(formatDateFriendly(fecha))}${fecha === todayISO() || fecha === yesterdayISO() ? `, ${formatDateDMY(fecha)}` : ''}</span>
+        <span class="day-meta">${dayRows.length} ${dayRows.length === 1 ? 'serie' : 'series'}, ${formatVolume(vol)}</span>
       </div>
       <div class="day-body"></div>
     `;
@@ -834,7 +860,7 @@ function renderHistory() {
       btn.innerHTML = `
         <div class="history-item-left">
           <span class="history-ex">${escapeHtml(r.ejercicio)}${prBadge}</span>
-          <span class="history-rm">${rm !== null ? `1RM est. ${rm.toFixed(1)} kg` : 'Sin 1RM'} · Toca para editar</span>
+          <span class="history-rm">${rm !== null ? `1RM est. ${fmt1(rm)} kg` : 'Sin 1RM estimado'}</span>
         </div>
         <span class="history-right">${formatKg(r.peso)} × ${r.reps}</span>
       `;
@@ -882,7 +908,7 @@ function renderSettingsStats() {
 
   const exCount = getExercisesSortedAlpha().length;
   document.getElementById('dbStatsText').textContent =
-    `${records.length} ${records.length === 1 ? 'serie' : 'series'} guardadas · ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'} · offline.`;
+    `${records.length} ${records.length === 1 ? 'serie guardada' : 'series guardadas'} en ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'}, solo en este teléfono.`;
   document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
   document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
   document.getElementById('toggleHaptics').checked = Boolean(settings.haptics);
@@ -895,10 +921,10 @@ function renderSettingsStats() {
 function openExercisePicker(mode) {
   pickerMode = mode;
   document.getElementById('sheetPickerTitle').textContent =
-    mode === 'filter' ? 'Analizar ejercicio' : 'Seleccionar ejercicio';
+    mode === 'filter' ? 'Ver progreso de' : 'Elegir ejercicio';
   const searchEl = document.getElementById('pickerSearch');
   searchEl.value = '';
-  searchEl.placeholder = mode === 'filter' ? 'Buscar ejercicio...' : 'Buscar o escribir nuevo ejercicio...';
+  searchEl.placeholder = mode === 'filter' ? 'Buscar ejercicio' : 'Buscar o escribir uno nuevo';
   renderExercisePickerList('');
   openOverlay('sheetExercisePicker');
 }
@@ -910,12 +936,13 @@ function renderExercisePickerList(rawQuery) {
   const trimmed = String(rawQuery || '').trim();
 
   const statsList = getExercisesSortedByRecent();
-  const filtered = qFold ? statsList.filter((s) => foldText(s.name).includes(qFold)) : statsList;
-  const exactExists = statsList.some((s) => foldText(s.name) === qFold);
+  const filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
+  const exactExists = statsList.some((s) => foldText(s.name) === qFold) ||
+    (pickerMode === 'entry' && Boolean(window.WTCatalog.findExercise(trimmed)));
 
   if (pickerMode === 'entry' && trimmed && !exactExists) {
     const cleanName = toTitleCase(trimmed);
-    createBtn.textContent = `+ Crear "${cleanName}"`;
+    createBtn.textContent = `Crear "${cleanName}"`;
     createBtn.classList.remove('hidden');
     createBtn.onclick = () => {
       selectExerciseFromPicker(cleanName, true);
@@ -925,27 +952,36 @@ function renderExercisePickerList(rawQuery) {
   }
 
   listEl.innerHTML = '';
-  if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="empty-inline">${pickerMode === 'entry' ? 'Escribe arriba el nombre para crear este ejercicio.' : 'Sin ejercicios que coincidan.'}</div>`;
-    return;
-  }
+  document.getElementById('pickerFilters').classList.toggle('hidden', pickerMode !== 'entry');
 
   const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : selectedExerciseEntry;
   filtered.forEach((st) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `picker-item${st.name === currentSel ? ' selected' : ''}`;
-    const rmTxt = st.bestRM ? `1RM ${st.bestRM.rm.toFixed(1)}` : 'Sin 1RM';
+    const tags = muscleTagsHtml(st.name, { max: 3, compact: true });
     btn.innerHTML = `
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(st.name)}</span>
-        <span class="picker-item-sub">Última: ${formatKg(st.last.peso)} kg × ${st.last.reps} · ${formatDateFriendly(st.last.fecha)}</span>
+        <span class="picker-item-sub">${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</span>
+        ${tags ? `<span class="muscle-tags">${tags}</span>` : ''}
       </div>
-      <span class="muted">${rmTxt}</span>
+      ${st.bestRM ? `<span class="picker-rm">${st.bestRM.rm.toFixed(0)}<small> kg 1RM</small></span>` : ''}
     `;
     btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
+    if (!listEl.children.length && pickerMode === 'entry') {
+      const h = document.createElement('p');
+      h.className = 'list-heading';
+      h.textContent = 'Tus ejercicios';
+      listEl.appendChild(h);
+    }
     listEl.appendChild(btn);
   });
+
+  const catalogCount = pickerMode === 'entry' ? appendCatalogToPicker(listEl, qFold, statsList.map((s) => s.name)) : 0;
+  if (filtered.length === 0 && catalogCount === 0) {
+    listEl.innerHTML = `<div class="empty-inline">${pickerMode === 'entry' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
+  }
 }
 
 async function selectExerciseFromPicker(name, isNew) {
@@ -962,6 +998,10 @@ async function selectExerciseFromPicker(name, isNew) {
       fillLastSetValues(name);
     }
     renderEntryPanel();
+    // Un ejercicio nuevo que no está en el catálogo: pedir sus músculos de inmediato
+    if (isNew && !window.WTCatalog.findExercise(name) && !exerciseMeta[name]) {
+      setTimeout(() => openMuscleEditor(name), 260);
+    }
   }
 }
 
@@ -1029,12 +1069,17 @@ function renderManageExercises() {
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(name)}</span>
         <span class="picker-item-sub">${st ? st.count : 0} ${st && st.count === 1 ? 'serie' : 'series'}</span>
+        <span class="muscle-tags">${muscleTagsHtml(name, { max: 4, compact: true }) || '<span class="caption">Sin músculos</span>'}</span>
       </div>
       <div class="manage-actions">
+        <button class="btn-icon btn-muscles" type="button" aria-label="Editar músculos" title="Músculos">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M7 8.5h10l-1.5 6h-7z"/><path d="M9 14.5 8 21M15 14.5l1 6.5"/></svg>
+        </button>
         <button class="btn-icon btn-rename" type="button" aria-label="Renombrar" title="Renombrar">✎</button>
         <button class="btn-icon danger btn-purge" type="button" aria-label="Eliminar ejercicio" title="Eliminar">✕</button>
       </div>
     `;
+    row.querySelector('.btn-muscles').addEventListener('click', () => openMuscleEditor(name));
     row.querySelector('.btn-rename').addEventListener('click', () => {
       renamingExerciseName = name;
       document.getElementById('modalRenameDesc').textContent = `Se actualizarán todas las series de "${name}".`;
@@ -1050,6 +1095,7 @@ function renderManageExercises() {
           await saveSnapshot(`antes de eliminar "${name}"`);
           records = records.filter((r) => r.ejercicio !== name);
           await window.WTDB.replaceAllRecords(records);
+          await deleteExerciseMeta(name);
           if (selectedExerciseEntry === name) selectedExerciseEntry = '';
           if (selectedExerciseFilter === name) selectedExerciseFilter = '';
           haptic('warning');
@@ -1089,7 +1135,9 @@ function buildJsonBackup() {
         haptics: settings.haptics,
         theme: settings.theme,
         github_repo: settings.github_repo,
-        weightStep: settings.weightStep
+        weightStep: settings.weightStep,
+        equipment: settings.equipment,
+        exercise_meta: exerciseMeta
       },
       records
     },
@@ -1376,7 +1424,7 @@ async function checkForUpdates() {
       statusEl.innerHTML = `<strong>Nueva versión: ${escapeHtml(latestTag)}</strong> (instalada: v${escapeHtml(APP_VERSION)})${notes}<a href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener">${btnText}</a>`;
       haptic('success');
     } else {
-      statusEl.innerHTML = `<strong>App al día</strong> (v${escapeHtml(APP_VERSION)} · última en GitHub: ${escapeHtml(latestTag || 'N/D')}).`;
+      statusEl.innerHTML = `<strong>App al día</strong> (tienes la v${escapeHtml(APP_VERSION)}; la última en GitHub es ${escapeHtml(latestTag || 'N/D')}).`;
     }
   } catch (err) {
     statusEl.textContent = `No se pudo comprobar: ${err.message}`;
@@ -1390,6 +1438,8 @@ function refreshAllViews() {
   if (activeTab === 'progreso') renderProgress();
   if (activeTab === 'historial') renderHistory();
   if (activeTab === 'ajustes') renderSettingsStats();
+  if (activeTab === 'rutinas') renderRoutines();
+  if (activeTab === 'musculos') renderMuscles();
 }
 
 // --- INICIALIZACIÓN ---
@@ -1479,12 +1529,14 @@ async function init() {
 
   // Seleccionar último ejercicio usado y precargar peso/reps
   const recents = getExercisesSortedByRecent();
-  if (settings.selectedExercise && records.some((r) => r.ejercicio === settings.selectedExercise)) {
+  if (settings.selectedExercise) {
+    // Puede ser un ejercicio del catálogo recién elegido, aún sin series
     selectedExerciseEntry = settings.selectedExercise;
   } else if (recents.length > 0) {
     selectedExerciseEntry = recents[0].name;
   }
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
+  initTraining(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
   renderEntryPanel();
@@ -1639,6 +1691,7 @@ async function init() {
 
     showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}`);
     refreshAllViews();
+    afterSetSaved(rec.ejercicio);
   });
 
   // Modos gráfico
@@ -1799,6 +1852,7 @@ async function init() {
     await saveSnapshot(`antes de renombrar "${renamingExerciseName}"`);
     records = records.map((r) => (r.ejercicio === renamingExerciseName ? { ...r, ejercicio: nextName } : r));
     await window.WTDB.replaceAllRecords(records);
+    await renameExerciseMeta(renamingExerciseName, nextName);
     if (selectedExerciseEntry === renamingExerciseName) {
       selectedExerciseEntry = nextName;
       settings.selectedExercise = nextName;
@@ -1898,7 +1952,7 @@ async function init() {
     await window.WTDB.replaceAllRecords(records);
     closeOverlay('modalImport');
     haptic('success');
-    showToast(`${toAdd.length} series agregadas${omitidas ? ` · ${omitidas} ya existían` : ''}.`);
+    showToast(`${toAdd.length} series agregadas${omitidas ? `, ${omitidas} ya existían` : ''}.`);
     refreshAllViews();
   });
 
@@ -1921,6 +1975,14 @@ async function init() {
       if (typeof imp.settings.haptics === 'boolean') {
         settings.haptics = imp.settings.haptics;
         await window.WTDB.setSetting('haptics', settings.haptics);
+      }
+      if (imp.settings.exercise_meta && typeof imp.settings.exercise_meta === 'object') {
+        exerciseMeta = imp.settings.exercise_meta;
+        await saveExerciseMeta();
+      }
+      if (Array.isArray(imp.settings.equipment)) {
+        settings.equipment = imp.settings.equipment;
+        await window.WTDB.setSetting('equipment', settings.equipment);
       }
       if (Number(imp.settings.weightStep) > 0) {
         settings.weightStep = Number(imp.settings.weightStep);

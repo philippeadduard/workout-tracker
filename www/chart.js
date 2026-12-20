@@ -5,12 +5,18 @@
  * Soporta curva suave, degradado inferior, línea PR punteada y scrubbing táctil.
  */
 (function (global) {
+  // Máximo del eje con 4 divisiones redondas (0 · 20 · 40 · 60 · 80) y algo de aire sobre el dato
   function niceCeiling(value) {
     if (!Number.isFinite(value) || value <= 0) return 20;
-    if (value <= 20) return Math.ceil(value / 5) * 5 + 5;
-    if (value <= 100) return Math.ceil(value / 10) * 10 + 10;
-    if (value <= 300) return Math.ceil(value / 25) * 25;
-    return Math.ceil(value / 100) * 100;
+    const target = value * 1.08;
+    const mantissas = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5];
+    for (let exp = 0; exp < 7; exp++) {
+      for (const m of mantissas) {
+        const st = m * Math.pow(10, exp);
+        if (st * 4 >= target) return st * 4;
+      }
+    }
+    return target;
   }
 
   function createProgressChart(canvas, onSelectPoint) {
@@ -22,15 +28,16 @@
     function getPalette() {
       const isCharcoal = document.documentElement.getAttribute('data-theme') === 'charcoal';
       return {
-        bg: isCharcoal ? '#0f1115' : '#000000',
-        grid: isCharcoal ? '#222938' : '#181c24',
-        axis: '#334155',
-        text: '#8491a6',
-        line: '#3b82f6',
-        dot: '#60a5fa',
-        pr: '#10b981',
-        fillTop: 'rgba(59, 130, 246, 0.28)',
-        fillBot: 'rgba(59, 130, 246, 0.0)'
+        bg: isCharcoal ? '#1e2023' : '#0e0f11',
+        grid: isCharcoal ? '#2d2f34' : '#1c1d20',
+        axis: isCharcoal ? '#3d4046' : '#34363b',
+        text: '#76767a',
+        line: '#ECEAE4',
+        dot: '#ECEAE4',
+        pr: '#EDBB2C',
+        prLine: 'rgba(237, 187, 44, 0.55)',
+        fillTop: 'rgba(236, 234, 228, 0.16)',
+        fillBot: 'rgba(236, 234, 228, 0.0)'
       };
     }
 
@@ -56,7 +63,7 @@
       if (!currentData || !currentData.points || currentData.points.length === 0) {
         layoutCoords = [];
         ctx.fillStyle = pal.text;
-        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
+        ctx.font = '600 13px "Barlow Semi Condensed", Roboto, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('Sin datos para graficar', width / 2, height / 2);
@@ -101,7 +108,7 @@
 
       // Grilla horizontal
       const ticks = 4;
-      ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
+      ctx.font = '600 10.5px "Barlow Semi Condensed", Roboto, sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       for (let i = 0; i <= ticks; i++) {
@@ -115,7 +122,9 @@
         ctx.stroke();
 
         ctx.fillStyle = pal.text;
-        const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(Math.round(val));
+        const label = val >= 1000
+          ? `${(val / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })}k`
+          : val.toLocaleString('es-CL', { maximumFractionDigits: 1 });
         ctx.fillText(label, padL - 8, yy);
       }
 
@@ -125,7 +134,7 @@
         const prY = mapY(prVal);
         ctx.save();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.48)';
+        ctx.strokeStyle = pal.prLine;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(padL, prY);
@@ -133,18 +142,18 @@
         ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = '#6ee7b7';
-        ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
+        ctx.fillStyle = pal.pr;
+        ctx.font = '700 9.5px "Barlow Semi Condensed", Roboto, sans-serif';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('PR', width - padR, Math.max(12, prY - 3));
+        ctx.fillText('Récord', width - padR, Math.max(12, prY - 3));
       }
 
       // Etiquetas eje X sin solapamiento
       const maxLabels = Math.max(3, Math.min(5, Math.floor(innerW / 64)));
       const step = Math.max(1, Math.ceil(layoutCoords.length / maxLabels));
       ctx.fillStyle = pal.text;
-      ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, Roboto, sans-serif';
+      ctx.font = '600 10.5px "Barlow Semi Condensed", Roboto, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       let lastLabelX = -999;
@@ -186,7 +195,7 @@
 
         buildPath();
         ctx.strokeStyle = pal.line;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.2;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         ctx.stroke();
@@ -214,7 +223,7 @@
         if (isActive) {
           ctx.beginPath();
           ctx.arc(p.cx, p.cy, 11, 0, Math.PI * 2);
-          ctx.fillStyle = isPr ? 'rgba(16, 185, 129, 0.22)' : 'rgba(59, 130, 246, 0.26)';
+          ctx.fillStyle = isPr ? 'rgba(237, 187, 44, 0.22)' : 'rgba(236, 234, 228, 0.18)';
           ctx.fill();
         }
 

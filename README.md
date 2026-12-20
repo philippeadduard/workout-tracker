@@ -13,6 +13,14 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.3.0
+- **Músculos por ejercicio**: cada ejercicio tiene músculos principales y secundarios. Los del catálogo vienen asignados; para los tuyos, toca *Editar músculos* en Entrenar o en Ajustes → Ejercicios.
+- **Pestaña Músculos**: mapa del cuerpo (frente y espalda) pintado según las series de los últimos 7 o 30 días, con la lista de músculos y cuándo los entrenaste por última vez. Tocar un músculo muestra tus ejercicios y otros del catálogo para entrenarlo.
+- **Armar sesión por músculos**: eliges varios músculos y la app propone una sesión (un multiarticular y uno de aislamiento por músculo) con tu equipo.
+- **Catálogo y rutinas**: 56 ejercicios para barra, mancuernas, banco, TRX y peso corporal, y 6 rutinas (cuerpo completo A y B, empuje, tirón, pierna y TRX en 25 minutos). En Ajustes → Tu equipo eliges qué equipo tienes.
+- **Rutina guiada y descanso**: al empezar una rutina, Entrenar muestra el objetivo de cada ejercicio, avanza solo cuando completas sus series y corre un temporizador de descanso después de cada serie.
+- **Diseño nuevo**: tipografía Barlow (incluida en la app, funciona sin internet), interfaz monocroma y colores de discos de competición para los grupos musculares: rojo empuje, azul tirón, amarillo pierna y verde core.
+
 ## 1. Generar tu keystore permanente (hazlo UNA sola vez)
 Para que los parches se instalen **encima** de la app sin borrar tus datos, todos los APKs deben firmarse con la misma llave.
 

@@ -10,45 +10,60 @@
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preload" href="fonts/barlow-semi-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- HEADER SUPERIOR FIJO CON SAFE-AREA -->
     <header class="app-header">
       <div class="header-titles">
         <h1 id="headerTitle">Entrenar</h1>
-        <p id="headerSubtitle" class="subtitle">Offline · IndexedDB</p>
+        <p id="headerSubtitle" class="subtitle">Registro rápido</p>
       </div>
       <div class="header-actions">
-        <button id="btnHeaderAwake" class="icon-pill active" type="button" aria-label="Mantener pantalla activa" title="Pantalla activa">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button id="btnHeaderAwake" class="icon-btn active" type="button" aria-label="Mantener la pantalla encendida" title="Pantalla encendida">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
         </button>
-        <button id="versionBadge" class="version-pill" type="button" title="Revisar actualizaciones">v1.2.0</button>
+        <button id="btnOpenSettings" class="icon-btn" type="button" aria-label="Ajustes" title="Ajustes">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <!-- CONTENIDO CON TRANSICIONES POR PESTAÑA -->
     <main class="views-container">
-      <!-- ==================== TAB 1: ENTRENAR ==================== -->
+      <!-- ==================== ENTRENAR ==================== -->
       <section id="view-entrenar" class="view active" aria-label="Entrenar">
-        <form id="formRegistro" autocomplete="off" novalidate>
-          <!-- Selector de ejercicio tipo app -->
-          <button id="btnOpenExercisePicker" class="picker-card" type="button">
-            <div class="picker-card-main">
-              <span class="picker-eyebrow">EJERCICIO</span>
-              <span id="selectedExerciseLabel" class="picker-value">Seleccionar ejercicio</span>
-              <span id="selectedExerciseMeta" class="picker-meta">Toca para elegir o crear</span>
+        <!-- Rutina en curso -->
+        <div id="routineBar" class="routine-bar hidden">
+          <div class="routine-bar-head">
+            <div>
+              <p class="routine-bar-name" id="routineBarName">Rutina</p>
+              <p class="routine-bar-progress" id="routineBarProgress">0 de 0 ejercicios</p>
             </div>
-            <span class="picker-chevron" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </span>
-          </button>
+            <button id="btnEndRoutine" class="btn-text" type="button">Terminar</button>
+          </div>
+          <div id="routineSteps" class="routine-steps" role="list"></div>
+        </div>
 
-          <!-- Campo de fecha compacto y chips rápidos -->
+        <form id="formRegistro" autocomplete="off" novalidate>
+          <button id="btnOpenExercisePicker" class="exercise-head" type="button">
+            <span id="selectedExerciseLabel" class="exercise-name">Elegir ejercicio</span>
+            <span id="selectedExerciseMeta" class="exercise-meta">Toca para elegir o crear</span>
+            <svg class="exercise-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="exercise-tags">
+            <div id="selectedExerciseMuscles" class="muscle-tags"></div>
+            <button id="btnEditMuscles" class="btn-text small" type="button">Editar músculos</button>
+          </div>
+          <p id="routineTarget" class="routine-target hidden"></p>
+
           <div class="quick-row">
             <label class="date-chip" for="fechaInput">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -59,15 +74,14 @@
             <button id="btnRepeatLast" class="chip-btn" type="button">Repetir última</button>
           </div>
 
-          <!-- Inputs grandes de Peso y Reps con steppers ≥48px -->
-          <div class="card entry-card">
+          <div class="entry-card">
             <div class="stepper-group">
               <div class="stepper-head">
-                <label for="pesoInput">Peso (kg)</label>
-                <div class="step-pills" role="group" aria-label="Incremento de peso">
+                <label for="pesoInput">Peso <span class="unit">kg</span></label>
+                <div class="step-pills" role="group" aria-label="Salto de peso">
                   <button class="step-pill" type="button" data-step="1">1</button>
-                  <button class="step-pill" type="button" data-step="1.25">1.25</button>
-                  <button class="step-pill active" type="button" data-step="2.5">2.5</button>
+                  <button class="step-pill" type="button" data-step="1.25">1,25</button>
+                  <button class="step-pill active" type="button" data-step="2.5">2,5</button>
                   <button class="step-pill" type="button" data-step="5">5</button>
                 </div>
               </div>
@@ -78,12 +92,10 @@
               </div>
             </div>
 
-            <div class="entry-divider"></div>
-
             <div class="stepper-group">
               <div class="stepper-head">
                 <label for="repsInput">Repeticiones</label>
-                <span id="liveRmPreview" class="live-rm">1RM est.: —</span>
+                <span id="liveRmPreview" class="live-rm">1RM est. —</span>
               </div>
               <div class="stepper-row">
                 <button id="btnRepsMinus" class="stepper-btn" type="button" aria-label="Restar repetición">−</button>
@@ -92,51 +104,89 @@
               </div>
             </div>
 
-            <button id="btnGuardarSerie" class="btn btn-primary btn-full btn-lg" type="submit">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-              <span>Guardar Serie</span>
-            </button>
+            <button id="btnGuardarSerie" class="btn btn-primary btn-full btn-lg" type="submit">Guardar serie</button>
+
+            <div id="restTimer" class="rest-timer hidden" role="timer" aria-live="off">
+              <div class="rest-track"><div id="restFill" class="rest-fill"></div></div>
+              <span class="rest-label">Descanso</span>
+              <span id="restTime" class="rest-time">1:30</span>
+              <button id="btnRestPlus" class="chip-btn" type="button">+15 s</button>
+              <button id="btnRestSkip" class="chip-btn" type="button">Saltar</button>
+            </div>
           </div>
         </form>
 
-        <!-- Series registradas en la fecha seleccionada -->
-        <section class="card session-card" aria-labelledby="sessionTitle">
+        <section class="session" aria-labelledby="sessionTitle">
           <div class="section-head">
             <h2 id="sessionTitle">Series de hoy</h2>
-            <span id="sessionSummary" class="muted">0 series · 0 kg</span>
+            <span id="sessionSummary" class="muted">0 series</span>
           </div>
           <div id="todaySetsList" class="sets-list"></div>
         </section>
       </section>
 
-      <!-- ==================== TAB 2: PROGRESO ==================== -->
+      <!-- ==================== RUTINAS ==================== -->
+      <section id="view-rutinas" class="view" aria-label="Rutinas">
+        <p class="lead">Rutinas armadas para tu equipo. Al empezar una, la pantalla Entrenar te va guiando ejercicio por ejercicio.</p>
+        <div id="routineList" class="routine-list"></div>
+        <div class="callout">
+          <p>¿Quieres entrenar músculos específicos?</p>
+          <button id="btnGoBuildSession" class="btn btn-secondary" type="button">Armar sesión por músculos</button>
+        </div>
+      </section>
+
+      <!-- ==================== MÚSCULOS ==================== -->
+      <section id="view-musculos" class="view" aria-label="Músculos">
+        <div class="muscles-toolbar">
+          <div class="segmented slim" role="group" aria-label="Periodo">
+            <button class="seg-btn active" type="button" data-range="7">7 días</button>
+            <button class="seg-btn" type="button" data-range="30">30 días</button>
+          </div>
+          <button id="btnMultiMuscle" class="btn-text" type="button">Armar sesión</button>
+        </div>
+
+        <div class="bodymap-wrap">
+          <div id="bodyMap" class="bodymap"></div>
+          <div class="bodymap-labels" aria-hidden="true"><span>Frente</span><span>Espalda</span></div>
+        </div>
+        <div id="groupLegend" class="group-legend"></div>
+
+        <div id="multiBar" class="multi-bar hidden">
+          <p id="multiHint">Toca los músculos que quieres entrenar hoy.</p>
+          <div class="btn-row">
+            <button id="btnCancelMulti" class="btn btn-secondary" type="button">Cancelar</button>
+            <button id="btnBuildSession" class="btn btn-primary" type="button" disabled>Crear sesión</button>
+          </div>
+        </div>
+
+        <p id="muscleHelp" class="caption">Series por músculo: cada serie cuenta completa para los músculos principales y media para los secundarios. Entre 10 y 20 por semana es un buen rango.</p>
+        <div id="muscleList" class="muscle-list"></div>
+      </section>
+
+      <!-- ==================== PROGRESO ==================== -->
       <section id="view-progreso" class="view" aria-label="Progreso">
-        <div id="progresoEmpty" class="card empty-state hidden">
-          <p class="empty-title">Sin datos aún</p>
-          <p class="caption">Registra tu primera serie en <strong>Entrenar</strong> para ver gráficos y tu 1RM estimado.</p>
+        <div id="progresoEmpty" class="empty-state hidden">
+          <p class="empty-title">Sin datos todavía</p>
+          <p class="caption">Guarda tu primera serie en Entrenar para ver tu evolución y tu 1RM estimado.</p>
         </div>
 
         <div id="progresoContent">
-          <button id="btnOpenFilterPicker" class="picker-card compact" type="button">
-            <div class="picker-card-main">
-              <span class="picker-eyebrow">ANALIZAR EJERCICIO</span>
-              <span id="filterExerciseLabel" class="picker-value">—</span>
-            </div>
-            <span class="picker-chevron" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </span>
+          <button id="btnOpenFilterPicker" class="exercise-head compact" type="button">
+            <span id="filterExerciseLabel" class="exercise-name">—</span>
+            <span class="exercise-meta">Cambiar ejercicio</span>
+            <svg class="exercise-chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
 
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">1RM Est.</span>
+              <span class="kpi-label">1RM estimado</span>
               <span id="kpi1RM" class="kpi-value">—</span>
               <span id="kpi1RMSub" class="kpi-sub">Brzycki</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Peso Máx.</span>
+              <span class="kpi-label">Peso máximo</span>
               <span id="kpiMaxPeso" class="kpi-value">—</span>
-              <span id="kpiMaxPesoSub" class="kpi-sub">PR histórico</span>
+              <span id="kpiMaxPesoSub" class="kpi-sub">Récord</span>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">Series</span>
@@ -145,220 +195,235 @@
             </div>
           </div>
 
-          <div class="card chart-card">
-            <div class="segmented" role="tablist" aria-label="Vista del gráfico">
+          <div class="chart-card">
+            <div class="segmented" role="group" aria-label="Vista del gráfico">
               <button class="seg-btn active" type="button" data-mode="peso_dia">Peso máx.</button>
-              <button class="seg-btn" type="button" data-mode="rm_dia">1RM máx.</button>
+              <button class="seg-btn" type="button" data-mode="rm_dia">1RM</button>
               <button class="seg-btn" type="button" data-mode="volumen_dia">Volumen</button>
               <button class="seg-btn" type="button" data-mode="todas">Todas</button>
             </div>
-
             <div id="chartReadout" class="chart-readout">
-              <span class="readout-muted">Desliza el dedo sobre el gráfico para inspeccionar</span>
+              <span class="readout-muted">Desliza sobre el gráfico para ver cada día</span>
             </div>
-
             <div class="canvas-box">
               <canvas id="progressChart" aria-label="Gráfico de progreso"></canvas>
             </div>
           </div>
 
-          <div id="rmInfo" class="alert alert-info"></div>
-          <div id="deltaInfo" class="alert alert-subtle hidden"></div>
+          <div id="rmInfo" class="note"></div>
+          <div id="deltaInfo" class="note subtle hidden"></div>
         </div>
       </section>
 
-      <!-- ==================== TAB 3: HISTORIAL ==================== -->
+      <!-- ==================== HISTORIAL ==================== -->
       <section id="view-historial" class="view" aria-label="Historial">
         <div class="history-toolbar">
           <div class="search-wrap">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="historySearch" type="search" placeholder="Buscar ejercicio o fecha..." autocomplete="off" />
+            <input id="historySearch" type="search" placeholder="Buscar ejercicio o fecha" autocomplete="off" />
             <button id="btnClearSearch" class="search-clear hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
           </div>
-          <div class="segmented slim" role="tablist" aria-label="Modo de historial">
-            <button id="btnModeCards" class="seg-btn active" type="button">Tarjetas</button>
+          <div class="segmented slim" role="group" aria-label="Vista del historial">
+            <button id="btnModeCards" class="seg-btn active" type="button">Días</button>
             <button id="btnModeTable" class="seg-btn" type="button">Tabla</button>
           </div>
         </div>
 
         <div id="historyCardsView"></div>
 
-        <div id="historyTableView" class="card hidden">
-          <p class="caption">Edición rápida en lote. Pulsa <strong>Guardar cambios</strong> al terminar.</p>
+        <div id="historyTableView" class="table-card hidden">
+          <p class="caption">Edita varias series y pulsa Guardar cambios al terminar.</p>
           <div class="table-scroll">
             <table class="data-table">
               <thead>
-                <tr>
-                  <th>Fecha</th>
-                  <th>Ejercicio</th>
-                  <th>Peso</th>
-                  <th>Reps</th>
-                  <th class="col-action"></th>
-                </tr>
+                <tr><th>Fecha</th><th>Ejercicio</th><th>Peso</th><th>Reps</th><th class="col-action"></th></tr>
               </thead>
               <tbody id="tablaBody"></tbody>
             </table>
           </div>
           <div class="btn-row">
-            <button id="btnAgregarFila" class="btn btn-secondary" type="button">+ Fila</button>
+            <button id="btnAgregarFila" class="btn btn-secondary" type="button">Agregar fila</button>
             <button id="btnGuardarTabla" class="btn btn-primary" type="button">Guardar cambios</button>
           </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: AJUSTES ==================== -->
+      <!-- ==================== AJUSTES ==================== -->
       <section id="view-ajustes" class="view" aria-label="Ajustes">
-        <div class="card settings-card">
-          <h2>Experiencia nativa</h2>
+        <div class="settings-group">
+          <h2>Tu equipo</h2>
+          <p class="caption">El catálogo, las rutinas y las sesiones por músculo solo proponen ejercicios que puedes hacer con esto.</p>
+          <div id="equipmentChips" class="chip-grid"></div>
+        </div>
+
+        <div class="settings-group">
+          <h2>Pantalla y vibración</h2>
           <div class="setting-row">
             <div class="setting-text">
-              <span class="setting-title">Pantalla activa (Keep Awake)</span>
-              <span class="setting-desc">Evita que se apague el teléfono entre series</span>
+              <span class="setting-title">Pantalla siempre encendida</span>
+              <span class="setting-desc">No se apaga mientras descansas entre series</span>
             </div>
-            <label class="switch">
-              <input id="toggleKeepAwake" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
+            <label class="switch"><input id="toggleKeepAwake" type="checkbox" checked /><span class="slider"></span></label>
           </div>
           <div class="setting-row">
             <div class="setting-text">
-              <span class="setting-title">Vibración háptica</span>
-              <span class="setting-desc">Respuesta táctil al guardar, ajustar o borrar</span>
+              <span class="setting-title">Vibración</span>
+              <span class="setting-desc">Al guardar, ajustar, borrar y al terminar el descanso</span>
             </div>
-            <label class="switch">
-              <input id="toggleHaptics" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
+            <label class="switch"><input id="toggleHaptics" type="checkbox" checked /><span class="slider"></span></label>
           </div>
           <div class="setting-row stacked">
             <div class="setting-text">
-              <span class="setting-title">Tema de fondo</span>
-              <span class="setting-desc">Negro puro apaga píxeles en pantallas OLED</span>
+              <span class="setting-title">Fondo</span>
+              <span class="setting-desc">Negro puro ahorra batería en pantallas OLED</span>
             </div>
-            <div class="segmented slim" role="group" aria-label="Tema visual">
-              <button class="seg-btn active" type="button" data-theme-choice="oled">Negro OLED</button>
-              <button class="seg-btn" type="button" data-theme-choice="charcoal">Carbón</button>
+            <div class="segmented slim" role="group" aria-label="Fondo">
+              <button class="seg-btn active" type="button" data-theme-choice="oled">Negro</button>
+              <button class="seg-btn" type="button" data-theme-choice="charcoal">Grafito</button>
             </div>
           </div>
         </div>
 
-        <div class="card settings-card">
+        <div class="settings-group">
           <h2>Ejercicios</h2>
-          <button id="btnOpenManageExercises" class="btn btn-secondary btn-full" type="button">
-            Renombrar o eliminar ejercicios
-          </button>
+          <button id="btnOpenManageExercises" class="btn btn-secondary btn-full" type="button">Renombrar, eliminar o editar músculos</button>
         </div>
 
-        <div class="card settings-card">
+        <div class="settings-group">
           <div class="section-head">
-            <h2>Base de datos y respaldos</h2>
+            <h2>Datos y respaldos</h2>
             <span id="dbStatusBadge" class="status-pill">IndexedDB</span>
           </div>
-          <p id="dbStatsText" class="caption">Cargando estado del almacenamiento…</p>
+          <p id="dbStatsText" class="caption">Cargando…</p>
           <p id="backupStatusText" class="caption backup-status"></p>
           <div class="stack">
-            <button id="btnExportarCsv" class="btn btn-secondary btn-full" type="button">
-              Exportar CSV (Excel)
-            </button>
-            <label class="btn btn-secondary btn-full file-btn" for="inputImportCsv">
-              Importar CSV (Excel / Respaldo)
-              <input id="inputImportCsv" type="file" accept=".csv,text/csv,text/plain" hidden />
-            </label>
-            <button id="btnExportarJson" class="btn btn-secondary btn-full" type="button">
-              Exportar respaldo completo (JSON)
-            </button>
+            <button id="btnExportarJson" class="btn btn-primary btn-full" type="button">Exportar respaldo completo</button>
             <label class="btn btn-secondary btn-full file-btn" for="inputImportJson">
-              Restaurar respaldo (JSON)
+              Restaurar respaldo
               <input id="inputImportJson" type="file" accept=".json,application/json,text/plain" hidden />
             </label>
-            <button id="btnRestoreSnapshot" class="btn btn-secondary btn-full hidden" type="button">
-              Restaurar copia automática
-            </button>
+            <button id="btnExportarCsv" class="btn btn-secondary btn-full" type="button">Exportar CSV para Excel</button>
+            <label class="btn btn-secondary btn-full file-btn" for="inputImportCsv">
+              Importar CSV
+              <input id="inputImportCsv" type="file" accept=".csv,text/csv,text/plain" hidden />
+            </label>
+            <button id="btnRestoreSnapshot" class="btn btn-secondary btn-full hidden" type="button">Restaurar copia automática</button>
           </div>
         </div>
 
-        <div class="card settings-card">
+        <div class="settings-group">
           <div class="section-head">
-            <h2>Actualizaciones APK</h2>
-            <span id="currentVersionText" class="status-pill">v1.2.0</span>
+            <h2>Actualizaciones</h2>
+            <button id="versionBadge" class="status-pill" type="button">v1.3.0</button>
           </div>
+          <span id="currentVersionText" class="hidden">v1.3.0</span>
           <div class="field">
-            <label for="repoInput">Repositorio GitHub (usuario/repo)</label>
-            <input id="repoInput" type="text" placeholder="philippeadduard/workout-tracker" autocapitalize="none" spellcheck="false" />
+            <label for="repoInput">Repositorio en GitHub</label>
+            <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
           </div>
-          <button id="btnBuscarUpdate" class="btn btn-secondary btn-full" type="button">
-            Buscar actualización
-          </button>
+          <button id="btnBuscarUpdate" class="btn btn-secondary btn-full" type="button">Buscar actualización</button>
           <div id="updateStatus" class="update-status hidden"></div>
         </div>
       </section>
     </main>
 
-    <!-- TOAST CON SOPORTE PARA DESHACER -->
     <div id="toast" class="toast" role="status" aria-live="polite">
       <span id="toastText"></span>
       <button id="toastAction" class="toast-action hidden" type="button">Deshacer</button>
     </div>
 
-    <!-- NAVEGACIÓN INFERIOR FIJA -->
     <nav class="bottom-nav" aria-label="Navegación principal">
       <button class="nav-btn active" type="button" data-tab="entrenar" aria-current="page">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m6.5 6.5 11 11"/>
-          <path d="m21 21-1-1"/>
-          <path d="m3 3 1 1"/>
-          <path d="m18 22 4-4"/>
-          <path d="m2 6 4-4"/>
-          <path d="m3 10 7-7"/>
-          <path d="m14 21 7-7"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
         <span>Entrenar</span>
       </button>
+      <button class="nav-btn" type="button" data-tab="rutinas">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+        <span>Rutinas</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="musculos">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M7 8.5h10l-1.5 6h-7z"/><path d="M9 14.5 8 21M15 14.5l1 6.5M7 8.5 4.5 13M17 8.5l2.5 4.5"/></svg>
+        <span>Músculos</span>
+      </button>
       <button class="nav-btn" type="button" data-tab="progreso">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3v18h18"/>
-          <path d="m19 9-5 5-4-4-3 3"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Progreso</span>
       </button>
       <button class="nav-btn" type="button" data-tab="historial">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-          <path d="M3 3v5h5"/>
-          <path d="M12 7v5l4 2"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
         <span>Historial</span>
-      </button>
-      <button class="nav-btn" type="button" data-tab="ajustes">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/>
-          <line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/>
-          <line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/>
-          <line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>
-        </svg>
-        <span>Ajustes</span>
       </button>
     </nav>
   </div>
 
-  <!-- ============ BOTTOM SHEET: SELECTOR DE EJERCICIO ============ -->
+  <!-- ============ SHEET: ELEGIR EJERCICIO ============ -->
   <div id="sheetExercisePicker" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheetPickerTitle">
-    <div class="sheet-panel">
+    <div class="sheet-panel tall">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 id="sheetPickerTitle">Seleccionar ejercicio</h3>
+        <h3 id="sheetPickerTitle">Elegir ejercicio</h3>
         <button class="sheet-close" type="button" data-close-sheet="sheetExercisePicker" aria-label="Cerrar">✕</button>
       </div>
       <div class="search-wrap">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="pickerSearch" type="search" placeholder="Buscar o escribir nuevo ejercicio..." autocomplete="off" />
+        <input id="pickerSearch" type="search" placeholder="Buscar o escribir uno nuevo" autocomplete="off" />
       </div>
+      <div id="pickerFilters" class="filter-row" role="group" aria-label="Filtrar por grupo"></div>
       <button id="btnCreateFromSearch" class="btn btn-primary btn-full hidden" type="button"></button>
       <div id="pickerList" class="sheet-list"></div>
     </div>
   </div>
 
-  <!-- ============ BOTTOM SHEET: EDITAR SERIE ============ -->
+  <!-- ============ SHEET: MÚSCULOS DE UN EJERCICIO ============ -->
+  <div id="sheetMuscleEdit" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="muscleEditTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="muscleEditTitle">Músculos</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetMuscleEdit" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="caption">Toca una vez para marcarlo como principal y otra vez para secundario.</p>
+      <div class="role-legend" aria-hidden="true">
+        <span><i class="role-dot primary"></i>Principal</span>
+        <span><i class="role-dot secondary"></i>Secundario</span>
+      </div>
+      <div id="muscleEditGrid" class="muscle-edit-grid"></div>
+      <div class="stack">
+        <button id="btnSaveMuscles" class="btn btn-primary btn-full" type="button">Guardar músculos</button>
+        <button id="btnResetMuscles" class="btn btn-secondary btn-full hidden" type="button">Usar los del catálogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: DETALLE DE UN MÚSCULO ============ -->
+  <div id="sheetMuscle" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="muscleSheetTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="muscleSheetTitle">Músculo</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetMuscle" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="muscleSheetStats" class="caption"></p>
+      <div id="muscleSheetBody" class="sheet-list"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: DETALLE DE RUTINA ============ -->
+  <div id="sheetRoutine" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="routineSheetTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="routineSheetTitle">Rutina</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetRoutine" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="routineSheetDesc" class="caption"></p>
+      <div id="routineSheetMuscles" class="muscle-tags"></div>
+      <ol id="routineSheetList" class="routine-detail"></ol>
+      <button id="btnStartRoutine" class="btn btn-primary btn-full btn-lg" type="button">Empezar rutina</button>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: EDITAR SERIE ============ -->
   <div id="sheetEditSet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheetEditTitle">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>
@@ -387,43 +452,41 @@
         </div>
         <button class="btn btn-primary btn-full" type="submit">Guardar cambios</button>
         <div class="grid-2">
-          <button id="btnDuplicateSet" class="btn btn-secondary" type="button">Duplicar hoy</button>
+          <button id="btnDuplicateSet" class="btn btn-secondary" type="button">Repetir hoy</button>
           <button id="btnDeleteSet" class="btn btn-danger-soft" type="button">Eliminar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ============ BOTTOM SHEET: GESTIONAR EJERCICIOS ============ -->
+  <!-- ============ SHEET: GESTIONAR EJERCICIOS ============ -->
   <div id="sheetManageExercises" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheetManageTitle">
-    <div class="sheet-panel">
+    <div class="sheet-panel tall">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 id="sheetManageTitle">Gestionar ejercicios</h3>
+        <h3 id="sheetManageTitle">Tus ejercicios</h3>
         <button class="sheet-close" type="button" data-close-sheet="sheetManageExercises" aria-label="Cerrar">✕</button>
       </div>
-      <p class="caption">Renombra un ejercicio en todo tu historial o purga todos sus registros.</p>
       <div id="manageList" class="sheet-list"></div>
     </div>
   </div>
 
-  <!-- ============ MODAL: RENOMBRAR EJERCICIO ============ -->
+  <!-- ============ MODALES ============ -->
   <div id="modalRename" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalRenameTitle">
     <div class="modal-card">
       <h3 id="modalRenameTitle">Renombrar ejercicio</h3>
       <p id="modalRenameDesc" class="caption"></p>
       <div class="field">
-        <label for="renameInput">Nuevo nombre</label>
+        <label for="renameInput">Nombre nuevo</label>
         <input id="renameInput" type="text" maxlength="80" autocomplete="off" />
       </div>
       <div class="stack">
-        <button id="btnConfirmRename" class="btn btn-primary btn-full" type="button">Guardar nombre</button>
+        <button id="btnConfirmRename" class="btn btn-primary btn-full" type="button">Renombrar</button>
         <button id="btnCancelRename" class="btn btn-secondary btn-full" type="button">Cancelar</button>
       </div>
     </div>
   </div>
 
-  <!-- ============ MODAL: CONFIRMACIÓN NATIVA ============ -->
   <div id="modalConfirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalConfirmTitle">
     <div class="modal-card">
       <h3 id="modalConfirmTitle">Confirmar</h3>
@@ -435,34 +498,35 @@
     </div>
   </div>
 
-  <!-- ============ MODAL: IMPORTAR CSV / JSON ============ -->
   <div id="modalImport" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalImportTitle">
     <div class="modal-card">
-      <h3 id="modalImportTitle">Importar respaldo</h3>
+      <h3 id="modalImportTitle">Importar</h3>
       <p id="modalImportDesc" class="caption"></p>
       <div class="stack">
-        <button id="btnImportMerge" class="btn btn-primary btn-full" type="button">Agregar al historial actual</button>
+        <button id="btnImportMerge" class="btn btn-primary btn-full" type="button">Agregar a mi historial</button>
         <button id="btnImportReplace" class="btn btn-danger btn-full" type="button">Reemplazar todo el historial</button>
         <button id="btnImportCancel" class="btn btn-secondary btn-full" type="button">Cancelar</button>
       </div>
     </div>
   </div>
 
-  <!-- ============ MODAL: FALLBACK EXPORTACIÓN (Android WebView) ============ -->
   <div id="modalExport" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalExportTitle">
     <div class="modal-card">
-      <h3 id="modalExportTitle">Exportar respaldo</h3>
-      <p class="caption">Si Android bloquea la descarga directa, copia este contenido.</p>
+      <h3 id="modalExportTitle">Exportar</h3>
+      <p class="caption">Este teléfono no permitió guardar el archivo. Copia el contenido y pégalo donde quieras guardarlo.</p>
       <textarea id="exportTextarea" class="export-textarea" readonly></textarea>
       <div class="stack">
-        <button id="btnCopyExport" class="btn btn-primary btn-full" type="button">Copiar al portapapeles</button>
+        <button id="btnCopyExport" class="btn btn-primary btn-full" type="button">Copiar</button>
         <button id="btnCloseExport" class="btn btn-secondary btn-full" type="button">Cerrar</button>
       </div>
     </div>
   </div>
 
   <script src="db.js"></script>
+  <script src="catalog.js"></script>
+  <script src="bodymap.js"></script>
   <script src="chart.js"></script>
+  <script src="training.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
