@@ -80,12 +80,7 @@
     [[89, 468], [121, 468], [124, 474], [119, 480], [93, 480], [86, 474]],
     [[98, 451], [111, 451], [114, 461], [115, 471], [112, 478], [104.5, 481], [97, 478], [94, 471], [95, 461]]
   ].map(L);
-  // Relieves del pie: dedo gordo y dos grupos de dedos de frente, talón de espalda
-  const FOOT_FRONT_FACET = [
-    [[113, 473], [124.4, 473.5], [122.4, 478.8], [113.5, 480]],
-    [[101.6, 473], [112, 472.8], [112.5, 480.2], [102, 480.8]],
-    [[87.6, 474], [100.6, 473.2], [101, 480.8], [91, 479.2]]
-  ].map(L);
+  // Relieve del pie: solo la almohadilla del talón, de espalda
   const FOOT_BACK_FACET = [
     [[99, 468], [110, 468], [112, 474], [104.5, 478.5], [97, 474]]
   ].map(L);
@@ -208,7 +203,7 @@
     const base = LEG_BASE.concat(front ? FOOT_FRONT : FOOT_BACK);
     const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) => outline ? bodyPolys(base, f, 'bm-outline') :
       bodyPolys(base, f) +
-      bodyPolys(front ? FRONT_KNEE.concat(FOOT_FRONT_FACET) : FOOT_BACK_FACET, f, 'bm-facet') +
+      bodyPolys(front ? FRONT_KNEE : FOOT_BACK_FACET, f, 'bm-facet') +
       musclePolys(front ? FRONT_LEG : BACK_LEG, f));
     return one(false) + one(true);
   }

@@ -13,6 +13,10 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v1.9.3
+
+- Se quitan los dedos marcados del pie de frente; queda la forma lisa del pie.
+
 ## Novedades de la v1.9.2
 
 - Pies nuevos. De frente: el tobillo se abre hacia los dedos, con el dedo gordo y dos grupos de dedos marcados. De espalda: talón redondeado con su almohadilla y el antepié asomando a los lados.
