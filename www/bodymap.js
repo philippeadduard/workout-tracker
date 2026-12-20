@@ -22,7 +22,7 @@
   const FORE_ANGLE = -7;   // el antebrazo cae un poco hacia el cuerpo (codo relajado)
   const LEG_ANGLE = 4.5;   // apertura de piernas (grados)
   const PAD = 16;          // margen entre vistas
-  const H = 532;           // alto del lienzo
+  const H = 540;           // alto del lienzo
   const SHOULDER = [66, 96];
   const ELBOW = [66, 173];
   const HIP = [110, 234];
@@ -68,7 +68,26 @@
     [[91, 336], [113, 336], [116, 348], [111, 358], [94, 358], [88, 348]],
     // Pierna: abombada donde están los gemelos y fina desde donde terminan hasta el tobillo
     [[89, 351], [114, 351], [121, 372], [121.5, 388], [118, 410], [112, 425], [110, 452], [99, 454], [96.5, 430], [90, 412], [85.5, 392], [85.5, 372]],
-    [[93, 452], [113, 452], [118, 461], [117, 469], [97, 472], [87, 467], [89, 460]]
+  ].map(L);
+
+  // Pies. De frente: el tobillo angosto se abre hacia los dedos, con el lado del dedo
+  // gordo (adentro) más largo. De espalda: el talón redondeado y el antepié asomando a
+  // los lados.
+  const FOOT_FRONT = [
+    [[98.5, 451], [110.5, 451], [114, 458], [121, 465], [125, 472], [123, 479], [106, 481], [90, 479.5], [86, 473.5], [92, 463]]
+  ].map(L);
+  const FOOT_BACK = [
+    [[89, 468], [121, 468], [124, 474], [119, 480], [93, 480], [86, 474]],
+    [[98, 451], [111, 451], [114, 461], [115, 471], [112, 478], [104.5, 481], [97, 478], [94, 471], [95, 461]]
+  ].map(L);
+  // Relieves del pie: dedo gordo y dos grupos de dedos de frente, talón de espalda
+  const FOOT_FRONT_FACET = [
+    [[113, 473], [124.4, 473.5], [122.4, 478.8], [113.5, 480]],
+    [[101.6, 473], [112, 472.8], [112.5, 480.2], [102, 480.8]],
+    [[87.6, 474], [100.6, 473.2], [101, 480.8], [91, 479.2]]
+  ].map(L);
+  const FOOT_BACK_FACET = [
+    [[99, 468], [110, 468], [112, 474], [104.5, 478.5], [97, 474]]
   ].map(L);
 
   // ------------------------------------------------------------------
@@ -186,9 +205,10 @@
   const musclePolys = (list, f) => list.map(([id, p]) => poly(f(p), 'bm-muscle', id)).join('');
 
   function legs(front, outline = false) {
-    const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) => outline ? bodyPolys(LEG_BASE, f, 'bm-outline') :
-      bodyPolys(LEG_BASE, f) +
-      (front ? bodyPolys(FRONT_KNEE, f, 'bm-facet') : '') +
+    const base = LEG_BASE.concat(front ? FOOT_FRONT : FOOT_BACK);
+    const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) => outline ? bodyPolys(base, f, 'bm-outline') :
+      bodyPolys(base, f) +
+      bodyPolys(front ? FRONT_KNEE.concat(FOOT_FRONT_FACET) : FOOT_BACK_FACET, f, 'bm-facet') +
       musclePolys(front ? FRONT_LEG : BACK_LEG, f));
     return one(false) + one(true);
   }
