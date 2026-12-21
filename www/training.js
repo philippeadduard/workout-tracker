@@ -906,7 +906,6 @@ function renderTrain() {
     view.classList.add('hidden');
     home.classList.remove('hidden');
     stopClock();
-    document.querySelectorAll('[data-train-mode]').forEach((b) => b.classList.toggle('active', b.dataset.trainMode === trainMode));
     document.getElementById('paneRutinas').classList.toggle('hidden', trainMode !== 'rutinas');
     document.getElementById('paneSuelta').classList.toggle('hidden', trainMode !== 'suelta');
     if (trainMode === 'rutinas') {
@@ -915,7 +914,7 @@ function renderTrain() {
     }
     if (activeTab === 'entrenar') {
       document.getElementById('headerSubtitle').textContent =
-        trainMode === 'rutinas' ? 'Elige una rutina o empieza libre' : 'Una serie a la vez, sin rutina';
+        trainMode === 'rutinas' ? 'Tu semana y la rutina que toca' : 'Una serie a la vez, sin rutina';
     }
   }
 }
@@ -1726,7 +1725,8 @@ function initTraining(initSettings) {
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
-  trainMode = initSettings.train_mode === 'suelta' ? 'suelta' : 'rutinas';
+  // Siempre se abre en las rutinas; la serie suelta es un atajo, no un modo guardado
+  trainMode = 'rutinas';
   const wg = Number(initSettings.week_goal);
   weekGoal = wg >= 1 && wg <= 7 ? wg : 3;
   customExercises = Array.isArray(initSettings.custom_exercises) ? initSettings.custom_exercises.filter((c) => c && c.name) : [];
@@ -1751,9 +1751,9 @@ function initTraining(initSettings) {
 
   document.querySelectorAll('[data-train-mode]').forEach((b) => b.addEventListener('click', () => {
     trainMode = b.dataset.trainMode;
-    window.WTDB.setSetting('train_mode', trainMode);
     haptic('tick');
     renderTrain();
+    window.scrollTo({ top: 0, behavior: 'instant' });
     if (trainMode === 'suelta') renderEntryPanel();
   }));
 

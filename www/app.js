@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '1.9.5';
+const APP_VERSION = '2.0.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -18,14 +18,18 @@ const INITIAL_SEED = [
   { id: 'seed-1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 }
 ];
 
+// Cuatro pestañas abajo: Entrenar, Rangos, Progreso y Cuerpo. Progreso agrupa tres
+// vistas (ejercicios, músculos e historial) que se eligen con la barra de arriba.
 const TAB_META = {
-  entrenar: { title: 'Entrenar', sub: 'Elige una rutina o empieza libre' },
-  musculos: { title: 'Músculos', sub: 'Qué has trabajado y qué falta' },
-  cuerpo: { title: 'Cuerpo', sub: 'Peso, composición y nivel de fuerza' },
-  progreso: { title: 'Progreso', sub: 'Tu rango y tu evolución' },
-  historial: { title: 'Historial', sub: 'Todas tus series' },
+  entrenar: { title: 'Entrenar', sub: 'Tu semana y la rutina que toca' },
+  rangos: { title: 'Rangos', sub: 'Tu nivel de fuerza, músculo por músculo' },
+  progreso: { title: 'Progreso', sub: 'Cómo evoluciona cada ejercicio', parent: 'progreso' },
+  musculos: { title: 'Progreso', sub: 'Series por músculo: qué has trabajado y qué falta', parent: 'progreso' },
+  historial: { title: 'Progreso', sub: 'Todas tus series, día por día', parent: 'progreso' },
+  cuerpo: { title: 'Cuerpo', sub: 'Peso, composición y perfil' },
   ajustes: { title: 'Ajustes', sub: 'Equipo, respaldos y app' }
 };
+let lastProgressTab = 'progreso';
 
 let records = [];
 let settings = {
@@ -503,8 +507,17 @@ function switchTab(tabName) {
   document.querySelectorAll('.view').forEach((v) => {
     v.classList.toggle('active', v.id === `view-${tabName}`);
   });
+  const navTab = TAB_META[tabName].parent || tabName;
+  if (TAB_META[tabName].parent) lastProgressTab = tabName;
+  const subnav = document.getElementById('progressSubnav');
+  subnav.classList.toggle('hidden', navTab !== 'progreso');
+  subnav.querySelectorAll('[data-subtab]').forEach((b) => {
+    const on = b.dataset.subtab === tabName;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    const isAct = btn.dataset.tab === tabName;
+    const isAct = btn.dataset.tab === navTab;
     btn.classList.toggle('active', isAct);
     if (isAct) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
@@ -528,6 +541,8 @@ function switchTab(tabName) {
     renderMuscles();
   } else if (tabName === 'cuerpo') {
     requestAnimationFrame(() => renderBody());
+  } else if (tabName === 'rangos') {
+    renderRangos();
   }
 }
 
@@ -686,7 +701,6 @@ function renderProgress() {
     }
   }
 
-  if (typeof renderOverallRank === 'function') renderOverallRank(document.getElementById('overallRank'));
   renderProgressRank(selectedExerciseFilter, bestRM);
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
@@ -1645,8 +1659,10 @@ async function init() {
   // --- EVENTOS ---
 
   // Bottom tabs
+  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab)));
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    // Progreso vuelve a la última sección que usaste (ejercicios, músculos o historial)
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab === 'progreso' ? lastProgressTab : btn.dataset.tab));
   });
 
   // Header

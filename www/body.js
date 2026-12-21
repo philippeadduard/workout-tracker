@@ -308,6 +308,7 @@ function bindRankProfilePrompt(root, onDone) {
     showToast('Listo, ya tienes rangos');
     if (activeTab === 'cuerpo') renderBody();
     if (activeTab === 'musculos') renderMuscles();
+    if (activeTab === 'rangos') renderRangos();
     onDone();
   });
 }
@@ -362,7 +363,7 @@ function renderBody() {
   document.getElementById('bodyChartCard').classList.toggle('hidden', pts.length < 1);
   if (bodyChart && pts.length) bodyChart.setData({ mode: 'body', points: pts, zoom: true, noPr: true });
 
-  renderStrengthSummary();
+  if (document.getElementById('strengthSummary')) renderStrengthSummary();
 
   // Perfil
   document.querySelectorAll('[data-sex]').forEach((b) => b.classList.toggle('active', b.dataset.sex === profile.sex));
@@ -459,7 +460,10 @@ function overallRankHtml() {
       <span>${t.name}</span>
       <small>${rankPoints(t.min).toLocaleString('es-CL')}</small>
     </li>`).join('')}</ol>
+    <div class="bodymap-wrap or-map"></div>
+    <div class="group-legend tier-legend">${tierLegendHtml()}</div>
     <p class="caption or-explain">Es el promedio de tus ${o.ok.length} ${o.ok.length === 1 ? 'músculo' : 'músculos'} con rango. Cada músculo suma de 0 a 5.000 pts según su mejor 1RM frente a gente de tu sexo, peso y edad.${o.next ? ` Te faltan ${needed.toLocaleString('es-CL')} pts de promedio para ${o.next.name}: lo más rápido es subir los músculos más bajos.` : ' Estás en el rango máximo.'}</p>
+    <div class="section-head or-mu-head"><h2>Tus músculos</h2><span class="caption">de más bajo a más alto</span></div>
     <div class="or-muscles">${sorted.map((x, i) => `<button type="button" class="or-mu${i < lowest.length && o.next ? ' low' : ''}" data-or-muscle="${x.id}" style="--tc:${x.r.tier.color}">
       ${rankBadge(x.r.tier, 20)}<span>${escapeHtml(CAT().muscle(x.id).name)}</span><b>${rankPoints(x.r.score).toLocaleString('es-CL')}</b>
     </button>`).join('')}</div>
@@ -468,8 +472,21 @@ function overallRankHtml() {
 
 function renderOverallRank(el) {
   el.innerHTML = overallRankHtml();
+  const map = el.querySelector('.or-map');
+  if (map) {
+    const o = overallRank();
+    window.WTBodyMap.render(map, {
+      fill: (id) => rankFill(o.byId.get(id)),
+      onSelect: (id) => openMuscleSheet(id)
+    });
+  }
   el.querySelectorAll('[data-or-muscle]').forEach((b) => b.addEventListener('click', () => openMuscleSheet(b.dataset.orMuscle)));
   bindRankProfilePrompt(el, () => renderOverallRank(el));
+}
+
+/** Pestaña Rangos: todo lo de rangos en un solo lugar. */
+function renderRangos() {
+  renderOverallRank(document.getElementById('rangosView'));
 }
 
 function renderStrengthSummary() {

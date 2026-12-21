@@ -2105,3 +2105,44 @@ html, body {
   background: var(--surface-3); color: var(--text); font-size: 1.2rem; font-weight: 700;
 }
 .wk-step:disabled { opacity: 0.35; }
+
+/* =========================================================================
+   v2.0 — orden: 4 pestañas, subnavegación de Progreso
+   ========================================================================= */
+.subnav {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  margin: 2px max(var(--pad), calc(var(--safe-right) + 12px)) 6px max(var(--pad), calc(var(--safe-left) + 12px));
+  border-bottom: 1px solid var(--line-strong);
+}
+.subnav-btn {
+  position: relative; min-height: 46px;
+  background: none; border: 0; color: var(--muted);
+  font-family: var(--font-num); font-weight: 700; font-size: 1.12rem; letter-spacing: 0.02em;
+}
+.subnav-btn.active { color: var(--text); }
+.subnav-btn.active::after {
+  content: ''; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 3px;
+  background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: skewX(-20deg);
+}
+
+/* Entrenar: otras formas de entrenar, en una fila de tres */
+.quick-start.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quick-start.three .qs-btn { min-height: 96px; padding: 12px 10px; }
+.quick-start.three .qs-title { font-size: 1.08rem; }
+.quick-start.three .qs-sub { font-size: 0.8rem; }
+.train-hero + .section-head { margin-top: 6px; }
+.routine-list + .section-head { margin-top: 26px; }
+
+.btn-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 40px; margin: 0 0 8px -6px; padding: 0 8px;
+  background: none; border: 0; color: var(--text-2);
+  font-family: var(--font-num); font-weight: 700; font-size: 1.05rem;
+}
+
+/* Rangos */
+.or-map { margin: 6px 0 4px; }
+.or-card .tier-legend { margin-bottom: 12px; }
+.or-mu-head { margin: 4px 0 10px; }
+.or-mu-head h2 { font-size: 1.15rem; }
+#view-rangos .source-note { margin-top: 16px; }

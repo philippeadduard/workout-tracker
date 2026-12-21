@@ -13,6 +13,14 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.0.0
+
+- **App reordenada en 4 pestañas**, cada cosa en un solo lugar:
+  - **Entrenar**: tu semana y la rutina que toca arriba, luego tus rutinas y al final otras formas de entrenar (por músculos, libre o una serie suelta).
+  - **Rangos** (nueva): rango general con la escalera, la figura pintada por rango y tus músculos de más bajo a más alto. Antes estaba repartido entre Músculos, Cuerpo y Progreso.
+  - **Progreso**: tres secciones arriba (Ejercicios, Músculos e Historial). Recuerda la última que usaste.
+  - **Cuerpo**: solo peso, composición, mediciones y perfil.
+
 ## Novedades de la v1.9.5
 
 - El ajuste por edad llega hasta los 95 años (antes se detenía en 80; sobre 80 se extiende la pendiente de McCulloch).
