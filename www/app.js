@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -381,6 +381,7 @@ function getOpenOverlayIds() {
     'sheetRoutine',
     'sheetRoutineEdit',
     'sheetMuscle',
+    'sheetMusclePick',
     'sheetExercisePicker',
     'sheetEditSet',
     'sheetMuscleEdit',
@@ -1024,7 +1025,10 @@ function renderExercisePickerList(rawQuery) {
       if (!statFolds.has(foldText(c.name))) statsList.push({ name: c.name, last: null, bestRM: null });
     });
   }
-  const filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
+  let filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
+  // Al elegir para entrenar: arriba solo los 5 recientes; el resto aparece ordenado por
+  // músculo más abajo (sin búsqueda). Con búsqueda se muestran todos los que coinciden.
+  if (pickerMode !== 'filter') filtered = filtered.filter((st) => st.last).slice(0, qFold ? 999 : 5);
   const exactExists = statsList.some((s) => foldText(s.name) === qFold) ||
     (pickerMode !== 'filter' && Boolean(window.WTCatalog.findExercise(trimmed)));
 
@@ -1062,13 +1066,13 @@ function renderExercisePickerList(rawQuery) {
     if (!listEl.children.length && pickerMode !== 'filter') {
       const h = document.createElement('p');
       h.className = 'list-heading';
-      h.textContent = 'Tus ejercicios';
+      h.textContent = qFold ? 'Ya los hiciste' : 'Recientes';
       listEl.appendChild(h);
     }
     listEl.appendChild(btn);
   });
 
-  const catalogCount = pickerMode !== 'filter' ? appendCatalogToPicker(listEl, qFold, statsList.map((s) => s.name)) : 0;
+  const catalogCount = pickerMode !== 'filter' ? appendCatalogToPicker(listEl, qFold, filtered.map((s) => s.name), statsList) : 0;
   if (filtered.length === 0 && catalogCount === 0) {
     listEl.innerHTML = `<div class="empty-inline">${pickerMode !== 'filter' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
   }

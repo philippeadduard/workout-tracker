@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.1.0
+
+- **Catálogo de 109 ejercicios** (antes 58), todos con barra, mancuernas, banco, TRX o peso corporal: remo Pendlay, push press, peso muerto sumo, press Arnold, remo con pecho apoyado, curl inclinado, curl Zottman, zancadas inversas y laterales, sentadilla sumo, face pull y pistol en TRX, flexiones diamante, pike y declinadas, rueda abdominal con barra, y más.
+- **Lista de ejercicios ordenada**: arriba tus 5 recientes y después todos agrupados por músculo, en el orden de la figura (pecho, hombros, brazos, espalda, piernas, abdomen), con los básicos primero.
+- **Por músculos: eliges los ejercicios**. Tras tocar los músculos aparece cada músculo con sus ejercicios; viene marcada una sugerencia y puedes sumar o quitar antes de crear la sesión.
+
 ## Novedades de la v2.0.0
 
 - **App reordenada en 4 pestañas**, cada cosa en un solo lugar:

@@ -2146,3 +2146,45 @@ html, body {
 .or-mu-head { margin: 4px 0 10px; }
 .or-mu-head h2 { font-size: 1.15rem; }
 #view-rangos .source-note { margin-top: 16px; }
+
+/* Selector de ejercicios agrupado por músculo */
+.list-heading.picker-group {
+  display: flex; align-items: center; gap: 8px;
+  position: sticky; top: 0; z-index: 1;
+  margin: 14px 0 4px; padding: 8px 2px 6px;
+  background: var(--surface);
+  color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.05rem;
+  text-transform: none; letter-spacing: 0.01em;
+  border-bottom: 1px solid var(--line);
+}
+.list-heading.picker-group .gdot { background: var(--mc); }
+
+/* Por músculos: elegir ejercicios */
+.mp-intro { margin: -4px 0 10px; }
+.mp-body { display: grid; gap: 18px; padding-bottom: 8px; }
+.mp-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-family: var(--font-num); font-weight: 700; font-size: 1.2rem;
+}
+.mp-head .gdot { background: var(--mc); }
+.mp-head span { margin-left: auto; font-family: var(--font-ui); font-size: 0.82rem; font-weight: 600; color: var(--gold); }
+.mp-grid { display: grid; gap: 6px; }
+.mp-item {
+  display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px;
+  min-height: 50px; padding: 8px 12px 8px 8px; text-align: left;
+  border: 1px solid var(--line-strong); border-radius: 4px;
+  background: var(--surface-2); color: var(--text);
+}
+.mp-check {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 3px;
+  background: var(--surface-3); color: var(--muted); font-weight: 800;
+}
+.mp-name { font-weight: 600; }
+.mp-dose { font-family: var(--font-num); font-weight: 700; color: var(--muted); white-space: nowrap; }
+.mp-item.on { border-color: color-mix(in srgb, var(--mc) 70%, transparent); background: color-mix(in srgb, var(--mc) 14%, var(--surface-2)); }
+.mp-item.on .mp-check { background: var(--mc); color: #0a0a0a; }
+.mp-item.on .mp-dose { color: var(--text-2); }
+.mp-foot {
+  position: sticky; bottom: 0; padding: 12px 0 calc(6px + var(--safe-bottom));
+  background: linear-gradient(180deg, transparent, var(--surface) 30%);
+}

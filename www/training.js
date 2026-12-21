@@ -395,34 +395,75 @@ function renderPickerFilters() {
   });
 }
 
-function appendCatalogToPicker(listEl, qFold, ownNames) {
-  const ownFold = new Set(ownNames.map((n) => foldText(n)));
-  const items = CAT().EXERCISES.filter((e) =>
-    hasEquipment(e) &&
-    !ownFold.has(foldText(e.name)) &&
+/**
+ * Todos los ejercicios disponibles (catálogo con tu equipo + los que creaste), agrupados por
+ * su músculo principal en el orden de la figura: pecho, hombros, brazos, espalda, piernas y
+ * abdomen. Dentro de cada músculo, primero los básicos y luego por nombre.
+ */
+function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
+  const shown = new Set(shownNames.map((n) => foldText(n)));
+  const lastBy = new Map(statsList.filter((st) => st.last).map((st) => [foldText(st.name), st]));
+  const pool = new Map();
+  CAT().EXERCISES.forEach((e) => {
+    if (hasEquipment(e)) pool.set(foldText(e.name), { name: e.name, compound: Boolean(e.compound), equipment: e.equipment });
+  });
+  customExercises.forEach((c) => {
+    const k = foldText(c.name);
+    if (!pool.has(k)) pool.set(k, { name: c.name, compound: false, equipment: Array.isArray(c.equipment) ? c.equipment : [], custom: true });
+  });
+  // Ejercicios con series que no están en el catálogo ni como propios (nombres antiguos)
+  lastBy.forEach((st, k) => { if (!pool.has(k)) pool.set(k, { name: st.name, compound: false, equipment: [] }); });
+
+  const items = [...pool.values()].filter((e) =>
+    !shown.has(foldText(e.name)) &&
     (!qFold || foldText(e.name).includes(qFold)) &&
     exerciseMatchesGroup(e.name)
   );
   if (!items.length) return 0;
-  const h = document.createElement('p');
-  h.className = 'list-heading';
-  h.textContent = 'Del catálogo';
-  listEl.appendChild(h);
+
+  const order = CAT().MUSCLES.map((m) => m.id);
+  const byMuscle = new Map(order.map((id) => [id, []]));
+  const other = [];
   items.forEach((e) => {
+    const m = getExerciseMuscles(e.name).primary[0];
+    (byMuscle.get(m) || other).push(e);
+  });
+  const sortFn = (x, y) => Number(y.compound) - Number(x.compound) || x.name.localeCompare(y.name, 'es');
+
+  const addHeading = (text, color) => {
+    const h = document.createElement('p');
+    h.className = 'list-heading picker-group';
+    if (color) h.style.setProperty('--mc', color);
+    h.innerHTML = `${color ? '<i class="gdot"></i>' : ''}${escapeHtml(text)}`;
+    listEl.appendChild(h);
+  };
+  const addItem = (e) => {
+    const st = lastBy.get(foldText(e.name));
+    const eqNames = e.equipment.map((id) => CAT().EQUIPMENT.find((x) => x.id === id)?.name).filter(Boolean).join(', ');
+    const sub = st ? `${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : e.custom ? 'Creado por ti' : eqNames;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'picker-item';
-    const eqNames = e.equipment.map((id) => CAT().EQUIPMENT.find((x) => x.id === id)?.name).join(', ');
     btn.innerHTML = `
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(e.name)}</span>
-        <span class="picker-item-sub">${escapeHtml(eqNames)}</span>
+        <span class="picker-item-sub">${escapeHtml(sub)}</span>
         <span class="muscle-tags">${muscleTagsHtml(e.name, { max: 3, compact: true })}</span>
       </div>
       <span class="picker-add" aria-hidden="true">+</span>`;
-    btn.addEventListener('click', () => selectExerciseFromPicker(e.name, true));
+    btn.addEventListener('click', () => selectExerciseFromPicker(e.name, !st));
     listEl.appendChild(btn);
+  };
+  byMuscle.forEach((list, id) => {
+    if (!list.length) return;
+    const mu = CAT().muscle(id);
+    addHeading(mu.name, CAT().group(mu.group).color);
+    list.sort(sortFn).forEach(addItem);
   });
+  if (other.length) {
+    addHeading('Otros', '');
+    other.sort(sortFn).forEach(addItem);
+  }
   return items.length;
 }
 
@@ -1423,7 +1464,7 @@ function syncMuscleControls() {
   const n = multiSelected.size;
   const buildBtn = document.getElementById('btnBuildSession');
   buildBtn.disabled = n === 0;
-  buildBtn.textContent = n ? `Crear sesión (${n})` : 'Crear sesión';
+  buildBtn.textContent = n ? `Elegir ejercicios (${n})` : 'Elegir ejercicios';
   document.getElementById('multiHint').textContent = n
     ? [...multiSelected].map((id) => CAT().muscle(id).name).join(', ')
     : 'Toca en la figura o en la lista los músculos que quieres entrenar hoy.';
@@ -1680,33 +1721,93 @@ function buildSessionItems(muscleIds) {
       used.add(foldText(c.name));
       // Mismo criterio que Push / Pull / Legs: series al fallo, básicos pesados con
       // descanso largo y aislamiento en 8–12 con 2 series
-      chosen.push(c.compound
-        ? { name: c.name, sets: 3, reps: '6–8', rest: 150 }
-        : { name: c.name, sets: 2, reps: '8–12', rest: 90 });
+      chosen.push(sessionItemFor(c.name));
     });
   }
   return chosen.sort((a, b) => b.rest - a.rest).slice(0, 7);
 }
 
+const sessionItemFor = (name) => (CAT().findExercise(name)?.compound
+  ? { name, sets: 3, reps: '6–8', rest: 150 }
+  : { name, sets: 2, reps: '8–12', rest: 90 });
+
+let musclePick = { ids: [], chosen: new Set() };
+
+/** Paso 2 de "Por músculos": por cada músculo elegido, sus ejercicios para marcar. */
 function buildSessionFromMuscles() {
   const ids = [...multiSelected];
-  const items = buildSessionItems(ids);
-  if (!items.length) {
-    showToast('No encontré ejercicios para esos músculos con tu equipo', 'error');
-    return;
-  }
+  if (!ids.length) return;
+  const suggested = buildSessionItems(ids).map((it) => it.name);
+  musclePick = { ids, chosen: new Set(suggested) };
+  renderMusclePick();
+  openOverlay('sheetMusclePick');
+}
+
+function renderMusclePick() {
+  const body = document.getElementById('musclePickBody');
+  const seen = new Set();
+  body.innerHTML = '';
+  musclePick.ids.forEach((id) => {
+    const mu = CAT().muscle(id);
+    const { own, catalog } = exercisesForMuscle(id);
+    const names = [
+      ...own.filter(({ m }) => m.primary.includes(id)).map(({ st }) => st.name),
+      ...catalog.filter((e) => e.primary.includes(id)).map((e) => e.name)
+    ].filter((n) => !seen.has(foldText(n)));
+    names.forEach((n) => seen.add(foldText(n)));
+    const sec = document.createElement('section');
+    sec.className = 'mp-section';
+    sec.style.setProperty('--mc', CAT().group(mu.group).color);
+    const count = names.filter((n) => musclePick.chosen.has(n)).length;
+    sec.innerHTML = `<h4 class="mp-head"><i class="gdot"></i>${escapeHtml(mu.name)}<span>${count ? `${count} elegido${count === 1 ? '' : 's'}` : ''}</span></h4>`;
+    if (!names.length) {
+      sec.insertAdjacentHTML('beforeend', '<p class="caption">No hay ejercicios con tu equipo para este músculo.</p>');
+    }
+    const grid = document.createElement('div');
+    grid.className = 'mp-grid';
+    names.forEach((n) => {
+      const on = musclePick.chosen.has(n);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `mp-item${on ? ' on' : ''}`;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const it = sessionItemFor(n);
+      b.innerHTML = `<span class="mp-check" aria-hidden="true">${on ? '✓' : '+'}</span><span class="mp-name">${escapeHtml(n)}</span><span class="mp-dose">${it.sets} × ${it.reps}</span>`;
+      b.addEventListener('click', () => {
+        if (musclePick.chosen.has(n)) musclePick.chosen.delete(n);
+        else musclePick.chosen.add(n);
+        haptic('tick');
+        renderMusclePick();
+      });
+      grid.appendChild(b);
+    });
+    sec.appendChild(grid);
+    body.appendChild(sec);
+  });
+  const n = musclePick.chosen.size;
+  const btn = document.getElementById('btnMusclePickCreate');
+  btn.disabled = n === 0;
+  btn.textContent = n ? `Crear sesión con ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}` : 'Elige al menos un ejercicio';
+}
+
+function createSessionFromMusclePick() {
+  const ids = musclePick.ids;
+  // Básicos primero (descanso más largo), en el orden en que se eligieron
+  const items = [...musclePick.chosen].map(sessionItemFor).sort((a, b) => b.rest - a.rest);
+  if (!items.length) return;
   const names = ids.map((id) => CAT().muscle(id).name);
   const r = {
     id: newId('r'),
     name: names.length <= 3 ? names.join(', ') : `${names.slice(0, 2).join(', ')} y ${names.length - 2} más`,
-    desc: 'Sesión armada según los músculos que elegiste. Todas las series al fallo.',
+    desc: 'Sesión armada con los ejercicios que elegiste. Todas las series al fallo.',
     failure: true,
     items
   };
   multiMode = false;
   multiSelected.clear();
+  closeOverlay('sheetMusclePick');
   renderMuscles();
-  openRoutineSheet(r, { generated: true });
+  setTimeout(() => openRoutineSheet(r, { generated: true }), 220);
 }
 
 // =====================================================================
@@ -1823,6 +1924,7 @@ function initTraining(initSettings) {
   });
   on('btnCancelMulti', 'click', () => { multiMode = false; multiSelected.clear(); renderMuscles(); });
   on('btnBuildSession', 'click', buildSessionFromMuscles);
+  on('btnMusclePickCreate', 'click', createSessionFromMusclePick);
   on('btnRestoreRoutines', 'click', restoreSuggestedRoutines);
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => {
     muscleRange = b.dataset.range === 'rank' ? 'rank' : Number(b.dataset.range);

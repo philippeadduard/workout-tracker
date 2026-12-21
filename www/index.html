@@ -184,7 +184,7 @@
           <p id="multiHint">Toca los músculos que quieres entrenar hoy.</p>
           <div class="btn-row">
             <button id="btnCancelMulti" class="btn btn-secondary" type="button">Cancelar</button>
-            <button id="btnBuildSession" class="btn btn-primary" type="button" disabled>Crear sesión</button>
+            <button id="btnBuildSession" class="btn btn-primary" type="button" disabled>Elegir ejercicios</button>
           </div>
         </div>
 
@@ -390,9 +390,9 @@
         <div class="settings-group">
           <div class="section-head">
             <h2>Actualizaciones</h2>
-            <button id="versionBadge" class="status-pill" type="button">v2.0.0</button>
+            <button id="versionBadge" class="status-pill" type="button">v2.1.0</button>
           </div>
-          <span id="currentVersionText" class="hidden">v2.0.0</span>
+          <span id="currentVersionText" class="hidden">v2.1.0</span>
           <div class="field">
             <label for="repoInput">Repositorio en GitHub</label>
             <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
@@ -489,6 +489,22 @@
       </div>
       <div id="muscleSheetHead"></div>
       <div id="muscleSheetBody" class="ms-body"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: ELEGIR EJERCICIOS POR MÚSCULO ============ -->
+  <div id="sheetMusclePick" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="musclePickTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="musclePickTitle">Elige tus ejercicios</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetMusclePick" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="caption mp-intro">Te marqué una sugerencia por músculo. Toca para sumar o quitar ejercicios.</p>
+      <div id="musclePickBody" class="mp-body"></div>
+      <div class="mp-foot">
+        <button id="btnMusclePickCreate" class="btn btn-primary btn-full btn-lg" type="button">Crear sesión</button>
+      </div>
     </div>
   </div>
 
