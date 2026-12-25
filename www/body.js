@@ -62,6 +62,17 @@ async function setTodayWeight(peso) {
   await saveBodyLog();
 }
 
+/** Anota el % de grasa de hoy si es distinto al último. */
+async function setTodayFat(grasa) {
+  const last = latestWith('grasa');
+  if (grasa === null || (last && last.grasa === grasa)) return;
+  const fecha = todayISO();
+  const today = bodyLog.find((e) => e.fecha === fecha);
+  if (today) today.grasa = grasa;
+  else bodyLog.push({ id: uid(), fecha, peso: null, grasa, musculo: null, cintura: null, createdAt: Date.now() });
+  await saveBodyLog();
+}
+
 function openBodyEntry(entry) {
   editingBodyId = entry ? entry.id : null;
   document.getElementById('bodyEntryTitle').textContent = entry ? 'Editar medición' : 'Nueva medición';

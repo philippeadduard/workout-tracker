@@ -27,12 +27,14 @@ const MAX_AMOUNT = { g: 5000, ml: 5000, u: 50 };
 let foodLog = [];        // [{ id, fecha, meal, foodId, name, brand, unit, amount, portion, qty, kcal, p, c, f, createdAt }]
 let customFoods = [];    // creados por ti y productos escaneados que ya usaste
 let foodFavs = [];       // ids
-let foodGoal = null;     // { objective, activity, manual, kcal, protein }
+let foodGoal = null;     // { objective, daily, trainDays, trainMin, rates, target, manual, kcal, protein }
 let foodDate = '';       // '' = hoy; si no, el día que se está mirando
 let fp = null;           // buscador abierto: { meal, fecha, filter, added, online }
 let fd = null;           // detalle abierto: { food, entry, meal, portions, idx, qty }
 let ff = null;           // formulario de alimento propio: { food, basis, barcode, onSaved }
 let goalDraft = null;
+let goalEdit = false;        // hoja de meta mostrando el formulario de datos
+let foodDays = 5;            // días por semana que piden las rachas de comida
 
 const FOODS = () => window.WTFoods;
 const round1 = (n) => Math.round((n + Number.EPSILON) * 10) / 10;
@@ -272,29 +274,30 @@ async function repeatMeal(meal) {
 // META DEL DÍA
 // =====================================================================
 
-const ACTIVITY = [
-  { id: 'poca', name: 'Poca', desc: 'Sentado casi todo el día, casi sin entrenar', f: 1.2 },
-  { id: 'ligera', name: 'Ligera', desc: 'Entrenas 1 a 3 días', f: 1.375 },
-  { id: 'media', name: 'Media', desc: 'Entrenas 4 a 5 días o caminas mucho', f: 1.55 },
-  { id: 'alta', name: 'Alta', desc: 'Entrenas 6 a 7 días o tienes trabajo físico', f: 1.725 }
+// Actividad del día SIN contar el entrenamiento, que se suma aparte
+const DAILY = [
+  { id: 'sentado', name: 'Casi todo sentado', desc: 'Oficina, estudio, casa', f: 1.2 },
+  { id: 'mixto', name: 'Mixto', desc: 'Parado a ratos, caminas algo', f: 1.35 },
+  { id: 'movido', name: 'En movimiento', desc: 'De pie o caminando buena parte del día', f: 1.5 },
+  { id: 'fisico', name: 'Trabajo físico', desc: 'Construcción, bodega, campo', f: 1.7 }
 ];
+const OLD_ACTIVITY = { poca: 'sentado', ligera: 'sentado', media: 'mixto', alta: 'movido' };
+const TRAIN_MINUTES = [30, 45, 60, 75, 90, 120];
+const TRAIN_MET = 5; // pesas con ganas; se descuenta 1 MET porque el reposo ya está contado
 
 const OBJECTIVES = {
-  bajar: { name: 'Bajar grasa', prot: 2 },
+  bajar: { name: 'Bajar grasa', prot: 2, rate: 0.5, min: 0.2, max: 1 },
   mantener: { name: 'Mantener', prot: 1.6 },
-  ganar: { name: 'Ganar músculo', prot: 1.8 }
+  ganar: { name: 'Ganar músculo', prot: 1.8, rate: 0.25, min: 0.1, max: 0.5 }
 };
+const KCAL_PER_KG = 7700;
 
 const minKcal = () => (profile.sex === 'female' ? 1200 : 1500);
 
-function defaultActivity() {
-  if (weekGoal >= 6) return 'alta';
-  return weekGoal >= 4 ? 'media' : 'ligera';
-}
-
-/** Gasto en reposo: Mifflin-St Jeor en adultos y Schofield (10 a 18 años) en menores. */
-function restingKcal(bw, cm, age, sex) {
+/** Gasto en reposo. Con % de grasa, Katch-McArdle; sin él, Mifflin-St Jeor; menores, Schofield. */
+function restingKcal(bw, cm, age, sex, fat = null) {
   if (age < 18) return sex === 'female' ? 13.384 * bw + 692.6 : 17.686 * bw + 658.2;
+  if (fat) return 370 + 21.6 * bw * (1 - fat / 100);
   return 10 * bw + 6.25 * cm - 5 * age + (sex === 'female' ? -161 : 5);
 }
 
@@ -302,45 +305,206 @@ function goalInputs() {
   const bw = currentBodyweight();
   const age = currentAge();
   if (!bw || !age || !profile.heightCm || !profile.sex) return null;
-  return { bw, age, cm: profile.heightCm, sex: profile.sex };
+  const g = latestWith('grasa');
+  const fat = g && g.grasa >= 4 && g.grasa <= 60 ? g.grasa : null;
+  return { bw, age, cm: profile.heightCm, sex: profile.sex, fat };
 }
 
-/** Bajar de peso no se ofrece a menores ni a quien ya está bajo el peso saludable. */
+/** Peso más bajo que se puede poner de meta: IMC 18,5. */
+const lowestTarget = (x) => Math.ceil(18.5 * Math.pow(x.cm / 100, 2) * 2) / 2;
+
+/** Bajar de peso no se ofrece a menores ni a quien ya está en el límite del peso saludable. */
 function cutBlocked(x) {
   if (!x) return '';
   if (x.age < 18) return 'menor';
-  if (bmi(x.bw, x.cm) < 18.5) return 'peso';
+  if (x.bw - lowestTarget(x) < 1) return 'peso';
   return '';
 }
 
-function suggestGoal(objective, activity) {
+function rateRange(objective, x) {
+  const o = OBJECTIVES[objective];
+  return { min: o.min, max: objective === 'ganar' && x.age < 18 ? 0.25 : o.max };
+}
+
+function targetRange(objective, x) {
+  if (objective === 'bajar') return { min: lowestTarget(x), max: Math.floor((x.bw - 0.5) * 2) / 2 };
+  return { min: Math.ceil((x.bw + 0.5) * 2) / 2, max: Math.floor((x.bw + 30) * 2) / 2 };
+}
+
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+/** Deja objetivo, ritmo y peso meta dentro de lo que corresponde para esta persona. */
+function fitGoal(g, x) {
+  const out = { ...g, rates: { ...g.rates } };
+  if (out.objective === 'bajar' && cutBlocked(x)) out.objective = 'mantener';
+  if (out.objective === 'mantener') return out;
+  const r = rateRange(out.objective, x);
+  out.rates[out.objective] = clamp(out.rates[out.objective] || OBJECTIVES[out.objective].rate, r.min, r.max);
+  const t = targetRange(out.objective, x);
+  const base = out.objective === 'bajar' ? x.bw * 0.93 : x.bw * 1.05;
+  const wanted = out.target && (out.objective === 'bajar' ? out.target < x.bw : out.target > x.bw) ? out.target : Math.round(base * 2) / 2;
+  out.target = clamp(wanted, t.min, t.max);
+  return out;
+}
+
+/**
+ * Gasto y meta para un peso dado (sirve para hoy y para cada semana de la proyección).
+ * La meta nunca baja del gasto en reposo ni de minKcal(): si eso frena el ritmo, `limited`.
+ */
+function planAt(g, x, bw = x.bw) {
+  // Al cambiar de peso, el reposo cambia unas 10 kcal por kilo
+  const rest = restingKcal(x.bw, x.cm, x.age, x.sex, x.fat) + 10 * (bw - x.bw);
+  const daily = DAILY.find((a) => a.id === g.daily) || DAILY[0];
+  const train = ((TRAIN_MET - 1) * bw * (g.trainMin / 60) * g.trainDays) / 7;
+  const tdee = rest * daily.f + train;
+  const rate = g.objective === 'mantener' ? 0 : g.rates[g.objective];
+  const step = ((rate / 100) * bw * KCAL_PER_KG) / 7;
+  const wanted = g.objective === 'bajar' ? tdee - step : g.objective === 'ganar' ? tdee + step : tdee;
+  const kcal = Math.max(wanted, g.objective === 'bajar' ? rest : 0, minKcal());
+  return { rest, train, tdee, kcal, limited: g.objective === 'bajar' && kcal - wanted > 15 };
+}
+
+function macrosFor(kcal, protein, x) {
+  const refKg = Math.min(x.bw, 28 * Math.pow(x.cm / 100, 2));
+  const fat = Math.max(0.7 * refKg, (kcal * 0.27) / 9);
+  return { fat: Math.round(fat / 5) * 5, carb: Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4 / 5) * 5) };
+}
+
+function suggestGoal(draft) {
   const x = goalInputs();
   if (!x) return null;
-  const obj = objective === 'bajar' && cutBlocked(x) ? 'mantener' : objective;
-  const rest = restingKcal(x.bw, x.cm, x.age, x.sex);
-  const act = ACTIVITY.find((a) => a.id === activity) || ACTIVITY[1];
-  const total = rest * act.f;
-  let kcal = total;
-  if (obj === 'bajar') kcal = total - Math.min(500, total * 0.15);
-  if (obj === 'ganar') kcal = total + Math.min(300, total * 0.1);
-  kcal = Math.max(kcal, rest, minKcal());
+  const g = fitGoal(draft, x);
+  const plan = planAt(g, x);
   // Con mucho sobrepeso la proteína se calcula sobre un peso de referencia (IMC 28)
   const refKg = Math.min(x.bw, 28 * Math.pow(x.cm / 100, 2));
+  const fast = g.objective === 'bajar' && g.rates.bajar > 0.7 ? 0.2 : 0;
   return {
-    kcal: Math.round(kcal / 10) * 10,
-    protein: Math.round((refKg * OBJECTIVES[obj].prot) / 5) * 5,
-    maintenance: Math.round(total / 10) * 10
+    kcal: Math.round(plan.kcal / 10) * 10,
+    protein: Math.round((refKg * (OBJECTIVES[g.objective].prot + fast)) / 5) * 5,
+    maintenance: Math.round(plan.tdee / 10) * 10,
+    rest: Math.round(plan.rest / 10) * 10,
+    train: Math.round(plan.train / 10) * 10,
+    limited: plan.limited
   };
+}
+
+/**
+ * Peso semana a semana. Recalcula el gasto con cada peso, así que la curva se va aplanando.
+ * reached: llega a la meta; stuck: con esas calorías se estabiliza antes.
+ */
+function projectWeight(draft) {
+  const x = goalInputs();
+  if (!x) return null;
+  const g = fitGoal(draft, x);
+  if (g.objective === 'mantener' || x.age < 18) return null;
+  const sign = g.objective === 'bajar' ? -1 : 1;
+  const points = [{ week: 0, kg: x.bw }];
+  let kg = x.bw;
+  for (let week = 1; week <= 156; week++) {
+    const p = planAt(g, x, kg);
+    const delta = (((g.manual ? g.kcal : p.kcal) - p.tdee) * 7) / KCAL_PER_KG;
+    if (delta * sign < 0.02) return { points, reached: false, stuck: true, target: g.target, kg };
+    const next = kg + delta;
+    if ((next - g.target) * sign >= 0) {
+      points.push({ week: week - 1 + (g.target - kg) / delta, kg: g.target });
+      return { points, reached: true, target: g.target, weeks: points.at(-1).week, first: Math.abs(points[1].kg - x.bw) / points[1].week };
+    }
+    kg = next;
+    points.push({ week, kg });
+  }
+  return { points, reached: false, target: g.target, kg };
 }
 
 /** Meta vigente. Si no la fijaste a mano, sigue a tu peso actual. */
 function currentGoal() {
   if (!foodGoal) return null;
-  if (!foodGoal.manual) {
-    const s = suggestGoal(foodGoal.objective, foodGoal.activity);
-    if (s) return { kcal: s.kcal, protein: s.protein };
+  const x = goalInputs();
+  const s = foodGoal.manual ? null : suggestGoal(foodGoal);
+  const base = s || (foodGoal.kcal > 0 ? foodGoal : null);
+  if (!base) return null;
+  return { kcal: base.kcal, protein: base.protein, ...(x ? macrosFor(base.kcal, base.protein, x) : {}) };
+}
+
+/** "12 de abril", con año solo si no es este. */
+function weeksAheadText(weeks) {
+  const d = new Date();
+  d.setDate(d.getDate() + Math.round(weeks * 7));
+  const o = { day: 'numeric', month: 'long' };
+  if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+  return d.toLocaleDateString('es-CL', o);
+}
+
+// =====================================================================
+// RACHAS: semanas seguidas, con los días por semana que tú eliges
+// =====================================================================
+
+/**
+ * test(iso) dice si ese día cuenta. La semana en curso suma al cumplirla y, mientras no,
+ * no corta la racha (igual que en Entrenar).
+ */
+function weekStreak(test, need) {
+  const today = todayISO();
+  const count = (monday) => {
+    let n = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = shiftISO(monday, i);
+      if (d <= today && test(d)) n += 1;
+    }
+    return n;
+  };
+  const monday = isoOf(weekStart(today));
+  const first = foodLog.reduce((m, e) => (e.fecha < m ? e.fecha : m), today);
+  const weeks = [];
+  for (let m = monday; shiftISO(m, 6) >= first && weeks.length < 520; m = shiftISO(m, -7)) weeks.push(count(m));
+  const now = weeks[0] || 0;
+  const met = weeks.map((n) => n >= need);
+  let streak = met[0] ? 1 : 0;
+  for (let i = 1; i < met.length && met[i]; i++) streak += 1;
+  let best = 0;
+  let run = 0;
+  for (const ok of met) { run = ok ? run + 1 : 0; best = Math.max(best, run); }
+  return { now, streak, best: Math.max(best, streak), recent: weeks.slice(0, 8).reverse(), met: Boolean(met[0]) };
+}
+
+function foodStreaks() {
+  const days = new Map();
+  for (const e of foodLog) {
+    const d = days.get(e.fecha) || { n: 0, p: 0 };
+    d.n += 1;
+    d.p += e.p;
+    days.set(e.fecha, d);
   }
-  return foodGoal.kcal > 0 ? { kcal: foodGoal.kcal, protein: foodGoal.protein } : null;
+  const goal = currentGoal();
+  return {
+    log: weekStreak((d) => days.has(d), foodDays),
+    protein: goal ? weekStreak((d) => days.has(d) && days.get(d).p >= goal.protein * 0.9, foodDays) : null
+  };
+}
+
+const streakText = (n) => (n ? `${n} ${n === 1 ? 'semana' : 'semanas'}` : 'Sin racha aún');
+
+function renderFoodStreak() {
+  const s = foodStreaks().log;
+  const el = document.getElementById('foodStreak');
+  el.innerHTML = `<span class="wk-streak${s.streak ? ' on' : ''}">${FAIL_ICON}${s.streak ? `Racha de ${streakText(s.streak)}` : 'Racha de registro'}</span>
+    <span class="fs-days">${s.now} de ${foodDays} ${foodDays === 1 ? 'día' : 'días'}</span>`;
+}
+
+function renderStreakSheet() {
+  const s = foodStreaks();
+  const block = (title, desc, x) => `<section class="streak-block">
+      <div class="streak-head"><div><b>${title}</b><span>${desc}</span></div>
+        <p class="wk-streak${x.streak ? ' on' : ''}">${FAIL_ICON}${streakText(x.streak)}</p></div>
+      <div class="streak-weeks" aria-hidden="true">${x.recent.map((n) => `<i class="${n >= foodDays ? 'ok' : ''}"><em style="height:${Math.round((Math.min(n, 7) / 7) * 100)}%"></em></i>`).join('')}</div>
+      <p class="caption">${x.met ? 'Esta semana ya suma.' : `Esta semana llevas ${x.now} de ${foodDays}.`} Mejor racha: ${x.best ? streakText(x.best) : 'todavía ninguna'}.</p>
+    </section>`;
+  document.getElementById('streakBody').innerHTML = `
+    <div class="goal-row"><span>Días por semana</span>
+      <div class="goal-ctl"><button type="button" class="wk-step" data-streak-step="-1" aria-label="Un día menos"${foodDays <= 1 ? ' disabled' : ''}>−</button><b>${foodDays}</b><button type="button" class="wk-step" data-streak-step="1" aria-label="Un día más"${foodDays >= 7 ? ' disabled' : ''}>+</button></div>
+    </div>
+    ${block('Registro', 'Días en que anotas lo que comes', s.log)}
+    ${s.protein ? block('Proteína', 'Días en que llegas a tu proteína', s.protein) : '<p class="caption">Calcula tu meta para sumar también la racha de proteína.</p>'}
+    <p class="caption">La de entrenos está en Entrenar. Pasarte o quedarte corto en calorías no corta ninguna racha.</p>`;
 }
 
 // =====================================================================
@@ -417,8 +581,8 @@ function renderFoodDay() {
       </div>
       ${status ? `<p class="fd-status">${status}</p>` : ''}
       <div class="fd-foot">
-        <p class="caption">Carbohidratos ${fmtInt(t.c)} g, grasas ${fmtInt(t.f)} g.${avg ? ` Promedio de la semana: ${fmtInt(avg.kcal)} kcal y ${fmtInt(avg.p)} g de proteína.` : ''}</p>
-        ${goal ? '<button type="button" class="btn-text small" data-food-goal>Cambiar meta</button>' : ''}
+        <p class="caption">Carbohidratos ${fmtInt(t.c)}${goal && goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal && goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g.${avg ? ` Promedio de la semana: ${fmtInt(avg.kcal)} kcal y ${fmtInt(avg.p)} g de proteína.` : ''}</p>
+        ${goal ? '<button type="button" class="btn-text small" data-food-goal>Meta y proyección</button>' : ''}
       </div>
       ${goal ? '' : '<button type="button" class="btn btn-secondary btn-full fd-goal-cta" data-food-goal>Calcular mi meta de calorías y proteína</button>'}
     </section>`;
@@ -456,6 +620,7 @@ function renderMeals() {
 
 function renderFood() {
   renderFoodDay();
+  renderFoodStreak();
   renderFastStrip();
   renderMeals();
 }
@@ -1004,62 +1169,124 @@ async function saveQuickKcal() {
 // =====================================================================
 
 function openFoodGoal() {
-  const g = foodGoal || {};
-  goalDraft = {
-    objective: g.objective || 'mantener',
-    activity: g.activity || defaultActivity(),
-    manual: Boolean(g.manual),
-    kcal: g.kcal || 0,
-    protein: g.protein || 0
-  };
+  goalDraft = normalizeGoal(foodGoal || { trainDays: weekGoal });
+  goalEdit = !foodGoal;
   renderFoodGoal();
   openOverlay('sheetFoodGoal');
+  document.querySelector('#sheetFoodGoal .sheet-panel').scrollTop = 0;
+}
+
+function goalFormHtml() {
+  const bw = currentBodyweight();
+  const g = latestWith('grasa');
+  return `
+    <p class="caption">Con esto calculo cuánto gastas al día. Sexo, edad, estatura, peso y grasa son los mismos de Cuerpo.</p>
+    <div class="stack">
+      <div class="segmented slim" role="group" aria-label="Sexo">
+        <button class="seg-btn${profile.sex === 'male' ? ' active' : ''}" type="button" data-goal-sex="male">Hombre</button>
+        <button class="seg-btn${profile.sex === 'female' ? ' active' : ''}" type="button" data-goal-sex="female">Mujer</button>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label for="goalBirth">Año de nacimiento</label><input id="goalBirth" type="number" inputmode="numeric" placeholder="2002" value="${profile.birthYear || ''}"></div>
+        <div class="field"><label for="goalHeight">Estatura (cm)</label><input id="goalHeight" type="number" inputmode="numeric" placeholder="175" value="${profile.heightCm || ''}"></div>
+        <div class="field"><label for="goalWeight">Peso (kg)</label><input id="goalWeight" type="text" inputmode="decimal" placeholder="75" value="${bw ? formatKg(bw) : ''}"></div>
+        <div class="field"><label for="goalFat">Grasa corporal (%)</label><input id="goalFat" type="text" inputmode="decimal" placeholder="Opcional" value="${g ? formatKg(g.grasa) : ''}"></div>
+      </div>
+      <p class="form-label">Tu día, sin contar el entreno</p>
+      <div class="goal-activity">
+        ${DAILY.map((a) => `<button type="button" class="goal-act${a.id === goalDraft.daily ? ' on' : ''}" data-goal-daily="${a.id}"><b>${a.name}</b><span>${a.desc}</span></button>`).join('')}
+      </div>
+      <p class="form-label">Entrenamiento</p>
+      <div class="goal-result">
+        <div class="goal-row"><span>Días por semana</span>
+          <div class="goal-ctl"><button type="button" class="wk-step" data-goal-days="-1" aria-label="Un día menos">−</button><b id="goalDays">${goalDraft.trainDays}</b><button type="button" class="wk-step" data-goal-days="1" aria-label="Un día más">+</button></div></div>
+        <div class="goal-row"><span>Duración</span>
+          <div class="goal-ctl"><button type="button" class="wk-step" data-goal-min="-1" aria-label="Menos minutos">−</button><b><span id="goalMin">${goalDraft.trainMin}</span><small> min</small></b><button type="button" class="wk-step" data-goal-min="1" aria-label="Más minutos">+</button></div></div>
+      </div>
+      <button type="button" class="btn btn-primary btn-full" data-goal-profile>Calcular</button>
+    </div>`;
 }
 
 function renderFoodGoal() {
   const x = goalInputs();
   const body = document.getElementById('foodGoalBody');
-  if (!x) {
-    const bw = currentBodyweight();
-    body.innerHTML = `
-      <p class="caption">Con estos datos calculo cuánto gastas al día. Son los mismos de Cuerpo.</p>
-      <div class="stack">
-        <div class="segmented slim" role="group" aria-label="Sexo">
-          <button class="seg-btn${profile.sex === 'male' ? ' active' : ''}" type="button" data-goal-sex="male">Hombre</button>
-          <button class="seg-btn${profile.sex === 'female' ? ' active' : ''}" type="button" data-goal-sex="female">Mujer</button>
-        </div>
-        <div class="grid-2">
-          <div class="field"><label for="goalBirth">Año de nacimiento</label><input id="goalBirth" type="number" inputmode="numeric" placeholder="2002" value="${profile.birthYear || ''}"></div>
-          <div class="field"><label for="goalHeight">Estatura (cm)</label><input id="goalHeight" type="number" inputmode="numeric" placeholder="175" value="${profile.heightCm || ''}"></div>
-        </div>
-        <div class="field"><label for="goalWeight">Peso (kg)</label><input id="goalWeight" type="text" inputmode="decimal" placeholder="75" value="${bw ? formatKg(bw) : ''}"></div>
-        <button type="button" class="btn btn-primary btn-full" data-goal-profile>Calcular</button>
-      </div>`;
+  if (!x || goalEdit) {
+    body.innerHTML = goalFormHtml();
     return;
   }
-
   const blocked = cutBlocked(x);
-  if (blocked && goalDraft.objective === 'bajar') goalDraft.objective = 'mantener';
-  const s = suggestGoal(goalDraft.objective, goalDraft.activity);
+  goalDraft = fitGoal(goalDraft, x);
+  const obj = goalDraft.objective;
+  const daily = DAILY.find((a) => a.id === goalDraft.daily);
+  const blockTxt = {
+    menor: 'Con menos de 18 años la app no calcula déficit. Si quieres bajar de peso, hazlo con un nutricionista.',
+    peso: 'Ya estás en el límite bajo del peso saludable para tu estatura, así que la app no calcula déficit.'
+  }[blocked];
+  const r = obj === 'mantener' ? null : rateRange(obj, x);
+  body.innerHTML = `
+    <div class="goal-me">
+      <p>${x.sex === 'female' ? 'Mujer' : 'Hombre'}, ${x.age} años, ${x.cm} cm, ${formatKg(x.bw)} kg${x.fat ? `, ${formatKg(x.fat)} % de grasa` : ''}.<br>
+      ${daily.name}, ${goalDraft.trainDays ? `${goalDraft.trainDays} ${goalDraft.trainDays === 1 ? 'entreno' : 'entrenos'} de ${goalDraft.trainMin} min` : 'sin entrenar'}.</p>
+      <button type="button" class="btn-text small" data-goal-edit>Cambiar</button>
+    </div>
+    <p class="form-label">Objetivo</p>
+    <div class="segmented slim" role="group" aria-label="Objetivo">
+      ${Object.entries(OBJECTIVES).map(([id, o]) => `<button class="seg-btn${id === obj ? ' active' : ''}" type="button" data-goal-objective="${id}"${id === 'bajar' && blocked ? ' disabled' : ''}>${o.name}</button>`).join('')}
+    </div>
+    ${blockTxt ? `<p class="caption goal-block">${blockTxt}</p>` : ''}
+    ${r ? `<div class="rate-head"><label class="form-label" for="goalRate">Agresividad</label><b id="goalRateName"></b></div>
+      <input id="goalRate" class="gslider" type="range" min="${r.min}" max="${r.max}" step="0.05" value="${goalDraft.rates[obj]}">
+      <div class="rate-ends" aria-hidden="true"><span>Suave</span><span>Agresivo</span></div>
+      <p class="caption" id="goalRateText"></p>
+      ${x.age < 18 ? '' : `<div class="goal-row goal-target"><span>Peso meta</span>
+        <div class="goal-ctl"><button type="button" class="wk-step" data-goal-target="-0.5" aria-label="Medio kilo menos">−</button><b><input id="goalTarget" type="text" inputmode="decimal" aria-label="Peso meta en kilos" value="${formatKg(goalDraft.target)}"><small> kg</small></b><button type="button" class="wk-step" data-goal-target="0.5" aria-label="Medio kilo más">+</button></div></div>`}` : ''}
+    <div id="goalLive"></div>
+    <button type="button" class="btn btn-primary btn-full" data-goal-save>Guardar meta</button>`;
+  renderGoalLive();
+}
+
+function rateInfo(obj, rate) {
+  if (obj === 'bajar') {
+    if (rate <= 0.35) return ['Suave', 'Casi no se nota en el gimnasio y es fácil de sostener.'];
+    if (rate <= 0.65) return ['Moderado', 'El punto medio: baja a buen ritmo cuidando la fuerza.'];
+    if (rate <= 0.85) return ['Agresivo', 'Más hambre y cuesta más mantener la fuerza. Mejor por pocas semanas.'];
+    return ['Muy agresivo', 'El máximo de la app. Arriesgas perder músculo: úsalo por poco tiempo.'];
+  }
+  if (rate <= 0.2) return ['Suave', 'Lento, con muy poca grasa.'];
+  if (rate <= 0.35) return ['Moderado', 'Buen ritmo para ganar músculo con poca grasa.'];
+  return ['Agresivo', 'Subes más rápido, pero buena parte será grasa.'];
+}
+
+/** Lo que cambia al mover el slider, sin volver a dibujar el slider. */
+function renderGoalLive() {
+  const x = goalInputs();
+  const s = suggestGoal(goalDraft);
+  const obj = goalDraft.objective;
   if (!goalDraft.manual || !goalDraft.kcal) {
     goalDraft.kcal = s.kcal;
     goalDraft.protein = s.protein;
   }
+  if (obj !== 'mantener') {
+    const rate = goalDraft.rates[obj];
+    const [name, text] = rateInfo(obj, rate);
+    document.getElementById('goalRateName').textContent = name;
+    document.getElementById('goalRateText').textContent = `${formatKg(rate)} % de tu peso por semana, unos ${formatKg(Math.round(rate * x.bw * 10) / 1000)} kg. ${text}`;
+  }
   const diff = goalDraft.kcal - s.maintenance;
-  const blockTxt = {
-    menor: 'Con menos de 18 años la app no calcula déficit. Si quieres bajar de peso, hazlo con un nutricionista.',
-    peso: 'Tu peso ya está bajo el rango saludable para tu estatura, así que la app no calcula déficit.'
-  }[blocked];
-  body.innerHTML = `
-    <p class="form-label">Objetivo</p>
-    <div class="segmented slim" role="group" aria-label="Objetivo">
-      ${Object.entries(OBJECTIVES).map(([id, o]) => `<button class="seg-btn${id === goalDraft.objective ? ' active' : ''}" type="button" data-goal-objective="${id}"${id === 'bajar' && blocked ? ' disabled' : ''}>${o.name}</button>`).join('')}
-    </div>
-    ${blockTxt ? `<p class="caption goal-block">${blockTxt}</p>` : ''}
-    <p class="form-label">Actividad</p>
-    <div class="goal-activity">
-      ${ACTIVITY.map((a) => `<button type="button" class="goal-act${a.id === goalDraft.activity ? ' on' : ''}" data-goal-activity="${a.id}"><b>${a.name}</b><span>${a.desc}</span></button>`).join('')}
-    </div>
+  const m = macrosFor(goalDraft.kcal, goalDraft.protein, x);
+  const p = projectWeight(goalDraft);
+  let proj = '';
+  if (p) {
+    const text = p.reached
+      ? `<b>${formatKg(p.target)} kg</b> hacia el <b>${weeksAheadText(p.weeks)}</b>, en ${p.weeks < 1.5 ? 'una semana' : `unas ${Math.round(p.weeks)} semanas`}`
+      : p.points.length < 2 ? `Con ${fmtInt(goalDraft.kcal)} kcal no ${obj === 'bajar' ? 'bajas' : 'subes'} de peso`
+      : p.stuck ? `Con ${fmtInt(goalDraft.kcal)} kcal te estabilizas cerca de los <b>${formatKg(round1(p.kg))} kg</b>, sin llegar a ${formatKg(p.target)}`
+        : `Llegar a ${formatKg(p.target)} kg tomaría más de 3 años a este ritmo`;
+    proj = `<p class="form-label">Proyección de peso</p>
+      <div class="goal-proj"><p>${text}.</p>${p.points.length > 1 ? projectionSvg(p) : ''}</div>`;
+  } else if (obj !== 'mantener') proj = '<p class="caption">Mientras creces, una proyección de peso no es confiable, así que no la muestro.</p>';
+  document.getElementById('goalLive').innerHTML = `
+    ${proj}
     <p class="form-label">Tu meta al día</p>
     <div class="goal-result">
       <div class="goal-row"><span>Calorías</span>
@@ -1069,8 +1296,41 @@ function renderFoodGoal() {
         <div class="goal-ctl"><button type="button" class="wk-step" data-goal-prot="-5" aria-label="5 menos">−</button><b>${fmtInt(goalDraft.protein)}<small> g</small></b><button type="button" class="wk-step" data-goal-prot="5" aria-label="5 más">+</button></div>
       </div>
     </div>
-    <p class="caption">Gastas unas ${fmtInt(s.maintenance)} kcal al día${Math.abs(diff) >= 10 ? `; esta meta son ${fmtInt(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}` : ''}. Es una estimación: mira tu peso 2 o 3 semanas y ajusta.${goalDraft.manual ? ' <button type="button" class="btn-text small" data-goal-reset>Volver a la sugerida</button>' : ' Se actualiza sola cuando registras tu peso.'}</p>
-    <button type="button" class="btn btn-primary btn-full" data-goal-save>Guardar meta</button>`;
+    <p class="caption">El resto: ${fmtInt(m.carb)} g de carbohidratos y ${fmtInt(m.fat)} g de grasas. Gastas unas ${fmtInt(s.maintenance)} kcal al día (${fmtInt(s.rest)} en reposo${s.train ? `, ${fmtInt(s.train)} por entrenar` : ''})${Math.abs(diff) >= 10 ? `; esta meta son ${fmtInt(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}` : ''}.${s.limited && !goalDraft.manual ? ' El ritmo queda algo más lento que el elegido porque la meta no baja de tu gasto en reposo.' : ''}</p>
+    <p class="caption">${goalDraft.manual ? 'La ajustaste a mano. <button type="button" class="btn-text small" data-goal-reset>Volver a la sugerida</button>' : 'Es una estimación: se actualiza sola cada vez que registras tu peso.'}</p>`;
+}
+
+/** Peso real de las últimas 8 semanas y, desde hoy, la proyección con su margen. */
+function projectionSvg(p) {
+  const W = 320;
+  const H = 150;
+  const today = parseISODate(todayISO()).getTime();
+  const real = bodyLog.filter((e) => Number.isFinite(e.peso)).map((e) => ({ week: (parseISODate(e.fecha).getTime() - today) / 604800000, kg: e.peso }))
+    .filter((e) => e.week <= 0 && e.week >= -8).sort((a, b) => a.week - b.week);
+  const last = p.points.at(-1);
+  const x0 = Math.min(0, real.length ? real[0].week : 0);
+  const start = p.points[0].kg;
+  const slow = (q) => start + (q.kg - start) * 0.75;
+  const quick = (q) => start + (q.kg - start) * 1.15;
+  const all = [...real.map((q) => q.kg), start, last.kg, quick(last)];
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const pad = Math.max(0.4, (hi - lo) * 0.12);
+  const X = (w) => round1(34 + ((w - x0) / (last.week - x0)) * (W - 44));
+  const Y = (kg) => round1(10 + ((hi + pad - kg) / (hi - lo + pad * 2)) * (H - 36));
+  const line = (pts) => pts.map((q, i) => `${i ? 'L' : 'M'}${X(q.week)} ${Y(q.kg)}`).join('');
+  const band = `M${p.points.map((q) => `${X(q.week)} ${Y(slow(q))}`).join('L')}L${p.points.slice().reverse().map((q) => `${X(q.week)} ${Y(quick(q))}`).join('L')}Z`;
+  const step = hi - lo > 12 ? 5 : hi - lo > 5 ? 2 : 1;
+  const ticks = [];
+  for (let k = Math.ceil(lo / step) * step; k <= hi; k += step) ticks.push(k);
+  return `<svg class="proj" viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso proyectado: de ${formatKg(start)} a ${formatKg(round1(last.kg))} kilos">
+    ${ticks.map((k) => `<path class="pj-grid" d="M34 ${Y(k)}H${W - 10}"/><text x="28" y="${Y(k) + 4}" text-anchor="end">${k}</text>`).join('')}
+    <path class="pj-band" d="${band}"/>
+    <path class="pj-line" d="${line(p.points)}"/>
+    ${real.length > 1 ? `<path class="pj-real" d="${line(real.concat({ week: 0, kg: start }))}"/>` : ''}
+    <circle class="pj-now" cx="${X(0)}" cy="${Y(start)}" r="4"/><circle class="pj-end" cx="${X(last.week)}" cy="${Y(last.kg)}" r="5"/>
+    <text x="${Math.max(34, X(0))}" y="${H - 6}" text-anchor="${X(0) < 60 ? 'start' : 'middle'}">Hoy</text><text x="${W - 10}" y="${H - 6}" text-anchor="end">${weeksAheadText(last.week)}</text>
+  </svg>`;
 }
 
 async function saveGoalProfile() {
@@ -1078,15 +1338,20 @@ async function saveGoalProfile() {
   const year = Math.round(val('goalBirth'));
   const cm = Math.round(val('goalHeight'));
   const peso = optNumber(document.getElementById('goalWeight').value);
+  const fatRaw = document.getElementById('goalFat').value.trim();
+  const fat = fatRaw ? optNumber(fatRaw) : null;
   const now = new Date().getFullYear();
   if (!profile.sex) return showToast('Elige hombre o mujer', 'error');
   if (!(year >= now - 100 && year <= now - 10)) return showToast('Revisa el año de nacimiento', 'error');
   if (!(cm >= 120 && cm <= 230)) return showToast('Anota la estatura en centímetros', 'error');
   if (peso === null || peso < 25 || peso > 350) return showToast('Anota tu peso en kg', 'error');
+  if (fatRaw && (fat === null || fat < 4 || fat > 60)) return showToast('La grasa corporal va entre 4 y 60 %', 'error');
   profile.birthYear = year;
   profile.heightCm = cm;
   await saveProfile();
   await setTodayWeight(peso);
+  await setTodayFat(fat);
+  goalEdit = false;
   haptic('success');
   renderFoodGoal();
 }
@@ -1103,7 +1368,18 @@ function nudgeGoal(field, delta) {
     goalDraft.protein = Math.min(400, Math.max(30, goalDraft.protein + delta));
   }
   haptic('tick');
-  renderFoodGoal();
+  renderGoalLive();
+}
+
+function setGoalTarget(kg) {
+  const x = goalInputs();
+  const t = targetRange(goalDraft.objective, x);
+  if (Number.isFinite(kg)) {
+    if (goalDraft.objective === 'bajar' && kg < t.min) showToast(`${formatKg(t.min)} kg es lo más bajo dentro del peso saludable para tu estatura`, 'info');
+    goalDraft.target = clamp(Math.round(kg * 10) / 10, t.min, t.max);
+  }
+  document.getElementById('goalTarget').value = formatKg(goalDraft.target);
+  renderGoalLive();
 }
 
 async function saveFoodGoal() {
@@ -1119,8 +1395,10 @@ async function saveFoodGoal() {
 // RESPALDO
 // =====================================================================
 
+const readFoodDays = (v) => (Number(v) >= 1 && Number(v) <= 7 ? Math.round(Number(v)) : 5);
+
 function foodBackup() {
-  return { log: foodLog, custom: customFoods, favs: foodFavs, goal: foodGoal, fasting: fastingBackup() };
+  return { log: foodLog, custom: customFoods, favs: foodFavs, goal: foodGoal, days: foodDays, fasting: fastingBackup() };
 }
 
 function readFoodBackup(raw) {
@@ -1130,6 +1408,7 @@ function readFoodBackup(raw) {
     custom: (Array.isArray(raw.custom) ? raw.custom : []).map(normalizeFood).filter(Boolean),
     favs: (Array.isArray(raw.favs) ? raw.favs : []).map(String),
     goal: raw.goal && typeof raw.goal === 'object' ? raw.goal : null,
+    days: raw.days,
     fasting: raw.fasting || null
   };
 }
@@ -1139,6 +1418,7 @@ async function persistFoodAll() {
   await saveCustomFoods();
   await window.WTDB.setSetting('food_favs', foodFavs);
   await window.WTDB.setSetting('food_goal', foodGoal);
+  await window.WTDB.setSetting('food_days', foodDays);
 }
 
 async function replaceFoodData(data) {
@@ -1146,6 +1426,7 @@ async function replaceFoodData(data) {
   customFoods = data.custom;
   foodFavs = data.favs;
   foodGoal = normalizeGoal(data.goal);
+  foodDays = readFoodDays(data.days);
   await persistFoodAll();
   await restoreFasting(data.fasting, { merge: false });
 }
@@ -1166,9 +1447,19 @@ async function mergeFoodData(data) {
 
 function normalizeGoal(g) {
   if (!g || typeof g !== 'object') return null;
+  const num = (v, min, max, def) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? clamp(Number(v), min, max) : def);
+  const rates = g.rates || {};
   return {
     objective: OBJECTIVES[g.objective] ? g.objective : 'mantener',
-    activity: ACTIVITY.some((a) => a.id === g.activity) ? g.activity : defaultActivity(),
+    // Las metas de la v2.3 guardaban una sola "actividad" con el entreno incluido
+    daily: DAILY.some((a) => a.id === g.daily) ? g.daily : OLD_ACTIVITY[g.activity] || 'sentado',
+    trainDays: Math.round(num(g.trainDays, 0, 7, weekGoal)),
+    trainMin: TRAIN_MINUTES.includes(Number(g.trainMin)) ? Number(g.trainMin) : 60,
+    rates: {
+      bajar: num(rates.bajar, OBJECTIVES.bajar.min, OBJECTIVES.bajar.max, OBJECTIVES.bajar.rate),
+      ganar: num(rates.ganar, OBJECTIVES.ganar.min, OBJECTIVES.ganar.max, OBJECTIVES.ganar.rate)
+    },
+    target: num(g.target, 25, 350, 0),
     manual: Boolean(g.manual),
     kcal: Number(g.kcal) > 0 ? Math.round(Number(g.kcal)) : 0,
     protein: Number(g.protein) > 0 ? Math.round(Number(g.protein)) : 0
@@ -1184,6 +1475,7 @@ function initFood(initSettings, initLog) {
   customFoods = (Array.isArray(initSettings.food_custom) ? initSettings.food_custom : []).map(normalizeFood).filter(Boolean);
   foodFavs = Array.isArray(initSettings.food_favs) ? initSettings.food_favs.map(String) : [];
   foodGoal = normalizeGoal(initSettings.food_goal);
+  foodDays = readFoodDays(initSettings.food_days);
 
   const el = (id) => document.getElementById(id);
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
@@ -1318,16 +1610,59 @@ function initFood(initSettings, initLog) {
       goalDraft.manual = false;
       haptic('tick');
       renderFoodGoal();
-    } else if (d.goalActivity) {
-      goalDraft.activity = d.goalActivity;
+    } else if (d.goalDaily) {
+      goalDraft.daily = d.goalDaily;
       goalDraft.manual = false;
+      b.parentElement.querySelectorAll('.goal-act').forEach((x) => x.classList.toggle('on', x === b));
       haptic('tick');
+    } else if (d.goalDays) {
+      goalDraft.trainDays = clamp(goalDraft.trainDays + Number(d.goalDays), 0, 7);
+      goalDraft.manual = false;
+      el('goalDays').textContent = goalDraft.trainDays;
+      haptic('tick');
+    } else if (d.goalMin) {
+      goalDraft.trainMin = TRAIN_MINUTES[clamp(TRAIN_MINUTES.indexOf(goalDraft.trainMin) + Number(d.goalMin), 0, TRAIN_MINUTES.length - 1)];
+      goalDraft.manual = false;
+      el('goalMin').textContent = goalDraft.trainMin;
+      haptic('tick');
+    } else if ('goalEdit' in d) {
+      goalEdit = true;
       renderFoodGoal();
+    } else if (d.goalTarget) {
+      haptic('tick');
+      setGoalTarget(goalDraft.target + Number(d.goalTarget));
     } else if (d.goalKcal) nudgeGoal('kcal', Number(d.goalKcal));
     else if (d.goalProt) nudgeGoal('protein', Number(d.goalProt));
     else if ('goalReset' in d) {
       goalDraft.manual = false;
       renderFoodGoal();
     } else if ('goalSave' in d) saveFoodGoal();
+  });
+  on('foodGoalBody', 'input', (e) => {
+    if (e.target.id !== 'goalRate') return;
+    const v = Math.round(Number(e.target.value) * 100) / 100;
+    if (v === goalDraft.rates[goalDraft.objective]) return;
+    goalDraft.rates[goalDraft.objective] = v;
+    goalDraft.manual = false;
+    haptic('tick');
+    renderGoalLive();
+  });
+  on('foodGoalBody', 'change', (e) => {
+    if (e.target.id === 'goalTarget') setGoalTarget(parseNumberFlexible(e.target.value));
+  });
+
+  // Rachas
+  on('foodStreak', 'click', () => {
+    renderStreakSheet();
+    openOverlay('sheetStreak');
+  });
+  on('streakBody', 'click', async (e) => {
+    const b = e.target.closest('[data-streak-step]');
+    if (!b) return;
+    foodDays = clamp(foodDays + Number(b.dataset.streakStep), 1, 7);
+    haptic('tick');
+    renderStreakSheet();
+    renderFoodStreak();
+    await window.WTDB.setSetting('food_days', foodDays);
   });
 }

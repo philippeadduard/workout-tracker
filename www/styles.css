@@ -2488,3 +2488,55 @@ html, body {
 .off-search:active { border-color: var(--accent); }
 .off-loading { animation: pulseText 1s ease-in-out infinite alternate; }
 @keyframes pulseText { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* ---------- Meta: datos, agresividad y proyección ---------- */
+.goal-me { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--surface-2); }
+.goal-me p { color: var(--text-2); font-size: 0.95rem; line-height: 1.45; }
+.goal-me .btn-text { flex: none; }
+.goal-ctl input {
+  width: 3.4em; padding: 0; border: 0; border-bottom: 2px solid var(--accent); background: none; color: var(--text);
+  font: inherit; text-align: center;
+}
+.goal-ctl input:focus { outline: none; border-color: var(--gold); }
+.goal-target { margin-top: 12px; }
+.rate-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rate-head b { font-family: var(--font-num); font-size: 1.15rem; color: var(--gold); }
+.gslider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; touch-action: pan-y; }
+.gslider::-webkit-slider-runnable-track { height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--ok), var(--gold) 50%, var(--accent)); }
+.gslider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 30px; margin-top: -11px; border: 0; background: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+}
+.gslider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gslider.plain::-webkit-slider-runnable-track { background: var(--line-strong); }
+.rate-ends { display: flex; justify-content: space-between; margin: -8px 0 6px; color: var(--muted); font-size: 0.85rem; }
+.goal-proj { padding: 12px 14px 8px; background: var(--surface-2); }
+.goal-proj p { color: var(--text-2); font-size: 0.98rem; margin-bottom: 8px; }
+.goal-proj p b { color: var(--text); }
+.proj { display: block; width: 100%; height: auto; }
+.proj text { fill: var(--muted); font-family: var(--font-num); font-size: 11px; }
+.pj-grid { stroke: var(--line); stroke-width: 1; }
+.pj-band { fill: rgba(255, 185, 56, 0.16); }
+.pj-line { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.pj-real { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.pj-now { fill: var(--text); }
+.pj-end { fill: var(--gold); }
+
+/* ---------- Rachas de comida ---------- */
+.food-streak {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
+  margin: 10px 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--text-2);
+}
+.food-streak .fs-days { font-family: var(--font-num); font-weight: 700; font-size: 1.05rem; color: var(--text); white-space: nowrap; }
+.streak-block { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.streak-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.streak-head div { display: grid; gap: 2px; }
+.streak-head b { font-family: var(--font-num); font-size: 1.2rem; }
+.streak-head div span { color: var(--muted); font-size: 0.9rem; }
+.streak-weeks { display: flex; gap: 6px; height: 44px; }
+.streak-weeks i { position: relative; flex: 1; max-width: 40px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.streak-weeks em { position: absolute; left: 0; right: 0; bottom: 0; background: var(--line-strong); }
+.streak-weeks i.ok em { background: linear-gradient(180deg, #ffc95c, var(--gold)); }
+.fast-setup .grid-2 { margin-top: 12px; }
+.fast-plans .seg-btn { padding: 0 4px; white-space: nowrap; }
+.goal-act { display: grid; grid-template-columns: 1fr; gap: 2px; justify-items: start; }

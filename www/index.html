@@ -175,6 +175,7 @@
           </button>
         </div>
         <button id="foodFastStrip" class="fast-strip hidden" type="button"></button>
+        <button id="foodStreak" class="food-streak" type="button" aria-label="Ver rachas"></button>
         <div id="foodMeals" class="food-meals"></div>
         <p class="caption source-note">Alimentos base: tabla de composición del USDA. McDonald's: lo que publica en Chile. Productos envasados: Open Food Facts (licencia ODbL). Los que dicen «aprox.» cambian según la receta o el local.</p>
       </section>
@@ -182,7 +183,7 @@
       <!-- ==================== AYUNO (dentro de Comida) ==================== -->
       <section id="view-ayuno" class="view" aria-label="Ayuno">
         <div id="fastMain"></div>
-        <div class="section-head fast-hist-head"><h2>Historial</h2></div>
+        <div class="section-head fast-hist-head"><h2>Historial</h2><button id="btnFastAdd" class="btn-text small" type="button">Agregar ayuno</button></div>
         <div id="fastHistory" class="sheet-list"></div>
         <p class="caption source-note">No ayunes si estás embarazada o dando pecho, si tienes diabetes o tomas remedios con las comidas, o si has tenido un trastorno alimentario, salvo que tu médico te lo indique. Si te mareas o te sientes mal, corta el ayuno y come.</p>
       </section>
@@ -419,9 +420,9 @@
         <div class="settings-group">
           <div class="section-head">
             <h2>Actualizaciones</h2>
-            <button id="versionBadge" class="status-pill" type="button">v2.3.0</button>
+            <button id="versionBadge" class="status-pill" type="button">v2.4.0</button>
           </div>
-          <span id="currentVersionText" class="hidden">v2.3.0</span>
+          <span id="currentVersionText" class="hidden">v2.4.0</span>
           <div class="field">
             <label for="repoInput">Repositorio en GitHub</label>
             <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
@@ -799,6 +800,34 @@
         <button class="sheet-close" type="button" data-close-sheet="sheetFoodGoal" aria-label="Cerrar">✕</button>
       </div>
       <div id="foodGoalBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: RACHAS DE COMIDA ============ -->
+  <div id="sheetStreak" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="streakTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="streakTitle">Rachas</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetStreak" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="streakBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: CORREGIR O AGREGAR AYUNO ============ -->
+  <div id="sheetFastEdit" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fastEditTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="fastEditTitle">Corregir ayuno</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetFastEdit" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="stack">
+        <div class="field"><label for="fastEditStart">Empezó</label><input id="fastEditStart" type="datetime-local"></div>
+        <div class="field"><label for="fastEditEnd">Terminó</label><input id="fastEditEnd" type="datetime-local"></div>
+        <button id="btnSaveFastEdit" class="btn btn-primary btn-full" type="button">Guardar</button>
+      </div>
     </div>
   </div>
 

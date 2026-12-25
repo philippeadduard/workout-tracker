@@ -13,6 +13,14 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.4.0
+
+- **Meta con todo lo que influye**: sexo, edad, estatura, peso, % de grasa (opcional), cómo es tu día y cuántos días y minutos entrenas. Usa Mifflin-St Jeor, o Katch-McArdle si hay % de grasa, y suma el entreno aparte. También reparte carbohidratos y grasas.
+- **Agresividad y proyección de peso**: un slider fija el ritmo (hasta 1 % del peso por semana al bajar y 0,5 % al subir) y un gráfico muestra tu peso real y cuándo llegarías a tu peso meta, recalculando el gasto semana a semana. La meta no baja del gasto en reposo ni de 1.500 kcal (hombres) o 1.200 (mujeres), el peso meta no baja de un IMC de 18,5 y no hay déficit para menores de 18.
+- **Ayuno a tu medida**: de 8 a 16 horas en pasos de media hora, con hora de inicio y de término, recordatorio diario para empezar, y ayunos del historial que se pueden corregir o agregar a mano.
+- **Rachas por semanas**: de registro y de proteína, con los días por semana que elijas.
+- **1.288 alimentos sin conexión** (antes 460): más cortes, pescados, quesos, frutas, verduras, harinas, salsas, bebidas y tragos, unos 280 platos calculados por receta, y Wendy's, Popeyes y Little Caesars.
+
 ## Novedades de la v2.3.0
 
 - **Escáner de código de barras**: botón rojo en Comida y dentro del buscador. Lee el código con la cámara (sin internet) y trae el producto de [Open Food Facts](https://world.openfoodfacts.org). Lo que usas queda guardado y la próxima vez se reconoce sin conexión. Si el producto no existe o le falta la tabla, se abre el formulario para copiarla de la etiqueta una sola vez. También se puede escribir el número a mano y prender la linterna.
