@@ -1578,7 +1578,7 @@ body.keyboard-open .rest-timer { display: none; }
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 9px 3px 7px;
   border-radius: 999px;
-  background: #e5333f;
+  background: #db2d3a;
   color: #fff;
   font-family: var(--font-num);
   font-size: 0.85rem; font-weight: 800; line-height: 1.1;
@@ -2549,7 +2549,7 @@ body.keyboard-open .goal-foot { position: static; }
 .hd-chip.on { --tint: var(--gold); }
 .hd-chip.on svg { filter: drop-shadow(0 0 5px var(--gold)); }
 .nav-add span { background: linear-gradient(135deg, rgba(255, 255, 255, 0.34), transparent 34%), linear-gradient(180deg, #ff6b77, var(--accent) 52%, var(--accent-deep)); }
-.btn-primary { background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0 1.5px, transparent 1.5px), linear-gradient(180deg, #ff6b77, var(--accent) 52%, var(--accent-deep)); }
+.btn-primary { background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0 1.5px, transparent 1.5px), linear-gradient(180deg, #ff5263, #f03746 46%, var(--accent-deep)); }
 .btn-secondary { --panel: linear-gradient(180deg, #33456f, #22304f); --light: none; }
 html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #414a5b, #2f3541); }
 .btn-secondary:active { filter: brightness(1.15); }
@@ -2601,6 +2601,9 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 /* Sesión: la distribución no cambia, solo el canto */
 .sx.current { --tint: var(--accent); --edge: var(--accent); --edge-dim: color-mix(in srgb, var(--accent) 62%, transparent); --light: radial-gradient(90% 70% at 100% 0, rgba(255, 70, 85, 0.24), transparent 72%); --panel: linear-gradient(180deg, var(--surface-3), var(--surface-2)); }
 .sx.complete:not(.current) { --tint: var(--ok); --light: none; }
+
+/* Sobre las tarjetas de color el gris apagado no se lee: sube un tono */
+.progress-rank .caption, .or-pts span, .day-meta, .fast-hex.off + .fast-center .fast-kicker, .or-ladder li.future span { color: var(--text-2); }
 
 /* Progreso */
 .or-card, .progress-rank { --tint: var(--tc); --light: repeating-linear-gradient(-58deg, rgba(255, 255, 255, 0.025) 0 1.5px, transparent 1.5px 9px), radial-gradient(88% 175% at 0 50%, color-mix(in oklab, var(--tc) 50%, #0a0d18), transparent 78%); }
