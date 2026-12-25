@@ -470,7 +470,7 @@ function rankHeadHtml(o) {
     ${rankBadge(o.tier, 58)}
     <div class="or-main">
       <p class="or-tier">${o.tier.name}</p>
-      <div class="xp-bar tier"><i style="width:${pct}%;background:${o.tier.color}"></i></div>
+      <div class="xp-bar tier"><i style="width:${pct}%;--b1:${o.tier.color};--b2:${o.tier.color}"></i></div>
       <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b> pts${o.next ? `<span>, faltan ${(rankPoints(o.next.min) - pts).toLocaleString('es-CL')} para ${o.next.name}</span>` : '<span>, el rango máximo</span>'}</p>
     </div>
   </section>`;

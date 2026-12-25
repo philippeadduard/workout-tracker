@@ -664,6 +664,7 @@ function renderFoodDay() {
     </section>`;
 }
 
+const CAT_TINTS = ['#ffb52e', '#ff7b3a', '#ff6fa8', '#c58bff', '#9a8cff', '#38c6ff', '#35d49b', '#b6d94c'];
 const REPEAT_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
@@ -676,7 +677,8 @@ function renderMeals() {
     const prev = list.length ? null : previousMeal(m.id, iso);
     const what = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
     const sub = list.length ? escapeHtml(list.map((e) => e.name).join(', ')) : prev ? `${what}, ${fmtInt(sumEntries(prev.list).kcal)} kcal` : 'Nada anotado';
-    return `<div class="ml-row${list.length ? '' : ' empty'}">
+    return `<div class="ml-row${list.length ? '' : ' empty'}" style="--tint:${TINTS[m.id]}">
+      ${emblem(MEAL_ICONS[m.id], TINTS[m.id])}
       <button type="button" class="ml-main" ${list.length || prev ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b>${m.name}</b><span>${sub}</span></button>
       ${list.length ? `<span class="ml-num"><b>${fmtInt(t.kcal)}</b><small>${fmtInt(t.p)} g prot</small></span>` : ''}
       ${prev ? `<button type="button" class="ml-again" data-repeat="${m.id}" aria-label="${m.name}: ${what.toLowerCase()}">${REPEAT_ICON}</button>` : ''}
@@ -892,7 +894,7 @@ function foodPickerBack() {
 function foodCategoriesHtml() {
   const n = new Map();
   for (const x of allFoods()) n.set(x.cat, (n.get(x.cat) || 0) + 1);
-  return `<p class="list-heading picker-group">Categorías</p><div class="cat-grid">${FOODS().CATEGORIES.filter((c) => n.get(c.id)).map((c) => `<button type="button" class="cat-block" data-food-filter="${c.id}"><b>${c.name}</b><span>${fmtInt(n.get(c.id))}</span></button>`).join('')}</div>`;
+  return `<p class="list-heading picker-group">Categorías</p><div class="cat-grid">${FOODS().CATEGORIES.filter((c) => n.get(c.id)).map((c, i) => `<button type="button" class="cat-block" style="--tint:${CAT_TINTS[i % CAT_TINTS.length]}" data-food-filter="${c.id}"><b>${c.name}</b><span>${fmtInt(n.get(c.id))}</span></button>`).join('')}</div>`;
 }
 
 function openFoodPicker(meal, { query = '' } = {}) {

@@ -23,6 +23,8 @@
   const LEG_ANGLE = 4.5;   // apertura de piernas (grados)
   const PAD = 16;          // margen entre vistas
   const H = 540;           // alto del lienzo
+  const FLOOR = 498;       // altura de los pies, donde va la plataforma
+  const BEAM = '<defs><radialGradient id="bmBeam" cx="0.5" cy="1" r="1" gradientTransform="translate(0.25 0) scale(0.5 1)"><stop offset="0" stop-color="currentColor" stop-opacity="0.42"/><stop offset="0.6" stop-color="currentColor" stop-opacity="0.12"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>';
   const SHOULDER = [66, 96];
   const ELBOW = [66, 173];
   const HIP = [110, 234];
@@ -221,9 +223,15 @@
     return one(false) + one(true);
   }
 
-  function figure(view, offsetX) {
+  /** Plataforma de luz bajo los pies, del color del rango: solo en la figura de Progreso. */
+  const stage = () => `<path class="bm-beam" d="M${CX - 104} ${FLOOR}a104 330 0 0 1 208 0z" fill="url(#bmBeam)"/>
+    <ellipse class="bm-pad" cx="${CX}" cy="${FLOOR}" rx="94" ry="15"/>
+    <ellipse class="bm-ring" cx="${CX}" cy="${FLOOR}" rx="94" ry="15"/>
+    <ellipse class="bm-ring in" cx="${CX}" cy="${FLOOR}" rx="70" ry="10"/>`;
+
+  function figure(view, offsetX, staged) {
     const front = view === 'front';
-    let out = `<g transform="translate(${offsetX + PAD} 0)">`;
+    let out = `<g transform="translate(${offsetX + PAD} 0)">${staged ? stage() : ''}`;
     // Contorno de la silueta: la misma figura con un trazo ancho, debajo de todo; las
     // piezas de encima tapan las uniones internas y solo queda el borde exterior
     out += `<g class="bm-silhouette">${legs(front, true)}${arms(front, true)}<g class="bm-outline">${poly(NECK)}${poly(TORSO)}${poly(HEAD)}</g></g>`;
@@ -250,7 +258,7 @@
       `<text class="bm-label" x="${PAD + CX}" y="${H - 8}" text-anchor="middle">Frente</text>
        <text class="bm-label" x="${FW + 2 * PAD + CX}" y="${H - 8}" text-anchor="middle">Espalda</text>`;
     container.innerHTML = `<svg class="bodymap-svg" viewBox="0 0 ${FW * 2 + 3 * PAD} ${H}" role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
-      ${figure('front', 0)}${figure('back', FW + PAD)}${labels}
+      ${opts.stage ? BEAM : ''}${figure('front', 0, opts.stage)}${figure('back', FW + PAD, opts.stage)}${labels}
     </svg>`;
     const el = container.firstElementChild;
     paint(el, opts);
