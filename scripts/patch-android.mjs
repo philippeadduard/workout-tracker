@@ -76,13 +76,26 @@ if (fs.existsSync(manifestPath)) {
     let manifest = fs.readFileSync(manifestPath, 'utf8');
     let changed = false;
 
+    // CAMERA: escáner de códigos de barras (Android pregunta la primera vez que se usa).
     // USE_EXACT_ALARM: el aviso de ayuno cumplido llega a la hora justa. Sin él, Android 14 o
     // superior puede atrasarlo hasta una hora.
-    for (const perm of ['VIBRATE', 'USE_EXACT_ALARM']) {
+    for (const perm of ['VIBRATE', 'USE_EXACT_ALARM', 'CAMERA']) {
       if (manifest.includes(`android.permission.${perm}"`)) continue;
       const updated = manifest.replace(
         /<application\b/,
         `<uses-permission android:name="android.permission.${perm}" />\n\n    <application`
+      );
+      if (updated !== manifest) {
+        manifest = updated;
+        changed = true;
+      }
+    }
+
+    // Sin cámara la app se puede instalar igual: el escáner es opcional
+    if (!manifest.includes('android.hardware.camera"')) {
+      const updated = manifest.replace(
+        /<application\b/,
+        '<uses-feature android:name="android.hardware.camera" android:required="false" />\n\n    <application'
       );
       if (updated !== manifest) {
         manifest = updated;
@@ -118,6 +131,24 @@ if (fs.existsSync(manifestPath)) {
     }
   } catch (err) {
     console.warn('WARN: No se pudo parchar AndroidManifest.xml:', err.message);
+  }
+}
+
+// 3a. Diálogos nativos (hora, fecha, listas) oscuros y con el rojo de la app
+const stylesPath = path.join('android', 'app', 'src', 'main', 'res', 'values', 'styles.xml');
+if (fs.existsSync(stylesPath)) {
+  const xml = fs.readFileSync(stylesPath, 'utf8');
+  if (!xml.includes('#FF4655')) {
+    const updated = xml.replace(
+      /(<style name="AppTheme\.NoActionBar" parent=")Theme\.AppCompat\.DayNight\.NoActionBar(">)/,
+      '$1Theme.AppCompat.NoActionBar$2\n        <item name="colorAccent">#FF4655</item>'
+    );
+    if (updated !== xml) {
+      fs.writeFileSync(stylesPath, updated, 'utf8');
+      console.log('styles.xml actualizado (diálogos oscuros).');
+    } else {
+      console.warn('WARN: styles.xml cambió de forma; los diálogos quedan con el tema por defecto.');
+    }
   }
 }
 

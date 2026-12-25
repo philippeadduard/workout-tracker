@@ -25,11 +25,11 @@ const FOOD_STAPLES = [
 const MAX_AMOUNT = { g: 5000, ml: 5000, u: 50 };
 
 let foodLog = [];        // [{ id, fecha, meal, foodId, name, brand, unit, amount, portion, qty, kcal, p, c, f, createdAt }]
-let customFoods = [];    // creados por ti (y, con el escáner, los productos leídos)
+let customFoods = [];    // creados por ti y productos escaneados que ya usaste
 let foodFavs = [];       // ids
 let foodGoal = null;     // { objective, activity, manual, kcal, protein }
 let foodDate = '';       // '' = hoy; si no, el día que se está mirando
-let fp = null;           // buscador abierto: { meal, fecha, filter, added }
+let fp = null;           // buscador abierto: { meal, fecha, filter, added, online }
 let fd = null;           // detalle abierto: { food, entry, meal, portions, idx, qty }
 let ff = null;           // formulario de alimento propio: { food, basis, barcode, onSaved }
 let goalDraft = null;
@@ -50,7 +50,7 @@ function qtyText(q) {
 }
 
 function pluralWord(w) {
-  if (/(scoop|sachet|schop|bistec)$/.test(w)) return `${w}s`;
+  if (/(scoop|sachet|schop|bistec|sub)$/.test(w)) return `${w}s`;
   if (/ón$/.test(w)) return `${w.slice(0, -2)}ones`;
   if (/z$/.test(w)) return `${w.slice(0, -1)}ces`;
   if (/[aeiouáéíóú]$/.test(w)) return `${w}s`;
@@ -63,7 +63,10 @@ const PLURAL_ADJ = /^(chic[oa]|median[oa]|grande|enter[oa]|molid[oa]|rallad[oa])
 function portionText(label, qty) {
   if (/^\d/.test(label)) return qty === 1 ? label : `${qtyText(qty)} × ${label}`;
   if (qty <= 1) return `${qtyText(qty)} ${label}`;
-  const parts = label.split(' ').map((w, i) => (i === 0 || PLURAL_ADJ.test(w) ? pluralWord(w) : w));
+  // El plural llega hasta el primer "con", "de" o paréntesis: "2 unidades con 1 carne grande"
+  const words = label.split(' ');
+  const stop = words.findIndex((w) => /^(con|de|\()/.test(w));
+  const parts = words.map((w, i) => (i === 0 || ((stop < 0 || i < stop) && PLURAL_ADJ.test(w)) ? pluralWord(w) : w));
   return `${qtyText(qty)} ${parts.join(' ')}`;
 }
 
@@ -79,7 +82,7 @@ function nutrientsFor(food, amount) {
 }
 
 function findFood(id) {
-  return customFoods.find((x) => x.id === id) || FOODS().find(id);
+  return customFoods.find((x) => x.id === id) || FOODS().find(id) || offFoods.get(id) || null;
 }
 
 function allFoods() {
@@ -525,19 +528,37 @@ function foodTag(food) {
   return '';
 }
 
-function foodRowHtml(food) {
+function foodRowHtml(food, { brand = true, tag = true } = {}) {
   const a = defaultAmount(food);
   const n = nutrientsFor(food, a.amount);
   const id = escapeHtml(food.id);
   const times = fp.added.filter((e) => e.foodId === food.id).length;
   return `<div class="fp-item">
     <button type="button" class="fp-main" data-food="${id}">
-      <span class="fp-name">${escapeHtml(food.name)}${foodTag(food)}</span>
-      <span class="fp-sub">${escapeHtml([food.brand, amountText({ unit: food.unit, ...a })].filter(Boolean).join(', '))}</span>
+      <span class="fp-name">${escapeHtml(food.name)}${tag ? foodTag(food) : ''}</span>
+      <span class="fp-sub">${escapeHtml([brand ? food.brand : '', amountText({ unit: food.unit, ...a })].filter(Boolean).join(', '))}</span>
     </button>
     <span class="fp-num"><b>${fmtInt(n.kcal)}</b><small>${fmtInt(n.p)} g prot</small></span>
     <button type="button" class="picker-add${times ? ' added' : ''}" data-quick="${id}" aria-label="Agregar ${escapeHtml(food.name)}">${times ? (times > 1 ? times : '✓') : '+'}</button>
   </div>`;
+}
+
+const foodRows = (foods, show) => foods.map((x) => foodRowHtml(x, show)).join('');
+const foodGroupHtml = (title, foods, show) => (foods.length ? `<p class="list-heading picker-group">${escapeHtml(title)}</p>${foodRows(foods, show)}` : '');
+
+/** Una categoría completa, con un título por tipo de alimento o por marca. */
+function groupedFoodsHtml(foods) {
+  const groups = new Map();
+  for (const x of foods) {
+    const title = x.group || '';
+    if (!groups.has(title)) groups.set(title, []);
+    groups.get(title).push(x);
+  }
+  if (groups.size < 2) return foodRows(foods);
+  // Lo que vale para toda la lista se dice una vez arriba y no en cada fila
+  const approx = foods.filter((x) => x.source === 'a').length > foods.length / 2 && foods.every((x) => !x.brand);
+  const note = approx ? '<p class="fp-note">Valores aproximados: cambian según la receta y el tamaño.</p>' : '';
+  return note + [...groups].map(([title, list]) => foodGroupHtml(title, list, { brand: list[0].brand !== title, tag: !approx })).join('');
 }
 
 const FOOD_FILTERS = () => [
@@ -548,7 +569,7 @@ const FOOD_FILTERS = () => [
 ];
 
 function openFoodPicker(meal, { query = '' } = {}) {
-  fp = { meal: meal || mealForNow(), fecha: viewDate(), filter: 'todos', added: [] };
+  fp = { meal: meal || mealForNow(), fecha: viewDate(), filter: 'todos', added: [], online: null };
   document.getElementById('foodPickerTitle').textContent = `Agregar a ${mealName(fp.meal)}`;
   document.getElementById('foodSearch').value = query;
   document.getElementById('foodFilters').innerHTML = FOOD_FILTERS().map((f) => `<button type="button" class="filter-chip${f.id === fp.filter ? ' active' : ''}" data-food-filter="${f.id}">${f.name}</button>`).join('');
@@ -563,7 +584,6 @@ function renderFoodPicker() {
   const list = document.getElementById('foodPickerList');
   const raw = document.getElementById('foodSearch').value;
   const query = raw.trim();
-  const group = (title, foods) => (foods.length ? `<p class="list-heading picker-group">${title}</p>${foods.map(foodRowHtml).join('')}` : '');
   document.getElementById('btnClearFoodSearch').classList.toggle('hidden', !query);
 
   let pool = allFoods();
@@ -575,26 +595,59 @@ function renderFoodPicker() {
   if (query) {
     const used = foodUseCount();
     const boost = (x) => (used.has(x.id) ? 1 + Math.min(2, used.get(x.id) * 0.2) : 0) + (foodFavs.includes(x.id) ? 1 : 0);
-    const hits = FOODS().search(pool, query, boost).slice(0, 60);
-    html = hits.length
-      ? hits.map(foodRowHtml).join('')
-      : `<div class="empty-inline">${fp.filter === 'todos' ? `No encontré «${escapeHtml(query)}». Créalo con los datos de la etiqueta y te queda guardado.` : 'Nada con ese nombre en este filtro. Prueba en Todos.'}</div>`;
+    const found = FOODS().search(pool, query, boost);
+    const hits = found.slice(0, found.loose ? 15 : 60);
+    const online = fp.filter === 'todos' && query.length >= 3 ? onlineHtml(query, new Set(hits.map((x) => x.id))) : '';
+    const none = `<div class="empty-inline">${fp.filter === 'todos' ? `No tengo «${escapeHtml(query)}». Búscalo en internet, escanéalo o créalo con la etiqueta.` : 'Nada con ese nombre en este filtro. Prueba en Todos.'}</div>`;
+    // Lo exacto va primero. Si no hay, internet queda a la vista y después lo más parecido.
+    if (hits.length && !found.loose) html = foodRows(hits) + online;
+    else html = none + online + foodGroupHtml('Parecidos', hits);
   } else if (fp.filter === 'todos') {
     const recent = recentFoods(fp.meal);
     const shown = new Set(recent.map((x) => x.id));
-    html = group('Recientes', recent) + group('Lo más común', FOOD_STAPLES.map((id) => FOODS().find(id)).filter((x) => x && !shown.has(x.id)));
+    html = foodGroupHtml('Recientes', recent) + foodGroupHtml('Lo más común', FOOD_STAPLES.map((id) => FOODS().find(id)).filter((x) => x && !shown.has(x.id)));
   } else {
     const empty = {
       favoritos: 'Aún no tienes favoritos. Abre un alimento y toca la estrella.',
-      mios: 'Aún no creas alimentos. Usa «Crear alimento» con los datos de la etiqueta.'
+      mios: 'Aquí quedan los alimentos que creas y los productos que escaneas.'
     }[fp.filter];
-    html = pool.length ? pool.map(foodRowHtml).join('') : `<div class="empty-inline">${empty}</div>`;
+    html = pool.length ? (empty ? foodRows(pool) : groupedFoodsHtml(pool)) : `<div class="empty-inline">${empty}</div>`;
   }
   list.innerHTML = html;
 
   const create = document.getElementById('btnCreateFood');
   create.textContent = query ? `Crear «${query.length > 11 ? `${query.slice(0, 10).trim()}…` : query}»` : 'Crear alimento';
   renderPickerDone();
+}
+
+/** Productos envasados de Open Food Facts: solo se consulta cuando lo pides. */
+function onlineHtml(query, shown) {
+  const o = fp.online && fp.online.query === query ? fp.online : null;
+  if (!o) return `<button type="button" class="off-search" data-off-search>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>
+    <b>Buscar «${escapeHtml(query)}» en internet</b><span>Productos envasados, en Open Food Facts</span></button>`;
+  const head = '<p class="list-heading picker-group">Open Food Facts</p>';
+  if (o.state === 'loading') return `${head}<div class="empty-inline off-loading">Buscando…</div>`;
+  if (o.state === 'error') return `${head}<div class="empty-inline">${o.offline ? 'Sin internet.' : 'Open Food Facts no respondió.'} <button type="button" class="btn-text small" data-off-search>Reintentar</button></div>`;
+  const foods = o.foods.filter((x) => !shown.has(x.id));
+  return head + (foods.length ? foodRows(foods) : '<div class="empty-inline">No hay productos con ese nombre. Prueba con la marca, o crea el alimento.</div>');
+}
+
+async function searchFoodOnline() {
+  const query = document.getElementById('foodSearch').value.trim();
+  const mine = { query, state: 'loading', foods: [] };
+  fp.online = mine;
+  renderFoodPicker();
+  try {
+    if (navigator.onLine === false) throw new Error('offline');
+    mine.foods = await searchOff(query);
+    mine.state = 'done';
+  } catch (err) {
+    console.warn('Búsqueda en internet:', err);
+    mine.state = 'error';
+    mine.offline = navigator.onLine === false;
+  }
+  if (fp && fp.online === mine) renderFoodPicker();
 }
 
 function renderPickerDone() {
@@ -605,7 +658,8 @@ function renderPickerDone() {
 }
 
 /** Después de agregar, el buscador queda abierto para sumar el resto de la comida. */
-async function addToMeal(entry) {
+async function addToMeal(entry, food = null) {
+  await rememberFood(food);
   await addEntries([entry]);
   haptic('success');
   if (fp) fp.added.push(entry);
@@ -624,7 +678,7 @@ async function addToMeal(entry) {
 function quickAddFood(id) {
   const food = findFood(id);
   if (!food) return;
-  addToMeal(makeEntry(food, { fecha: fp.fecha, meal: fp.meal, ...defaultAmount(food) }));
+  addToMeal(makeEntry(food, { fecha: fp.fecha, meal: fp.meal, ...defaultAmount(food) }), food);
 }
 
 // =====================================================================
@@ -646,13 +700,18 @@ function openFoodDetail(food, entry = null) {
 
   document.getElementById('foodDetailTitle').textContent = food.name;
   document.getElementById('foodDetailBrand').textContent = [food.brand, sourceText(food)].filter(Boolean).join('. ');
+  const warn = document.getElementById('foodDetailWarn');
+  warn.textContent = food.doubtful ? 'Las calorías no calzan con los macros. Compáralas con la etiqueta antes de guardar.' : '';
+  warn.classList.toggle('hidden', !food.doubtful);
   const fav = document.getElementById('btnFoodFav');
   fav.classList.toggle('hidden', Boolean(food.orphan) || !food.id);
   syncFavButton();
   document.getElementById('foodQty').value = formatKg(fd.qty);
   document.getElementById('foodDetailMeals').innerHTML = MEALS.map((m) => `<button type="button" class="chip-btn" data-detail-meal="${m.id}">${m.name}</button>`).join('');
   document.getElementById('btnFoodRemove').classList.toggle('hidden', !entry);
-  document.getElementById('btnFoodEdit').classList.toggle('hidden', !customFoods.some((x) => x.id === food.id));
+  const edit = document.getElementById('btnFoodEdit');
+  edit.classList.toggle('hidden', food.source !== 'off' && !customFoods.some((x) => x.id === food.id));
+  edit.textContent = food.source === 'off' ? 'Corregir con la etiqueta' : 'Editar este alimento';
   renderFoodPortions();
   syncFoodDetail();
   openOverlay('sheetFoodDetail');
@@ -662,7 +721,7 @@ function sourceText(food) {
   if (food.source === 'u') return 'Valores de la tabla del USDA';
   if (food.source === 'a') return 'Valor aproximado: cambia según la receta';
   if (food.source === 'm') return 'Valores publicados por la marca';
-  if (food.source === 'off') return 'Datos de Open Food Facts';
+  if (food.source === 'off') return 'Datos de Open Food Facts, subidos por usuarios: compáralos con la etiqueta';
   if (food.source === 'propio') return 'Creado por ti';
   return '';
 }
@@ -723,7 +782,7 @@ async function saveFoodDetail() {
   const next = makeEntry(food, { fecha, meal, amount: roundClean(amount), portion, qty: fd.qty }, entry || {});
   if (!entry) {
     closeOverlay('sheetFoodDetail');
-    await addToMeal(next);
+    await addToMeal(next, food);
     return;
   }
   foodLog = foodLog.map((e) => (e.id === entry.id ? next : e));
@@ -755,10 +814,12 @@ function syncFavButton() {
 }
 
 async function toggleFoodFav() {
-  const id = fd.food.id;
+  const { food } = fd;
+  const { id } = food;
   foodFavs = foodFavs.includes(id) ? foodFavs.filter((x) => x !== id) : foodFavs.concat(id);
   haptic('light');
   syncFavButton();
+  if (foodFavs.includes(id)) await rememberFood(food);
   await window.WTDB.setSetting('food_favs', foodFavs);
   if (fp) renderFoodPicker();
 }
@@ -797,8 +858,8 @@ function openFoodForm({ food = null, name = '', brand = '', basis = 'g', values 
   set('foodFormC', v.c);
   set('foodFormF', v.f);
   set('foodFormGrams', grams);
-  document.getElementById('btnDeleteFood').classList.toggle('hidden', !food);
-  document.getElementById('btnSaveFood').textContent = food ? 'Guardar cambios' : fp ? 'Crear y elegir cantidad' : 'Crear alimento';
+  document.getElementById('btnDeleteFood').classList.toggle('hidden', !food || !customFoods.some((x) => x.id === food.id));
+  document.getElementById('btnSaveFood').textContent = food ? 'Guardar cambios' : fp || barcode ? 'Crear y elegir cantidad' : 'Crear alimento';
   syncFoodForm();
   openOverlay('sheetFoodForm');
 }
@@ -880,16 +941,20 @@ async function saveFoodForm() {
     barcode: ff.barcode,
     createdAt: prev ? prev.createdAt : Date.now()
   });
-  customFoods = prev ? customFoods.map((x) => (x.id === prev.id ? food : x)) : customFoods.concat(food);
+  // Un producto de internet corregido todavía no está en la lista: se agrega
+  customFoods = customFoods.some((x) => x.id === food.id) ? customFoods.map((x) => (x.id === food.id ? food : x)) : customFoods.concat(food);
+  offFoods.delete(food.id);
   await saveCustomFoods();
   haptic('success');
   const { onSaved } = ff;
   closeOverlay('sheetFoodForm');
+  // Corregido desde el escáner: vuelve a la cantidad con los datos nuevos
+  const fromNet = Boolean(prev && prev.source === 'off' && fd && !fd.entry && fd.food.id === prev.id);
   if (prev && fd && fd.food.id === prev.id) closeOverlay('sheetFoodDetail');
   if (fp) renderFoodPicker();
   refreshFood();
   if (onSaved) onSaved(food);
-  else if (!prev && fp) openFoodDetail(food);
+  else if ((!prev && (fp || food.barcode)) || fromNet) openFoodDetail(food);
   else showToast(prev ? 'Alimento actualizado' : `${food.name} guardado en Míos`);
 }
 
@@ -1163,6 +1228,13 @@ function initFood(initSettings, initLog) {
   // Buscador
   overlayCloseHooks.sheetFoodPicker = () => { fp = null; };
   on('foodSearch', 'input', renderFoodPicker);
+  // La lupa del teclado: lo baja y, si la app no lo tiene, busca en internet
+  on('foodSearch', 'keydown', (e) => {
+    if (e.key !== 'Enter' || !fp) return;
+    e.preventDefault();
+    el('foodSearch').blur();
+    if (el('foodPickerList').querySelector('.empty-inline + [data-off-search]')) searchFoodOnline();
+  });
   on('btnClearFoodSearch', 'click', () => {
     el('foodSearch').value = '';
     renderFoodPicker();
@@ -1173,13 +1245,15 @@ function initFood(initSettings, initLog) {
     if (!b) return;
     fp.filter = b.dataset.foodFilter;
     el('foodFilters').querySelectorAll('.filter-chip').forEach((x) => x.classList.toggle('active', x === b));
+    b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     haptic('tick');
     renderFoodPicker();
   });
   on('foodPickerList', 'click', (e) => {
     const quick = e.target.closest('[data-quick]');
     const row = e.target.closest('[data-food]');
-    if (quick) quickAddFood(quick.dataset.quick);
+    if (e.target.closest('[data-off-search]')) searchFoodOnline();
+    else if (quick) quickAddFood(quick.dataset.quick);
     else if (row) {
       const food = findFood(row.dataset.food);
       if (food) openFoodDetail(food);

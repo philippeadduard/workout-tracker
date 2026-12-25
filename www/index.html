@@ -170,10 +170,13 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <span>Buscar comida</span>
           </button>
+          <button id="btnScanFood" class="scan-open" type="button" aria-label="Escanear código de barras">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7.5 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg>
+          </button>
         </div>
         <button id="foodFastStrip" class="fast-strip hidden" type="button"></button>
         <div id="foodMeals" class="food-meals"></div>
-        <p class="caption source-note">Alimentos base: tabla de composición del USDA. Los que dicen «aprox.» cambian según la receta o la marca: si tienes la etiqueta, crea el alimento con esos datos.</p>
+        <p class="caption source-note">Alimentos base: tabla de composición del USDA. McDonald's: lo que publica en Chile. Productos envasados: Open Food Facts (licencia ODbL). Los que dicen «aprox.» cambian según la receta o el local.</p>
       </section>
 
       <!-- ==================== AYUNO (dentro de Comida) ==================== -->
@@ -416,9 +419,9 @@
         <div class="settings-group">
           <div class="section-head">
             <h2>Actualizaciones</h2>
-            <button id="versionBadge" class="status-pill" type="button">v2.2.0</button>
+            <button id="versionBadge" class="status-pill" type="button">v2.3.0</button>
           </div>
-          <span id="currentVersionText" class="hidden">v2.2.0</span>
+          <span id="currentVersionText" class="hidden">v2.3.0</span>
           <div class="field">
             <label for="repoInput">Repositorio en GitHub</label>
             <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
@@ -651,6 +654,9 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="foodSearch" type="search" placeholder="Pollo, marraqueta, palta…" autocomplete="off" enterkeyhint="search" />
         <button id="btnClearFoodSearch" class="search-clear hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
+        <button id="btnScanPicker" class="scan-inline" type="button" aria-label="Escanear código de barras">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7.5 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg>
+        </button>
       </div>
       <div id="foodFilters" class="filter-row" role="group" aria-label="Filtrar alimentos"></div>
       <div class="fp-actions">
@@ -678,6 +684,7 @@
         </div>
       </div>
       <p id="foodDetailBrand" class="caption"></p>
+      <p id="foodDetailWarn" class="caption form-hint hidden"></p>
       <div id="foodDetailNums" class="fd-nums" aria-live="polite"></div>
       <p class="form-label">Cantidad</p>
       <div id="foodPortions" class="chip-grid"></div>
@@ -695,6 +702,25 @@
         <button id="btnFoodSave" class="btn btn-primary btn-full btn-lg" type="button">Agregar</button>
         <button id="btnFoodEdit" class="btn btn-secondary btn-full hidden" type="button">Editar este alimento</button>
         <button id="btnFoodRemove" class="btn btn-danger-soft btn-full hidden" type="button">Quitar del diario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ESCÁNER ============ -->
+  <div id="scanScreen" class="scan-screen hidden" role="dialog" aria-modal="true" aria-label="Escanear código de barras">
+    <video id="scanVideo" playsinline muted></video>
+    <div class="scan-frame" aria-hidden="true"><i></i></div>
+    <div class="scan-top">
+      <button id="btnScanClose" class="scan-tool" type="button" aria-label="Cerrar">✕</button>
+      <button id="btnScanTorch" class="scan-tool hidden" type="button" aria-label="Linterna">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      </button>
+    </div>
+    <div class="scan-bottom">
+      <p id="scanStatus" class="scan-status" role="status"></p>
+      <div class="scan-manual">
+        <input id="scanCode" type="text" inputmode="numeric" maxlength="14" placeholder="O escribe el número" autocomplete="off" enterkeyhint="search" aria-label="Número del código de barras" />
+        <button id="btnScanCode" class="btn btn-secondary" type="button">Buscar</button>
       </div>
     </div>
   </div>
@@ -947,6 +973,7 @@
   <script src="foods.js"></script>
   <script src="food.js"></script>
   <script src="fasting.js"></script>
+  <script src="scan.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

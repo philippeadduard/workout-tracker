@@ -13,6 +13,15 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.3.0
+
+- **Escáner de código de barras**: botón rojo en Comida y dentro del buscador. Lee el código con la cámara (sin internet) y trae el producto de [Open Food Facts](https://world.openfoodfacts.org). Lo que usas queda guardado y la próxima vez se reconoce sin conexión. Si el producto no existe o le falta la tabla, se abre el formulario para copiarla de la etiqueta una sola vez. También se puede escribir el número a mano y prender la linterna.
+- **Buscar en internet**: si algo no está en la app, el buscador ofrece buscar productos envasados por nombre, primero los que se venden en Chile.
+- **Comida rápida y platos chilenos precargados** (460 alimentos en total): McDonald's, Burger King (Whopper, Stacker), KFC, Taco Bell, Papa John's, Domino's, Pizza Hut, Subway y Starbucks; completos, sándwiches, cazuela, pastel de choclo, porotos con riendas, empanadas, sushi y más. Casi todos los de McDonald's son los que publica McDonald's Chile. Burger King y el resto no tienen tabla para Chile: el valor es de la guía de otro país o estimado y dice «aprox.», igual que los platos caseros, calculados con una receta típica.
+- **Listas por secciones**: cada categoría viene separada por tipo (Pollo y pavo, Vacuno, Cecinas…) y la comida rápida por marca. Platos preparados y Comida rápida son los primeros filtros.
+- **Buscador más flexible**: entiende «yoghurt», «sanguche» o «mcdonals», y si no tiene lo que escribes muestra lo más parecido.
+- El selector de hora del ayuno usa los colores de la app.
+
 ## Novedades de la v2.2.0
 
 - **Comida**: pestaña nueva con el diario del día por comidas (Desayuno, Almuerzo, Once o cena, Colaciones), calorías y proteína a la par, y el promedio de la semana.
@@ -228,3 +237,9 @@ npm run init:android
 npm run sync
 npm run open:android
 ```
+
+## 6. Datos y licencias de terceros
+- **Open Food Facts**: productos envasados, bajo la [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). La app los consulta uno a uno cuando escaneas o buscas, muestra la fuente y los guarda aparte, marcados como `off`.
+- **USDA FoodData Central / SR**: tabla base de alimentos, de dominio público.
+- **[zxing-wasm](https://github.com/Sec-ant/zxing-wasm)** (MIT), con **[zxing-cpp](https://github.com/zxing-cpp/zxing-cpp)** (Apache 2.0): lector de códigos de barras incluido en `www/vendor/`.
+- Las marcas de comida rápida pertenecen a sus dueños y se nombran solo para identificar el producto.
