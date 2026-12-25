@@ -70,16 +70,19 @@ if (keystorePath && !gradle.includes('signingConfigs {')) {
 fs.writeFileSync(gradlePath, gradle, 'utf8');
 console.log(`build.gradle actualizado: versionName=${versionName}, versionCode=${versionCode}`);
 
-// 3. Permiso VIBRATE + adjustResize en AndroidManifest.xml (idempotente y seguro)
+// 3. Permisos + adjustResize en AndroidManifest.xml (idempotente y seguro)
 if (fs.existsSync(manifestPath)) {
   try {
     let manifest = fs.readFileSync(manifestPath, 'utf8');
     let changed = false;
 
-    if (!manifest.includes('android.permission.VIBRATE')) {
+    // USE_EXACT_ALARM: el aviso de ayuno cumplido llega a la hora justa. Sin él, Android 14 o
+    // superior puede atrasarlo hasta una hora.
+    for (const perm of ['VIBRATE', 'USE_EXACT_ALARM']) {
+      if (manifest.includes(`android.permission.${perm}"`)) continue;
       const updated = manifest.replace(
         /<application\b/,
-        '    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application'
+        `<uses-permission android:name="android.permission.${perm}" />\n\n    <application`
       );
       if (updated !== manifest) {
         manifest = updated;
@@ -111,12 +114,27 @@ if (fs.existsSync(manifestPath)) {
 
     if (changed) {
       fs.writeFileSync(manifestPath, manifest, 'utf8');
-      console.log('AndroidManifest.xml actualizado (VIBRATE + adjustResize).');
+      console.log('AndroidManifest.xml actualizado (permisos + adjustResize).');
     }
   } catch (err) {
     console.warn('WARN: No se pudo parchar AndroidManifest.xml:', err.message);
   }
 }
+
+// 3b. Icono blanco para la barra de estado (aviso de ayuno cumplido)
+const resDir = path.join('android', 'app', 'src', 'main', 'res', 'drawable');
+fs.mkdirSync(resDir, { recursive: true });
+fs.writeFileSync(path.join(resDir, 'ic_stat_workout.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,9.5h2v5h-2zM5,6.5h3v11h-3zM8,11h8v2h-8zM16,6.5h3v11h-3zM20,9.5h2v5h-2z" />
+</vector>
+`, 'utf8');
 
 // 4. Puente nativo en MainActivity.java (Keep Awake, Háptica, OLED bars, bloqueo zoom)
 function findMainActivity(dir) {
@@ -159,6 +177,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
@@ -172,6 +191,32 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         applySystemBars("#090c12");
         ensureNativeBridge();
+        registerBackHandler();
+    }
+
+    /**
+     * Botón o gesto atrás. Sin esto Android cierra la app siempre, porque Capacitor no lo
+     * maneja. La app decide en window.wtHandleBack (www/app.js): cierra la ventana abierta o
+     * vuelve a la pantalla anterior y responde true; si responde false, la app pasa al fondo
+     * sin cerrarse, así no se pierde el entrenamiento en curso.
+     */
+    private void registerBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = bridge != null ? bridge.getWebView() : null;
+                if (webView == null) {
+                    moveTaskToBack(true);
+                    return;
+                }
+                webView.evaluateJavascript(
+                    "(function(){try{return window.wtHandleBack?window.wtHandleBack()===true:false}catch(e){console.error(e);return false}})()",
+                    (value) -> {
+                        if (!"true".equals(value)) moveTaskToBack(true);
+                    }
+                );
+            }
+        });
     }
 
     @Override

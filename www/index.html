@@ -37,7 +37,11 @@
       </div>
     </header>
 
-    <div id="progressSubnav" class="subnav hidden" role="tablist" aria-label="Secciones de Progreso">
+    <div class="subnav two hidden" role="tablist" aria-label="Secciones de Comida" data-subnav="comida">
+      <button class="subnav-btn" type="button" role="tab" data-subtab="comida">Diario</button>
+      <button class="subnav-btn" type="button" role="tab" data-subtab="ayuno">Ayuno</button>
+    </div>
+    <div class="subnav hidden" role="tablist" aria-label="Secciones de Progreso" data-subnav="progreso">
       <button class="subnav-btn" type="button" role="tab" data-subtab="progreso">Ejercicios</button>
       <button class="subnav-btn" type="button" role="tab" data-subtab="musculos">Músculos</button>
       <button class="subnav-btn" type="button" role="tab" data-subtab="historial">Historial</button>
@@ -156,6 +160,28 @@
           <button id="btnSessionAddExercise" class="btn btn-secondary btn-full" type="button">Agregar ejercicio</button>
           <button id="btnDiscardSession" class="btn-text danger-text" type="button">Descartar entrenamiento</button>
         </div>
+      </section>
+
+      <!-- ==================== COMIDA ==================== -->
+      <section id="view-comida" class="view" aria-label="Comida">
+        <div id="foodDay"></div>
+        <div class="food-find">
+          <button id="btnFoodSearch" class="search-wrap" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Buscar comida</span>
+          </button>
+        </div>
+        <button id="foodFastStrip" class="fast-strip hidden" type="button"></button>
+        <div id="foodMeals" class="food-meals"></div>
+        <p class="caption source-note">Alimentos base: tabla de composición del USDA. Los que dicen «aprox.» cambian según la receta o la marca: si tienes la etiqueta, crea el alimento con esos datos.</p>
+      </section>
+
+      <!-- ==================== AYUNO (dentro de Comida) ==================== -->
+      <section id="view-ayuno" class="view" aria-label="Ayuno">
+        <div id="fastMain"></div>
+        <div class="section-head fast-hist-head"><h2>Historial</h2></div>
+        <div id="fastHistory" class="sheet-list"></div>
+        <p class="caption source-note">No ayunes si estás embarazada o dando pecho, si tienes diabetes o tomas remedios con las comidas, o si has tenido un trastorno alimentario, salvo que tu médico te lo indique. Si te mareas o te sientes mal, corta el ayuno y come.</p>
       </section>
 
       <!-- ==================== RANGOS ==================== -->
@@ -390,9 +416,9 @@
         <div class="settings-group">
           <div class="section-head">
             <h2>Actualizaciones</h2>
-            <button id="versionBadge" class="status-pill" type="button">v2.1.0</button>
+            <button id="versionBadge" class="status-pill" type="button">v2.2.0</button>
           </div>
-          <span id="currentVersionText" class="hidden">v2.1.0</span>
+          <span id="currentVersionText" class="hidden">v2.2.0</span>
           <div class="field">
             <label for="repoInput">Repositorio en GitHub</label>
             <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
@@ -423,6 +449,10 @@
       <button class="nav-btn active" type="button" data-tab="entrenar" aria-current="page">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
         <span>Entrenar</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="comida">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        <span>Comida</span>
       </button>
       <button class="nav-btn" type="button" data-tab="rangos">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m12 7.5 1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/></svg>
@@ -609,6 +639,163 @@
     </div>
   </div>
 
+  <!-- ============ SHEET: BUSCAR COMIDA ============ -->
+  <div id="sheetFoodPicker" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="foodPickerTitle">
+    <div class="sheet-panel tall food-picker">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="foodPickerTitle">Agregar comida</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetFoodPicker" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="foodSearch" type="search" placeholder="Pollo, marraqueta, palta…" autocomplete="off" enterkeyhint="search" />
+        <button id="btnClearFoodSearch" class="search-clear hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
+      </div>
+      <div id="foodFilters" class="filter-row" role="group" aria-label="Filtrar alimentos"></div>
+      <div class="fp-actions">
+        <button id="btnCreateFood" class="btn btn-secondary btn-sm" type="button">Crear alimento</button>
+        <button id="btnQuickKcal" class="btn btn-secondary btn-sm" type="button">Solo calorías</button>
+      </div>
+      <div id="foodPickerList" class="fp-list"></div>
+      <div id="foodPickerFoot" class="mp-foot hidden">
+        <button id="btnFoodPickerDone" class="btn btn-primary btn-full btn-lg" type="button">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: CANTIDAD DE UN ALIMENTO ============ -->
+  <div id="sheetFoodDetail" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="foodDetailTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="foodDetailTitle">Alimento</h3>
+        <div class="sheet-tools">
+          <button id="btnFoodFav" class="fav-btn" type="button" aria-label="Agregar a favoritos">
+            <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg>
+          </button>
+          <button class="sheet-close" type="button" data-close-sheet="sheetFoodDetail" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <p id="foodDetailBrand" class="caption"></p>
+      <div id="foodDetailNums" class="fd-nums" aria-live="polite"></div>
+      <p class="form-label">Cantidad</p>
+      <div id="foodPortions" class="chip-grid"></div>
+      <div class="stepper-row food-qty">
+        <button id="btnFoodQtyMinus" class="stepper-btn" type="button" aria-label="Menos">−</button>
+        <div class="food-qty-box">
+          <input id="foodQty" class="hero-input" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Cantidad" />
+          <span id="foodQtyUnit"></span>
+        </div>
+        <button id="btnFoodQtyPlus" class="stepper-btn" type="button" aria-label="Más">+</button>
+      </div>
+      <p class="form-label">Comida</p>
+      <div id="foodDetailMeals" class="chip-grid"></div>
+      <div class="stack">
+        <button id="btnFoodSave" class="btn btn-primary btn-full btn-lg" type="button">Agregar</button>
+        <button id="btnFoodEdit" class="btn btn-secondary btn-full hidden" type="button">Editar este alimento</button>
+        <button id="btnFoodRemove" class="btn btn-danger-soft btn-full hidden" type="button">Quitar del diario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: ALIMENTO PROPIO ============ -->
+  <div id="sheetFoodForm" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="foodFormTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="foodFormTitle">Crear alimento</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetFoodForm" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="foodFormNote" class="note hidden"></p>
+      <div class="stack">
+        <div class="field">
+          <label for="foodFormName">Nombre</label>
+          <input id="foodFormName" type="text" maxlength="80" placeholder="Por ejemplo: Yogurt protein frutilla" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="foodFormBrand">Marca</label>
+          <input id="foodFormBrand" type="text" maxlength="60" placeholder="Opcional" autocomplete="off" />
+        </div>
+      </div>
+      <p class="form-label">Los datos de la etiqueta son</p>
+      <div class="segmented slim" role="group" aria-label="Base de los valores">
+        <button class="seg-btn" type="button" data-food-basis="g">Por 100 g</button>
+        <button class="seg-btn" type="button" data-food-basis="ml">Por 100 ml</button>
+        <button class="seg-btn" type="button" data-food-basis="porcion">Por porción</button>
+      </div>
+      <div class="stack">
+        <div class="grid-2">
+          <div class="field"><label for="foodFormKcal">Calorías (kcal)</label><input id="foodFormKcal" type="text" inputmode="decimal" autocomplete="off" /></div>
+          <div class="field"><label for="foodFormP">Proteínas (g)</label><input id="foodFormP" type="text" inputmode="decimal" autocomplete="off" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="foodFormC">Carbohidratos (g)</label><input id="foodFormC" type="text" inputmode="decimal" autocomplete="off" /></div>
+          <div class="field"><label for="foodFormF">Grasas totales (g)</label><input id="foodFormF" type="text" inputmode="decimal" autocomplete="off" /></div>
+        </div>
+        <p id="foodFormHint" class="caption form-hint hidden"></p>
+        <div class="field">
+          <label id="foodFormGramsLabel" for="foodFormGrams">Una porción pesa (g)</label>
+          <input id="foodFormGrams" type="text" inputmode="decimal" placeholder="Opcional" autocomplete="off" />
+        </div>
+        <button id="btnSaveFood" class="btn btn-primary btn-full btn-lg" type="button">Crear alimento</button>
+        <button id="btnDeleteFood" class="btn btn-danger-soft btn-full hidden" type="button">Eliminar alimento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: SOLO CALORÍAS ============ -->
+  <div id="sheetQuickKcal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quickKcalTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="quickKcalTitle">Solo calorías</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetQuickKcal" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="caption">Para cuando sabes el total y no quieres anotar cada cosa.</p>
+      <div class="stack">
+        <div class="grid-2">
+          <div class="field"><label for="quickKcalValue">Calorías (kcal)</label><input id="quickKcalValue" type="text" inputmode="decimal" autocomplete="off" /></div>
+          <div class="field"><label for="quickKcalP">Proteína (g)</label><input id="quickKcalP" type="text" inputmode="decimal" placeholder="Opcional" autocomplete="off" /></div>
+        </div>
+        <div class="field"><label for="quickKcalName">Nombre</label><input id="quickKcalName" type="text" maxlength="60" placeholder="Opcional. Por ejemplo: asado en casa de la abuela" autocomplete="off" /></div>
+        <button id="btnSaveQuickKcal" class="btn btn-primary btn-full btn-lg" type="button">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: META DE CALORÍAS ============ -->
+  <div id="sheetFoodGoal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="foodGoalTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="foodGoalTitle">Tu meta</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetFoodGoal" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="foodGoalBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: HORA DE INICIO DEL AYUNO ============ -->
+  <div id="sheetFastStart" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fastStartTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="fastStartTitle">¿Cuándo empezaste?</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetFastStart" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="fastStartChips" class="chip-grid"></div>
+      <div class="stack">
+        <div class="field">
+          <label for="fastStartTime">Hora de tu última comida</label>
+          <input id="fastStartTime" type="time" />
+        </div>
+        <p id="fastStartPreview" class="caption"></p>
+        <button id="btnSaveFastStart" class="btn btn-primary btn-full" type="button">Guardar hora</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ SHEET: ACCIONES ============ -->
   <div id="sheetActions" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="actionsTitle">
     <div class="sheet-panel">
@@ -685,6 +872,24 @@
     </div>
   </div>
 
+  <div id="modalFastNotice" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fastNoticeTitle">
+    <div class="modal-card">
+      <h3 id="fastNoticeTitle">Antes de empezar</h3>
+      <p class="caption">El ayuno no es para todos. Pregúntale antes a un profesional de salud si:</p>
+      <ul class="notice-list">
+        <li>Estás embarazada o dando pecho</li>
+        <li>Tienes diabetes o tomas remedios que van con comida</li>
+        <li>Has tenido un trastorno alimentario</li>
+        <li>Tienes menos de 18 años</li>
+      </ul>
+      <p class="caption">Toma agua, y si te mareas o te sientes mal, corta el ayuno y come. No pasa nada por terminarlo antes.</p>
+      <div class="stack">
+        <button id="btnFastNoticeOk" class="btn btn-primary btn-full" type="button">Entendido, empezar</button>
+        <button id="btnFastNoticeCancel" class="btn btn-secondary btn-full" type="button">Ahora no</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalConfirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalConfirmTitle">
     <div class="modal-card">
       <h3 id="modalConfirmTitle">Confirmar</h3>
@@ -739,6 +944,9 @@
   <script src="chart.js"></script>
   <script src="training.js"></script>
   <script src="body.js"></script>
+  <script src="foods.js"></script>
+  <script src="food.js"></script>
+  <script src="fasting.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

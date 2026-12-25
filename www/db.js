@@ -5,15 +5,21 @@
  * Migra automáticamente los datos previos de localStorage (wt_records_v1)
  * sin borrar la copia antigua como respaldo de seguridad.
  * Si IndexedDB falla en algún entorno restringido, cae a localStorage.
+ *
+ * Versiones de la base:
+ *  1: series (records) y ajustes (settings)
+ *  2: agrega el diario de comidas (food_log). Las series y los ajustes no se tocan.
  */
 (function (global) {
   const DB_NAME = 'wt_db_v1';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE_RECORDS = 'records';
   const STORE_SETTINGS = 'settings';
+  const STORE_FOOD = 'food_log';
   const LEGACY_STORAGE_KEY = 'wt_records_v1';
   const LEGACY_REPO_KEY = 'wt_github_repo_v1';
   const FALLBACK_SETTINGS_KEY = 'wt_settings_v2';
+  const FALLBACK_FOOD_KEY = 'wt_food_log_v1';
 
   let db = null;
   let engine = 'indexeddb';
@@ -36,8 +42,18 @@
         if (!database.objectStoreNames.contains(STORE_SETTINGS)) {
           database.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
         }
+        if (!database.objectStoreNames.contains(STORE_FOOD)) {
+          const food = database.createObjectStore(STORE_FOOD, { keyPath: 'id' });
+          food.createIndex('fecha', 'fecha', { unique: false });
+        }
       };
-      req.onsuccess = () => resolve(req.result);
+      // Solo pasa en el navegador, con otra pestaña abierta en una versión anterior
+      req.onblocked = () => console.warn('Cierra las otras pestañas de la app para terminar de actualizar los datos.');
+      req.onsuccess = () => {
+        // Deja que una versión futura actualice la base aunque esta pestaña siga abierta
+        req.result.onversionchange = () => req.result.close();
+        resolve(req.result);
+      };
       req.onerror = () => reject(req.error || new Error('No se pudo abrir IndexedDB'));
     });
   }
@@ -69,32 +85,37 @@
     });
   }
 
-  function idbReplaceAllRecords(records) {
+  function idbReplaceAll(storeName, rows) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_RECORDS, 'readwrite');
-      const store = tx.objectStore(STORE_RECORDS);
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
       store.clear();
-      for (const r of records) {
+      for (const r of rows) {
         store.put(r);
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Escritura cancelada'));
     });
   }
 
-  function idbPutRecord(record) {
+  function idbPutMany(storeName, rows) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_RECORDS, 'readwrite');
-      tx.objectStore(STORE_RECORDS).put(record);
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      for (const r of rows) {
+        store.put(r);
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Escritura cancelada'));
     });
   }
 
-  function idbDeleteRecord(id) {
+  function idbDelete(storeName, id) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_RECORDS, 'readwrite');
-      tx.objectStore(STORE_RECORDS).delete(id);
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -108,6 +129,15 @@
       return Array.isArray(parsed) ? parsed : [];
     } catch {
       return null;
+    }
+  }
+
+  function readFallbackFood() {
+    try {
+      const parsed = JSON.parse(global.localStorage.getItem(FALLBACK_FOOD_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
   }
 
@@ -132,7 +162,7 @@
         const legacy = readLegacyRecords();
         if (legacy !== null) {
           const clean = legacy.map(normalizeRecord).filter(Boolean);
-          await idbReplaceAllRecords(clean);
+          await idbReplaceAll(STORE_RECORDS, clean);
           await idbPutSetting('migrated_from_ls', {
             done: true,
             at: new Date().toISOString(),
@@ -142,7 +172,7 @@
           migratedCount = clean.length;
         } else {
           const seed = initialSeed.map(normalizeRecord).filter(Boolean);
-          await idbReplaceAllRecords(seed);
+          await idbReplaceAll(STORE_RECORDS, seed);
           await idbPutSetting('migrated_from_ls', {
             done: true,
             at: new Date().toISOString(),
@@ -172,6 +202,7 @@
         engine,
         records: existingRecords.map(normalizeRecord).filter(Boolean),
         settings: settingsObj,
+        food: await idbGetAll(STORE_FOOD),
         migratedCount
       };
     } catch (err) {
@@ -196,6 +227,7 @@
         engine,
         records: recs,
         settings: s,
+        food: readFallbackFood(),
         migratedCount: null
       };
     }
@@ -203,7 +235,7 @@
 
   async function putRecord(record, allRecordsFallback) {
     if (engine === 'indexeddb' && db) {
-      await idbPutRecord(record);
+      await idbPutMany(STORE_RECORDS, [record]);
     } else if (allRecordsFallback) {
       global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(allRecordsFallback));
     }
@@ -211,7 +243,7 @@
 
   async function deleteRecord(id, allRecordsFallback) {
     if (engine === 'indexeddb' && db) {
-      await idbDeleteRecord(id);
+      await idbDelete(STORE_RECORDS, id);
     } else if (allRecordsFallback) {
       global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(allRecordsFallback));
     }
@@ -219,9 +251,35 @@
 
   async function replaceAllRecords(records) {
     if (engine === 'indexeddb' && db) {
-      await idbReplaceAllRecords(records);
+      await idbReplaceAll(STORE_RECORDS, records);
     } else {
       global.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(records));
+    }
+  }
+
+  // Diario de comidas: `all` es la lista completa, que solo usa el respaldo en localStorage.
+
+  async function putFood(entries, all) {
+    if (engine === 'indexeddb' && db) {
+      await idbPutMany(STORE_FOOD, Array.isArray(entries) ? entries : [entries]);
+    } else {
+      global.localStorage.setItem(FALLBACK_FOOD_KEY, JSON.stringify(all));
+    }
+  }
+
+  async function deleteFood(id, all) {
+    if (engine === 'indexeddb' && db) {
+      await idbDelete(STORE_FOOD, id);
+    } else {
+      global.localStorage.setItem(FALLBACK_FOOD_KEY, JSON.stringify(all));
+    }
+  }
+
+  async function replaceAllFood(all) {
+    if (engine === 'indexeddb' && db) {
+      await idbReplaceAll(STORE_FOOD, all);
+    } else {
+      global.localStorage.setItem(FALLBACK_FOOD_KEY, JSON.stringify(all));
     }
   }
 
@@ -243,6 +301,9 @@
     putRecord,
     deleteRecord,
     replaceAllRecords,
+    putFood,
+    deleteFood,
+    replaceAllFood,
     setSetting,
     getEngine: () => engine
   };

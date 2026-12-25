@@ -9,5 +9,15 @@
   "android": {
     "backgroundColor": "#090c12",
     "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_workout",
+      "iconColor": "#ff4655"
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

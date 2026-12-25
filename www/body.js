@@ -52,6 +52,16 @@ function optNumber(raw) {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : null;
 }
 
+/** Anota el peso de hoy (o corrige el de hoy) si es distinto al último. */
+async function setTodayWeight(peso) {
+  if (currentBodyweight() === peso) return;
+  const fecha = todayISO();
+  const today = bodyLog.find((e) => e.fecha === fecha);
+  if (today) today.peso = peso;
+  else bodyLog.push({ id: uid(), fecha, peso, grasa: null, musculo: null, cintura: null, createdAt: Date.now() });
+  await saveBodyLog();
+}
+
 function openBodyEntry(entry) {
   editingBodyId = entry ? entry.id : null;
   document.getElementById('bodyEntryTitle').textContent = entry ? 'Editar medición' : 'Nueva medición';
@@ -297,13 +307,7 @@ function bindRankProfilePrompt(root, onDone) {
     if (peso === null || peso < 25 || peso > 350) return showToast('Anota tu peso en kg', 'error');
     profile.sex = sex;
     await saveProfile();
-    if (currentBodyweight() !== peso) {
-      const fecha = todayISO();
-      const today = bodyLog.find((e) => e.fecha === fecha);
-      if (today) today.peso = peso;
-      else bodyLog.push({ id: uid(), fecha, peso, grasa: null, musculo: null, cintura: null, createdAt: Date.now() });
-      await saveBodyLog();
-    }
+    await setTodayWeight(peso);
     haptic('success');
     showToast('Listo, ya tienes rangos');
     if (activeTab === 'cuerpo') renderBody();

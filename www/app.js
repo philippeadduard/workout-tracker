@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -18,10 +18,13 @@ const INITIAL_SEED = [
   { id: 'seed-1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 }
 ];
 
-// Cuatro pestañas abajo: Entrenar, Rangos, Progreso y Cuerpo. Progreso agrupa tres
-// vistas (ejercicios, músculos e historial) que se eligen con la barra de arriba.
+// Cinco pestañas abajo: Entrenar y Comida (lo que se anota a diario), y Rangos, Progreso y
+// Cuerpo (lo que se revisa). Las que tienen `parent` son secciones de una pestaña y se eligen
+// con la barra de arriba: Comida (diario y ayuno) y Progreso (ejercicios, músculos, historial).
 const TAB_META = {
   entrenar: { title: 'Entrenar', sub: 'Tu semana y la rutina que toca' },
+  comida: { title: 'Comida', sub: 'Tus calorías y proteína del día', parent: 'comida' },
+  ayuno: { title: 'Comida', sub: 'Tu contador de ayuno', parent: 'comida' },
   rangos: { title: 'Rangos', sub: 'Tu nivel de fuerza, músculo por músculo' },
   progreso: { title: 'Progreso', sub: 'Cómo evoluciona cada ejercicio', parent: 'progreso' },
   musculos: { title: 'Progreso', sub: 'Series por músculo: qué has trabajado y qué falta', parent: 'progreso' },
@@ -29,7 +32,7 @@ const TAB_META = {
   cuerpo: { title: 'Cuerpo', sub: 'Peso, composición y perfil' },
   ajustes: { title: 'Ajustes', sub: 'Equipo, respaldos y app' }
 };
-let lastProgressTab = 'progreso';
+const lastSection = { comida: 'comida', progreso: 'progreso' }; // sección a la que vuelve cada pestaña
 
 let records = [];
 let settings = {
@@ -57,8 +60,10 @@ let toastTimer = null;
 let toastUndoCallback = null;
 let wakeLockSentinel = null;
 let progressChart = null;
-let modalHistoryDepth = 0;
-let pendingHistoryBacks = 0;
+const overlayStack = [];        // ventanas abiertas en orden: la última es la de arriba
+const overlayCloseHooks = {};   // { [id]: fn } se llama al cerrar, sea por ✕, fondo o "atrás"
+const tabHistory = [];          // pestañas anteriores para el botón atrás
+let lastBackAt = 0;
 let fechaElegidaManual = false; // true si el usuario eligió a mano una fecha distinta de hoy
 
 // --- UTILIDADES ---
@@ -350,86 +355,125 @@ function applyTheme(themeName) {
   }
 }
 
-// --- TOAST CON UNDO ---
+// --- AVISOS (CON ACCIÓN OPCIONAL) ---
 
-function showToast(msg, type = 'success', undoCallback = null) {
+/**
+ * action puede ser una función (botón "Deshacer") o { label, fn }.
+ * Sin ventanas abiertas el aviso sale abajo, sobre la barra de pestañas, para no tapar el
+ * título ni los botones de arriba. Con una ventana abierta sale arriba, donde solo está el
+ * fondo oscurecido, para no tapar los botones de la ventana.
+ */
+function showToast(msg, type = 'success', action = null) {
   const el = document.getElementById('toast');
   const txt = document.getElementById('toastText');
   const act = document.getElementById('toastAction');
+  const cb = typeof action === 'function' ? action : action && action.fn;
   txt.textContent = msg;
-  toastUndoCallback = undoCallback;
-
-  if (undoCallback) {
-    act.classList.remove('hidden');
-  } else {
-    act.classList.add('hidden');
-  }
+  toastUndoCallback = cb || null;
+  act.textContent = (action && action.label) || 'Deshacer';
+  act.classList.toggle('hidden', !cb);
 
   el.className = `toast show ${type}`;
   clearTimeout(toastTimer);
+  const ms = cb ? 5000 : Math.min(5000, Math.max(2500, 1200 + msg.length * 45));
   toastTimer = setTimeout(() => {
     el.classList.remove('show');
     toastUndoCallback = null;
-  }, undoCallback ? 4500 : 2500);
+  }, ms);
 }
 
-// --- MODALES & BOTTOM SHEETS (CON SOPORTE BOTÓN ATRÁS ANDROID) ---
+// --- VENTANAS (HOJAS Y MODALES) ---
+
+const OVERLAY_Z = 60;
 
 function getOpenOverlayIds() {
-  const ids = [
-    'sheetManageExercises',
-    'sheetRoutine',
-    'sheetRoutineEdit',
-    'sheetMuscle',
-    'sheetMusclePick',
-    'sheetExercisePicker',
-    'sheetEditSet',
-    'sheetMuscleEdit',
-    'sheetExerciseForm',
-    'sheetBodyEntry',
-    'sheetActions',
-    'modalRename',
-    'modalSummary',
-    'modalConfirm',
-    'modalImport',
-    'modalExport'
-  ];
-  return ids.filter((id) => {
-    const el = document.getElementById(id);
-    return el && !el.classList.contains('hidden');
-  });
+  return overlayStack.slice();
 }
 
 function openOverlay(id) {
   const el = document.getElementById(id);
   if (!el || !el.classList.contains('hidden')) return;
+  overlayStack.push(id);
+  // La última en abrirse siempre queda encima
+  el.style.zIndex = String(OVERLAY_Z + overlayStack.length);
   el.classList.remove('hidden');
-  try {
-    history.pushState({ wtOverlay: id }, '');
-    modalHistoryDepth += 1;
-  } catch {}
+  document.body.classList.add('has-overlay');
 }
 
-function closeOverlay(id, fromPopState = false) {
+function closeOverlay(id) {
   const el = document.getElementById(id);
   if (!el || el.classList.contains('hidden')) return;
   el.classList.add('hidden');
-  if (!fromPopState && modalHistoryDepth > 0) {
-    modalHistoryDepth -= 1;
-    pendingHistoryBacks += 1;
-    try {
-      history.back();
-    } catch {
-      pendingHistoryBacks = Math.max(0, pendingHistoryBacks - 1);
-    }
-  }
+  const i = overlayStack.lastIndexOf(id);
+  if (i !== -1) overlayStack.splice(i, 1);
+  document.body.classList.toggle('has-overlay', overlayStack.length > 0);
+  // El teclado no debe quedar abierto sobre la pantalla de atrás
+  if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();
+  if (overlayCloseHooks[id]) overlayCloseHooks[id]();
 }
 
-function closeTopOverlay(fromPopState = false) {
-  const openIds = getOpenOverlayIds();
-  if (openIds.length === 0) return false;
-  closeOverlay(openIds[openIds.length - 1], fromPopState);
+function closeTopOverlay() {
+  if (!overlayStack.length) return false;
+  const id = overlayStack[overlayStack.length - 1];
+  if (id === 'modalConfirm') confirmCallback = null;
+  if (id === 'modalImport') pendingImport = null;
+  closeOverlay(id);
   return true;
+}
+
+// --- BOTÓN (O GESTO) ATRÁS ---
+
+const BACK_EXIT_MS = 2000;
+
+/**
+ * Devuelve true si la app hizo algo y false si corresponde salir. La llama MainActivity en
+ * Android (ver scripts/patch-android.mjs) y el evento popstate en el navegador.
+ * Orden: ventana abierta → submodo de la pantalla → pestaña anterior → Entrenar → salir
+ * con dos toques. Salir solo manda la app al fondo: el entrenamiento en curso sigue ahí.
+ */
+function handleBack() {
+  if (closeTopOverlay()) return true;
+  if (activeTab === 'entrenar' && trainMode === 'suelta' && !session) {
+    trainMode = 'rutinas';
+    renderTrain();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return true;
+  }
+  if (activeTab === 'musculos' && multiMode) {
+    multiMode = false;
+    multiSelected.clear();
+    // Si se entró desde "Por músculos" en Entrenar, se vuelve ahí de una vez
+    if (!multiFromTrain) {
+      renderMuscles();
+      return true;
+    }
+    multiFromTrain = false;
+  }
+  if (activeTab !== 'entrenar') {
+    switchTab(tabHistory.pop() || 'entrenar', { back: true });
+    return true;
+  }
+  if (Date.now() - lastBackAt < BACK_EXIT_MS) {
+    lastBackAt = 0;
+    document.getElementById('toast').classList.remove('show');
+    return false;
+  }
+  lastBackAt = Date.now();
+  showToast(session ? 'Tu entrenamiento queda guardado. Atrás otra vez para salir.' : 'Atrás otra vez para salir.', 'info');
+  return true;
+}
+
+window.wtHandleBack = handleBack;
+
+/**
+ * En el navegador (VS Code) el botón atrás sale de la página. Se agrega una entrada propia
+ * al historial para que pase primero por handleBack. En el APK no hace falta.
+ */
+function armBrowserBack() {
+  if (window.AndroidNative) return;
+  try {
+    if (!history.state || !history.state.wt) history.pushState({ wt: true }, '');
+  } catch {}
 }
 
 function openConfirm(title, desc, yesLabel, onYes) {
@@ -494,9 +538,32 @@ function buildPrIdSet() {
 
 // --- NAVEGACIÓN DE PESTAÑAS ---
 
-function switchTab(tabName) {
+const navOf = (tab) => TAB_META[tab].parent || tab;
+
+/** Recuerda de dónde se viene. Cada pestaña aparece una sola vez; Entrenar es el inicio. */
+function rememberTab(from, to) {
+  if (to === 'entrenar') {
+    tabHistory.length = 0;
+    return;
+  }
+  if (navOf(from) === navOf(to)) return;
+  for (let i = tabHistory.length - 1; i >= 0; i--) {
+    if (navOf(tabHistory[i]) === navOf(to) || navOf(tabHistory[i]) === navOf(from)) tabHistory.splice(i, 1);
+  }
+  tabHistory.push(from);
+}
+
+function switchTab(tabName, { back = false } = {}) {
   if (!TAB_META[tabName]) return;
   const changed = tabName !== activeTab;
+  if (changed && !back) rememberTab(activeTab, tabName);
+  if (changed && back && tabName === 'entrenar') tabHistory.length = 0;
+  // Salir de Músculos deja la selección de "Armar sesión" a medias: se descarta
+  if (changed && activeTab === 'musculos' && multiMode) {
+    multiMode = false;
+    multiFromTrain = false;
+    multiSelected.clear();
+  }
   activeTab = tabName;
 
   document.getElementById('headerTitle').textContent = TAB_META[tabName].title;
@@ -509,10 +576,9 @@ function switchTab(tabName) {
     v.classList.toggle('active', v.id === `view-${tabName}`);
   });
   const navTab = TAB_META[tabName].parent || tabName;
-  if (TAB_META[tabName].parent) lastProgressTab = tabName;
-  const subnav = document.getElementById('progressSubnav');
-  subnav.classList.toggle('hidden', navTab !== 'progreso');
-  subnav.querySelectorAll('[data-subtab]').forEach((b) => {
+  if (TAB_META[tabName].parent) lastSection[navTab] = tabName;
+  document.querySelectorAll('[data-subnav]').forEach((n) => n.classList.toggle('hidden', n.dataset.subnav !== navTab));
+  document.querySelectorAll('[data-subtab]').forEach((b) => {
     const on = b.dataset.subtab === tabName;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -544,6 +610,10 @@ function switchTab(tabName) {
     requestAnimationFrame(() => renderBody());
   } else if (tabName === 'rangos') {
     renderRangos();
+  } else if (tabName === 'comida') {
+    renderFood();
+  } else if (tabName === 'ayuno') {
+    renderFast();
   }
 }
 
@@ -985,7 +1055,7 @@ function renderSettingsStats() {
 
   const exCount = getExercisesSortedAlpha().length;
   document.getElementById('dbStatsText').textContent =
-    `${records.length} ${records.length === 1 ? 'serie guardada' : 'series guardadas'} en ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'}, solo en este teléfono.`;
+    `${records.length} ${records.length === 1 ? 'serie guardada' : 'series guardadas'} en ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'}${foodLog.length ? ` y ${foodLog.length} ${foodLog.length === 1 ? 'registro' : 'registros'} de comida` : ''}, solo en este teléfono.`;
   document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
   document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
   document.getElementById('toggleHaptics').checked = Boolean(settings.haptics);
@@ -1233,7 +1303,7 @@ function buildJsonBackup() {
   return JSON.stringify(
     {
       app: 'workout-tracker',
-      schema: 2,
+      schema: 3,
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
       settings: {
@@ -1250,6 +1320,7 @@ function buildJsonBackup() {
         profile,
         body_log: bodyLog
       },
+      food: foodBackup(),
       records
     },
     null,
@@ -1438,8 +1509,10 @@ function describeSkipped(skipped) {
  * Guarda el historial completo antes de reemplazar, purgar, renombrar o guardar la tabla,
  * para poder volver atrás desde Ajustes aunque ya haya pasado el toast de "Deshacer".
  */
-async function saveSnapshot(reason) {
+async function saveSnapshot(reason, { withFood = false } = {}) {
   settings.autoSnapshot = { at: Date.now(), reason, records: records.map((r) => ({ ...r })) };
+  // La comida solo cambia de golpe al importar un respaldo
+  if (withFood) settings.autoSnapshot.food = JSON.parse(JSON.stringify(foodBackup()));
   await window.WTDB.setSetting('autoSnapshot', settings.autoSnapshot);
   renderBackupStatus();
 }
@@ -1448,10 +1521,13 @@ async function restoreSnapshot() {
   const snap = settings.autoSnapshot;
   if (!snap || !Array.isArray(snap.records)) return;
   const current = records.map((r) => ({ ...r }));
+  const foodNow = snap.food ? JSON.parse(JSON.stringify(foodBackup())) : null;
   records = snap.records.map(normalizeRecord).filter(Boolean);
   await window.WTDB.replaceAllRecords(records);
+  if (snap.food) await replaceFoodData(readFoodBackup(snap.food));
   // El estado previo a restaurar pasa a ser la nueva copia: restaurar es reversible.
   settings.autoSnapshot = { at: Date.now(), reason: 'antes de restaurar la copia', records: current };
+  if (foodNow) settings.autoSnapshot.food = foodNow;
   await window.WTDB.setSetting('autoSnapshot', settings.autoSnapshot);
   haptic('success');
   showToast(`Copia restaurada (${records.length} series).`);
@@ -1463,6 +1539,15 @@ function daysSince(ts) {
   return Math.floor((Date.now() - ts) / 86400000);
 }
 
+function backupIsDue() {
+  return !settings.lastBackupAt || daysSince(settings.lastBackupAt) >= BACKUP_REMINDER_DAYS;
+}
+
+function goToBackup() {
+  switchTab('ajustes');
+  setTimeout(() => document.getElementById('btnExportarJson').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+}
+
 function renderBackupStatus() {
   const el = document.getElementById('backupStatusText');
   if (el) {
@@ -1472,7 +1557,13 @@ function renderBackupStatus() {
       const d = daysSince(settings.lastBackupAt);
       el.textContent = `Último respaldo: ${d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`}.`;
     }
-    el.classList.toggle('warn', !settings.lastBackupAt || daysSince(settings.lastBackupAt) >= BACKUP_REMINDER_DAYS);
+    el.classList.toggle('warn', backupIsDue());
+  }
+  const gear = document.getElementById('btnOpenSettings');
+  if (gear) {
+    const due = backupIsDue() && (records.length > 0 || foodLog.length > 0);
+    gear.classList.toggle('has-dot', due);
+    gear.setAttribute('aria-label', due ? 'Ajustes, respaldo pendiente' : 'Ajustes');
   }
   const btn = document.getElementById('btnRestoreSnapshot');
   if (btn) {
@@ -1552,6 +1643,20 @@ function refreshAllViews() {
   if (activeTab === 'entrenar') renderTrain();
   if (activeTab === 'musculos') renderMuscles();
   if (activeTab === 'cuerpo') renderBody();
+  if (activeTab === 'rangos') renderRangos();
+  if (activeTab === 'comida') renderFood();
+  if (activeTab === 'ayuno') renderFast();
+}
+
+/** Al pasar la medianoche "hoy" cambia: la semana y el diario se vuelven a dibujar. */
+let seenDay = todayISO();
+function checkNewDay() {
+  if (seenDay === todayISO()) return;
+  seenDay = todayISO();
+  refreshStaleDate();
+  if (activeTab === 'comida') renderFood();
+  if (activeTab === 'ayuno') renderFast();
+  if (activeTab === 'entrenar' && !session) renderTrain();
 }
 
 // --- INICIALIZACIÓN ---
@@ -1576,16 +1681,13 @@ async function init() {
     window.visualViewport.addEventListener('resize', syncKeyboardClass);
   }
 
-  // Botón Atrás de Android cierra bottom sheets/modales primero
+  // Atrás: en el APK llega por MainActivity; en el navegador, por el historial o Escape
+  window.addEventListener('pointerdown', armBrowserBack, { capture: true, passive: true });
   window.addEventListener('popstate', () => {
-    if (pendingHistoryBacks > 0) {
-      pendingHistoryBacks -= 1;
-      return;
-    }
-    if (getOpenOverlayIds().length > 0) {
-      modalHistoryDepth = Math.max(0, modalHistoryDepth - 1);
-      closeTopOverlay(true);
-    }
+    if (!handleBack()) history.back();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTopOverlay();
   });
 
   // Inicializar IndexedDB con migración segura desde localStorage
@@ -1627,16 +1729,23 @@ async function init() {
     if (document.visibilityState !== 'visible') return;
     if (settings.keepAwake) applyKeepAwake(true);
     refreshStaleDate();
+    checkNewDay();
   });
+  setInterval(checkNewDay, 30000);
 
   // Recordatorio de respaldo
   renderBackupStatus();
-  if (records.length > 0 && (!settings.lastBackupAt || daysSince(settings.lastBackupAt) >= BACKUP_REMINDER_DAYS)) {
-    setTimeout(() => {
-      showToast(settings.lastBackupAt
-        ? `Último respaldo hace ${daysSince(settings.lastBackupAt)} días. Exporta uno en Ajustes.`
-        : 'Aún no exportas un respaldo. Hazlo en Ajustes.', 'error');
-    }, 1200);
+  if ((records.length > 0 || foodLog.length > 0) && backupIsDue()) {
+    // Una vez al día como máximo; el punto del engranaje queda hasta que exportes
+    if (initRes.settings.backupNagDay !== todayISO()) {
+      window.WTDB.setSetting('backupNagDay', todayISO());
+      setTimeout(() => {
+        if (getOpenOverlayIds().length) return;
+        showToast(settings.lastBackupAt
+          ? `Tu último respaldo es de hace ${daysSince(settings.lastBackupAt)} días.`
+          : 'Aún no tienes un respaldo de tus datos.', 'info', { label: 'Respaldar', fn: goToBackup });
+      }, 1200);
+    }
   }
 
   // Seleccionar último ejercicio usado y precargar peso/reps
@@ -1650,6 +1759,8 @@ async function init() {
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
   initTraining(initRes.settings);
   initBody(initRes.settings);
+  initFood(initRes.settings, initRes.food);
+  initFasting(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
   renderEntryPanel();
@@ -1665,8 +1776,8 @@ async function init() {
   // Bottom tabs
   document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab)));
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    // Progreso vuelve a la última sección que usaste (ejercicios, músculos o historial)
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab === 'progreso' ? lastProgressTab : btn.dataset.tab));
+    // Comida y Progreso vuelven a la última sección que usaste
+    btn.addEventListener('click', () => switchTab(lastSection[btn.dataset.tab] || btn.dataset.tab));
   });
 
   // Header
@@ -2030,7 +2141,7 @@ async function init() {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      const rawArr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : null);
+      const rawArr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : parsed.food ? [] : null);
       if (!rawArr) throw new Error('Formato JSON no reconocido.');
       const rows = [];
       const skipped = [];
@@ -2039,14 +2150,17 @@ async function init() {
         if (rec) rows.push(rec);
         else skipped.push({ line: i + 1, error: raw && typeof raw === 'object' ? validarSerie(raw).error || 'inválida' : 'inválida' });
       });
-      if (rows.length === 0) throw new Error('El respaldo JSON no contiene series válidas.');
+      const food = readFoodBackup(parsed.food);
+      const comidas = food ? food.log.length : 0;
+      if (rows.length === 0 && comidas === 0) throw new Error('El respaldo no contiene series ni comidas válidas.');
       const existingIds = new Set(records.map((r) => r.id));
       const repetidas = rows.filter((r) => existingIds.has(r.id)).length;
-      pendingImport = { kind: 'json', rows, settings: parsed.settings || null };
+      pendingImport = { kind: 'json', rows, settings: parsed.settings || null, food };
       document.getElementById('modalImportTitle').textContent = 'Restaurar respaldo JSON';
       document.getElementById('modalImportDesc').textContent =
         `Se encontraron ${rows.length} series válidas` +
-        (repetidas ? ` (${repetidas} ya están en el teléfono y no se duplicarán al agregar)` : '') +
+        (comidas ? ` y ${comidas} ${comidas === 1 ? 'registro' : 'registros'} de comida` : '') +
+        (repetidas ? ` (${repetidas} series ya están en el teléfono y no se duplicarán al agregar)` : '') +
         `.${describeSkipped(skipped).replace(/fila/g, 'serie').replace(/línea/g, 'n.º')} ¿Qué deseas hacer?`;
       openOverlay('modalImport');
     } catch (err) {
@@ -2064,12 +2178,13 @@ async function init() {
     const existingIds = new Set(records.map((r) => r.id));
     const toAdd = imp.rows.filter((r) => !existingIds.has(r.id));
     const omitidas = imp.rows.length - toAdd.length;
-    await saveSnapshot('antes de importar');
+    await saveSnapshot('antes de importar', { withFood: Boolean(imp.food) });
     records = records.concat(toAdd);
     await window.WTDB.replaceAllRecords(records);
+    const comidas = imp.food ? await mergeFoodData(imp.food) : 0;
     closeOverlay('modalImport');
     haptic('success');
-    showToast(`${toAdd.length} series agregadas${omitidas ? `, ${omitidas} ya existían` : ''}.`);
+    showToast(`${toAdd.length} series agregadas${omitidas ? `, ${omitidas} ya existían` : ''}${comidas ? `. ${comidas} comidas agregadas` : ''}.`);
     refreshAllViews();
   });
 
@@ -2077,9 +2192,14 @@ async function init() {
     const imp = pendingImport;
     pendingImport = null;
     if (!imp) return;
-    await saveSnapshot('antes de reemplazar el historial');
-    records = imp.rows.slice();
-    await window.WTDB.replaceAllRecords(records);
+    await saveSnapshot('antes de reemplazar el historial', { withFood: Boolean(imp.food) });
+    // Un respaldo que solo trae comida no borra las series
+    if (imp.rows.length || !imp.food) {
+      records = imp.rows.slice();
+      await window.WTDB.replaceAllRecords(records);
+    }
+    // Los respaldos anteriores a la v2.2 no traen comida: en ese caso la tuya se conserva
+    if (imp.food) await replaceFoodData(imp.food);
     if (imp.settings) {
       if (imp.settings.theme) {
         applyTheme(imp.settings.theme);

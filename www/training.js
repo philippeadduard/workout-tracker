@@ -19,6 +19,7 @@ let session = null;             // entrenamiento en curso (ver startSession)
 let trainMode = 'rutinas';      // 'rutinas' | 'suelta'
 let muscleRange = 7;
 let multiMode = false;
+let multiFromTrain = false;     // true si se entró desde "Por músculos" en Entrenar
 const multiSelected = new Set();
 let pickerGroupFilter = 'all';
 let muscleEditTarget = '';
@@ -1804,6 +1805,7 @@ function createSessionFromMusclePick() {
     items
   };
   multiMode = false;
+  multiFromTrain = false;
   multiSelected.clear();
   closeOverlay('sheetMusclePick');
   renderMuscles();
@@ -1915,14 +1917,15 @@ function initTraining(initSettings) {
   on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); tickRest(); });
 
   on('btnOpenSettings', 'click', () => switchTab('ajustes'));
-  on('btnGoBuildSession', 'click', () => { multiMode = true; switchTab('musculos'); });
+  on('btnGoBuildSession', 'click', () => { multiMode = true; multiFromTrain = true; switchTab('musculos'); });
   on('btnMultiMuscle', 'click', () => {
     multiMode = !multiMode;
+    multiFromTrain = false;
     if (!multiMode) multiSelected.clear();
     haptic('tick');
     renderMuscles();
   });
-  on('btnCancelMulti', 'click', () => { multiMode = false; multiSelected.clear(); renderMuscles(); });
+  on('btnCancelMulti', 'click', () => { multiMode = false; multiFromTrain = false; multiSelected.clear(); renderMuscles(); });
   on('btnBuildSession', 'click', buildSessionFromMuscles);
   on('btnMusclePickCreate', 'click', createSessionFromMusclePick);
   on('btnRestoreRoutines', 'click', restoreSuggestedRoutines);

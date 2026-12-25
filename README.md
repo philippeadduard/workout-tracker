@@ -13,6 +13,18 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.2.0
+
+- **Comida**: pestaña nueva con el diario del día por comidas (Desayuno, Almuerzo, Once o cena, Colaciones), calorías y proteína a la par, y el promedio de la semana.
+  - Buscador sin conexión con más de 300 alimentos en español de acá (marraqueta, palta, quesillo, trutro…), que entiende plurales y errores de tipeo. Valores de la tabla del USDA; los que dicen «aprox.» salen de una receta típica.
+  - Un toque en + agrega la cantidad que usaste la última vez; otro toque en el alimento abre porciones, gramos y comida.
+  - Alimentos propios con los datos de la etiqueta (por 100 g, por 100 ml o por porción), favoritos, repetir una comida de ayer y guardar una comida entera como plato.
+  - Meta de calorías y proteína según tu peso, estatura, edad y actividad (Mifflin-St Jeor). Se actualiza cuando registras tu peso. No calcula déficit para menores de 18 ni bajo un peso saludable, y no baja de 1.500 kcal (hombres) o 1.200 (mujeres).
+- **Ayuno**: contador 12:12, 14:10 y 16:8 dentro de Comida. Sigue corriendo con la app cerrada, avisa con una notificación a la hora justa y guarda el historial. El tope es 16 horas.
+- **Botón atrás de Android** (y el gesto): cierra la ventana abierta, vuelve a la pantalla anterior y solo sale con dos toques desde Entrenar. Un entrenamiento en curso no se pierde.
+- Los avisos aparecen abajo, sobre la barra de pestañas, y ya no tapan el título. El recordatorio de respaldo sale una vez al día como máximo; el punto en el engranaje indica que falta exportar.
+- El respaldo JSON incluye comida, metas y ayunos. Los respaldos anteriores se siguen pudiendo restaurar.
+
 ## Novedades de la v2.1.0
 
 - **Catálogo de 109 ejercicios** (antes 58), todos con barra, mancuernas, banco, TRX o peso corporal: remo Pendlay, push press, peso muerto sumo, press Arnold, remo con pecho apoyado, curl inclinado, curl Zottman, zancadas inversas y laterales, sentadilla sumo, face pull y pistol en TRX, flexiones diamante, pike y declinadas, rueda abdominal con barra, y más.
