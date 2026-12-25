@@ -2357,7 +2357,7 @@ body::after {
 .ml-main, .td-main, .rt-main { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 0; border: 0; background: none; color: var(--text); text-align: left; }
 .ml-main b, .td-main b, .rt-name { font-family: var(--font-num); font-weight: 700; font-size: 1.22rem; line-height: 1.12; }
 .ml-main span, .td-main > span, .rt-meta { overflow: hidden; color: var(--text-2); font-size: 0.92rem; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
-.ml-row.empty .ml-main span { color: var(--muted); }
+.ml-row.empty .ml-main span { color: color-mix(in srgb, var(--text-2) 82%, var(--muted)); }
 .ml-num { flex: none; display: grid; justify-items: end; margin-right: 2px; }
 .ml-num b { font-family: var(--font-num); font-weight: 700; font-size: 1.32rem; line-height: 1.05; }
 .ml-num small { color: var(--muted); font-size: 0.82rem; }
