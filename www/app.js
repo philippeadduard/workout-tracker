@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -432,6 +432,7 @@ const BACK_EXIT_MS = 2000;
  * con dos toques. Salir solo manda la app al fondo: el entrenamiento en curso sigue ahí.
  */
 function handleBack() {
+  if (overlayStack.at(-1) === 'sheetFoodPicker' && foodPickerBack()) return true;
   if (closeTopOverlay()) return true;
   if (activeTab === 'entrenar' && trainMode === 'suelta' && !session) {
     trainMode = 'rutinas';

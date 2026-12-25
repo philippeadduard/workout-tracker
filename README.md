@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.4.1
+
+- **Agregar comida**: las 15 categorías van en bloques con su cantidad; atrás vuelve de una categoría a la lista. "Lo más común" queda más corto.
+- **Meta al instante**: al cambiar peso, grasa, estatura, actividad o entrenos se recalculan calorías, macros y proyección, y se guardan juntos.
+- **Proyección por semanas**: el eje de abajo muestra las semanas desde hoy, con un punto por semana.
+
 ## Novedades de la v2.4.0
 
 - **Meta con todo lo que influye**: sexo, edad, estatura, peso, % de grasa (opcional), cómo es tu día y cuántos días y minutos entrenas. Usa Mifflin-St Jeor, o Katch-McArdle si hay % de grasa, y suma el entreno aparte. También reparte carbohidratos y grasas.

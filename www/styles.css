@@ -2494,7 +2494,7 @@ html, body {
 .goal-me p { color: var(--text-2); font-size: 0.95rem; line-height: 1.45; }
 .goal-me .btn-text { flex: none; }
 .goal-ctl input {
-  width: 3.4em; padding: 0; border: 0; border-bottom: 2px solid var(--accent); background: none; color: var(--text);
+  width: 3.4em; padding: 4px 0; border: 0; border-bottom: 2px solid var(--accent); background: none; color: var(--text);
   font: inherit; text-align: center;
 }
 .goal-ctl input:focus { outline: none; border-color: var(--gold); }
@@ -2517,7 +2517,7 @@ html, body {
 .proj text { fill: var(--muted); font-family: var(--font-num); font-size: 11px; }
 .pj-grid { stroke: var(--line); stroke-width: 1; }
 .pj-band { fill: rgba(255, 185, 56, 0.16); }
-.pj-line { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.pj-line { fill: none; stroke: var(--gold); stroke-width: 2; }
 .pj-real { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
 .pj-now { fill: var(--text); }
 .pj-end { fill: var(--gold); }
@@ -2540,3 +2540,23 @@ html, body {
 .fast-setup .grid-2 { margin-top: 12px; }
 .fast-plans .seg-btn { padding: 0 4px; white-space: nowrap; }
 .goal-act { display: grid; grid-template-columns: 1fr; gap: 2px; justify-items: start; }
+
+.goal-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.goal-3 input { padding-left: 10px; padding-right: 6px; }
+.goal-form { margin: 14px 0; }
+#goalMe .goal-me { margin-top: 12px; }
+#goalMe input.bad, .goal-ctl input.bad { border-color: var(--danger, #ff4655); color: var(--danger, #ff4655); }
+.proj .pj-x { fill: var(--text-2); font-size: 12px; }
+.pj-axis { stroke: var(--line-strong); stroke-width: 1; }
+.pj-tick { stroke: var(--line-strong); stroke-width: 1; }
+.pj-dot { fill: var(--surface-2); stroke: var(--gold); stroke-width: 1.5; }
+
+/* ---------- Categorías de comida ---------- */
+.cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.cat-block {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 50px; padding: 8px 12px; text-align: left;
+  border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface-2); color: var(--text);
+}
+.cat-block b { font-weight: 600; font-size: 0.98rem; line-height: 1.2; }
+.cat-block span { font-family: var(--font-num); font-weight: 700; color: var(--accent); }
+.cat-block:active { border-color: var(--accent); background: var(--accent-soft); }
