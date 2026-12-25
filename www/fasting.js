@@ -466,7 +466,7 @@ async function syncFastReminder(ask = false) {
         title: 'Hora de empezar tu ayuno',
         body: `${hoursText(fastPlan())}, hasta las ${clockPlus(fasting.from, fastPlan())}.`,
         channelId: FAST_CHANNEL,
-        schedule: { on: { hour, minute }, allowWhileIdle: true }
+        schedule: { on: { hour, minute, second: 0 }, allowWhileIdle: true }
       }]
     });
   } catch (err) {

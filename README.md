@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.4.2
+
+- **Calorías que bajan contigo**: la meta muestra una tabla con las calorías y la proteína que tocan en cada etapa y, al llegar, las de mantención.
+- **Aviso de ajuste**: al registrar un peso que cambia tu meta, el diario dice de cuánto a cuánto pasó.
+- Con % de grasa, el gasto se ajusta desde el peso que tenías al medirlo, así la meta real calza con la proyección.
+
 ## Novedades de la v2.4.1
 
 - **Agregar comida**: las 15 categorías van en bloques con su cantidad; atrás vuelve de una categoría a la lista. "Lo más común" queda más corto.

@@ -307,7 +307,16 @@ function goalInputs(g = null) {
   const bw = currentBodyweight();
   const age = currentAge();
   if (!bw || !age || !profile.heightCm || !profile.sex) return null;
-  return { bw, age, cm: profile.heightCm, sex: profile.sex, fat: g && g.useFat === false ? null : currentFat() };
+  return { bw, age, cm: profile.heightCm, sex: profile.sex, ...fatData(g) };
+}
+
+/** % de grasa y el peso que tenías al medirlo: desde ahí se descuenta lo que bajes o subas. */
+function fatData(g) {
+  const fat = g && g.useFat === false ? null : currentFat();
+  if (!fat) return { fat: null };
+  const e = latestWith('grasa');
+  const near = bodyLog.filter((w) => Number.isFinite(w.peso) && w.peso > 0 && w.fecha <= e.fecha).reduce((m, w) => (!m || w.fecha > m.fecha ? w : m), null);
+  return { fat, fatBw: e.peso || (near && near.peso) || undefined };
 }
 
 function currentFat() {
@@ -358,7 +367,8 @@ function fitGoal(g, x) {
  */
 function planAt(g, x, bw = x.bw) {
   // Al cambiar de peso, el reposo cambia unas 10 kcal por kilo
-  const rest = restingKcal(x.bw, x.cm, x.age, x.sex, x.fat) + 10 * (bw - x.bw);
+  const from = (x.fat && x.fatBw) || x.bw;
+  const rest = restingKcal(from, x.cm, x.age, x.sex, x.fat) + 10 * (bw - from);
   const daily = DAILY.find((a) => a.id === g.daily) || DAILY[0];
   const train = ((TRAIN_MET - 1) * bw * (g.trainMin / 60) * g.trainDays) / 7;
   const tdee = rest * daily.f + train;
@@ -375,22 +385,66 @@ function macrosFor(kcal, protein, x) {
   return { fat: Math.round(fat / 5) * 5, carb: Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4 / 5) * 5) };
 }
 
+function proteinFor(g, x, bw = x.bw) {
+  // Con mucho sobrepeso la proteína se calcula sobre un peso de referencia (IMC 28)
+  const refKg = Math.min(bw, 28 * Math.pow(x.cm / 100, 2));
+  const fast = g.objective === 'bajar' && g.rates.bajar > 0.7 ? 0.2 : 0;
+  return Math.round((refKg * (OBJECTIVES[g.objective].prot + fast)) / 5) * 5;
+}
+
+const to10 = (n) => Math.round(n / 10) * 10;
+
 function suggestGoal(draft) {
   const x = goalInputs(draft);
   if (!x) return null;
   const g = fitGoal(draft, x);
   const plan = planAt(g, x);
-  // Con mucho sobrepeso la proteína se calcula sobre un peso de referencia (IMC 28)
-  const refKg = Math.min(x.bw, 28 * Math.pow(x.cm / 100, 2));
-  const fast = g.objective === 'bajar' && g.rates.bajar > 0.7 ? 0.2 : 0;
   return {
-    kcal: Math.round(plan.kcal / 10) * 10,
-    protein: Math.round((refKg * (OBJECTIVES[g.objective].prot + fast)) / 5) * 5,
-    maintenance: Math.round(plan.tdee / 10) * 10,
-    rest: Math.round(plan.rest / 10) * 10,
-    train: Math.round(plan.train / 10) * 10,
-    limited: plan.limited
+    kcal: to10(plan.kcal), protein: proteinFor(g, x), maintenance: to10(plan.tdee),
+    rest: to10(plan.rest), train: to10(plan.train), limited: plan.limited
   };
+}
+
+/** Cómo cambia la meta en el camino: unas 5 paradas y, al llegar, lo que toca para mantenerse. */
+function goalSteps(draft, p) {
+  const x = goalInputs(draft);
+  const g = fitGoal(draft, x);
+  const end = p.points.at(-1);
+  const every = [1, 2, 4, 6, 8, 13, 26].find((n) => end.week / n <= 5) || 52;
+  const rows = p.points.filter((q) => q.week % every === 0 && end.week - q.week >= every * 0.35).map((q) => {
+    const plan = planAt(g, x, q.kg);
+    return { when: q.week ? `Semana ${q.week}` : 'Hoy', kg: q.kg, kcal: to10(plan.kcal), protein: proteinFor(g, x, q.kg) };
+  });
+  if (p.reached) rows.push({ when: 'Al llegar', kg: end.kg, kcal: to10(planAt(g, x, end.kg).tdee), protein: proteinFor({ ...g, objective: 'mantener' }, x, end.kg), end: true });
+  return rows;
+}
+
+function goalStepsHtml(draft, p) {
+  if (draft.manual) {
+    return '<p class="caption">Con las calorías puestas a mano, la meta queda fija y no baja con tu peso. <button type="button" class="btn-text small" data-goal-reset>Que se ajuste sola</button></p>';
+  }
+  return `<p class="form-label">Tus calorías a medida que cambias de peso</p>
+    <table class="steps"><thead><tr><th>Cuándo</th><th>Peso</th><th>Calorías</th><th>Proteína</th></tr></thead><tbody>
+    ${goalSteps(draft, p).map((r) => `<tr${r.end ? ' class="end"' : ''}><td>${r.when}</td><td>${formatKg(round1(r.kg))} kg</td><td><b>${fmtInt(r.kcal)}</b></td><td>${r.protein} g</td></tr>`).join('')}
+    </tbody></table>
+    <p class="caption">Cambia con el peso que registres, no con el calendario: anótalo cada semana.${p.reached ? ' Al llegar son las calorías para mantenerte.' : ''}</p>`;
+}
+
+/** Tras registrar un peso: si la meta cambió, queda anotado para avisarlo en el diario. */
+async function noteGoalChange() {
+  if (!foodGoal || foodGoal.manual) return;
+  const now = suggestGoal(foodGoal);
+  if (!now || !foodGoal.kcal || now.kcal === foodGoal.kcal) return;
+  foodGoal.adjust = { from: foodGoal.kcal, to: now.kcal, kg: currentBodyweight(), fecha: todayISO() };
+  foodGoal.kcal = now.kcal;
+  foodGoal.protein = now.protein;
+  await window.WTDB.setSetting('food_goal', foodGoal);
+}
+
+function goalAdjustHtml(goal) {
+  const a = foodGoal && !foodGoal.manual && foodGoal.adjust;
+  if (!goal || !a || a.to !== goal.kcal || a.fecha < shiftISO(todayISO(), -6)) return '';
+  return `<p class="fd-adjust">Meta ajustada a tus ${formatKg(a.kg)} kg: de ${fmtInt(a.from)} a <b>${fmtInt(a.to)} kcal</b></p>`;
 }
 
 /**
@@ -585,6 +639,7 @@ function renderFoodDay() {
         ${meter('Proteína', t.p, 'g', goal && goal.protein, 'prot')}
       </div>
       ${status ? `<p class="fd-status">${status}</p>` : ''}
+      ${goalAdjustHtml(goal)}
       <div class="fd-foot">
         <p class="caption">Carbohidratos ${fmtInt(t.c)}${goal && goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal && goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g.${avg ? ` Promedio de la semana: ${fmtInt(avg.kcal)} kcal y ${fmtInt(avg.p)} g de proteína.` : ''}</p>
         ${goal ? '<button type="button" class="btn-text small" data-food-goal>Meta y proyección</button>' : ''}
@@ -1204,7 +1259,7 @@ function openFoodGoal() {
   goalDraft.targetSet = Boolean(foodGoal);
   goalDraft.me = {
     sex: profile.sex || '', birth: profile.birthYear || 0, age: currentAge() || 0, cm: profile.heightCm || 0,
-    bw: currentBodyweight() || 0, fat: goalDraft.useFat === false ? null : currentFat()
+    bw: currentBodyweight() || 0, ...fatData(goalDraft)
   };
   goalEdit = !foodGoal || !goalInputs(goalDraft);
   renderFoodGoal();
@@ -1311,7 +1366,7 @@ function readGoalMe() {
   if (!take('goalWeight', (v) => v >= 25 && v <= 350, (v) => { m.bw = v; })) bad.push('Anota tu peso en kg');
   if (!take('goalBirth', (v) => v >= year - 100 && v <= year - 10, (v) => { m.birth = Math.round(v); m.age = year - m.birth; })) bad.push('Revisa el año de nacimiento');
   if (!take('goalHeight', (v) => v >= 120 && v <= 230, (v) => { m.cm = Math.round(v); })) bad.push('Anota la estatura en centímetros');
-  if (!take('goalFat', (v, raw) => raw === '' || (v >= 4 && v <= 60), (v) => { m.fat = v; })) bad.push('La grasa corporal va entre 4 y 60 %');
+  if (!take('goalFat', (v, raw) => raw === '' || (v >= 4 && v <= 60), (v) => { if (v !== m.fat) { m.fat = v; m.fatBw = undefined; } })) bad.push('La grasa corporal va entre 4 y 60 %');
   if (!m.sex) bad.push('Elige hombre o mujer');
   return bad;
 }
@@ -1361,7 +1416,7 @@ function renderGoalLive() {
       : p.stuck ? `Con ${fmtInt(goalDraft.kcal)} kcal te estabilizas cerca de los <b>${formatKg(round1(p.kg))} kg</b>, sin llegar a ${formatKg(p.target)}`
         : `Llegar a ${formatKg(p.target)} kg tomaría más de 3 años a este ritmo`;
     proj = `<p class="form-label">Proyección de peso</p>
-      <div class="goal-proj"><p>${text}.</p>${p.points.length > 1 ? projectionSvg(p) : ''}</div>`;
+      <div class="goal-proj"><p>${text}.</p>${p.points.length > 1 ? projectionSvg(p) : ''}</div>${p.points.length > 1 ? goalStepsHtml(goalDraft, p) : ''}`;
   } else if (obj !== 'mantener') proj = '<p class="caption">Mientras creces, una proyección de peso no es confiable, así que no la muestro.</p>';
   document.getElementById('goalLive').innerHTML = `
     ${proj}
@@ -1460,6 +1515,7 @@ async function saveFoodGoal() {
   await setTodayWeight(me.bw);
   await setTodayFat(me.fat);
   goal.useFat = Boolean(me.fat);
+  delete goal.adjust;
   foodGoal = goal;
   await window.WTDB.setSetting('food_goal', foodGoal);
   closeOverlay('sheetFoodGoal');
@@ -1539,6 +1595,8 @@ function normalizeGoal(g) {
     target: num(g.target, 25, 350, 0),
     useFat: g.useFat !== false,
     manual: Boolean(g.manual),
+    adjust: g.adjust && Number(g.adjust.from) > 0 && Number(g.adjust.to) > 0 && Number(g.adjust.kg) > 0 && /^\d{4}-\d\d-\d\d$/.test(g.adjust.fecha)
+      ? { from: Number(g.adjust.from), to: Number(g.adjust.to), kg: Number(g.adjust.kg), fecha: g.adjust.fecha } : null,
     kcal: Number(g.kcal) > 0 ? Math.round(Number(g.kcal)) : 0,
     protein: Number(g.protein) > 0 ? Math.round(Number(g.protein)) : 0
   };

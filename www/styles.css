@@ -2560,3 +2560,13 @@ html, body {
 .cat-block b { font-weight: 600; font-size: 0.98rem; line-height: 1.2; }
 .cat-block span { font-family: var(--font-num); font-weight: 700; color: var(--accent); }
 .cat-block:active { border-color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- Calorías por etapa ---------- */
+.steps { width: 100%; border-collapse: collapse; }
+.steps th { padding: 6px 4px; color: var(--muted); font-size: 0.85rem; font-weight: 500; text-align: right; }
+.steps td { padding: 9px 4px; border-top: 1px solid var(--line); color: var(--text-2); font-family: var(--font-num); font-size: 1.02rem; text-align: right; }
+.steps th:first-child, .steps td:first-child { text-align: left; }
+.steps b { color: var(--text); font-size: 1.12rem; }
+.steps .end td, .steps .end b { color: var(--gold); }
+.fd-adjust { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--gold); background: var(--surface-2); color: var(--text-2); font-size: 0.95rem; }
+.fd-adjust b { color: var(--text); }

@@ -45,6 +45,7 @@ async function saveProfile() {
 
 async function saveBodyLog() {
   await window.WTDB.setSetting('body_log', bodyLog);
+  await noteGoalChange();
 }
 
 function optNumber(raw) {
