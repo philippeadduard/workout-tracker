@@ -224,25 +224,17 @@ async function setFastWindow(from, to) {
   syncFastReminder();
 }
 
-/** Franja en el diario mientras hay un ayuno corriendo. */
-function renderFastStrip() {
-  const el = document.getElementById('foodFastStrip');
-  const st = fastState();
-  el.classList.toggle('hidden', st.mode !== 'fasting');
-  if (st.mode !== 'fasting') return;
-  el.innerHTML = `<span><b>En ayuno</b> <span id="fastStripLeft">faltan ${spanText(st.left)}</span></span><small>Termina ${whenText(st.end)}</small><i style="width:${Math.round(st.pct * 100)}%"></i>`;
-}
-
 /** Cada segundo: mueve el reloj de la pantalla visible y detecta cuando se cumple. */
 function tickFast() {
   if (document.visibilityState !== 'visible') return;
+  if (activeTab === 'comida' && fastState().mode !== todayFast) renderToday();
   if (!fasting.active && activeTab !== 'ayuno') return;
   const done = settleFast();
   if (done) {
     haptic('success');
     showToast(`Ayuno de ${hoursText(done.hours)} cumplido. Ya puedes comer`);
     if (activeTab === 'ayuno') renderFast();
-    if (activeTab === 'comida') renderFastStrip();
+    if (activeTab === 'comida') renderToday();
     return;
   }
   const st = fastState();
@@ -259,7 +251,7 @@ function tickFast() {
     }
   } else if (activeTab === 'comida') {
     const left = document.getElementById('fastStripLeft');
-    if (left) left.textContent = `faltan ${spanText(st.left)}`;
+    if (left) left.textContent = `Faltan ${spanText(st.left)}`;
   }
 }
 

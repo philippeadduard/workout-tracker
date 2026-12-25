@@ -449,7 +449,6 @@ function submitManualCode() {
 function initScan() {
   overlayCloseHooks.scanScreen = stopCamera;
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
-  on('btnScanFood', 'click', openScanner);
   on('btnScanPicker', 'click', openScanner);
   on('btnScanClose', 'click', () => closeOverlay('scanScreen'));
   on('btnScanTorch', 'click', toggleTorch);

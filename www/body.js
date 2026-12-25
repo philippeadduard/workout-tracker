@@ -21,12 +21,15 @@ const STD = () => window.WTStandards;
 // PERFIL Y MEDICIONES
 // =====================================================================
 
+/** De la más nueva a la más antigua; con dos el mismo día manda la última que anotaste. */
+const newestFirst = (a, b) => b.fecha.localeCompare(a.fecha) || (b.createdAt || 0) - (a.createdAt || 0);
+
 function latestBody() {
-  return bodyLog.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.createdAt || 0) - (a.createdAt || 0))[0] || null;
+  return bodyLog.slice().sort(newestFirst)[0] || null;
 }
 
 function latestWith(field) {
-  return bodyLog.filter((e) => Number.isFinite(e[field])).sort((a, b) => b.fecha.localeCompare(a.fecha))[0] || null;
+  return bodyLog.filter((e) => Number.isFinite(e[field])).sort(newestFirst)[0] || null;
 }
 
 function currentBodyweight() {
@@ -110,7 +113,7 @@ async function saveBodyEntry() {
   closeOverlay('sheetBodyEntry');
   haptic('success');
   showToast('Medición guardada');
-  renderBody();
+  refreshAllViews();
 }
 
 function deleteBodyEntry() {
@@ -120,7 +123,7 @@ function deleteBodyEntry() {
     await saveBodyLog();
     closeOverlay('sheetBodyEntry');
     showToast('Medición eliminada', 'error');
-    renderBody();
+    refreshAllViews();
   });
 }
 
@@ -189,7 +192,7 @@ function rankBadge(tier, size = 34) {
 
 function rankLineHtml(r, { compact = false } = {}) {
   if (r.status === 'no-standard') return '<span class="caption">Sin tabla de referencia para este músculo</span>';
-  if (r.status === 'no-profile') return '<span class="caption">Completa sexo y peso en Cuerpo para ver tu rango</span>';
+  if (r.status === 'no-profile') return '<span class="caption">Completa tu sexo y tu peso para ver tu rango</span>';
   if (r.status === 'no-data') {
     const names = r.lifts.map((id) => STD().LIFTS[id].name);
     return `<span class="caption">Anota ${escapeHtml(names.slice(0, 2).join(' o '))} para tener rango</span>`;
@@ -324,7 +327,6 @@ function bindRankProfilePrompt(root, onDone) {
     showToast('Listo, ya tienes rangos');
     if (activeTab === 'cuerpo') renderBody();
     if (activeTab === 'musculos') renderMuscles();
-    if (activeTab === 'rangos') renderRangos();
     onDone();
   });
 }
@@ -339,6 +341,33 @@ function bmi(peso, cm) {
   return peso / (m * m);
 }
 
+let bodyLogAll = false;      // true con la lista de mediciones completa
+
+/** Hacia dónde va tu peso según la meta guardada. */
+function renderBodyGoal() {
+  const el = document.getElementById('bodyGoal');
+  const p = foodGoal && !foodGoal.reached ? projectWeight(foodGoal) : null;
+  if (!foodGoal && currentBodyweight()) {
+    el.innerHTML = `<section class="chart-card bg-card"><p class="caption">Con una meta de peso verás aquí hacia dónde vas, semana a semana.</p>
+      <button type="button" class="btn btn-secondary btn-full" data-food-goal>Calcular mi meta</button></section>`;
+    return;
+  }
+  if (!p || p.points.length < 2) { el.innerHTML = ''; return; }
+  const text = p.reached
+    ? `A este ritmo llegas hacia el <b>${weeksAheadText(p.weeks)}</b>, en ${p.weeks < 1.5 ? 'una semana' : `unas ${Math.round(p.weeks)} semanas`}.`
+    : p.stuck ? `Con ${fmtInt(currentGoal().kcal)} kcal te estabilizas cerca de los <b>${formatKg(round1(p.kg))} kg</b>.` : 'A este ritmo tomaría más de 3 años.';
+  el.innerHTML = `<section class="chart-card bg-card">
+    <div class="section-head"><h2>Hacia ${formatKg(p.target)} kg</h2><button type="button" class="btn-text small" data-food-goal>Cambiar meta</button></div>
+    <p class="bg-text">${text}</p>${projectionSvg(p)}</section>`;
+}
+
+/** Perfil > Mis datos. */
+function syncProfileInputs() {
+  document.querySelectorAll('[data-sex]').forEach((b) => b.classList.toggle('active', b.dataset.sex === profile.sex));
+  document.getElementById('profileBirthYear').value = profile.birthYear || '';
+  document.getElementById('profileHeight').value = profile.heightCm || '';
+}
+
 function renderBody() {
   const last = latestBody();
   const lastW = latestWith('peso');
@@ -348,11 +377,11 @@ function renderBody() {
   if (!lastW) {
     hero.innerHTML = `<div class="body-empty">
       <p class="empty-title">Registra tu peso</p>
-      <p class="caption">Con tu peso y sexo la app calcula el rango de fuerza de cada músculo.</p>
+      <p class="caption">Con tu peso se calculan tu meta de calorías y el rango de cada músculo.</p>
     </div>`;
   } else {
     const prevW = bodyLog.filter((e) => Number.isFinite(e.peso) && e.id !== lastW.id && e.fecha <= lastW.fecha)
-      .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+      .sort(newestFirst)[0];
     const diff = prevW ? lastW.peso - prevW.peso : null;
     const imc = bmi(lastW.peso, profile.heightCm);
     const lean = lastF && lastF.grasa ? lastW.peso * (1 - lastF.grasa / 100) : null;
@@ -362,12 +391,13 @@ function renderBody() {
         <span class="bh-value">${formatKg(lastW.peso)}<small> kg</small></span>
         <span class="bh-sub">${formatDateFriendly(lastW.fecha)}${diff !== null ? `, ${diff > 0 ? '+' : ''}${fmt1(diff)} kg desde la anterior` : ''}</span>
       </div>
-      <div class="bh-grid">
-        <div><span>Grasa</span><b>${lastF ? `${fmt1(lastF.grasa)} %` : '—'}</b></div>
-        <div><span>Masa magra</span><b>${lean ? `${fmt1(lean)} kg` : '—'}</b></div>
-        <div><span>IMC</span><b>${imc ? fmt1(imc) : '—'}</b></div>
-        <div><span>FFMI</span><b>${ffmi ? fmt1(ffmi) : '—'}</b></div>
-      </div>`;
+      ${lastF || imc ? `<div class="bh-grid">
+        ${lastF ? `<div><span>Grasa</span><b>${fmt1(lastF.grasa)} %</b></div>` : ''}
+        ${lean ? `<div><span>Masa magra</span><b>${fmt1(lean)} kg</b></div>` : ''}
+        ${imc ? `<div><span>IMC</span><b>${fmt1(imc)}</b></div>` : ''}
+        ${ffmi ? `<div><span>FFMI</span><b>${fmt1(ffmi)}</b></div>` : ''}
+        ${lastF ? '' : '<p class="caption">Anota tu porcentaje de grasa para ver tu masa magra y tu FFMI.</p>'}
+      </div>` : ''}`;
   }
 
   // Gráfico
@@ -379,16 +409,15 @@ function renderBody() {
   document.getElementById('bodyChartCard').classList.toggle('hidden', pts.length < 1);
   if (bodyChart && pts.length) bodyChart.setData({ mode: 'body', points: pts, zoom: true, noPr: true });
 
-  if (document.getElementById('strengthSummary')) renderStrengthSummary();
+  renderBodyGoal();
 
-  // Perfil
-  document.querySelectorAll('[data-sex]').forEach((b) => b.classList.toggle('active', b.dataset.sex === profile.sex));
-  document.getElementById('profileBirthYear').value = profile.birthYear || '';
-  document.getElementById('profileHeight').value = profile.heightCm || '';
-
-  // Historial
+  // Mediciones: las últimas cinco o todas
   const list = document.getElementById('bodyLogList');
-  const items = bodyLog.slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const all = bodyLog.slice().sort(newestFirst);
+  const items = bodyLogAll ? all : all.slice(0, 5);
+  const more = document.getElementById('btnAllBodyLog');
+  more.classList.toggle('hidden', all.length <= 5);
+  more.textContent = bodyLogAll ? 'Ver menos' : `Ver las ${all.length}`;
   list.innerHTML = items.length ? '' : '<div class="empty-inline">Aún no hay mediciones.</div>';
   items.forEach((e) => {
     const b = document.createElement('button');
@@ -413,10 +442,6 @@ function rankFill(r) {
   return r && r.status === 'ok' ? { color: r.tier.color, opacity: 1 } : { color: '#000', opacity: 0 };
 }
 
-function tierLegendHtml() {
-  return STD().TIERS.map((t) => `<span style="--mc:${t.color}"><i class="gdot"></i>${t.name}</span>`).join('');
-}
-
 /** Rango general: promedio de los puntajes de todos los músculos que tienen rango. */
 function overallRank(ctx = rankContext()) {
   if (!ctx) return null;
@@ -433,114 +458,33 @@ function overallRank(ctx = rankContext()) {
 /** Puntos de rango, al estilo de Apex: el puntaje 0–5 por mil. */
 const rankPoints = (score) => Math.round(Math.max(0, score) * 1000);
 
-/**
- * Vista general para Progreso: rango general, la escalera completa de rangos con tu
- * posición, cuánto falta para el siguiente y qué músculos lo están bajando.
- */
-function overallRankHtml() {
-  const ctx = rankContext();
-  if (!ctx) {
-    return `<section class="or-card">
-      <h2 class="or-heading">Rango general</h2>
-      ${rankProfilePromptHtml()}
-    </section>`;
-  }
-  const o = overallRank(ctx);
-  const tiers = STD().TIERS;
+/** Encabezado de rango: insignia, puntos y cuánto falta para el siguiente. */
+function rankHeadHtml(o) {
   if (!o.ok.length) {
-    return `<section class="or-card">
-      <h2 class="or-heading">Rango general</h2>
-      <p class="caption">Anota series de ejercicios de referencia (press banca, sentadilla, remo, curl…) y aquí verás tu rango general.</p>
-      <ol class="or-ladder">${tiers.map((t) => `<li style="--tc:${t.color}">${rankBadge(null, 26)}<span>${t.name}</span></li>`).join('')}</ol>
-    </section>`;
+    return '<p class="caption or-empty">Anota series de press banca, sentadilla, remo, curl u otro ejercicio de referencia y aquí verás tu rango.</p>';
   }
-  const curIdx = tiers.indexOf(o.tier);
+  const pts = rankPoints(o.avg);
   const span = o.next ? o.next.min - o.tier.min : 1;
   const pct = o.next ? Math.max(3, Math.min(100, Math.round(((o.avg - o.tier.min) / span) * 100))) : 100;
-  const pts = rankPoints(o.avg);
-  const sorted = o.ok.slice().sort((a, b) => a.r.score - b.r.score);
-  const lowest = sorted.slice(0, 3);
-  const needed = o.next ? rankPoints(o.next.min) - pts : 0;
-  return `<section class="or-card" style="--tc:${o.tier.color}">
-    <h2 class="or-heading">Rango general</h2>
-    <div class="or-hero">
-      ${rankBadge(o.tier, 72)}
-      <div class="or-main">
-        <p class="or-tier">${o.tier.name}</p>
-        <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b> pts${o.next ? ` <span>de ${rankPoints(o.next.min).toLocaleString('es-CL')} para ${o.next.name}</span>` : ''}</p>
-        <div class="xp-bar tier"><i style="width:${pct}%;background:${o.tier.color}"></i></div>
-      </div>
+  return `<section class="or-card or-hero" style="--tc:${o.tier.color}" aria-label="Rango general">
+    ${rankBadge(o.tier, 58)}
+    <div class="or-main">
+      <p class="or-tier">${o.tier.name}</p>
+      <div class="xp-bar tier"><i style="width:${pct}%;background:${o.tier.color}"></i></div>
+      <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b> pts${o.next ? `<span>, faltan ${(rankPoints(o.next.min) - pts).toLocaleString('es-CL')} para ${o.next.name}</span>` : '<span>, el rango máximo</span>'}</p>
     </div>
-    <ol class="or-ladder" aria-label="Rangos">${tiers.map((t, i) => `<li class="${i < curIdx ? 'past' : i === curIdx ? 'now' : 'future'}" style="--tc:${t.color}">
-      ${rankBadge(i <= curIdx ? t : null, i === curIdx ? 34 : 24)}
-      <span>${t.name}</span>
-      <small>${rankPoints(t.min).toLocaleString('es-CL')}</small>
-    </li>`).join('')}</ol>
-    <div class="bodymap-wrap or-map"></div>
-    <div class="group-legend tier-legend">${tierLegendHtml()}</div>
-    <p class="caption or-explain">Es el promedio de tus ${o.ok.length} ${o.ok.length === 1 ? 'músculo' : 'músculos'} con rango. Cada músculo suma de 0 a 5.000 pts según su mejor 1RM frente a gente de tu sexo, peso y edad.${o.next ? ` Te faltan ${needed.toLocaleString('es-CL')} pts de promedio para ${o.next.name}: lo más rápido es subir los músculos más bajos.` : ' Estás en el rango máximo.'}</p>
-    <div class="section-head or-mu-head"><h2>Tus músculos</h2><span class="caption">de más bajo a más alto</span></div>
-    <div class="or-muscles">${sorted.map((x, i) => `<button type="button" class="or-mu${i < lowest.length && o.next ? ' low' : ''}" data-or-muscle="${x.id}" style="--tc:${x.r.tier.color}">
-      ${rankBadge(x.r.tier, 20)}<span>${escapeHtml(CAT().muscle(x.id).name)}</span><b>${rankPoints(x.r.score).toLocaleString('es-CL')}</b>
-    </button>`).join('')}</div>
   </section>`;
 }
 
-function renderOverallRank(el) {
-  el.innerHTML = overallRankHtml();
-  const map = el.querySelector('.or-map');
-  if (map) {
-    const o = overallRank();
-    window.WTBodyMap.render(map, {
-      fill: (id) => rankFill(o.byId.get(id)),
-      onSelect: (id) => openMuscleSheet(id)
-    });
-  }
-  el.querySelectorAll('[data-or-muscle]').forEach((b) => b.addEventListener('click', () => openMuscleSheet(b.dataset.orMuscle)));
-  bindRankProfilePrompt(el, () => renderOverallRank(el));
-}
-
-/** Pestaña Rangos: todo lo de rangos en un solo lugar. */
-function renderRangos() {
-  renderOverallRank(document.getElementById('rangosView'));
-}
-
-function renderStrengthSummary() {
-  const wrap = document.getElementById('strengthSummary');
-  const ctx = rankContext();
-  if (!ctx) {
-    wrap.innerHTML = rankProfilePromptHtml();
-    bindRankProfilePrompt(wrap, () => {});
-    return;
-  }
-  const { ranks, byId, ok, tier: overall } = overallRank(ctx);
-  wrap.innerHTML = `
-    <div class="ss-overall">
-      ${rankBadge(overall, 52)}
-      <div>
-        <p class="ss-title"${overall ? ` style="color:${overall.color}"` : ''}>${overall ? overall.name : 'Sin rango todavía'}</p>
-        <p class="caption">${overall ? `Promedio de ${ok.length} ${ok.length === 1 ? 'músculo' : 'músculos'} con rango` : 'Anota ejercicios de referencia, como press banca o sentadilla, para empezar.'}</p>
-      </div>
-    </div>
-    <div class="bodymap-wrap ss-map"></div>
-    <div class="group-legend tier-legend">${tierLegendHtml()}</div>
-    <p class="caption ss-hint">Toca un músculo para ver cuántos kg pide cada rango.</p>
-    <div class="ss-grid"></div>`;
-  window.WTBodyMap.render(wrap.querySelector('.ss-map'), {
-    fill: (id) => rankFill(byId.get(id)),
-    onSelect: (id) => openMuscleSheet(id)
-  });
-  const grid = wrap.querySelector('.ss-grid');
-  ranks.forEach(({ id, r }) => {
-    const mu = CAT().muscle(id);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `ss-item${r.status === 'ok' ? '' : ' empty'}`;
-    if (r.status === 'ok') b.style.setProperty('--tc', r.tier.color);
-    b.innerHTML = `${rankBadge(r.status === 'ok' ? r.tier : null, 26)}<span class="ss-name">${escapeHtml(mu.name)}</span><span class="ss-tier">${r.status === 'ok' ? r.tier.name : '—'}</span>`;
-    b.addEventListener('click', () => openMuscleSheet(id));
-    grid.appendChild(b);
-  });
+/** La escalera completa con tu posición. Sus colores son los de la figura. */
+function rankLadderListHtml(o) {
+  const tiers = STD().TIERS;
+  const cur = o && o.tier ? tiers.indexOf(o.tier) : -1;
+  return `<ol class="or-ladder" aria-label="Rangos">${tiers.map((t, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : 'future'}" style="--tc:${t.color}">
+      ${rankBadge(t, i === cur ? 32 : 24)}
+      <span>${t.name}</span>
+      <small>${rankPoints(t.min).toLocaleString('es-CL')}</small>
+    </li>`).join('')}</ol>`;
 }
 
 function onBodyChartPoint(point, vibrar) {
@@ -563,6 +507,7 @@ function initBody(initSettings) {
 
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('btnAddBodyEntry', 'click', () => openBodyEntry(null));
+  on('btnAllBodyLog', 'click', () => { bodyLogAll = !bodyLogAll; haptic('tick'); renderBody(); });
   on('btnSaveBodyEntry', 'click', saveBodyEntry);
   on('btnDeleteBodyEntry', 'click', deleteBodyEntry);
   document.querySelectorAll('[data-body-chart]').forEach((b) => b.addEventListener('click', () => {
@@ -574,7 +519,7 @@ function initBody(initSettings) {
     profile.sex = b.dataset.sex;
     await saveProfile();
     haptic('tick');
-    renderBody();
+    renderPerfil();
   }));
   on('profileBirthYear', 'change', async (e) => {
     const y = parseInt(e.target.value, 10);
@@ -582,13 +527,13 @@ function initBody(initSettings) {
     profile.birthYear = y >= now - 100 && y <= now - 10 ? y : 0;
     if (!profile.birthYear && e.target.value) showToast('Revisa el año de nacimiento', 'error');
     await saveProfile();
-    renderBody();
+    renderPerfil();
   });
   on('profileHeight', 'change', async (e) => {
     const h = parseNumberFlexible(e.target.value);
     profile.heightCm = h >= 120 && h <= 230 ? Math.round(h) : 0;
     if (!profile.heightCm && e.target.value) showToast('Anota la estatura en centímetros', 'error');
     await saveProfile();
-    renderBody();
+    renderPerfil();
   });
 }

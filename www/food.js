@@ -235,6 +235,9 @@ async function removeEntries(ids) {
 
 function refreshFood() {
   if (activeTab === 'comida') renderFood();
+  if (activeTab === 'ajustes') renderPerfil();
+  if (activeTab === 'cuerpo') renderBody();
+  if (mealSheet) renderMealSheet();
 }
 
 /** Última vez (hasta 7 días atrás) que hubo algo anotado en esa comida. */
@@ -350,6 +353,7 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 /** Deja objetivo, ritmo y peso meta dentro de lo que corresponde para esta persona. */
 function fitGoal(g, x) {
   const out = { ...g, rates: { ...g.rates } };
+  if (g.reached && !g.me) out.objective = 'mantener';
   if (out.objective === 'bajar' && cutBlocked(x)) out.objective = 'mantener';
   if (out.objective === 'mantener') return out;
   const r = rateRange(out.objective, x);
@@ -432,18 +436,27 @@ function goalStepsHtml(draft, p) {
 
 /** Tras registrar un peso: si la meta cambió, queda anotado para avisarlo en el diario. */
 async function noteGoalChange() {
-  if (!foodGoal || foodGoal.manual) return;
-  const now = suggestGoal(foodGoal);
-  if (!now || !foodGoal.kcal || now.kcal === foodGoal.kcal) return;
-  foodGoal.adjust = { from: foodGoal.kcal, to: now.kcal, kg: currentBodyweight(), fecha: todayISO() };
-  foodGoal.kcal = now.kcal;
-  foodGoal.protein = now.protein;
-  await window.WTDB.setSetting('food_goal', foodGoal);
+  if (!foodGoal) return;
+  const bw = currentBodyweight();
+  const { objective, target } = foodGoal;
+  // Al llegar al peso meta queda anotado: una variación de medio kilo no la vuelve a abrir
+  const arrived = !foodGoal.reached && Boolean(bw && target)
+    && ((objective === 'bajar' && bw <= target) || (objective === 'ganar' && bw >= target));
+  if (arrived) foodGoal.reached = true;
+  const now = foodGoal.manual ? null : suggestGoal(foodGoal);
+  const moved = Boolean(now && foodGoal.kcal && now.kcal !== foodGoal.kcal);
+  if (moved) {
+    foodGoal.adjust = { from: foodGoal.kcal, to: now.kcal, kg: bw, fecha: todayISO(), arrived };
+    foodGoal.kcal = now.kcal;
+    foodGoal.protein = now.protein;
+  }
+  if (arrived || moved) await window.WTDB.setSetting('food_goal', foodGoal);
 }
 
 function goalAdjustHtml(goal) {
   const a = foodGoal && !foodGoal.manual && foodGoal.adjust;
   if (!goal || !a || a.to !== goal.kcal || a.fecha < shiftISO(todayISO(), -6)) return '';
+  if (a.arrived) return `<p class="fd-adjust"><b>Llegaste a ${formatKg(foodGoal.target)} kg.</b> Tu meta pasó de ${fmtInt(a.from)} a <b>${fmtInt(a.to)} kcal</b>, para mantenerte.</p>`;
   return `<p class="fd-adjust">Meta ajustada a tus ${formatKg(a.kg)} kg: de ${fmtInt(a.from)} a <b>${fmtInt(a.to)} kcal</b></p>`;
 }
 
@@ -484,6 +497,17 @@ function currentGoal() {
   return { kcal: base.kcal, protein: base.protein, ...(x ? macrosFor(base.kcal, base.protein, x) : {}) };
 }
 
+/** La meta guardada en una frase: de dónde a dónde vas, cuándo llegarías y si se mueve sola. */
+function goalSummaryText() {
+  const follow = foodGoal.manual ? 'La fijaste a mano: no cambia con tu peso.' : 'Se ajusta sola con tu peso.';
+  if (foodGoal.reached) return `Llegaste a ${formatKg(foodGoal.target)} kg. ${foodGoal.manual ? 'Tus calorías siguen fijas: elige una meta nueva.' : 'Ahora son las calorías para mantenerte.'}`;
+  const p = projectWeight(foodGoal);
+  if (!p) return foodGoal.objective === 'mantener' ? `Para mantener tu peso. ${follow}` : follow;
+  const now = formatKg(round1(p.points[0].kg));
+  if (p.reached) return `De ${now} a ${formatKg(p.target)} kg, hacia el ${weeksAheadText(p.weeks)}. ${follow}`;
+  return `De ${now} a ${formatKg(p.target)} kg. ${p.stuck ? 'Con estas calorías te estabilizas antes de llegar.' : 'A este ritmo tomaría más de 3 años.'}`;
+}
+
 /** "12 de abril", con año solo si no es este. */
 function weeksAheadText(weeks) {
   const d = new Date();
@@ -501,7 +525,7 @@ function weeksAheadText(weeks) {
  * test(iso) dice si ese día cuenta. La semana en curso suma al cumplirla y, mientras no,
  * no corta la racha (igual que en Entrenar).
  */
-function weekStreak(test, need) {
+function weekStreak(test, need, first = foodLog.reduce((m, e) => (e.fecha < m ? e.fecha : m), todayISO())) {
   const today = todayISO();
   const count = (monday) => {
     let n = 0;
@@ -512,7 +536,6 @@ function weekStreak(test, need) {
     return n;
   };
   const monday = isoOf(weekStart(today));
-  const first = foodLog.reduce((m, e) => (e.fecha < m ? e.fecha : m), today);
   const weeks = [];
   for (let m = monday; shiftISO(m, 6) >= first && weeks.length < 520; m = shiftISO(m, -7)) weeks.push(count(m));
   const now = weeks[0] || 0;
@@ -542,28 +565,33 @@ function foodStreaks() {
 
 const streakText = (n) => (n ? `${n} ${n === 1 ? 'semana' : 'semanas'}` : 'Sin racha aún');
 
-function renderFoodStreak() {
-  const s = foodStreaks().log;
-  const el = document.getElementById('foodStreak');
-  el.innerHTML = `<span class="wk-streak${s.streak ? ' on' : ''}">${FAIL_ICON}${s.streak ? `Racha de ${streakText(s.streak)}` : 'Racha de registro'}</span>
-    <span class="fs-days">${s.now} de ${foodDays} ${foodDays === 1 ? 'día' : 'días'}</span>`;
-}
-
+/** Mi semana: cuántos días quieres entrenar y anotar, y las rachas que salen de eso. */
 function renderStreakSheet() {
   const s = foodStreaks();
-  const block = (title, desc, x) => `<section class="streak-block">
+  const trained = new Set(records.map((r) => r.fecha));
+  const firstTrain = records.reduce((m, r) => (r.fecha < m ? r.fecha : m), todayISO());
+  const train = weekStreak((d) => trained.has(d), weekGoal, firstTrain);
+  const steps = (kind, value, name) => `<div class="goal-row"><span>Días por semana</span>
+      <div class="goal-ctl"><button type="button" class="wk-step" data-streak-kind="${kind}" data-streak-step="-1" aria-label="${name}: un día menos"${value <= 1 ? ' disabled' : ''}>−</button><b>${value}</b><button type="button" class="wk-step" data-streak-kind="${kind}" data-streak-step="1" aria-label="${name}: un día más"${value >= 7 ? ' disabled' : ''}>+</button></div>
+    </div>`;
+  const block = (title, desc, x, need, ctl = '') => `<section class="streak-block">
       <div class="streak-head"><div><b>${title}</b><span>${desc}</span></div>
         <p class="wk-streak${x.streak ? ' on' : ''}">${FAIL_ICON}${streakText(x.streak)}</p></div>
-      <div class="streak-weeks" aria-hidden="true">${x.recent.map((n) => `<i class="${n >= foodDays ? 'ok' : ''}"><em style="height:${Math.round((Math.min(n, 7) / 7) * 100)}%"></em></i>`).join('')}</div>
-      <p class="caption">${x.met ? 'Esta semana ya suma.' : `Esta semana llevas ${x.now} de ${foodDays}.`} Mejor racha: ${x.best ? streakText(x.best) : 'todavía ninguna'}.</p>
+      ${ctl}
+      <div class="streak-weeks" aria-hidden="true">${x.recent.map((n) => `<i class="${n >= need ? 'ok' : ''}"><em style="height:${Math.round((Math.min(n, 7) / 7) * 100)}%"></em></i>`).join('')}</div>
+      <p class="caption">${x.met ? 'Esta semana ya suma.' : `Esta semana llevas ${x.now} de ${need}.`} Mejor racha: ${x.best ? streakText(x.best) : 'todavía ninguna'}.</p>
     </section>`;
   document.getElementById('streakBody').innerHTML = `
-    <div class="goal-row"><span>Días por semana</span>
-      <div class="goal-ctl"><button type="button" class="wk-step" data-streak-step="-1" aria-label="Un día menos"${foodDays <= 1 ? ' disabled' : ''}>−</button><b>${foodDays}</b><button type="button" class="wk-step" data-streak-step="1" aria-label="Un día más"${foodDays >= 7 ? ' disabled' : ''}>+</button></div>
-    </div>
-    ${block('Registro', 'Días en que anotas lo que comes', s.log)}
-    ${s.protein ? block('Proteína', 'Días en que llegas a tu proteína', s.protein) : '<p class="caption">Calcula tu meta para sumar también la racha de proteína.</p>'}
-    <p class="caption">La de entrenos está en Entrenar. Pasarte o quedarte corto en calorías no corta ninguna racha.</p>`;
+    ${block('Entrenos', 'Días con al menos una serie', train, weekGoal, steps('train', weekGoal, 'Entrenos'))}
+    ${block('Registro', 'Días en que anotas lo que comes', s.log, foodDays, steps('food', foodDays, 'Registro'))}
+    ${s.protein ? block('Proteína', 'Días en que llegas a tu proteína', s.protein, foodDays) : '<p class="caption">Calcula tu meta para sumar también la racha de proteína.</p>'}
+    <p class="caption">Pasarte o quedarte corto en calorías no corta ninguna racha.</p>`;
+}
+
+function openStreaks() {
+  haptic('tick');
+  renderStreakSheet();
+  openOverlay('sheetStreak');
 }
 
 // =====================================================================
@@ -576,142 +604,189 @@ function foodDayTitle(iso) {
   if (iso === todayISO()) return { main: 'Hoy', sub: short };
   if (iso === yesterdayISO()) return { main: 'Ayer', sub: short };
   if (iso === shiftISO(todayISO(), 1)) return { main: 'Mañana', sub: short };
-  return { main: `${short[0].toUpperCase()}${short.slice(1)}`, sub: formatDateDMY(iso) };
+  const year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return { main: `${short[0].toUpperCase()}${short.slice(1)}`, sub: `${MONTHS_SHORT[d.getMonth()]}${year}` };
 }
 
-function renderFoodDay() {
+const FOOD_AHEAD = 7;        // días hacia adelante que se pueden planificar
+
+/** La tira de días: una semana por página, se desliza hacia las cuatro anteriores. */
+function renderFoodWeek() {
   const iso = viewDate();
   const today = todayISO();
+  const max = shiftISO(today, FOOD_AHEAD);
+  const monday = isoOf(weekStart(iso));
+  const weeks = [];
+  for (let m = shiftISO(monday, -28); m <= max && weeks.length < 7; m = shiftISO(m, 7)) weeks.push(m);
+  const last = shiftISO(weeks.at(-1), 6);
+  const kcal = new Map();
+  for (const e of foodLog) if (e.fecha >= weeks[0] && e.fecha <= last) kcal.set(e.fecha, (kcal.get(e.fecha) || 0) + e.kcal);
+  const goal = currentGoal();
+  const full = goal ? goal.kcal : Math.max(1, ...kcal.values());
+  const el = document.getElementById('foodWeek');
+  el.innerHTML = weeks.map((m) => `<div class="fd-week">${DAY_LETTERS.map((letter, i) => {
+    const d = shiftISO(m, i);
+    const k = kcal.get(d);
+    const cls = [k === undefined ? '' : 'on', d === today ? 'today' : '', d === iso ? 'sel' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-food-day="${d}" aria-label="${weekdayOf(d)} ${Number(d.slice(8))}${k === undefined ? '' : `, ${fmtInt(k)} kcal`}"${d === iso ? ' aria-current="date"' : ''}${d > max ? ' disabled' : ''}>
+      <span>${letter}</span><b>${Number(d.slice(8))}</b><i><em style="width:${k === undefined ? 0 : Math.max(8, Math.min(100, Math.round((k / full) * 100)))}%"></em></i></button>`;
+  }).join('')}</div>`).join('');
+  el.scrollLeft = weeks.indexOf(monday) * el.clientWidth;
+}
+
+/** Lo que queda del día. Sin meta, lo que llevas. */
+function renderFoodDay() {
+  const iso = viewDate();
   const goal = currentGoal();
   const t = sumEntries(dayEntries(iso));
-  const title = foodDayTitle(iso);
-
-  const start = weekStart(iso);
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(d.getDate() + i);
-    return isoOf(d);
-  });
-  const sums = days.map((d) => ({ d, list: dayEntries(d) })).map((x) => ({ d: x.d, n: x.list.length, ...sumEntries(x.list) }));
-  const closed = sums.filter((x) => x.n && x.d < today);
-  const avg = closed.length
-    ? { kcal: closed.reduce((a, x) => a + x.kcal, 0) / closed.length, p: closed.reduce((a, x) => a + x.p, 0) / closed.length }
-    : null;
-  const maxKcal = goal ? goal.kcal : Math.max(1, ...sums.map((x) => x.kcal));
-
-  const meter = (label, value, unit, target, cls) => {
-    const pct = target ? Math.min(100, Math.round((value / target) * 100)) : 0;
-    const done = target && value >= target;
+  const meter = (cls, name, value, target, unit, words) => {
+    const left = target ? Math.round(target) - Math.round(value) : null;
+    const done = left !== null && left <= 0;
+    const big = left === null ? value : cls === 'prot' && done ? value : Math.abs(left);
     return `<div class="fd-meter ${cls}${done ? ' done' : ''}">
-      <span class="fd-meter-label">${label}</span>
-      <p class="fd-meter-value"><b>${fmtInt(value)}</b> ${unit}</p>
-      ${target ? `<div class="xp-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${pct}%"></i></div>
-      <span class="fd-meter-sub">de ${fmtInt(target)} ${unit}</span>` : ''}
+      <p class="fd-meter-value"><b>${fmtInt(big)}</b> ${unit}</p>
+      <span class="fd-meter-sub">${left === null ? words.none : left > 0 ? `${words.left} ${fmtInt(target)}` : left === 0 ? words.exact : `${words.over} ${fmtInt(target)}`}</span>
+      ${target ? `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${Math.min(100, Math.round((value / target) * 100))}%"></i></div>` : ''}
     </div>`;
   };
-
-  let status = '';
-  if (goal) {
-    const k = goal.kcal - t.kcal;
-    const p = Math.round(goal.protein - t.p);
-    if (t.kcal === 0 && t.p === 0) status = 'Aún no anotas nada este día.';
-    else {
-      const kTxt = k > 0 ? `Te quedan ${fmtInt(k)} kcal` : k === 0 ? 'Llegaste justo a tu meta de calorías' : `${fmtInt(-k)} kcal sobre tu meta`;
-      const pTxt = p <= 0 ? ' y ya cumpliste la proteína' : k > 0 ? ` y ${fmtInt(p)} g de proteína` : ` y te faltan ${fmtInt(p)} g de proteína`;
-      status = `${kTxt}${pTxt}.`;
-    }
-  }
-
   document.getElementById('foodDay').innerHTML = `
     <section class="week-card food-card" aria-label="Resumen del día">
-      <div class="fd-nav">
-        <button type="button" class="wk-step" data-food-shift="-1" aria-label="Día anterior">‹</button>
-        <label class="fd-date"><b>${title.main}</b><span>${title.sub}</span>
-          <input type="date" value="${iso}" aria-label="Elegir día" data-food-date>
-        </label>
-        <button type="button" class="wk-step" data-food-shift="1" aria-label="Día siguiente"${iso >= shiftISO(today, 7) ? ' disabled' : ''}>›</button>
-      </div>
-      <div class="fd-week">${sums.map((x, i) => `<button type="button" class="${x.n ? 'on' : ''}${x.d === today ? ' today' : ''}${x.d === iso ? ' sel' : ''}" data-food-day="${x.d}" aria-label="${weekdayOf(x.d)}, ${fmtInt(x.kcal)} kcal"${x.d > shiftISO(today, 7) ? ' disabled' : ''}>
-        <span>${DAY_LETTERS[i]}</span><i><em style="height:${Math.min(100, Math.round((x.kcal / maxKcal) * 100))}%"></em></i>
-      </button>`).join('')}</div>
       <div class="fd-meters">
-        ${meter('Calorías', t.kcal, 'kcal', goal && goal.kcal, 'kcal')}
-        ${meter('Proteína', t.p, 'g', goal && goal.protein, 'prot')}
+        ${meter('kcal', 'Calorías', t.kcal, goal && goal.kcal, 'kcal', { none: 'anotadas', left: 'quedan de', exact: 'justo en tu meta', over: 'sobre tu meta de' })}
+        ${meter('prot', 'Proteína', t.p, goal && goal.protein, 'g prot', { none: 'anotados', left: 'faltan de', exact: 'meta cumplida', over: 'cumplida, meta de' })}
       </div>
-      ${status ? `<p class="fd-status">${status}</p>` : ''}
-      ${goalAdjustHtml(goal)}
-      <div class="fd-foot">
-        <p class="caption">Carbohidratos ${fmtInt(t.c)}${goal && goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal && goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g.${avg ? ` Promedio de la semana: ${fmtInt(avg.kcal)} kcal y ${fmtInt(avg.p)} g de proteína.` : ''}</p>
-        ${goal ? '<button type="button" class="btn-text small" data-food-goal>Meta y proyección</button>' : ''}
-      </div>
-      ${goal ? '' : '<button type="button" class="btn btn-secondary btn-full fd-goal-cta" data-food-goal>Calcular mi meta de calorías y proteína</button>'}
+      ${goal
+    ? `<div class="fd-foot"><p class="caption">Llevas ${fmtInt(t.kcal)} kcal y ${fmtInt(t.p)} g de proteína<br>Carbos ${fmtInt(t.c)}${goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g</p>
+        <button type="button" class="btn-text small" data-food-goal>Meta</button></div>
+        ${goalAdjustHtml(goal)}`
+    : `<p class="caption">Carbos ${fmtInt(t.c)} g, grasas ${fmtInt(t.f)} g</p>
+        <button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>`}
     </section>`;
 }
 
+const REPEAT_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+const PLUS_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+/** Las cuatro comidas en una tarjeta. Tocar una abre su detalle; + agrega; ↻ repite la anterior. */
 function renderMeals() {
   const iso = viewDate();
   document.getElementById('foodMeals').innerHTML = MEALS.map((m) => {
     const list = dayEntries(iso, m.id);
     const t = sumEntries(list);
     const prev = list.length ? null : previousMeal(m.id, iso);
-    const rows = list.map((e) => `
-      <button type="button" class="fe" data-entry="${escapeHtml(e.id)}">
-        <span class="fe-left"><span class="fe-name">${escapeHtml(e.name)}</span>
-        <span class="fe-sub">${escapeHtml([e.brand, amountText(e)].filter(Boolean).join(', '))}</span></span>
-        <span class="fe-right"><b>${fmtInt(e.kcal)}</b><small>${fmtInt(e.p)} g prot</small></span>
-      </button>`).join('');
-    const repeat = prev ? `<button type="button" class="fm-repeat" data-repeat="${m.id}">
-        <span>Repetir ${relativeDayText(prev.day, iso)}</span><small>${prev.list.length} ${prev.list.length === 1 ? 'alimento' : 'alimentos'}, ${fmtInt(sumEntries(prev.list).kcal)} kcal</small>
-      </button>` : '';
-    return `<section class="fm" aria-label="${m.name}">
-      <div class="fm-head">
-        <button type="button" class="fm-title" data-meal-menu="${m.id}"${list.length || prev ? '' : ' disabled'}>
-          <h3>${m.name}</h3>
-          ${list.length ? `<span>${fmtInt(t.kcal)} kcal, ${fmtInt(t.p)} g prot</span>` : ''}
-        </button>
-        <button type="button" class="fm-add" data-add-meal="${m.id}" aria-label="Agregar a ${m.name}">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
-      </div>
-      ${rows ? `<div class="fm-list">${rows}</div>` : repeat}
-    </section>`;
+    const what = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
+    const sub = list.length ? escapeHtml(list.map((e) => e.name).join(', ')) : prev ? `${what}, ${fmtInt(sumEntries(prev.list).kcal)} kcal` : 'Nada anotado';
+    return `<div class="ml-row${list.length ? '' : ' empty'}">
+      <button type="button" class="ml-main" ${list.length || prev ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b>${m.name}</b><span>${sub}</span></button>
+      ${list.length ? `<span class="ml-num"><b>${fmtInt(t.kcal)}</b><small>${fmtInt(t.p)} g prot</small></span>` : ''}
+      ${prev ? `<button type="button" class="ml-again" data-repeat="${m.id}" aria-label="${m.name}: ${what.toLowerCase()}">${REPEAT_ICON}</button>` : ''}
+      <button type="button" class="fm-add" data-add-meal="${m.id}" aria-label="Agregar a ${m.name}">${PLUS_ICON}</button>
+    </div>`;
   }).join('');
 }
 
+/** Promedio de los días ya cerrados de la semana que se mira. */
+function renderFoodAverage() {
+  const monday = isoOf(weekStart(viewDate()));
+  const end = shiftISO(monday, 6);
+  const today = todayISO();
+  const list = foodLog.filter((e) => e.fecha >= monday && e.fecha <= end && e.fecha < today);
+  const days = new Set(list.map((e) => e.fecha)).size;
+  const t = sumEntries(list);
+  document.getElementById('foodAvg').textContent = days
+    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal y ${fmtInt(t.p / days)} g de proteína al día.` : '';
+}
+
 function renderFood() {
+  renderFoodWeek();
   renderFoodDay();
-  renderFoodStreak();
-  renderFastStrip();
   renderMeals();
+  renderToday();
+  renderFoodAverage();
+  renderHeader();
 }
 
 function setFoodDate(iso) {
-  const max = shiftISO(todayISO(), 7);
+  const max = shiftISO(todayISO(), FOOD_AHEAD);
   const next = iso > max ? max : iso;
   foodDate = next === todayISO() ? '' : next;
   haptic('tick');
   renderFood();
 }
 
-function openMealMenu(meal) {
+// --- Una comida del día ---
+
+let mealSheet = '';          // comida abierta en la hoja
+
+function openMealSheet(meal) {
+  mealSheet = meal;
+  renderMealSheet();
+  openOverlay('sheetMeal');
+}
+
+function renderMealSheet() {
+  const meal = mealSheet;
   const iso = viewDate();
   const list = dayEntries(iso, meal);
+  const t = sumEntries(list);
   const prev = previousMeal(meal, iso);
-  openActions(mealName(meal), [
-    { label: 'Agregar alimento', fn: () => openFoodPicker(meal) },
-    ...(prev ? [{ label: `Repetir ${relativeDayText(prev.day, iso)}`, fn: () => repeatMeal(meal) }] : []),
-    { label: 'Guardar como plato propio', disabled: !list.length, fn: () => saveMealAsFood(meal) },
-    {
-      label: 'Vaciar esta comida', danger: true, disabled: !list.length, fn: async () => {
-        await removeEntries(list.map((e) => e.id));
-        renderFood();
-        showToast(`${mealName(meal)} vacío`, 'error', async () => {
-          await addEntries(list);
-          refreshFood();
-        });
-      }
-    }
-  ]);
+  const day = foodDayTitle(iso);
+  document.getElementById('mealTitle').textContent = iso === todayISO() ? mealName(meal) : `${mealName(meal)}, ${day.main.toLowerCase()}`;
+  const rows = list.map((e) => `
+      <button type="button" class="fe" data-entry="${escapeHtml(e.id)}">
+        <span class="fe-left"><span class="fe-name">${escapeHtml(e.name)}</span>
+        <span class="fe-sub">${escapeHtml([e.brand, amountText(e)].filter(Boolean).join(', '))}</span></span>
+        <span class="fe-right"><b>${fmtInt(e.kcal)}</b><small>${fmtInt(e.p)} g prot</small></span>
+      </button>`).join('');
+  const again = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
+  const what = !list.length && prev ? `<p class="caption">${escapeHtml(prev.list.map((e) => e.name).join(', '))}</p>` : '';
+  document.getElementById('mealBody').innerHTML = list.length ? `
+    <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de proteína, ${fmtInt(t.c)} de carbohidratos y ${fmtInt(t.f)} de grasas</p>
+    <div class="fm-list">${rows}</div>
+    <div class="stack">
+      <button type="button" class="btn btn-primary btn-full" data-add-meal="${meal}">Agregar alimento</button>
+      <div class="${prev ? 'grid-2' : 'stack-1'}">
+        ${prev ? `<button type="button" class="btn btn-secondary" data-repeat="${meal}">${again}</button>` : ''}
+        <button type="button" class="btn btn-secondary btn-full" data-meal-save>Guardar como plato</button>
+      </div>
+      <button type="button" class="btn-text danger-text" data-meal-empty>Vaciar esta comida</button>
+    </div>` : `${what}
+    <div class="stack">
+      ${prev ? `<button type="button" class="btn btn-primary btn-full" data-repeat="${meal}">${again}, ${fmtInt(sumEntries(prev.list).kcal)} kcal</button>` : ''}
+      <button type="button" class="btn ${prev ? 'btn-secondary' : 'btn-primary'} btn-full" data-add-meal="${meal}">Agregar alimento</button>
+    </div>`;
+}
+
+async function emptyMeal(meal) {
+  const list = dayEntries(viewDate(), meal);
+  closeOverlay('sheetMeal');
+  await removeEntries(list.map((e) => e.id));
+  refreshFood();
+  showToast(`${mealName(meal)} vacío`, 'error', async () => {
+    await addEntries(list);
+    refreshFood();
+  });
+}
+
+/** Toques dentro de la tarjeta de comidas y de la hoja de una comida. */
+function onMealClick(e) {
+  const pick = (attr) => e.target.closest(`[data-${attr}]`);
+  const add = pick('add-meal');
+  const repeat = pick('repeat');
+  const entry = pick('entry');
+  const meal = pick('meal');
+  if (add) openFoodPicker(add.dataset.addMeal);
+  else if (repeat) {
+    closeOverlay('sheetMeal');
+    repeatMeal(repeat.dataset.repeat);
+  } else if (entry) {
+    const rec = foodLog.find((x) => x.id === entry.dataset.entry);
+    if (!rec) return;
+    fp = null;
+    openFoodDetail((rec.foodId && findFood(rec.foodId)) || foodFromEntry(rec), rec);
+  } else if (pick('meal-save')) saveMealAsFood(mealSheet);
+  else if (pick('meal-empty')) emptyMeal(mealSheet);
+  else if (meal) openMealSheet(meal.dataset.meal);
 }
 
 function saveMealAsFood(meal) {
@@ -1256,7 +1331,8 @@ async function saveQuickKcal() {
 
 function openFoodGoal() {
   goalDraft = normalizeGoal(foodGoal || { trainDays: weekGoal });
-  goalDraft.targetSet = Boolean(foodGoal);
+  goalDraft.targetSet = Boolean(foodGoal) && !goalDraft.reached;
+  if (goalDraft.reached) goalDraft.objective = 'mantener';
   goalDraft.me = {
     sex: profile.sex || '', birth: profile.birthYear || 0, age: currentAge() || 0, cm: profile.heightCm || 0,
     bw: currentBodyweight() || 0, ...fatData(goalDraft)
@@ -1310,8 +1386,7 @@ function renderFoodGoal() {
   document.getElementById('foodGoalBody').innerHTML = `
     <div id="goalMe">${goalMeHtml()}</div>
     <div id="goalPlan"></div>
-    <div id="goalLive"></div>
-    <button type="button" class="btn btn-primary btn-full" data-goal-save>Guardar meta</button>`;
+    <div id="goalLive"></div>`;
   renderGoalPlan();
 }
 
@@ -1322,6 +1397,7 @@ function renderGoalPlan() {
   if (!x) {
     box.innerHTML = '<p class="caption goal-block">Completa sexo, año de nacimiento, estatura y peso para ver tu meta.</p>';
     document.getElementById('goalLive').innerHTML = '';
+    document.getElementById('goalNow').innerHTML = '';
     return;
   }
   const blocked = cutBlocked(x);
@@ -1418,19 +1494,17 @@ function renderGoalLive() {
     proj = `<p class="form-label">Proyección de peso</p>
       <div class="goal-proj"><p>${text}.</p>${p.points.length > 1 ? projectionSvg(p) : ''}</div>${p.points.length > 1 ? goalStepsHtml(goalDraft, p) : ''}`;
   } else if (obj !== 'mantener') proj = '<p class="caption">Mientras creces, una proyección de peso no es confiable, así que no la muestro.</p>';
+  const step = (field, delta, label) => `<button type="button" class="wk-step" data-goal-${field}="${delta}" aria-label="${label}">${delta < 0 ? '−' : '+'}</button>`;
+  document.getElementById('goalNow').innerHTML = `
+    <div class="gn">${step('kcal', -50, '50 kcal menos')}<p><b>${fmtInt(goalDraft.kcal)}</b><span>kcal al día</span></p>${step('kcal', 50, '50 kcal más')}</div>
+    <div class="gn">${step('prot', -5, '5 g menos de proteína')}<p><b>${fmtInt(goalDraft.protein)}</b><span>g de proteína</span></p>${step('prot', 5, '5 g más de proteína')}</div>
+    <p class="caption">${goalDraft.manual ? 'Fijada a mano. <button type="button" class="btn-text small" data-goal-reset>Volver a la sugerida</button>'
+    : `Gastas unas ${fmtInt(s.maintenance)} kcal${Math.abs(diff) >= 10 ? `: son ${fmtInt(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}` : ' y esta meta es para mantenerte'}`}</p>`;
   document.getElementById('goalLive').innerHTML = `
     ${proj}
-    <p class="form-label">Tu meta al día</p>
-    <div class="goal-result">
-      <div class="goal-row"><span>Calorías</span>
-        <div class="goal-ctl"><button type="button" class="wk-step" data-goal-kcal="-50" aria-label="50 menos">−</button><b>${fmtInt(goalDraft.kcal)}<small> kcal</small></b><button type="button" class="wk-step" data-goal-kcal="50" aria-label="50 más">+</button></div>
-      </div>
-      <div class="goal-row"><span>Proteína</span>
-        <div class="goal-ctl"><button type="button" class="wk-step" data-goal-prot="-5" aria-label="5 menos">−</button><b>${fmtInt(goalDraft.protein)}<small> g</small></b><button type="button" class="wk-step" data-goal-prot="5" aria-label="5 más">+</button></div>
-      </div>
-    </div>
-    <p class="caption">El resto: ${fmtInt(m.carb)} g de carbohidratos y ${fmtInt(m.fat)} g de grasas. Gastas unas ${fmtInt(s.maintenance)} kcal al día (${fmtInt(s.rest)} en reposo${s.train ? `, ${fmtInt(s.train)} por entrenar` : ''})${Math.abs(diff) >= 10 ? `; esta meta son ${fmtInt(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}` : ''}.${s.limited && !goalDraft.manual ? ' El ritmo queda algo más lento que el elegido porque la meta no baja de tu gasto en reposo.' : ''}</p>
-    <p class="caption">${goalDraft.manual ? 'La ajustaste a mano. <button type="button" class="btn-text small" data-goal-reset>Volver a la sugerida</button>' : 'Es una estimación. Al guardar, tu peso queda en Cuerpo y la meta seguirá tus próximos registros.'}</p>`;
+    <p class="form-label">El resto del día</p>
+    <p class="caption">${fmtInt(m.carb)} g de carbohidratos y ${fmtInt(m.fat)} g de grasas. De tu gasto, ${fmtInt(s.rest)} kcal son en reposo${s.train ? ` y ${fmtInt(s.train)} por entrenar` : ''}.${s.limited && !goalDraft.manual ? ' El ritmo queda algo más lento que el elegido porque la meta no baja de tu gasto en reposo.' : ''}</p>
+    <p class="caption">${goalDraft.manual ? '' : 'Es una estimación. Al guardar, tu peso queda en Progreso y la meta seguirá tus próximos registros.'}</p>`;
 }
 
 /** Peso real de las últimas 8 semanas y, desde hoy, la proyección con su margen. */
@@ -1516,6 +1590,7 @@ async function saveFoodGoal() {
   await setTodayFat(me.fat);
   goal.useFat = Boolean(me.fat);
   delete goal.adjust;
+  delete goal.reached;
   foodGoal = goal;
   await window.WTDB.setSetting('food_goal', foodGoal);
   closeOverlay('sheetFoodGoal');
@@ -1595,8 +1670,9 @@ function normalizeGoal(g) {
     target: num(g.target, 25, 350, 0),
     useFat: g.useFat !== false,
     manual: Boolean(g.manual),
+    reached: Boolean(g.reached),
     adjust: g.adjust && Number(g.adjust.from) > 0 && Number(g.adjust.to) > 0 && Number(g.adjust.kg) > 0 && /^\d{4}-\d\d-\d\d$/.test(g.adjust.fecha)
-      ? { from: Number(g.adjust.from), to: Number(g.adjust.to), kg: Number(g.adjust.kg), fecha: g.adjust.fecha } : null,
+      ? { from: Number(g.adjust.from), to: Number(g.adjust.to), kg: Number(g.adjust.kg), fecha: g.adjust.fecha, arrived: Boolean(g.adjust.arrived) } : null,
     kcal: Number(g.kcal) > 0 ? Math.round(Number(g.kcal)) : 0,
     protein: Number(g.protein) > 0 ? Math.round(Number(g.protein)) : 0
   };
@@ -1616,42 +1692,15 @@ function initFood(initSettings, initLog) {
   const el = (id) => document.getElementById(id);
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
 
-  // Diario
-  on('foodDay', 'click', (e) => {
-    const shift = e.target.closest('[data-food-shift]');
+  // Hoy
+  on('foodWeek', 'click', (e) => {
     const day = e.target.closest('[data-food-day]');
-    if (shift) setFoodDate(shiftISO(viewDate(), Number(shift.dataset.foodShift)));
-    else if (day) setFoodDate(day.dataset.foodDay);
-    else if (e.target.closest('[data-food-goal]')) openFoodGoal();
-    else {
-      // En Android el calendario se abre solo al tocar el campo; en el navegador hay que pedirlo
-      const date = e.target.closest('.fd-date');
-      const input = date && date.querySelector('input');
-      if (input && input.showPicker && e.target !== input) {
-        try { input.showPicker(); } catch {}
-      }
-    }
+    if (day) setFoodDate(day.dataset.foodDay);
   });
-  on('foodDay', 'change', (e) => {
-    if (e.target.matches('[data-food-date]') && parseISODate(e.target.value)) setFoodDate(e.target.value);
-  });
-  on('btnFoodSearch', 'click', () => openFoodPicker());
-  on('foodFastStrip', 'click', () => switchTab('ayuno'));
-  on('foodMeals', 'click', (e) => {
-    const add = e.target.closest('[data-add-meal]');
-    const entry = e.target.closest('[data-entry]');
-    const repeat = e.target.closest('[data-repeat]');
-    const menu = e.target.closest('[data-meal-menu]');
-    if (add) openFoodPicker(add.dataset.addMeal);
-    else if (entry) {
-      const rec = foodLog.find((x) => x.id === entry.dataset.entry);
-      if (rec) {
-        fp = null;
-        openFoodDetail((rec.foodId && findFood(rec.foodId)) || foodFromEntry(rec), rec);
-      }
-    } else if (repeat) repeatMeal(repeat.dataset.repeat);
-    else if (menu) openMealMenu(menu.dataset.mealMenu);
-  });
+  on('foodDay', 'click', (e) => { if (e.target.closest('[data-food-goal]')) openFoodGoal(); });
+  on('foodMeals', 'click', onMealClick);
+  on('mealBody', 'click', onMealClick);
+  overlayCloseHooks.sheetMeal = () => { mealSheet = ''; };
 
   // Buscador
   overlayCloseHooks.sheetFoodPicker = () => { fp = null; };
@@ -1732,7 +1781,7 @@ function initFood(initSettings, initLog) {
   on('btnSaveQuickKcal', 'click', saveQuickKcal);
 
   // Meta
-  on('foodGoalBody', 'click', (e) => {
+  on('sheetFoodGoal', 'click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
@@ -1801,17 +1850,16 @@ function initFood(initSettings, initLog) {
   });
 
   // Rachas
-  on('foodStreak', 'click', () => {
-    renderStreakSheet();
-    openOverlay('sheetStreak');
-  });
   on('streakBody', 'click', async (e) => {
     const b = e.target.closest('[data-streak-step]');
     if (!b) return;
-    foodDays = clamp(foodDays + Number(b.dataset.streakStep), 1, 7);
+    const delta = Number(b.dataset.streakStep);
+    const train = b.dataset.streakKind === 'train';
+    if (train) weekGoal = clamp(weekGoal + delta, 1, 7);
+    else foodDays = clamp(foodDays + delta, 1, 7);
     haptic('tick');
     renderStreakSheet();
-    renderFoodStreak();
-    await window.WTDB.setSetting('food_days', foodDays);
+    await window.WTDB.setSetting(train ? 'week_goal' : 'food_days', train ? weekGoal : foodDays);
+    refreshAllViews();
   });
 }
