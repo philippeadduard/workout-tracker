@@ -176,8 +176,8 @@ h1, h2, h3, p { margin: 0; }
 body.keyboard-open .views-container { padding-bottom: 24px; }
 
 .view { display: none; }
-.view.active { display: block; animation: viewIn 0.18s ease-out; }
-@keyframes viewIn { from { opacity: 0; } to { opacity: 1; } }
+/* Sin fundido: al cambiar de pestaña nunca se ve la pantalla vacía */
+.view.active { display: block; }
 
 .caption {
   color: var(--muted);
