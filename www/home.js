@@ -85,6 +85,8 @@ function trainRowHtml() {
   const next = nextRoutine();
   if (!next) return todayRowHtml({ act: 'train', title: 'Entrenar', sub: 'Crea tu primera rutina', btn: 'Ver' });
   const r = next.routine;
+  // Con la meta de la semana cumplida, la siguiente queda a mano pero sin apurarte
+  if (w.thisWeekMet) return todayRowHtml({ act: 'train', title: `Sigue <span class="up">${escapeHtml(r.name)}</span>`, sub: `Semana cumplida, ${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}`, btn: 'Empezar' });
   return todayRowHtml({ act: 'train', cls: 'go', title: `Toca <span class="up">${escapeHtml(r.name)}</span>`, sub: `${routineMinutes(r)} min, ${week}`, btn: 'Empezar', primary: true });
 }
 

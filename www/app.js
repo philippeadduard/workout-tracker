@@ -23,6 +23,7 @@ const INITIAL_SEED = [
 // la barra de arriba; las que llevan `up` (Ayuno, Historial) se abren desde otra y muestran la
 // flecha para volver.
 const HOME_TAB = 'comida';
+const LAYOUT = 25; // cambia solo cuando las pantallas se reordenan: avisa una vez
 const TAB_META = {
   comida: { title: 'Hoy' },
   ayuno: { title: 'Ayuno', parent: 'comida', up: true },
@@ -1719,15 +1720,28 @@ async function init() {
   }, { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-  // Detectar teclado abierto para ocultar bottom-nav
-  const syncKeyboardClass = () => {
-    if (!window.visualViewport) return;
-    const isKb = window.innerHeight - window.visualViewport.height > 150;
-    document.body.classList.toggle('keyboard-open', isKb);
+  // Con el teclado abierto se esconde la barra de abajo. En Android el teclado achica la ventana
+  // entera, así que se compara con el alto que tenía sin él. Se pide además que haya un campo
+  // activo: en pantalla dividida la ventana también es baja y ahí la barra tiene que seguir.
+  let fullHeight = window.innerHeight;
+  let fullWidth = window.innerWidth;
+  const typing = () => {
+    const el = document.activeElement;
+    return Boolean(el && el.matches('textarea, input:not([type="checkbox"]):not([type="range"]):not([type="date"]):not([type="time"]):not([type="file"])'));
   };
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', syncKeyboardClass);
-  }
+  const syncKeyboardClass = () => {
+    if (window.innerWidth !== fullWidth) {
+      fullWidth = window.innerWidth;
+      fullHeight = window.innerHeight;
+    }
+    fullHeight = Math.max(fullHeight, window.innerHeight);
+    const visible = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.body.classList.toggle('keyboard-open', typing() && fullHeight - visible > 150);
+  };
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKeyboardClass);
+  window.addEventListener('resize', syncKeyboardClass);
+  document.addEventListener('focusin', syncKeyboardClass);
+  document.addEventListener('focusout', () => setTimeout(syncKeyboardClass, 400));
 
   // Atrás: en el APK llega por MainActivity; en el navegador, por el historial o Escape
   window.addEventListener('pointerdown', armBrowserBack, { capture: true, passive: true });
@@ -1816,6 +1830,12 @@ async function init() {
   renderEntryPanel();
   // Con un entrenamiento abierto se vuelve directo a él; si no, se parte en Hoy
   switchTab(session ? 'entrenar' : HOME_TAB);
+
+  // Quien venía de otra versión ve una sola vez dónde quedó cada cosa (la primera fila es de ejemplo)
+  if (initRes.settings.layout !== LAYOUT && !session) {
+    window.WTDB.setSetting('layout', LAYOUT);
+    if (records.length > 1 || foodLog.length) setTimeout(() => openOverlay('modalMoved'), 400);
+  }
 
   if (initRes.migratedCount && initRes.migratedCount > 0) {
     showToast(`Historial migrado a IndexedDB (${initRes.migratedCount} series).`);

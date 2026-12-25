@@ -23,6 +23,8 @@ La app se reordenó por completo. No se quitó ninguna función.
 - **Progreso**: una sola figura que cambia entre tu rango y lo trabajado en 7 o 30 días, con la escalera de rangos y los tres músculos que más te frenan; tus ejercicios; y tu peso con la proyección hacia la meta.
 - **Perfil**: meta, datos, semana, equipo, ejercicios, ayuno, respaldo y ajustes, cada uno en su fila. Reemplaza a Cuerpo, al engranaje y al botón del sol.
 - **Meta**: las calorías y la proteína quedan fijas arriba mientras la editas, y el botón de guardar, abajo. Al llegar a tu peso meta pasa sola a las calorías para mantenerte.
+- La primera vez que se abre tras actualizar, un aviso dice dónde quedó cada cosa.
+- Al escribir, la barra de abajo se esconde y deja más espacio sobre el teclado.
 - Si registras dos pesos el mismo día, manda el último. Los textos ya no quedan pegados al borde de las tarjetas.
 
 ## Novedades de la v2.4.2

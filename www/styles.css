@@ -54,7 +54,7 @@ html[data-theme="oled"] {
   --chalk: #f2f4f8;
   --text: #eef1f6;
   --text-2: #aab3c4;
-  --muted: #6d798e;
+  --muted: #7f8ba1;
   --accent: #ff4655;
   --accent-deep: #c9232f;
   --accent-soft: rgba(255, 70, 85, 0.14);
@@ -2362,6 +2362,9 @@ html, body {
 .td-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 10px 0 16px; background: var(--panel); clip-path: var(--cut-box); }
 .td-row .btn { flex: none; }
 .up { text-transform: uppercase; }
+/* Los textos que se tocan son bajitos: el área de toque llega a 44 px */
+.btn-text { position: relative; }
+.btn-text::after { content: ''; position: absolute; inset: -9px -8px; }
 .td-row.go { background: linear-gradient(90deg, var(--accent-soft), transparent 70%), var(--panel); }
 .td-row.go::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
 .td-row.ok .td-main b { color: var(--ok); }
@@ -2482,6 +2485,7 @@ body.keyboard-open .goal-foot { position: static; }
   .fd-meter-value b { font-size: 2.05rem; }
   .gn { grid-template-columns: 34px 1fr 34px; }
   .gn .wk-step { width: 34px; }
+  .or-ladder li span, .or-ladder li.now span { font-size: 0.64rem; }
 }
 /* Pantallas más bajas: mismas filas, un poco más juntas */
 @media (max-height: 790px) {
@@ -2492,3 +2496,9 @@ body.keyboard-open .goal-foot { position: static; }
   .fd-week button { min-height: 48px; padding: 3px 0 5px; }
   .fd-weeks { margin-bottom: 8px; }
 }
+
+/* Aviso de una vez: dónde quedó cada cosa */
+.moved { display: grid; margin: 12px 0 18px; }
+.moved div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.moved dt { color: var(--text-2); }
+.moved dd { margin: 0; font-family: var(--font-num); font-weight: 700; font-size: 1.12rem; text-align: right; }
