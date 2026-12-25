@@ -1478,7 +1478,7 @@ function renderMusclesRank() {
     b.innerHTML = `
       ${rankBadge(r.status === 'ok' ? r.tier : null, 30)}
       <span class="rr-text"><span class="mr-name">${escapeHtml(CAT().muscle(id).name)}</span>${next ? `<span class="caption">${escapeHtml(nextTierText(r))}</span>` : rankLineHtml(r, { compact: true })}</span>
-      ${r.status === 'ok' ? `<span class="mr-bar tier"><span style="width:${Math.round(r.progress * 100)}%;background:${r.tier.color}"></span></span>` : ''}`;
+      ${r.status === 'ok' ? `<span class="rr-pts">${rankPoints(r.score).toLocaleString('es-CL')}<small> pts</small></span><span class="mr-bar tier"><span style="width:${Math.round(r.progress * 100)}%;background:${r.tier.color}"></span></span>` : ''}`;
     b.addEventListener('click', () => onMuscleTap(id));
     return b;
   };

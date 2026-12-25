@@ -2422,6 +2422,10 @@ html, body {
 .or-legend .or-ladder { margin: 6px 0 20px; padding: 12px 0 0; }
 .or-ladder li.future .rank-badge { opacity: 0.6; }
 #rankLow:not(:empty) { margin-bottom: 24px; }
+#view-musculos .rank-row { grid-template-columns: auto 1fr auto; grid-template-areas: "badge text pts" "badge bar bar"; }
+#view-musculos .rr-text .caption { flex: 1 0 100%; }
+.rr-pts { grid-area: pts; font-family: var(--font-num); font-weight: 700; font-size: 1.1rem; }
+.rr-pts small { color: var(--muted); font-size: 0.82rem; font-weight: 500; }
 #rankLow .section-head { margin-bottom: 2px; }
 #rankLow > .caption { margin-bottom: 8px; }
 .muscle-list > .section-head { margin: 0; }
