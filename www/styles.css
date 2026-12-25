@@ -2585,7 +2585,7 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 }
 .mission::before { display: none; }
 .mission > * { position: relative; }
-.mission > .mission-more { position: absolute; }
+.mission > .mission-more { position: absolute; z-index: 1; }
 .mission > .mission-deco { position: absolute; top: -26px; right: -34px; width: 230px; height: auto; fill: color-mix(in srgb, var(--mc) 10%, transparent); stroke: var(--mc); stroke-width: 1.6; opacity: 0.5; }
 .mission-deco .in { fill: color-mix(in srgb, var(--mc) 22%, transparent); }
 .mission-kicker, .mission-meta { color: rgba(255, 255, 255, 0.88); }
