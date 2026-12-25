@@ -13,6 +13,16 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.6.0
+
+Más color y profundidad, con la misma distribución.
+
+- **Emblemas:** cada cosa tiene su hexágono de color, como las insignias de rango. Las comidas siguen el cielo del día: ámbar al desayuno, naranja al almuerzo, rosa a la once y verde para las colaciones; el ayuno va en violeta y los entrenos en el color de su grupo muscular.
+- **Una luz por pestaña:** ámbar en Hoy, roja en Entrenar, celeste en Progreso y violeta en Perfil.
+- **Tarjetas con profundidad:** canto iluminado que sigue las esquinas cortadas, luz de su color y barras de energía por tramos.
+- **Progreso:** la figura queda sobre una plataforma de luz del color de tu rango y los gráficos dejan el blanco sobre negro.
+- **Entrenar e Historial:** cada día entrenado lleva el color de la rutina que hiciste, así se ve de un vistazo qué tocó.
+
 ## Novedades de la v2.5.0
 
 La app se reordenó por completo. No se quitó ninguna función.

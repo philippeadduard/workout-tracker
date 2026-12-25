@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -335,7 +335,7 @@ function applyTheme(themeName) {
   settings.theme = valid;
   document.documentElement.setAttribute('data-theme', valid);
 
-  const hex = valid === 'charcoal' ? '#15181e' : '#090c12';
+  const hex = valid === 'charcoal' ? '#15181e' : '#080b14';
   const meta = document.getElementById('themeColorMeta');
   if (meta) meta.setAttribute('content', hex);
 
