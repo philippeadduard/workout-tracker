@@ -1606,18 +1606,15 @@ body.keyboard-open .rest-timer { display: none; }
 }
 
 /* Cada pestaña tiene su luz: ámbar en Hoy, roja en Entrenar, celeste en Progreso y violeta en
-   Perfil. Va en capas fijas detrás de todo, así no se repinta al bajar. */
-body { --zone: #ff9a3d; --zone-2: #ff4f7b; }
-body[data-zone="entrenar"] { --zone: #ff4655; --zone-2: #ff9a3d; }
-body[data-zone="progreso"] { --zone: #38c6ff; --zone-2: #6f6bff; }
-body[data-zone="ajustes"] { --zone: #c58bff; --zone-2: #38a6ff; }
-body[data-zone="ayuno"] { --zone: #9a8cff; --zone-2: #38a6ff; }
-html { background: var(--bg); }
+   Perfil. Es el fondo fijo de la raíz (luces, velo que apaga el panal hacia abajo, panal y noche):
+   una sola capa del tamaño de la pantalla, que no se repinta ni ocupa más memoria al bajar. */
+html { --zone: #ff9a3d; --zone-2: #ff4f7b; }
+html[data-zone="entrenar"] { --zone: #ff4655; --zone-2: #ff9a3d; }
+html[data-zone="progreso"] { --zone: #38c6ff; --zone-2: #6f6bff; }
+html[data-zone="ajustes"] { --zone: #c58bff; --zone-2: #38a6ff; }
+html[data-zone="ayuno"] { --zone: #9a8cff; --zone-2: #38a6ff; }
 body { background: none; }
-/* Todo en una sola capa opaca (luces, velo que apaga el panal hacia abajo, panal y noche): con
-   máscaras o varias capas el teléfono tendría que componerlas de nuevo en cada cuadro. */
-body::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+html {
   background:
     radial-gradient(95% 42% at 88% -6%, color-mix(in srgb, var(--zone) 36%, transparent), transparent 72%),
     radial-gradient(80% 36% at -8% 34%, color-mix(in srgb, var(--zone-2) 15%, transparent), transparent 70%),
@@ -1625,6 +1622,7 @@ body::before {
     linear-gradient(180deg, transparent, var(--bg) 58%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1.5 54.5 17v31L28 63.5 1.5 48V17zM28 63.5V97M1.5 48-26 63.5M54.5 48 82 63.5' fill='none' stroke='%23a9c0ff' stroke-opacity='.09'/%3E%3C/svg%3E") 50% 0 / 56px 97px,
     var(--bg);
+  background-attachment: fixed;
 }
 :focus-visible { outline-color: var(--accent); }
 

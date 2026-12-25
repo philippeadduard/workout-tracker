@@ -587,7 +587,7 @@ function switchTab(tabName, { back = false } = {}) {
   // "Por músculos" se abre desde Entrenar aunque use la figura de Progreso
   const navTab = tabName === 'musculos' && multiFromTrain ? 'entrenar' : navOf(tabName);
   if (lastSection[navTab]) lastSection[navTab] = tabName;
-  document.body.dataset.zone = tabName === 'ayuno' ? 'ayuno' : navTab; // color de luz de la pantalla
+  document.documentElement.dataset.zone = tabName === 'ayuno' ? 'ayuno' : navTab; // color de luz de la pantalla
   document.querySelectorAll('[data-subtab]').forEach((b) => {
     const on = b.dataset.subtab === tabName;
     b.classList.toggle('active', on);
