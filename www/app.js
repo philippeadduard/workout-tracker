@@ -18,21 +18,22 @@ const INITIAL_SEED = [
   { id: 'seed-1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 }
 ];
 
-// Cinco pestañas abajo: Entrenar y Comida (lo que se anota a diario), y Rangos, Progreso y
-// Cuerpo (lo que se revisa). Las que tienen `parent` son secciones de una pestaña y se eligen
-// con la barra de arriba: Comida (diario y ayuno) y Progreso (ejercicios, músculos, historial).
+// Cuatro pestañas abajo y el botón + al centro. Hoy (id `comida`) es el inicio: lo del día de un
+// vistazo. `parent` es la pestaña a la que pertenece una pantalla: Progreso reparte las suyas con
+// la barra de arriba; las que llevan `up` (Ayuno, Historial) se abren desde otra y muestran la
+// flecha para volver.
+const HOME_TAB = 'comida';
 const TAB_META = {
-  entrenar: { title: 'Entrenar', sub: 'Tu semana y la rutina que toca' },
-  comida: { title: 'Comida', sub: 'Tus calorías y proteína del día', parent: 'comida' },
-  ayuno: { title: 'Comida', sub: 'Tu contador de ayuno', parent: 'comida' },
-  rangos: { title: 'Rangos', sub: 'Tu nivel de fuerza, músculo por músculo' },
-  progreso: { title: 'Progreso', sub: 'Cómo evoluciona cada ejercicio', parent: 'progreso' },
-  musculos: { title: 'Progreso', sub: 'Series por músculo: qué has trabajado y qué falta', parent: 'progreso' },
-  historial: { title: 'Progreso', sub: 'Todas tus series, día por día', parent: 'progreso' },
-  cuerpo: { title: 'Cuerpo', sub: 'Peso, composición y perfil' },
-  ajustes: { title: 'Ajustes', sub: 'Equipo, respaldos y app' }
+  comida: { title: 'Hoy' },
+  ayuno: { title: 'Ayuno', parent: 'comida', up: true },
+  entrenar: { title: 'Entrenar' },
+  historial: { title: 'Historial', parent: 'entrenar', up: true },
+  musculos: { title: 'Progreso', parent: 'progreso' },
+  progreso: { title: 'Progreso', parent: 'progreso' },
+  cuerpo: { title: 'Progreso', parent: 'progreso' },
+  ajustes: { title: 'Perfil' }
 };
-const lastSection = { comida: 'comida', progreso: 'progreso' }; // sección a la que vuelve cada pestaña
+const lastSection = { progreso: 'musculos' }; // sección a la que vuelve Progreso
 
 let records = [];
 let settings = {
@@ -46,7 +47,7 @@ let settings = {
   selectedExercise: ''
 };
 
-let activeTab = 'entrenar';
+let activeTab = HOME_TAB;
 let chartMode = 'peso_dia';
 let selectedExerciseEntry = '';
 let selectedExerciseFilter = '';
@@ -302,10 +303,7 @@ function haptic(kind = 'light') {
 async function applyKeepAwake(enabled) {
   settings.keepAwake = Boolean(enabled);
 
-  // Botón superior + switch ajustes sincronizados
-  const btnHeader = document.getElementById('btnHeaderAwake');
   const toggle = document.getElementById('toggleKeepAwake');
-  if (btnHeader) btnHeader.classList.toggle('active', settings.keepAwake);
   if (toggle) toggle.checked = settings.keepAwake;
 
   // 1. Puente nativo FLAG_KEEP_SCREEN_ON
@@ -428,7 +426,7 @@ const BACK_EXIT_MS = 2000;
 /**
  * Devuelve true si la app hizo algo y false si corresponde salir. La llama MainActivity en
  * Android (ver scripts/patch-android.mjs) y el evento popstate en el navegador.
- * Orden: ventana abierta → submodo de la pantalla → pestaña anterior → Entrenar → salir
+ * Orden: ventana abierta → submodo de la pantalla → pantalla anterior → Hoy → salir
  * con dos toques. Salir solo manda la app al fondo: el entrenamiento en curso sigue ahí.
  */
 function handleBack() {
@@ -450,8 +448,12 @@ function handleBack() {
     }
     multiFromTrain = false;
   }
-  if (activeTab !== 'entrenar') {
-    switchTab(tabHistory.pop() || 'entrenar', { back: true });
+  if (activeTab !== HOME_TAB) {
+    switchTab(tabHistory.pop() || HOME_TAB, { back: true });
+    return true;
+  }
+  if (foodDate) {
+    setFoodDate(todayISO());
     return true;
   }
   if (Date.now() - lastBackAt < BACK_EXIT_MS) {
@@ -539,15 +541,24 @@ function buildPrIdSet() {
 
 // --- NAVEGACIÓN DE PESTAÑAS ---
 
+const metaOf = (tab) => TAB_META[tab];
 const navOf = (tab) => TAB_META[tab].parent || tab;
 
-/** Recuerda de dónde se viene. Cada pestaña aparece una sola vez; Entrenar es el inicio. */
+/** Recuerda de dónde se viene. Cada pestaña aparece una sola vez; Hoy es el inicio. */
 function rememberTab(from, to) {
-  if (to === 'entrenar') {
+  if (to === HOME_TAB) {
     tabHistory.length = 0;
     return;
   }
-  if (navOf(from) === navOf(to)) return;
+  // Ayuno e Historial vuelven a la pantalla desde donde se abrieron
+  if (metaOf(to).up) {
+    tabHistory.push(from);
+    return;
+  }
+  if (navOf(from) === navOf(to)) {
+    if (tabHistory.at(-1) === to) tabHistory.pop();
+    return;
+  }
   for (let i = tabHistory.length - 1; i >= 0; i--) {
     if (navOf(tabHistory[i]) === navOf(to) || navOf(tabHistory[i]) === navOf(from)) tabHistory.splice(i, 1);
   }
@@ -558,7 +569,7 @@ function switchTab(tabName, { back = false } = {}) {
   if (!TAB_META[tabName]) return;
   const changed = tabName !== activeTab;
   if (changed && !back) rememberTab(activeTab, tabName);
-  if (changed && back && tabName === 'entrenar') tabHistory.length = 0;
+  if (changed && back && tabName === HOME_TAB) tabHistory.length = 0;
   // Salir de Músculos deja la selección de "Armar sesión" a medias: se descarta
   if (changed && activeTab === 'musculos' && multiMode) {
     multiMode = false;
@@ -567,17 +578,11 @@ function switchTab(tabName, { back = false } = {}) {
   }
   activeTab = tabName;
 
-  document.getElementById('headerTitle').textContent = TAB_META[tabName].title;
-  const engineLabel = window.WTDB.getEngine() === 'indexeddb' ? 'IndexedDB' : 'Local';
-  document.getElementById('headerSubtitle').textContent =
-    tabName === 'ajustes' ? `Versión ${APP_VERSION}, datos en ${engineLabel}` : TAB_META[tabName].sub;
-  document.getElementById('btnOpenSettings').classList.toggle('active', tabName === 'ajustes');
-
   document.querySelectorAll('.view').forEach((v) => {
     v.classList.toggle('active', v.id === `view-${tabName}`);
   });
-  const navTab = TAB_META[tabName].parent || tabName;
-  if (TAB_META[tabName].parent) lastSection[navTab] = tabName;
+  const navTab = navOf(tabName);
+  if (lastSection[navTab]) lastSection[navTab] = tabName;
   document.querySelectorAll('[data-subnav]').forEach((n) => n.classList.toggle('hidden', n.dataset.subnav !== navTab));
   document.querySelectorAll('[data-subtab]').forEach((b) => {
     const on = b.dataset.subtab === tabName;
@@ -601,21 +606,19 @@ function switchTab(tabName, { back = false } = {}) {
   } else if (tabName === 'historial') {
     renderHistory();
   } else if (tabName === 'ajustes') {
-    renderSettingsStats();
-    renderEquipmentChips();
+    renderPerfil();
   } else if (tabName === 'entrenar') {
     renderTrain();
   } else if (tabName === 'musculos') {
     renderMuscles();
   } else if (tabName === 'cuerpo') {
     requestAnimationFrame(() => renderBody());
-  } else if (tabName === 'rangos') {
-    renderRangos();
   } else if (tabName === 'comida') {
     renderFood();
   } else if (tabName === 'ayuno') {
     renderFast();
   }
+  renderHeader();
 }
 
 // --- RENDER: TAB ENTRENAR ---
@@ -926,95 +929,150 @@ function getFilteredHistoryRecords() {
   });
 }
 
+const HISTORY_PAGE = 20;             // días que se dibujan de una vez
+let historyDays = HISTORY_PAGE;
+const historyOpen = new Set();       // días abiertos; al entrar están todos cerrados
+const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** Un día de entreno resumido: lo usan Historial y "Últimas sesiones". */
+function trainingDay(fecha, rows, prIds) {
+  // Orden de entrenamiento: primero lo que hiciste antes
+  const byEx = new Map();
+  rows.slice().sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).forEach((r) => {
+    if (!byEx.has(r.ejercicio)) byEx.set(r.ejercicio, []);
+    byEx.get(r.ejercicio).push(r);
+  });
+  const d = parseISODate(fecha);
+  const vol = rows.reduce((acc, r) => acc + r.peso * r.reps, 0);
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  return {
+    fecha, byEx,
+    day: d ? d.getDate() : '',
+    month: d ? MONTHS_SHORT[d.getMonth()] : '',
+    title: fecha === todayISO() ? 'Hoy' : fecha === yesterdayISO() ? 'Ayer' : d ? DAY_NAMES[d.getDay()] : fecha,
+    routine: routineForDay(new Set(byEx.keys())),
+    meta: `${count(byEx.size, 'ejercicio', 'ejercicios')}, ${count(rows.length, 'serie', 'series')}${vol > 0 ? `, ${formatVolume(vol)}` : ''}`,
+    hasPr: rows.some((r) => prIds.has(r.id))
+  };
+}
+
+const dayHeadHtml = (t) => `
+  <span class="day-date"><b>${t.day}</b><span>${t.month}</span></span>
+  <span class="day-titles">
+    <span class="day-title">${escapeHtml(t.title)}${t.routine ? `<span class="day-routine">${escapeHtml(t.routine)}</span>` : ''}</span>
+    <span class="day-meta">${t.meta}</span>
+  </span>
+  ${t.hasPr ? '<span class="pr-badge">★ PR</span>' : ''}`;
+
+function groupByDate(rows) {
+  const byDate = new Map();
+  for (const r of rows) {
+    if (!byDate.has(r.fecha)) byDate.set(r.fecha, []);
+    byDate.get(r.fecha).push(r);
+  }
+  return [...byDate.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+}
+
+/** Abre Historial con ese día desplegado. */
+function openHistoryDay(fecha) {
+  document.getElementById('historySearch').value = '';
+  historyViewMode = 'cards';
+  historyOpen.clear();
+  historyOpen.add(fecha);
+  switchTab('historial');
+  const card = document.querySelector(`#historyCardsView [data-day="${fecha}"]`);
+  if (card) card.scrollIntoView({ block: 'start' });
+}
+
+function dayBodyEl(t, prIds) {
+  const body = document.createElement('div');
+  body.className = 'day-body';
+  t.byEx.forEach((rows, name) => {
+    const best = rows.reduce((acc, r) => {
+      const rm = calcular1RM(r.peso, r.reps);
+      return rm !== null && (acc === null || rm > acc) ? rm : acc;
+    }, null);
+    const block = document.createElement('div');
+    block.className = 'hx';
+    block.innerHTML = `
+      <div class="hx-head">
+        <span class="hx-name">${escapeHtml(name)}</span>
+        <span class="hx-rm">${best !== null ? `1RM ${fmt1(best)}` : ''}</span>
+      </div>
+      <div class="hx-sets"></div>`;
+    const setsEl = block.querySelector('.hx-sets');
+    rows.forEach((r) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hx-set history-item${prIds.has(r.id) ? ' pr' : ''}`;
+      btn.setAttribute('aria-label', `${name}: ${formatKg(r.peso)} kilos por ${r.reps}. Editar`);
+      btn.innerHTML = `${prIds.has(r.id) ? '<i>★</i>' : ''}<b>${formatKg(r.peso)}</b><span>×${r.reps}</span>`;
+      btn.addEventListener('click', () => openEditSetSheet(r));
+      setsEl.appendChild(btn);
+    });
+    body.appendChild(block);
+  });
+  return body;
+}
+
 function renderHistory() {
   const cardsEl = document.getElementById('historyCardsView');
   const tableEl = document.getElementById('historyTableView');
+  const more = document.getElementById('btnMoreHistory');
+  const table = historyViewMode === 'table';
 
-  document.getElementById('btnModeCards').classList.toggle('active', historyViewMode === 'cards');
-  document.getElementById('btnModeTable').classList.toggle('active', historyViewMode === 'table');
-
-  if (historyViewMode === 'table') {
-    cardsEl.classList.add('hidden');
-    tableEl.classList.remove('hidden');
+  document.getElementById('btnModeCards').classList.toggle('active', !table);
+  document.getElementById('btnModeTable').classList.toggle('active', table);
+  cardsEl.classList.toggle('hidden', table);
+  tableEl.classList.toggle('hidden', !table);
+  if (table) {
+    more.classList.add('hidden');
     renderTable();
     return;
   }
 
-  cardsEl.classList.remove('hidden');
-  tableEl.classList.add('hidden');
-
-  const items = getFilteredHistoryRecords().sort((a, b) => {
-    if (a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
-    return (b.createdAt || 0) - (a.createdAt || 0);
-  });
-
-  if (items.length === 0) {
-    cardsEl.innerHTML = '<div class="card empty-state"><p class="empty-title">Sin resultados</p><p class="caption">No hay series que coincidan con la búsqueda.</p></div>';
+  const searching = Boolean(foldText(document.getElementById('historySearch').value));
+  const all = groupByDate(getFilteredHistoryRecords());
+  if (!all.length) {
+    more.classList.add('hidden');
+    cardsEl.innerHTML = records.length
+      ? '<div class="card empty-state"><p class="empty-title">Sin resultados</p><p class="caption">No hay series que coincidan con la búsqueda.</p></div>'
+      : '<div class="card empty-state"><p class="empty-title">Sin entrenos todavía</p><p class="caption">Cada día que entrenes queda guardado aquí.</p></div>';
     return;
   }
+  const lastOpen = all.reduce((m, [fecha], i) => (historyOpen.has(fecha) ? i + 1 : m), 0);
+  const days = all.slice(0, Math.max(historyDays, lastOpen));
+  more.classList.toggle('hidden', days.length >= all.length);
 
   const prIds = buildPrIdSet();
-  const byDate = new Map();
-  for (const r of items) {
-    if (!byDate.has(r.fecha)) byDate.set(r.fecha, []);
-    byDate.get(r.fecha).push(r);
-  }
-
   cardsEl.innerHTML = '';
-  const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  for (const [fecha, dayRows] of byDate.entries()) {
-    const d = parseISODate(fecha);
-    const vol = dayRows.reduce((acc, r) => acc + r.peso * r.reps, 0);
-    // Orden de entrenamiento: primero lo que hiciste antes
-    const ordered = dayRows.slice().sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
-    const byEx = new Map();
-    ordered.forEach((r) => {
-      if (!byEx.has(r.ejercicio)) byEx.set(r.ejercicio, []);
-      byEx.get(r.ejercicio).push(r);
-    });
-    const routineName = typeof routineForDay === 'function' ? routineForDay(new Set(byEx.keys())) : null;
-    const hasPr = dayRows.some((r) => prIds.has(r.id));
-    const title = fecha === todayISO() ? 'Hoy' : fecha === yesterdayISO() ? 'Ayer' : (d ? WEEKDAYS[d.getDay()] : fecha);
+  for (const [fecha, rows] of days) {
+    const t = trainingDay(fecha, rows, prIds);
     const card = document.createElement('article');
-    card.className = `day-card${hasPr ? ' has-pr' : ''}`;
-    card.innerHTML = `
-      <header class="day-head">
-        <div class="day-date"><b>${d ? d.getDate() : ''}</b><span>${d ? MONTHS[d.getMonth()] : ''}</span></div>
-        <div class="day-titles">
-          <h3 class="day-title">${escapeHtml(title)}${routineName ? `<span class="day-routine">${escapeHtml(routineName)}</span>` : ''}</h3>
-          <p class="day-meta">${byEx.size} ${byEx.size === 1 ? 'ejercicio' : 'ejercicios'}, ${dayRows.length} ${dayRows.length === 1 ? 'serie' : 'series'}${vol > 0 ? `, ${formatVolume(vol)}` : ''}</p>
-        </div>
-        ${hasPr ? '<span class="pr-badge">★ PR</span>' : ''}
-      </header>
-      <div class="day-body"></div>
-    `;
-    const body = card.querySelector('.day-body');
-    byEx.forEach((rows, name) => {
-      const best = rows.reduce((acc, r) => {
-        const rm = calcular1RM(r.peso, r.reps);
-        return rm !== null && (acc === null || rm > acc) ? rm : acc;
-      }, null);
-      const block = document.createElement('div');
-      block.className = 'hx';
-      block.innerHTML = `
-        <div class="hx-head">
-          <span class="hx-name">${escapeHtml(name)}</span>
-          <span class="hx-rm">${best !== null ? `1RM ${fmt1(best)}` : ''}</span>
-        </div>
-        <div class="hx-sets"></div>`;
-      const setsEl = block.querySelector('.hx-sets');
-      rows.forEach((r) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `hx-set history-item${prIds.has(r.id) ? ' pr' : ''}`;
-        btn.setAttribute('aria-label', `${name}: ${formatKg(r.peso)} kilos por ${r.reps}. Editar`);
-        btn.innerHTML = `${prIds.has(r.id) ? '<i>★</i>' : ''}<b>${formatKg(r.peso)}</b><span>×${r.reps}</span>`;
-        btn.addEventListener('click', () => openEditSetSheet(r));
-        setsEl.appendChild(btn);
-      });
-      body.appendChild(block);
+    card.className = `day-card${t.hasPr ? ' has-pr' : ''}`;
+    card.dataset.day = fecha;
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'day-head';
+    head.innerHTML = `${dayHeadHtml(t)}<svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+    // Buscando, los días que calzan se muestran abiertos
+    const setOpen = (open) => {
+      card.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const body = card.querySelector('.day-body');
+      if (open && !body) card.appendChild(dayBodyEl(t, prIds));
+      else if (!open && body) body.remove();
+    };
+    head.addEventListener('click', () => {
+      const open = !card.classList.contains('open');
+      if (open) historyOpen.add(fecha);
+      else historyOpen.delete(fecha);
+      haptic('tick');
+      setOpen(open);
     });
+    card.appendChild(head);
+    setOpen(searching || historyOpen.has(fecha));
     cardsEl.appendChild(card);
   }
 }
@@ -1049,16 +1107,9 @@ function renderTable() {
 // --- RENDER: TAB AJUSTES ---
 
 function renderSettingsStats() {
-  const engine = window.WTDB.getEngine();
-  const badge = document.getElementById('dbStatusBadge');
-  badge.textContent = engine === 'indexeddb' ? 'IndexedDB' : 'LocalStorage';
-  badge.classList.toggle('ok', engine === 'indexeddb');
-
   const exCount = getExercisesSortedAlpha().length;
   document.getElementById('dbStatsText').textContent =
     `${records.length} ${records.length === 1 ? 'serie guardada' : 'series guardadas'} en ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'}${foodLog.length ? ` y ${foodLog.length} ${foodLog.length === 1 ? 'registro' : 'registros'} de comida` : ''}, solo en este teléfono.`;
-  document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
-  document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
   document.getElementById('toggleHaptics').checked = Boolean(settings.haptics);
   document.getElementById('toggleKeepAwake').checked = Boolean(settings.keepAwake);
   renderBackupStatus();
@@ -1508,7 +1559,7 @@ function describeSkipped(skipped) {
 
 /**
  * Guarda el historial completo antes de reemplazar, purgar, renombrar o guardar la tabla,
- * para poder volver atrás desde Ajustes aunque ya haya pasado el toast de "Deshacer".
+ * para poder volver atrás desde Perfil aunque ya haya pasado el toast de "Deshacer".
  */
 async function saveSnapshot(reason, { withFood = false } = {}) {
   settings.autoSnapshot = { at: Date.now(), reason, records: records.map((r) => ({ ...r })) };
@@ -1545,27 +1596,23 @@ function backupIsDue() {
 }
 
 function goToBackup() {
-  switchTab('ajustes');
-  setTimeout(() => document.getElementById('btnExportarJson').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+  openPerfilSection('pfRespaldo');
 }
 
 function renderBackupStatus() {
-  const el = document.getElementById('backupStatusText');
-  if (el) {
-    if (!settings.lastBackupAt) {
-      el.textContent = 'Nunca has exportado un respaldo. Tus datos viven solo en este teléfono.';
-    } else {
-      const d = daysSince(settings.lastBackupAt);
-      el.textContent = `Último respaldo: ${d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`}.`;
-    }
-    el.classList.toggle('warn', backupIsDue());
+  const due = backupIsDue() && (records.length > 0 || foodLog.length > 0);
+  const el = document.getElementById('pfRespaldoSub');
+  if (!settings.lastBackupAt) {
+    el.textContent = due ? 'Nunca has respaldado: tus datos viven solo en este teléfono' : 'Tus datos viven solo en este teléfono';
+  } else {
+    const d = daysSince(settings.lastBackupAt);
+    el.textContent = `Último: ${d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`}`;
   }
-  const gear = document.getElementById('btnOpenSettings');
-  if (gear) {
-    const due = backupIsDue() && (records.length > 0 || foodLog.length > 0);
-    gear.classList.toggle('has-dot', due);
-    gear.setAttribute('aria-label', due ? 'Ajustes, respaldo pendiente' : 'Ajustes');
-  }
+  el.classList.toggle('warn', due);
+  const nav = document.querySelector('.nav-btn[data-tab="ajustes"]');
+  nav.classList.toggle('has-dot', due);
+  if (due) nav.setAttribute('aria-label', 'Perfil, respaldo pendiente');
+  else nav.removeAttribute('aria-label');
   const btn = document.getElementById('btnRestoreSnapshot');
   if (btn) {
     const snap = settings.autoSnapshot;
@@ -1640,13 +1687,13 @@ function refreshAllViews() {
   renderEntryPanel();
   if (activeTab === 'progreso') renderProgress();
   if (activeTab === 'historial') renderHistory();
-  if (activeTab === 'ajustes') renderSettingsStats();
+  if (activeTab === 'ajustes') renderPerfil();
   if (activeTab === 'entrenar') renderTrain();
   if (activeTab === 'musculos') renderMuscles();
   if (activeTab === 'cuerpo') renderBody();
-  if (activeTab === 'rangos') renderRangos();
   if (activeTab === 'comida') renderFood();
   if (activeTab === 'ayuno') renderFast();
+  renderHeader();
 }
 
 /** Al pasar la medianoche "hoy" cambia: la semana y el diario se vuelven a dibujar. */
@@ -1658,13 +1705,12 @@ function checkNewDay() {
   if (activeTab === 'comida') renderFood();
   if (activeTab === 'ayuno') renderFast();
   if (activeTab === 'entrenar' && !session) renderTrain();
+  renderHeader();
 }
 
 // --- INICIALIZACIÓN ---
 
 async function init() {
-  document.getElementById('versionBadge').textContent = `v${APP_VERSION}`;
-  document.getElementById('currentVersionText').textContent = `v${APP_VERSION}`;
 
   // Bloqueo de zoom táctil accidental (pinch)
   document.addEventListener('touchstart', (e) => {
@@ -1737,7 +1783,7 @@ async function init() {
   // Recordatorio de respaldo
   renderBackupStatus();
   if ((records.length > 0 || foodLog.length > 0) && backupIsDue()) {
-    // Una vez al día como máximo; el punto del engranaje queda hasta que exportes
+    // Una vez al día como máximo; el punto en Perfil queda hasta que exportes
     if (initRes.settings.backupNagDay !== todayISO()) {
       window.WTDB.setSetting('backupNagDay', todayISO());
       setTimeout(() => {
@@ -1763,11 +1809,12 @@ async function init() {
   initFood(initRes.settings, initRes.food);
   initFasting(initRes.settings);
   initScan();
+  initHome();
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
   renderEntryPanel();
-  renderTrain();
-  renderSettingsStats();
+  // Con un entrenamiento abierto se vuelve directo a él; si no, se parte en Hoy
+  switchTab(session ? 'entrenar' : HOME_TAB);
 
   if (initRes.migratedCount && initRes.migratedCount > 0) {
     showToast(`Historial migrado a IndexedDB (${initRes.migratedCount} series).`);
@@ -1778,24 +1825,8 @@ async function init() {
   // Bottom tabs
   document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab)));
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    // Comida y Progreso vuelven a la última sección que usaste
+    // Progreso vuelve a la última sección que usaste
     btn.addEventListener('click', () => switchTab(lastSection[btn.dataset.tab] || btn.dataset.tab));
-  });
-
-  // Header
-  document.getElementById('btnHeaderAwake').addEventListener('click', async () => {
-    const next = !settings.keepAwake;
-    await applyKeepAwake(next);
-    await window.WTDB.setSetting('keepAwake', next);
-    haptic('light');
-    showToast(next ? 'Pantalla activa activada' : 'Pantalla activa desactivada');
-  });
-
-  document.getElementById('versionBadge').addEventListener('click', () => {
-    switchTab('ajustes');
-    setTimeout(() => {
-      document.getElementById('btnBuscarUpdate').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 120);
   });
 
   // Toast Undo
@@ -1936,6 +1967,11 @@ async function init() {
 
   // Historial búsqueda y vista Tarjetas/Tabla
   document.getElementById('historySearch').addEventListener('input', renderHistory);
+  document.getElementById('btnMoreHistory').addEventListener('click', () => {
+    historyDays += HISTORY_PAGE;
+    haptic('tick');
+    renderHistory();
+  });
   document.getElementById('btnClearSearch').addEventListener('click', () => {
     document.getElementById('historySearch').value = '';
     haptic('tick');
@@ -2043,7 +2079,7 @@ async function init() {
     await deleteSingleSet(id);
   });
 
-  // Ajustes
+  // Perfil
   document.getElementById('toggleKeepAwake').addEventListener('change', async (e) => {
     await applyKeepAwake(e.target.checked);
     await window.WTDB.setSetting('keepAwake', e.target.checked);

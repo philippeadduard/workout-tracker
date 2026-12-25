@@ -17,7 +17,7 @@ let exerciseMeta = {};          // { [nombre]: { primary: [], secondary: [] } }
 let routines = [];              // [{ id, name, desc, items: [{ name, sets, reps, rest }] }]
 let session = null;             // entrenamiento en curso (ver startSession)
 let trainMode = 'rutinas';      // 'rutinas' | 'suelta'
-let muscleRange = 7;
+let muscleRange = 'rank';      // la figura de Progreso: 'rank' (rango), 7 o 30 días
 let multiMode = false;
 let multiFromTrain = false;     // true si se entró desde "Por músculos" en Entrenar
 const multiSelected = new Set();
@@ -601,39 +601,34 @@ function routineGroupColor(r) {
   return top ? CAT().group(top[0]).color : 'var(--accent)';
 }
 
+function routineMenu(r) {
+  openActions(r.name, [
+    { label: 'Editar', fn: () => openRoutineEditor(r) },
+    { label: 'Duplicar', fn: () => duplicateRoutine(r) },
+    { label: 'Eliminar', danger: true, fn: () => confirmDeleteRoutine(r) }
+  ]);
+}
+
+/** La semana y la rutina que toca. La meta de días se cambia en la hoja de rachas. */
 function renderTrainHero() {
   const el = document.getElementById('trainHero');
   const w = weekStats();
-  const pct = Math.min(100, Math.round((w.trained / weekGoal) * 100));
-  const left = Math.max(0, weekGoal - w.trained);
   const next = nextRoutine();
+  const left = Math.max(0, weekGoal - w.trained);
   const weekHtml = `
-    <section class="week-card" aria-label="Tu semana">
-      <div class="wk-top">
-        <h2 class="wk-title">Tu semana</h2>
-        <span class="wk-streak${w.streak ? ' on' : ''}">${FAIL_ICON}${w.streak ? `Racha de ${w.streak} ${w.streak === 1 ? 'semana' : 'semanas'}` : 'Sin racha aún'}</span>
-      </div>
+    <section class="tw-card" aria-label="Tu semana">
       <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
-      <div class="wk-xp">
-        <div class="xp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${weekGoal}" aria-valuenow="${w.trained}"><i style="width:${pct}%"></i></div>
-        <p><b>${w.trained}</b> de ${weekGoal} días${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}</p>
-      </div>
-      <div class="wk-goal">
-        <p class="caption">${w.thisWeekMet ? `Meta cumplida: esta semana suma a tu racha.` : `Te ${left === 1 ? 'falta 1 día' : `faltan ${left} días`} esta semana para ${w.streak ? 'seguir' : 'empezar'} la racha.`}</p>
-        <div class="wk-goal-ctl" role="group" aria-label="Días de entreno por semana">
-          <button type="button" class="wk-step" data-goal-step="-1" aria-label="Un día menos"${weekGoal <= 1 ? ' disabled' : ''}>−</button>
-          <span><b>${weekGoal}</b> ${weekGoal === 1 ? 'día' : 'días'}/sem</span>
-          <button type="button" class="wk-step" data-goal-step="1" aria-label="Un día más"${weekGoal >= 7 ? ' disabled' : ''}>+</button>
-        </div>
-      </div>
+      <p class="tw-text"><b>${w.trained} de ${weekGoal}</b> ${weekGoal === 1 ? 'día' : 'días'}${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}. ${w.thisWeekMet ? 'Esta semana ya suma a tu racha.' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para ${w.streak ? 'seguir' : 'empezar'} la racha.`}</p>
     </section>`;
-  let missionHtml = '';
+  let missionHtml = '<div class="empty-inline">No tienes rutinas. Crea una aquí abajo o restaura las sugeridas en Perfil, en Mis ejercicios y rutinas.</div>';
   if (next) {
     const r = next.routine;
     const sets = r.items.reduce((a, it) => a + (Number(it.sets) || 0), 0);
+    const last = lastDoneDate(r);
     missionHtml = `
       <section class="mission" style="--mc:${routineGroupColor(r)}">
-        <p class="mission-kicker">${next.prev ? `Te toca después de ${escapeHtml(next.prev.name)}` : 'Para empezar'}</p>
+        <button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
+        <p class="mission-kicker">${next.prev ? 'Te toca' : 'Para empezar'}${last ? `, ${relativeDay(last).toLowerCase()} fue la última` : ''}</p>
         <h2 class="mission-name">${escapeHtml(r.name)}</h2>
         <p class="mission-meta">${r.items.length} ejercicios, ${sets} series, unos ${routineMinutes(r)} min${r.failure ? failPill() : ''}</p>
         <div class="muscle-tags">${muscleTagsForIds(routineMuscleIds(r.items).slice(0, 5))}</div>
@@ -644,15 +639,10 @@ function renderTrainHero() {
       </section>`;
   }
   el.innerHTML = weekHtml + missionHtml;
-  el.querySelectorAll('[data-goal-step]').forEach((b) => b.addEventListener('click', async () => {
-    weekGoal = Math.min(7, Math.max(1, weekGoal + Number(b.dataset.goalStep)));
-    haptic('tick');
-    await window.WTDB.setSetting('week_goal', weekGoal);
-    renderTrainHero();
-  }));
   if (next) {
     el.querySelector('.mission-start').addEventListener('click', () => startSessionFromRoutine(next.routine));
     el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(next.routine));
+    el.querySelector('.mission-more').addEventListener('click', () => routineMenu(next.routine));
   }
 }
 
@@ -669,39 +659,45 @@ function routineForDay(names) {
   return best;
 }
 
+/** Las demás rutinas, en filas: la que toca ya está arriba. */
 function renderRoutines() {
   const list = document.getElementById('routineList');
-  list.innerHTML = '';
-  if (!routines.length) {
-    list.innerHTML = '<div class="empty-inline">No tienes rutinas. Crea una con "Nueva rutina" o restaura las sugeridas en Ajustes.</div>';
-    return;
-  }
   const next = nextRoutine();
-  routines.forEach((r) => {
-    const ids = routineMuscleIds(r.items);
-    const groups = CAT().GROUPS.filter((g) => ids.some((id) => CAT().muscle(id).group === g.id));
+  list.innerHTML = '';
+  // Crear, borrar o cambiar una rutina también puede cambiar la que toca
+  renderTrainHero();
+  routines.filter((r) => !next || r !== next.routine).forEach((r) => {
     const last = lastDoneDate(r);
-    const card = document.createElement('div');
-    card.className = `routine-card${next && next.routine === r ? ' is-next' : ''}`;
-    card.innerHTML = `
-      <div class="routine-stripe">${groups.map((g) => `<i style="--mc:${g.color}"></i>`).join('') || '<i style="--mc:var(--line-strong)"></i>'}</div>
-      <button class="routine-card-body" type="button">
-        <span class="routine-card-name">${escapeHtml(r.name)}${r.failure ? failPill() : ''}</span>
-        <span class="routine-card-meta">${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, unos ${routineMinutes(r)} min${last ? `. Última vez: ${formatDateFriendly(last).toLowerCase()}` : ''}</span>
-        <span class="routine-card-ex">${r.items.length ? `${r.items.slice(0, 2).map((it) => escapeHtml(it.name)).join(', ')}${r.items.length > 2 ? ` y ${r.items.length - 2} más` : ''}` : 'Sin ejercicios todavía'}</span>
+    const row = document.createElement('div');
+    row.className = 'rt-row';
+    row.style.setProperty('--mc', routineGroupColor(r));
+    row.innerHTML = `
+      <button class="rt-main" type="button">
+        <span class="rt-name">${escapeHtml(r.name)}</span>
+        <span class="rt-meta">${r.items.length ? `${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, ${routineMinutes(r)} min${last ? `. ${relativeDay(last)}` : ''}` : 'Sin ejercicios todavía'}</span>
       </button>
-      <div class="routine-card-actions">
-        <button class="btn btn-primary btn-sm rc-start" type="button">Empezar</button>
-        <button class="btn-icon rc-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
-      </div>`;
-    card.querySelector('.routine-card-body').addEventListener('click', () => openRoutineSheet(r));
-    card.querySelector('.rc-start').addEventListener('click', () => startSessionFromRoutine(r));
-    card.querySelector('.rc-more').addEventListener('click', () => openActions(r.name, [
-      { label: 'Editar', fn: () => openRoutineEditor(r) },
-      { label: 'Duplicar', fn: () => duplicateRoutine(r) },
-      { label: 'Eliminar', danger: true, fn: () => confirmDeleteRoutine(r) }
-    ]));
-    list.appendChild(card);
+      <button class="btn btn-secondary btn-sm rc-start" type="button" aria-label="Empezar ${escapeHtml(r.name)}">Empezar</button>
+      <button class="btn-icon rc-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>`;
+    row.querySelector('.rt-main').addEventListener('click', () => openRoutineSheet(r));
+    row.querySelector('.rc-start').addEventListener('click', () => startSessionFromRoutine(r));
+    row.querySelector('.rc-more').addEventListener('click', () => routineMenu(r));
+    list.appendChild(row);
+  });
+}
+
+/** Los últimos entrenos, cerrados: tocar uno lo abre en Historial. */
+function renderRecentSessions() {
+  const box = document.getElementById('recentSessions');
+  const days = groupByDate(records).slice(0, 3);
+  box.innerHTML = days.length ? '' : '<div class="empty-inline">Aún no hay entrenos. Cuando termines el primero lo verás aquí.</div>';
+  const prIds = days.length ? buildPrIdSet() : new Set();
+  days.forEach(([fecha, rows]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rs-row';
+    b.innerHTML = dayHeadHtml(trainingDay(fecha, rows, prIds));
+    b.addEventListener('click', () => openHistoryDay(fecha));
+    box.appendChild(b);
   });
 }
 
@@ -943,7 +939,6 @@ function renderTrain() {
     syncSessionWithRecords();
     renderSession();
     startClock();
-    if (activeTab === 'entrenar') document.getElementById('headerSubtitle').textContent = 'Entrenamiento en curso';
   } else {
     view.classList.add('hidden');
     home.classList.remove('hidden');
@@ -951,14 +946,11 @@ function renderTrain() {
     document.getElementById('paneRutinas').classList.toggle('hidden', trainMode !== 'rutinas');
     document.getElementById('paneSuelta').classList.toggle('hidden', trainMode !== 'suelta');
     if (trainMode === 'rutinas') {
-      renderTrainHero();
       renderRoutines();
-    }
-    if (activeTab === 'entrenar') {
-      document.getElementById('headerSubtitle').textContent =
-        trainMode === 'rutinas' ? 'Tu semana y la rutina que toca' : 'Una serie a la vez, sin rutina';
+      renderRecentSessions();
     }
   }
+  if (activeTab === 'entrenar') renderHeader();
 }
 
 function startClock() {
@@ -1410,11 +1402,18 @@ function fmtSets(n) {
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 }
 
+/**
+ * Una sola figura para dos preguntas: tu rango por músculo o cuánto lo trabajaste en 7 o 30 días.
+ * Armando una sesión siempre se ve la semana, que es lo que ayuda a elegir.
+ */
 function renderMuscles() {
-  if (muscleRange === 'rank') return renderMusclesRank();
+  if (muscleRange === 'rank' && !multiMode) return renderMusclesRank();
+  const range = muscleRange === 'rank' ? 7 : muscleRange;
+  ['rankHead', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('rankNote').classList.add('hidden');
-  const vol = muscleVolume(muscleRange);
-  const target = muscleRange === 7 ? WEEK_TARGET_SETS : Math.round((WEEK_TARGET_SETS * 30) / 7);
+  document.getElementById('groupLegend').className = 'group-legend';
+  const vol = muscleVolume(range);
+  const target = range === 7 ? WEEK_TARGET_SETS : Math.round((WEEK_TARGET_SETS * 30) / 7);
   const selected = new Set(multiMode ? multiSelected : []);
 
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
@@ -1459,9 +1458,9 @@ function renderMuscles() {
 
 function syncMuscleControls() {
   document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
+  document.querySelector('.muscles-toolbar').classList.toggle('hidden', multiMode);
   document.getElementById('multiBar').classList.toggle('hidden', !multiMode);
   document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || muscleRange === 'rank');
-  document.getElementById('btnMultiMuscle').textContent = multiMode ? 'Ver ejercicios' : 'Armar sesión';
   const n = multiSelected.size;
   const buildBtn = document.getElementById('btnBuildSession');
   buildBtn.disabled = n === 0;
@@ -1473,50 +1472,66 @@ function syncMuscleControls() {
 
 function renderMusclesRank() {
   const ctx = rankContext();
+  const o = overallRank(ctx);
   const best = bestByLift();
-  const ranks = new Map(CAT().MUSCLES.map((m) => [m.id, muscleRank(m.id, ctx, best)]));
-  const selected = new Set(multiMode ? multiSelected : []);
+  const ranks = new Map(CAT().MUSCLES.map((m) => [m.id, (o && o.byId.get(m.id)) || muscleRank(m.id, ctx, best)]));
+  const row = (id, { next = false } = {}) => {
+    const r = ranks.get(id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rank-row';
+    b.style.setProperty('--mc', CAT().muscleColor(id));
+    b.innerHTML = `
+      ${rankBadge(r.status === 'ok' ? r.tier : null, 30)}
+      <span class="rr-text"><span class="mr-name">${escapeHtml(CAT().muscle(id).name)}</span>${next ? `<span class="caption">${escapeHtml(nextTierText(r))}</span>` : rankLineHtml(r, { compact: true })}</span>
+      ${r.status === 'ok' ? `<span class="mr-bar tier"><span style="width:${Math.round(r.progress * 100)}%;background:${r.tier.color}"></span></span>` : ''}`;
+    b.addEventListener('click', () => onMuscleTap(id));
+    return b;
+  };
 
+  document.getElementById('rankHead').innerHTML = o ? rankHeadHtml(o) : '';
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
     fill: (id) => rankFill(ranks.get(id)),
-    selected,
     onSelect: (id) => onMuscleTap(id)
   });
-  document.getElementById('groupLegend').innerHTML = tierLegendHtml();
+  // La escalera es también la leyenda de colores de la figura
+  const legend = document.getElementById('groupLegend');
+  legend.className = 'or-legend';
+  legend.innerHTML = rankLadderListHtml(o);
 
   const note = document.getElementById('rankNote');
-  note.classList.remove('hidden');
-  if (ctx) {
-    note.className = 'note';
-    note.innerHTML = `Rango según tu mejor 1RM estimado frente a levantadores de tu peso (${formatKg(ctx.bw)} kg)${ctx.age && (ctx.age >= 40 || ctx.age < 21) ? ', ajustado por tu edad' : ''}. Toca un músculo para ver los kg de cada rango. Para que sea justo, anota series al fallo o cerca.`;
-  } else {
+  note.classList.toggle('hidden', Boolean(ctx));
+  if (!ctx) {
     note.className = 'note rank-note-prompt';
     note.innerHTML = rankProfilePromptHtml();
     bindRankProfilePrompt(note, () => {});
   }
 
+  // Lo que te frena: los tres más bajos, que son los que más suben el promedio
+  const low = document.getElementById('rankLow');
+  low.innerHTML = '';
+  if (o && o.ok.length > 3 && o.next) {
+    low.innerHTML = `<div class="section-head"><h2>Lo que te frena</h2></div>
+      <p class="caption">Subir estos es lo más rápido para llegar a ${o.next.name}.</p>`;
+    o.ok.slice().sort((a, b) => a.r.score - b.r.score).slice(0, 3).forEach((x) => low.appendChild(row(x.id, { next: true })));
+  }
+
   const list = document.getElementById('muscleList');
-  list.innerHTML = '';
+  list.innerHTML = '<div class="section-head"><h2>Todos tus músculos</h2></div>';
   CAT().GROUPS.forEach((g) => {
     const h = document.createElement('p');
     h.className = 'list-heading';
     h.style.setProperty('--mc', g.color);
     h.innerHTML = `<i class="gdot"></i>${escapeHtml(g.name)}`;
     list.appendChild(h);
-    CAT().MUSCLES.filter((m) => m.group === g.id).forEach((m) => {
-      const r = ranks.get(m.id);
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = `rank-row${selected.has(m.id) ? ' selected' : ''}`;
-      row.style.setProperty('--mc', g.color);
-      row.innerHTML = `
-        ${rankBadge(r.status === 'ok' ? r.tier : null, 30)}
-        <span class="rr-text"><span class="mr-name">${escapeHtml(m.name)}</span>${rankLineHtml(r, { compact: true })}</span>
-        ${r.status === 'ok' ? `<span class="mr-bar tier"><span style="width:${Math.round(r.progress * 100)}%;background:${r.tier.color}"></span></span>` : ''}`;
-      row.addEventListener('click', () => onMuscleTap(m.id));
-      list.appendChild(row);
-    });
+    CAT().MUSCLES.filter((m) => m.group === g.id).forEach((m) => list.appendChild(row(m.id)));
   });
+  if (ctx) {
+    const p = document.createElement('p');
+    p.className = 'caption source-note';
+    p.textContent = `Cada músculo suma de 0 a 5.000 puntos según tu mejor 1RM estimado frente a gente de tu sexo, peso (${formatKg(ctx.bw)} kg)${ctx.age && (ctx.age >= 40 || ctx.age < 21) ? ' y edad' : ''}. Tu rango es el promedio. Para que sea justo, anota series al fallo o cerca.`;
+    list.appendChild(p);
+  }
   syncMuscleControls();
 }
 
@@ -1820,7 +1835,7 @@ function refreshTrainingViews() {
   renderSelectedExerciseMuscles();
   if (activeTab === 'entrenar') renderTrain();
   if (activeTab === 'musculos') renderMuscles();
-  if (activeTab === 'ajustes') renderEquipmentChips();
+  if (activeTab === 'ajustes') renderPerfil();
 }
 
 function initTraining(initSettings) {
@@ -1916,12 +1931,11 @@ function initTraining(initSettings) {
   on('btnRestPlus', 'click', () => { rest.end += 15000; rest.total += 15; haptic('tick'); tickRest(); });
   on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); tickRest(); });
 
-  on('btnOpenSettings', 'click', () => switchTab('ajustes'));
+  on('btnAllHistory', 'click', () => { historyOpen.clear(); switchTab('historial'); });
   on('btnGoBuildSession', 'click', () => { multiMode = true; multiFromTrain = true; switchTab('musculos'); });
   on('btnMultiMuscle', 'click', () => {
-    multiMode = !multiMode;
+    multiMode = true;
     multiFromTrain = false;
-    if (!multiMode) multiSelected.clear();
     haptic('tick');
     renderMuscles();
   });
