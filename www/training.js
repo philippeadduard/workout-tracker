@@ -1459,6 +1459,7 @@ function renderMuscles() {
 function syncMuscleControls() {
   document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
   document.querySelector('.muscles-toolbar').classList.toggle('hidden', multiMode);
+  renderHeader();
   document.getElementById('multiBar').classList.toggle('hidden', !multiMode);
   document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || muscleRange === 'rank');
   const n = multiSelected.size;
@@ -1819,11 +1820,11 @@ function createSessionFromMusclePick() {
     failure: true,
     items
   };
-  multiMode = false;
-  multiFromTrain = false;
-  multiSelected.clear();
+  const fromTrain = multiFromTrain;
+  dropMuscleSelection();
   closeOverlay('sheetMusclePick');
-  renderMuscles();
+  if (fromTrain) switchTab(tabHistory.pop() || 'entrenar', { back: true });
+  else renderMuscles();
   setTimeout(() => openRoutineSheet(r, { generated: true }), 220);
 }
 
@@ -1939,7 +1940,8 @@ function initTraining(initSettings) {
     haptic('tick');
     renderMuscles();
   });
-  on('btnCancelMulti', 'click', () => { multiMode = false; multiFromTrain = false; multiSelected.clear(); renderMuscles(); });
+  // Vuelve a donde se empezó: Entrenar o la figura de Progreso
+  on('btnCancelMulti', 'click', handleBack);
   on('btnBuildSession', 'click', buildSessionFromMuscles);
   on('btnMusclePickCreate', 'click', createSessionFromMusclePick);
   on('btnRestoreRoutines', 'click', restoreSuggestedRoutines);

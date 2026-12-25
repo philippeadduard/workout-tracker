@@ -565,25 +565,27 @@ function rememberTab(from, to) {
   tabHistory.push(from);
 }
 
+function dropMuscleSelection() {
+  multiMode = false;
+  multiFromTrain = false;
+  multiSelected.clear();
+}
+
 function switchTab(tabName, { back = false } = {}) {
   if (!TAB_META[tabName]) return;
   const changed = tabName !== activeTab;
   if (changed && !back) rememberTab(activeTab, tabName);
   if (changed && back && tabName === HOME_TAB) tabHistory.length = 0;
   // Salir de Músculos deja la selección de "Armar sesión" a medias: se descarta
-  if (changed && activeTab === 'musculos' && multiMode) {
-    multiMode = false;
-    multiFromTrain = false;
-    multiSelected.clear();
-  }
+  if (changed && activeTab === 'musculos') dropMuscleSelection();
   activeTab = tabName;
 
   document.querySelectorAll('.view').forEach((v) => {
     v.classList.toggle('active', v.id === `view-${tabName}`);
   });
-  const navTab = navOf(tabName);
+  // "Por músculos" se abre desde Entrenar aunque use la figura de Progreso
+  const navTab = tabName === 'musculos' && multiFromTrain ? 'entrenar' : navOf(tabName);
   if (lastSection[navTab]) lastSection[navTab] = tabName;
-  document.querySelectorAll('[data-subnav]').forEach((n) => n.classList.toggle('hidden', n.dataset.subnav !== navTab));
   document.querySelectorAll('[data-subtab]').forEach((b) => {
     const on = b.dataset.subtab === tabName;
     b.classList.toggle('active', on);
@@ -1826,7 +1828,10 @@ async function init() {
   document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab)));
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     // Progreso vuelve a la última sección que usaste
-    btn.addEventListener('click', () => switchTab(lastSection[btn.dataset.tab] || btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      if (activeTab === 'musculos') dropMuscleSelection();
+      switchTab(lastSection[btn.dataset.tab] || btn.dataset.tab);
+    });
   });
 
   // Toast Undo

@@ -584,7 +584,7 @@ function renderStreakSheet() {
   document.getElementById('streakBody').innerHTML = `
     ${block('Entrenos', 'Días con al menos una serie', train, weekGoal, steps('train', weekGoal, 'Entrenos'))}
     ${block('Registro', 'Días en que anotas lo que comes', s.log, foodDays, steps('food', foodDays, 'Registro'))}
-    ${s.protein ? block('Proteína', 'Días en que llegas a tu proteína, con la misma meta de días', s.protein, foodDays) : '<p class="caption">Calcula tu meta para sumar también la racha de proteína.</p>'}
+    ${s.protein ? block('Proteína', 'Días en que llegas a tu proteína', s.protein, foodDays) : '<p class="caption">Calcula tu meta para sumar también la racha de proteína.</p>'}
     <p class="caption">Pasarte o quedarte corto en calorías no corta ninguna racha.</p>`;
 }
 
@@ -738,17 +738,22 @@ function renderMealSheet() {
         <span class="fe-sub">${escapeHtml([e.brand, amountText(e)].filter(Boolean).join(', '))}</span></span>
         <span class="fe-right"><b>${fmtInt(e.kcal)}</b><small>${fmtInt(e.p)} g prot</small></span>
       </button>`).join('');
-  const repeat = prev ? `<button type="button" class="btn ${list.length ? 'btn-secondary' : 'btn-primary'} btn-full" data-repeat="${meal}">Repetir ${relativeDayText(prev.day, iso)}, ${fmtInt(sumEntries(prev.list).kcal)} kcal</button>` : '';
+  const again = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
   const what = !list.length && prev ? `<p class="caption">${escapeHtml(prev.list.map((e) => e.name).join(', '))}</p>` : '';
-  document.getElementById('mealBody').innerHTML = `
-    ${list.length ? `<p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de proteína, ${fmtInt(t.c)} de carbohidratos y ${fmtInt(t.f)} de grasas</p>
-    <div class="fm-list">${rows}</div>` : what}
+  document.getElementById('mealBody').innerHTML = list.length ? `
+    <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de proteína, ${fmtInt(t.c)} de carbohidratos y ${fmtInt(t.f)} de grasas</p>
+    <div class="fm-list">${rows}</div>
     <div class="stack">
-      ${list.length ? '' : repeat}
-      <button type="button" class="btn ${list.length ? 'btn-primary' : 'btn-secondary'} btn-full" data-add-meal="${meal}">Agregar alimento</button>
-      ${list.length ? `${repeat}
-      <button type="button" class="btn btn-secondary btn-full" data-meal-save>Guardar como plato propio</button>
-      <button type="button" class="btn btn-danger-soft btn-full" data-meal-empty>Vaciar esta comida</button>` : ''}
+      <button type="button" class="btn btn-primary btn-full" data-add-meal="${meal}">Agregar alimento</button>
+      <div class="${prev ? 'grid-2' : 'stack-1'}">
+        ${prev ? `<button type="button" class="btn btn-secondary" data-repeat="${meal}">${again}</button>` : ''}
+        <button type="button" class="btn btn-secondary btn-full" data-meal-save>Guardar como plato</button>
+      </div>
+      <button type="button" class="btn-text danger-text" data-meal-empty>Vaciar esta comida</button>
+    </div>` : `${what}
+    <div class="stack">
+      ${prev ? `<button type="button" class="btn btn-primary btn-full" data-repeat="${meal}">${again}, ${fmtInt(sumEntries(prev.list).kcal)} kcal</button>` : ''}
+      <button type="button" class="btn ${prev ? 'btn-secondary' : 'btn-primary'} btn-full" data-add-meal="${meal}">Agregar alimento</button>
     </div>`;
 }
 
@@ -1494,7 +1499,7 @@ function renderGoalLive() {
     <div class="gn">${step('kcal', -50, '50 kcal menos')}<p><b>${fmtInt(goalDraft.kcal)}</b><span>kcal al día</span></p>${step('kcal', 50, '50 kcal más')}</div>
     <div class="gn">${step('prot', -5, '5 g menos de proteína')}<p><b>${fmtInt(goalDraft.protein)}</b><span>g de proteína</span></p>${step('prot', 5, '5 g más de proteína')}</div>
     <p class="caption">${goalDraft.manual ? 'Fijada a mano. <button type="button" class="btn-text small" data-goal-reset>Volver a la sugerida</button>'
-    : `Gastas unas ${fmtInt(s.maintenance)}${Math.abs(diff) >= 10 ? `: son ${fmtInt(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}` : ' y esta meta es para mantenerte'}`}</p>`;
+    : `Gastas unas ${fmtInt(s.maintenance)} kcal${Math.abs(diff) >= 10 ? `: son ${fmtInt(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}` : ' y esta meta es para mantenerte'}`}</p>`;
   document.getElementById('goalLive').innerHTML = `
     ${proj}
     <p class="form-label">El resto del día</p>

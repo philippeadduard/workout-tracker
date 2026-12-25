@@ -27,10 +27,15 @@ function renderHeader() {
   const el = (id) => document.getElementById(id);
   const meta = metaOf(activeTab);
   const today = activeTab === 'comida';
-  const t = today ? foodDayTitle(viewDate()) : { main: meta.title, sub: activeTab === 'entrenar' && session ? 'en curso' : '' };
+  // Eligiendo músculos para armar una sesión la pantalla es otra: sin secciones y con flecha
+  const picking = activeTab === 'musculos' && multiMode;
+  const t = today ? foodDayTitle(viewDate())
+    : picking ? { main: 'Arma tu sesión', sub: '' }
+      : { main: meta.title, sub: activeTab === 'entrenar' && session ? 'en curso' : '' };
   el('headerTitle').textContent = t.main;
   el('headerSubtitle').textContent = t.sub;
-  el('btnHeaderBack').classList.toggle('hidden', !meta.up);
+  el('btnHeaderBack').classList.toggle('hidden', !meta.up && !picking);
+  document.querySelector('[data-subnav]').classList.toggle('hidden', navOf(activeTab) !== 'progreso' || picking);
   el('headerDate').classList.toggle('hidden', !today);
   if (today) el('headerDate').value = viewDate();
   const chip = headerChip();

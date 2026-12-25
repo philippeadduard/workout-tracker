@@ -21,12 +21,15 @@ const STD = () => window.WTStandards;
 // PERFIL Y MEDICIONES
 // =====================================================================
 
+/** De la más nueva a la más antigua; con dos el mismo día manda la última que anotaste. */
+const newestFirst = (a, b) => b.fecha.localeCompare(a.fecha) || (b.createdAt || 0) - (a.createdAt || 0);
+
 function latestBody() {
-  return bodyLog.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.createdAt || 0) - (a.createdAt || 0))[0] || null;
+  return bodyLog.slice().sort(newestFirst)[0] || null;
 }
 
 function latestWith(field) {
-  return bodyLog.filter((e) => Number.isFinite(e[field])).sort((a, b) => b.fecha.localeCompare(a.fecha))[0] || null;
+  return bodyLog.filter((e) => Number.isFinite(e[field])).sort(newestFirst)[0] || null;
 }
 
 function currentBodyweight() {
@@ -378,7 +381,7 @@ function renderBody() {
     </div>`;
   } else {
     const prevW = bodyLog.filter((e) => Number.isFinite(e.peso) && e.id !== lastW.id && e.fecha <= lastW.fecha)
-      .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+      .sort(newestFirst)[0];
     const diff = prevW ? lastW.peso - prevW.peso : null;
     const imc = bmi(lastW.peso, profile.heightCm);
     const lean = lastF && lastF.grasa ? lastW.peso * (1 - lastF.grasa / 100) : null;
@@ -388,12 +391,13 @@ function renderBody() {
         <span class="bh-value">${formatKg(lastW.peso)}<small> kg</small></span>
         <span class="bh-sub">${formatDateFriendly(lastW.fecha)}${diff !== null ? `, ${diff > 0 ? '+' : ''}${fmt1(diff)} kg desde la anterior` : ''}</span>
       </div>
-      <div class="bh-grid">
-        <div><span>Grasa</span><b>${lastF ? `${fmt1(lastF.grasa)} %` : '—'}</b></div>
-        <div><span>Masa magra</span><b>${lean ? `${fmt1(lean)} kg` : '—'}</b></div>
-        <div><span>IMC</span><b>${imc ? fmt1(imc) : '—'}</b></div>
-        <div><span>FFMI</span><b>${ffmi ? fmt1(ffmi) : '—'}</b></div>
-      </div>`;
+      ${lastF || imc ? `<div class="bh-grid">
+        ${lastF ? `<div><span>Grasa</span><b>${fmt1(lastF.grasa)} %</b></div>` : ''}
+        ${lean ? `<div><span>Masa magra</span><b>${fmt1(lean)} kg</b></div>` : ''}
+        ${imc ? `<div><span>IMC</span><b>${fmt1(imc)}</b></div>` : ''}
+        ${ffmi ? `<div><span>FFMI</span><b>${fmt1(ffmi)}</b></div>` : ''}
+        ${lastF ? '' : '<p class="caption">Anota tu porcentaje de grasa para ver tu masa magra y tu FFMI.</p>'}
+      </div>` : ''}`;
   }
 
   // Gráfico
@@ -409,7 +413,7 @@ function renderBody() {
 
   // Mediciones: las últimas cinco o todas
   const list = document.getElementById('bodyLogList');
-  const all = bodyLog.slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const all = bodyLog.slice().sort(newestFirst);
   const items = bodyLogAll ? all : all.slice(0, 5);
   const more = document.getElementById('btnAllBodyLog');
   more.classList.toggle('hidden', all.length <= 5);
