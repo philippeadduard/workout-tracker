@@ -7,11 +7,23 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - `➕ Agregar nuevo` y `🗑️ Eliminar un ejercicio` (con purga total de historial).
 - **Análisis de Progreso**: selector ordenado alfabéticamente, gráfico Canvas interactivo offline (`Peso máx./día`, `1RM máx./día`, `Todas las series`), tooltip táctil e indicador de **1RM Estimado Actual** (Brzycki, calculado solo con series de 1 a 12 reps; sobre eso la fórmula se dispara y no se usa para 1RM ni PRs). Se pueden registrar series de hasta 200 reps.
 - **Modificar Historial**: tabla editable con añadir/eliminar filas y validación antes de guardar.
-- **Exportar CSV para Excel** (`;`, coma decimal, UTF-8 BOM) y **respaldo JSON**. En el APK el archivo se escribe con `@capacitor/filesystem` y se abre el menú de compartir de Android con `@capacitor/share` (el WebView no tiene `navigator.share`). Ajustes muestra cuándo fue el último respaldo y avisa si pasaron más de 14 días.
+- **Exportar CSV para Excel** (`;`, coma decimal, UTF-8 BOM) y **respaldo JSON**. En el APK el archivo se escribe con `@capacitor/filesystem` y se abre el menú de compartir de Android con `@capacitor/share` (el WebView no tiene `navigator.share`). Perfil muestra cuándo fue el último respaldo y avisa si pasaron más de 14 días.
 - **Importar CSV/JSON**: acepta `;` o `,`, decimales con punto o coma y fechas `AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AA` o ISO con hora. Avisa cuántas filas no se importarán y por qué. Al "Agregar" un respaldo JSON, las series que ya existen (mismo id) no se duplican.
-- **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Ajustes.
+- **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
+
+## Novedades de la v2.5.0
+
+La app se reordenó por completo. No se quitó ninguna función.
+
+- **Hoy** (pantalla de inicio): lo que te queda de calorías y proteína, las cuatro comidas, el ayuno y el entreno que toca, sin bajar. Cada comida es una fila: + agrega, ↻ repite la anterior y tocarla abre su detalle. La tira de días se desliza hacia semanas anteriores y el título abre el calendario.
+- **Entrenar**: la semana, la rutina que toca y las demás en filas, sin repetir. Abajo quedan las últimas sesiones cerradas; al tocar una se abre en el historial, que ahora muestra los días plegados.
+- **Botón + al centro**: comida, escáner, peso o serie suelta desde cualquier pantalla.
+- **Progreso**: una sola figura que cambia entre tu rango y lo trabajado en 7 o 30 días, con la escalera de rangos y los tres músculos que más te frenan; tus ejercicios; y tu peso con la proyección hacia la meta.
+- **Perfil**: meta, datos, semana, equipo, ejercicios, ayuno, respaldo y ajustes, cada uno en su fila. Reemplaza a Cuerpo, al engranaje y al botón del sol.
+- **Meta**: las calorías y la proteína quedan fijas arriba mientras la editas, y el botón de guardar, abajo. Al llegar a tu peso meta pasa sola a las calorías para mantenerte.
+- Si registras dos pesos el mismo día, manda el último. Los textos ya no quedan pegados al borde de las tarjetas.
 
 ## Novedades de la v2.4.2
 

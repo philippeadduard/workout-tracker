@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.4.2';
+const APP_VERSION = '2.5.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -962,10 +962,9 @@ function trainingDay(fecha, rows, prIds) {
 const dayHeadHtml = (t) => `
   <span class="day-date"><b>${t.day}</b><span>${t.month}</span></span>
   <span class="day-titles">
-    <span class="day-title">${escapeHtml(t.title)}${t.routine ? `<span class="day-routine">${escapeHtml(t.routine)}</span>` : ''}</span>
+    <span class="day-title">${escapeHtml(t.title)}${t.routine ? `<span class="day-routine">${escapeHtml(t.routine)}</span>` : ''}${t.hasPr ? '<span class="pr-badge">★ PR</span>' : ''}</span>
     <span class="day-meta">${t.meta}</span>
-  </span>
-  ${t.hasPr ? '<span class="pr-badge">★ PR</span>' : ''}`;
+  </span>`;
 
 function groupByDate(rows) {
   const byDate = new Map();

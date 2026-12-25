@@ -653,13 +653,13 @@ function renderFoodDay() {
     <section class="week-card food-card" aria-label="Resumen del día">
       <div class="fd-meters">
         ${meter('kcal', 'Calorías', t.kcal, goal && goal.kcal, 'kcal', { none: 'anotadas', left: 'quedan de', exact: 'justo en tu meta', over: 'sobre tu meta de' })}
-        ${meter('prot', 'Proteína', t.p, goal && goal.protein, 'g prot', { none: 'anotados', left: 'faltan de', exact: 'meta cumplida', over: 'meta cumplida, eran' })}
+        ${meter('prot', 'Proteína', t.p, goal && goal.protein, 'g prot', { none: 'anotados', left: 'faltan de', exact: 'meta cumplida', over: 'cumplida, meta de' })}
       </div>
       ${goal
-    ? `<div class="fd-foot"><p class="caption">Llevas ${fmtInt(t.kcal)} kcal y ${fmtInt(t.p)} g de proteína. Carbohidratos ${fmtInt(t.c)}${goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g.</p>
+    ? `<div class="fd-foot"><p class="caption">Llevas ${fmtInt(t.kcal)} kcal y ${fmtInt(t.p)} g de proteína<br>Carbos ${fmtInt(t.c)}${goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g</p>
         <button type="button" class="btn-text small" data-food-goal>Meta</button></div>
         ${goalAdjustHtml(goal)}`
-    : `<p class="caption">Carbohidratos ${fmtInt(t.c)} g, grasas ${fmtInt(t.f)} g</p>
+    : `<p class="caption">Carbos ${fmtInt(t.c)} g, grasas ${fmtInt(t.f)} g</p>
         <button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>`}
     </section>`;
 }

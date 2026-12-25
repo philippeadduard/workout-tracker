@@ -242,13 +242,6 @@ function ownExerciseNames() {
   return names;
 }
 
-function exerciseEquipment(name) {
-  const cat = CAT().findExercise(name);
-  if (cat) return cat.equipment;
-  const c = findCustom(name);
-  return c ? c.equipment : [];
-}
-
 /**
  * Formulario para crear un ejercicio: nombre, equipo y músculos sobre la figura.
  * opts: { name, primary: [ids], onSaved(name) }
@@ -754,7 +747,7 @@ async function restoreSuggestedRoutines() {
   routines = routines.concat(missing);
   await saveRoutines();
   showToast(missing.length ? `${missing.length} ${missing.length === 1 ? 'rutina restaurada' : 'rutinas restauradas'}` : 'Ya tienes todas las sugeridas');
-  renderRoutines();
+  refreshAllViews();
 }
 
 // ---------- Editor de rutina ----------
@@ -1831,13 +1824,6 @@ function createSessionFromMusclePick() {
 // =====================================================================
 // INTEGRACIÓN
 // =====================================================================
-
-function refreshTrainingViews() {
-  renderSelectedExerciseMuscles();
-  if (activeTab === 'entrenar') renderTrain();
-  if (activeTab === 'musculos') renderMuscles();
-  if (activeTab === 'ajustes') renderPerfil();
-}
 
 function initTraining(initSettings) {
   exerciseMeta = initSettings.exercise_meta && typeof initSettings.exercise_meta === 'object' ? initSettings.exercise_meta : {};

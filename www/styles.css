@@ -2336,7 +2336,7 @@ html, body {
 .fd-meter { display: grid; gap: 2px; min-width: 0; }
 .fd-meter-value { color: var(--text-2); font-size: 0.98rem; white-space: nowrap; }
 .fd-meter-value b { font-family: var(--font-num); font-weight: 700; font-size: 2.45rem; line-height: 0.95; color: var(--text); letter-spacing: -0.01em; }
-.fd-meter-sub { color: var(--text-2); font-size: 0.92rem; }
+.fd-meter-sub { overflow: hidden; color: var(--text-2); font-size: 0.92rem; white-space: nowrap; text-overflow: ellipsis; }
 .fd-meter .xp-bar { margin: 5px 3px 0; }
 .fd-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .fd-foot .btn-text { padding: 0 0 1px; }
@@ -2395,7 +2395,7 @@ html, body {
 .alt-row button { min-height: 46px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 3px; background: none; color: var(--text-2); font-family: var(--font-num); font-weight: 700; font-size: 1.02rem; }
 .alt-row button:active { background: var(--surface-2); }
 .rs-list { display: grid; gap: 8px; }
-.rs-row, .day-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 0; background: none; color: var(--text); text-align: left; }
+.rs-row, .day-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 0; background: none; color: var(--text); text-align: left; }
 .rs-row { background: var(--panel); clip-path: var(--cut-box); }
 .day-date { width: 46px; height: 46px; background: var(--surface-3); }
 .day-date b { font-size: 1.4rem; }
@@ -2403,8 +2403,8 @@ html, body {
 /* ---------- Historial ---------- */
 .day-card { margin-bottom: 8px; padding: 0; scroll-margin-top: calc(var(--head-h) + 10px); }
 .day-card.has-pr { box-shadow: none; }
-.day-head { grid-template-columns: auto 1fr auto auto; }
-.day-head .pf-chev { grid-column: 4; grid-row: 1; }
+.day-head { grid-template-columns: auto 1fr auto; }
+.day-head .pf-chev { grid-column: 3; grid-row: 1; }
 .day-card.open .pf-chev { transform: rotate(90deg); }
 .day-card.open .day-head { border-bottom: 1px solid var(--line); }
 .day-body { padding: 0 14px 10px; }

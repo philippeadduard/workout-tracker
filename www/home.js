@@ -76,7 +76,7 @@ function trainRowHtml() {
     return todayRowHtml({ act: 'train', cls: 'go', title: `<span class="up">${escapeHtml(session.name)}</span> en curso`, sub: `${n} ${n === 1 ? 'serie hecha' : 'series hechas'}`, btn: 'Seguir', primary: true });
   }
   const w = weekStats();
-  const week = `${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'} esta semana`;
+  const week = `llevas ${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}`;
   if (w.trainedDays.has(w.today)) {
     const rows = records.filter((r) => r.fecha === w.today);
     const name = routineForDay(new Set(rows.map((r) => r.ejercicio))) || 'Entreno';
@@ -85,7 +85,7 @@ function trainRowHtml() {
   const next = nextRoutine();
   if (!next) return todayRowHtml({ act: 'train', title: 'Entrenar', sub: 'Crea tu primera rutina', btn: 'Ver' });
   const r = next.routine;
-  return todayRowHtml({ act: 'train', cls: 'go', title: `Toca <span class="up">${escapeHtml(r.name)}</span>`, sub: `Unos ${routineMinutes(r)} min, ${week}`, btn: 'Empezar', primary: true });
+  return todayRowHtml({ act: 'train', cls: 'go', title: `Toca <span class="up">${escapeHtml(r.name)}</span>`, sub: `${routineMinutes(r)} min, ${week}`, btn: 'Empezar', primary: true });
 }
 
 /** Solo aparece cuando hace falta: la meta se ajusta con el peso que registras. */
@@ -128,7 +128,8 @@ function openQuickAdd() {
   // Desde otra pestaña siempre se anota en el día de hoy
   if (activeTab !== 'comida') foodDate = '';
   const last = latestWith('peso');
-  document.getElementById('quickMeal').textContent = `A ${mealName(mealForNow())}`;
+  const other = viewDate() === todayISO() ? '' : `, ${foodDayTitle(viewDate()).main.toLowerCase()}`;
+  document.getElementById('quickMeal').textContent = `A ${mealName(mealForNow())}${other}`;
   document.getElementById('quickWeight').textContent = last ? `Último: ${formatKg(last.peso)} kg` : 'Primera medición';
   document.getElementById('quickSet').classList.toggle('hidden', Boolean(session));
   openOverlay('sheetQuick');
