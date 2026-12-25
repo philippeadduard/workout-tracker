@@ -621,7 +621,7 @@ function renderTrainHero() {
     missionHtml = `
       <section class="mission" style="--mc:${routineGroupColor(r)}">
         <button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
-        <p class="mission-kicker">${next.prev ? 'Te toca' : 'Para empezar'}${last ? `, ${relativeDay(last).toLowerCase()} fue la última` : ''}</p>
+        <p class="mission-kicker">${next.prev ? 'Te toca' : 'Para empezar'}${last ? `. Última vez: ${relativeDay(last).toLowerCase()}` : ''}</p>
         <h2 class="mission-name">${escapeHtml(r.name)}</h2>
         <p class="mission-meta">${r.items.length} ejercicios, ${sets} series, unos ${routineMinutes(r)} min${r.failure ? failPill() : ''}</p>
         <div class="muscle-tags">${muscleTagsForIds(routineMuscleIds(r.items).slice(0, 5))}</div>
