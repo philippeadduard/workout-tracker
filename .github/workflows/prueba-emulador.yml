@@ -1,0 +1,90 @@
+name: Prueba en emulador por variantes (temporal)
+
+on:
+  push:
+    branches: [prueba-claude]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prueba-emulador-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  emulador:
+    name: ${{ matrix.v }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [final4, final5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Variante
+        env:
+          V: ${{ matrix.v }}
+        run: |
+          case "$V" in
+            sin-cantos*) echo '*{--edges:none!important}' >> www/styles.css ;;
+            sin-luz*) echo '*{--light:none!important}' >> www/styles.css ;;
+            sin-fondo*) echo 'html{background:var(--bg)!important} body::before{display:none!important}' >> www/styles.css ;;
+            sin-emblemas*) echo '.emblem,.mission-deco{display:none!important}' >> www/styles.css ;;
+            sin-degradados*) echo '*,*::before,*::after{background-image:none!important}' >> www/styles.css ;;
+            sin-ambos*) echo '*{--light:none!important;--edges:none!important}' >> www/styles.css ;;
+            solo-*) python3 pruebas/solo.py www/styles.css solo "${V#solo-}" ;;
+            quita-*) python3 pruebas/solo.py www/styles.css quita "${V#quita-}" ;;
+            cab-*) python3 pruebas/cabeza.py www/styles.css "${V#cab-}" ;;
+            srgb*) python3 pruebas/srgb.py www/styles.css ;;
+            v25*) git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- www ;;
+            capa*) git fetch -q --depth 20 origin feat/v2.6 && git checkout -q fb7d1e0 -- www ;;
+          esac
+          grep -m1 APP_VERSION www/app.js; tail -c 120 www/styles.css
+      - name: APK debug
+        env:
+          VERSION_NAME: 0.0.1
+          VERSION_CODE: 1
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+          node scripts/patch-android.mjs
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ vars.EMU_API || 36 }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          disable-animations: true
+          script: node pruebas/${{ matrix.guion || 'correr.mjs' }} android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Si el emulador se cayó
+        if: always()
+        run: |
+          sudo dmesg | grep -iE "segfault|oom|killed process|traps|general protection" | tail -8 || true
+          free -m | head -3
+          python3 pruebas/volcado.py || true
+          sudo dmesg | tail -4 || true
+          find /tmp /home/runner/.android -maxdepth 4 -iname '*crash*' 2>/dev/null | head; find / -name '*.dmp' -not -path '/proc/*' 2>/dev/null | head -5
+      - name: Capturas al registro
+        if: always()
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 pruebas/hojas.py
