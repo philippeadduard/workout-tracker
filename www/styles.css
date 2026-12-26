@@ -2541,8 +2541,9 @@ body.keyboard-open .goal-foot { position: static; }
 .emblem { flex: none; display: block; }
 
 /* Encabezado y barra */
-/* Arriba parte del color exacto de la barra de estado de Android, para que no se note el corte */
-.app-header { background: linear-gradient(180deg, var(--bg) 4%, transparent 92%), linear-gradient(100deg, var(--bg) 26%, color-mix(in srgb, var(--zone) 30%, var(--bg)) 100%); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Luz desde la esquina de abajo: arriba llega al color exacto de la barra de estado de Android, para que
+   no se note el corte. En un solo degradado: con dos encimados se caía el dibujo del emulador de Android. */
+.app-header { background: radial-gradient(90% 100% at 100% 100%, color-mix(in srgb, var(--zone) 30%, var(--bg)), var(--bg)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .app-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--zone), color-mix(in srgb, var(--zone) 18%, transparent) 70%); opacity: 0.7; }
 .hd-chip.on { --tint: var(--gold); }
 .hd-chip.on svg { filter: drop-shadow(0 0 5px var(--gold)); }
