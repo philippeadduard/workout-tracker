@@ -15,6 +15,7 @@ const TINTS = {
 
 // Trazos en una caja de 24 × 24
 const EMBLEM_ICONS = {
+  mas: '<path d="M12 4.5v15M4.5 12h15"/>',
   amanecer: '<path d="M12 3.5v4M5 8.5l1.8 1.8M19 8.5l-1.8 1.8M2.5 16.5h19M7 16.5a5 5 0 0 1 10 0M8 20.5h8"/>',
   plato: '<path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 14.5V3c-2.7 1-4 3.5-4 6.5v5h4Zm0 0V21"/>',
   taza: '<path d="M4 10h12.5v4.5A5.5 5.5 0 0 1 11 20H9.5A5.5 5.5 0 0 1 4 14.5zM16.5 11.5h1.3a2.7 2.7 0 0 1 0 5.4h-1.8M8 3v3.2M12.5 3v3.2"/>',

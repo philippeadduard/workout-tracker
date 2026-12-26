@@ -46,14 +46,28 @@ P.click('text=Duplicar'); a.wait(400); a.check('duplicar la muestra', P.locator(
 f=ev("groupByDate(records)[1][0]"); P.click('.rs-row >> nth=1'); a.wait(400)
 r=ev(f"(() => {{ const c=document.querySelector('[data-day=\"{f}\"]'); return [c.classList.contains('open'), c.getBoundingClientRect().top, document.querySelector('.app-header').getBoundingClientRect().bottom]; }})()")
 a.check('tocar una sesión la abre en Historial', r[0] and r[1]>=r[2] and P.locator('.day-card.open').count()==1, r)
-P.click('.day-card.open .day-head'); a.wait(); a.check('20 entrenos en menos de 3 pantallas', pant()<3, f'{pant():.2f} pantallas, {P.locator(".day-card").count()} días')
+P.click('.day-card.open .day-head'); a.wait(); a.check('20 entrenos en menos de 3 pantallas', pant()<3 and P.locator('.day-card').count()==0 and P.locator('.hw-days .on').count()==ev('groupByDate(records).length'), f'{pant():.2f} pantallas, {P.locator(".hw").count()} semanas')
 P.fill('#historySearch','press banca'); a.wait(); a.check('buscar muestra las series', P.locator('.day-card.open').count()==P.locator('.day-card').count()>0); P.click('#btnClearSearch'); a.wait()
-a.check('al limpiar se cierran', P.locator('.day-card.open').count()==0); P.click('.day-head >> nth=0'); a.wait(); P.click('.hx-set >> nth=0'); a.wait(); a.check('editar una serie', P.is_visible('#sheetEditSet')); back()
+a.check('al limpiar se cierran', P.locator('.day-card.open').count()==0); P.click('.hw-days .on >> nth=0'); a.wait(); P.click('.hx-set >> nth=0'); a.wait(); a.check('editar una serie', P.is_visible('#sheetEditSet')); back()
 P.click('#btnModeTable'); a.wait(); a.check('la tabla sigue', P.locator('#tablaBody tr').count()==ev('records.length')); P.click('#btnModeCards'); P.click('#btnHeaderBack'); a.wait(); a.check('la flecha vuelve a Entrenar', ev('activeTab')=='entrenar')
-ev("""async()=>{const l=[];for(let i=50;i<85;i++)l.push({id:'z'+i,fecha:shiftISO(todayISO(),-i),ejercicio:'Press Banca',peso:50,reps:8,createdAt:i});window.__r=records;records=records.concat(l);}"""); P.click('#btnAllHistory'); a.wait(); a.check('historial largo por partes', P.locator('.day-card').count()==20 and P.is_visible('#btnMoreHistory')); P.click('#btnMoreHistory'); a.wait(); a.check('Ver más días', P.locator('.day-card').count()==40); ev("records=window.__r"); back()
+ev("""async()=>{const l=[];for(let i=50;i<85;i++)l.push({id:'z'+i,fecha:shiftISO(todayISO(),-i),ejercicio:'Press Banca',peso:50,reps:8,createdAt:i});window.__r=records;records=records.concat(l);}"""); P.click('#btnAllHistory'); a.wait(); a.check('historial largo por partes', P.locator('.hw').count()==8 and P.is_visible('#btnMoreHistory')); P.click('#btnMoreHistory'); a.wait(); a.check('Ver más semanas', P.locator('.hw').count()>8); ev("records=window.__r"); back()
 P.click('#btnGoBuildSession'); a.wait(); a.check('Por músculos: pantalla propia', P.inner_text('#headerTitle')=='Arma tu sesión' and not P.is_visible('[data-subnav]') and 'active' in P.get_attribute('.nav-btn[data-tab="entrenar"]','class'))
 ev("onMuscleTap('pectoral')"); P.click('#btnBuildSession'); a.wait(); P.click('#btnMusclePickCreate'); a.wait(500); a.check('arma la sesión y queda en Entrenar', ev('activeTab')=='entrenar' and P.is_visible('#sheetRoutine')); back()
 P.click('#btnGoBuildSession'); nav('progreso'); a.check('tocar Progreso sale del modo', not ev('multiMode') and P.is_visible('[data-subnav]'))
+
+# --- v2.7: subir de peso, nota y crear ejercicio
+R=ev("""async()=>{const keep=records,t={sets:3,reps:'6–8'};const s=(kg,rs)=>rs.map((reps)=>({peso:kg,reps}));const f=(p)=>nextStep({name:'Press Banca',target:t},p);
+ return [f(s(60,[8,7,6])),f(s(60,[8,5])),f(s(60,[7,6])),f(s(0,[12])),f([]),nextStep({name:'Press Banca',target:{sets:3,reps:'10'}},s(60,[10,10]))];}""")
+a.check('sube solo al llegar al tope', R[0]=={'up':True,'kg':62.5,'low':6} and R[1]=={'up':False,'kg':60,'reps':9} and R[2]['reps']==8 and not R[3]['up'] and R[4] is None and R[5]['up'], R)
+ev("(async()=>{window.__r=records.slice();await startSession({name:'Prueba',items:[{name:'Press Banca',sets:1,reps:'6–8',rest:90}]});})()"); a.wait(300)
+P.fill('#sessionNote','Nota <b>de prueba</b>'); P.fill('.sx-kg','50'); P.fill('.sx-reps','6'); P.click('.sx-check'); a.wait(300); P.click('#btnFinishSession'); a.wait(400); ev("closeOverlay('modalSummary')"); ev('openHistoryDay(todayISO())'); a.wait(300)
+a.check('la nota queda en Historial y en el respaldo', P.input_value('.day-card .train-note')=='Nota <b>de prueba</b>' and ev("JSON.parse(buildJsonBackup()).settings.train_notes[todayISO()]")=='Nota <b>de prueba</b>')
+a.check('la nota queda guardada', ev("(async()=>(await WTDB.init(normalizeRecord,INITIAL_SEED,DEFAULT_REPO)).settings.train_notes[todayISO()])()")=='Nota <b>de prueba</b>')
+P.fill('.day-card .train-note',''); a.wait(200); a.check('borrar la nota', ev('Object.keys(trainNotes).length')==0)
+ev("(async()=>{records=window.__r;await WTDB.replaceAllRecords(records);switchTab('entrenar');multiSelected.clear();multiSelected.add('pectoral');buildSessionFromMuscles();})()"); a.wait(400)
+P.click('#btnMusclePickNew'); a.wait(400); P.fill('#exFormName','Press Inventado'); P.click('#btnSaveExerciseForm'); a.wait(600)
+a.check('crear un ejercicio lo deja marcado', P.locator('.mp-item.on',has_text='Press Inventado').count()==1)
+ev("(async()=>{closeOverlay('sheetMusclePick');dropMuscleSelection();customExercises=customExercises.filter((c)=>c.name!=='Press Inventado');delete exerciseMeta['Press Inventado'];await saveCustomExercises();await saveExerciseMeta();switchTab('progreso');})()"); a.wait(300)
 
 # --- Progreso
 P.click('[data-subtab="musculos"]'); P.click('[data-range="rank"]'); a.wait()
@@ -92,13 +106,13 @@ ev("async()=>{ const it=routines[0].items; records=records.concat(it.map((x,i)=>
 ev("async()=>{ bodyLog=[{id:'x',fecha:shiftISO(todayISO(),-9),peso:78,grasa:null,musculo:null,cintura:null}]; renderFood(); }"); a.check('recuerda pesarse', 'Toca pesarte' in P.inner_text('#todayRows'), P.inner_text('.td-row >> nth=2').replace('\n',' | '))
 
 # --- Bordes: ningún texto pegado a su tarjeta y nada se sale
-CARDS=".week-card,.ml-card,.td-row,.mission,.rt-row,.rs-row,.day-card,.or-card,.body-hero,.chart-card,.pf,.pf-goal,.qa-btn"
+CARDS=".week-card,.ml-card,.td-row,.mission,.rt-row,.rs-row,.hw,.day-card,.or-card,.body-hero,.chart-card,.pf,.pf-goal,.qa-btn"
 PEGADO=f"""() => {{ const bad=[]; const nx=innerWidth; document.querySelectorAll('.view.active {CARDS.replace(',',', .view.active ')}').forEach((c) => {{ const r=c.getBoundingClientRect(); if(!r.width) return;
   const w=document.createTreeWalker(c,4); let n; while((n=w.nextNode())) {{ if(!n.data.trim()) continue; if(n.parentElement.closest('svg')) continue; const g=document.createRange(); g.selectNodeContents(n); for(const q of g.getClientRects()) {{ if(q.width<2) continue; if(q.left-r.left<7 || r.right-Math.min(q.right,n.parentElement.getBoundingClientRect().right)<3) bad.push(n.data.trim().slice(0,30)+' '+Math.round(q.left-r.left)); }} }} }}); return bad.slice(0,4); }}"""
 for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo','ajustes'):
     ev(f"switchTab('{t}')"); a.wait(200)
     if t=='ajustes': ev("document.querySelectorAll('details.pf').forEach((d)=>d.open=true)"); a.wait(100)
-    if t=='historial': ev("document.querySelectorAll('.day-head').forEach((d,i)=>i<2&&d.click())")
+    if t=='historial': ev("document.querySelector('.hw-days .on').click()")
     TAP="() => { const bad=[]; document.querySelectorAll('.view.active button, .view.active summary, .view.active .file-btn, .view.active select, .view.active input:not([type=file])').forEach((b) => { if (b.closest('details:not([open])') && !b.closest('summary')) return; let r=b.getBoundingClientRect(); if(r.width<4||r.height<4||b.disabled) return; if (b.matches('.switch input')) return; b.scrollIntoView({block:'center',inline:'nearest'}); r=b.getBoundingClientRect(); const x=r.left+r.width/2; if(x<0||x>innerWidth) return; const e=document.elementFromPoint(x,r.top+r.height/2); if(!e||!(b===e||b.contains(e)||e.contains(b)&&e.tagName==='LABEL')) bad.push((b.id||b.className||b.textContent).slice(0,40)+' tapado por '+(e&&(e.className.baseVal??e.className)||e&&e.tagName)); }); scrollTo(0,0); return [...new Set(bad)].slice(0,5); }"
     tap=P.evaluate(TAP)
     if t=='ajustes':

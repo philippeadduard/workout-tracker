@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.7.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -933,8 +933,8 @@ function getFilteredHistoryRecords() {
   });
 }
 
-const HISTORY_PAGE = 20;             // días que se dibujan de una vez
-let historyDays = HISTORY_PAGE;
+const HISTORY_PAGE = 8;              // semanas que se dibujan de una vez
+let historyWeeks = HISTORY_PAGE;
 const historyOpen = new Set();       // días abiertos; al entrar están todos cerrados
 const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -986,7 +986,7 @@ function openHistoryDay(fecha) {
   historyOpen.add(fecha);
   switchTab('historial');
   const card = document.querySelector(`#historyCardsView [data-day="${fecha}"]`);
-  if (card) card.scrollIntoView({ block: 'start' });
+  if (card) (card.closest('.hw') || card).scrollIntoView({ block: 'start' });
 }
 
 function dayBodyEl(t, prIds) {
@@ -1017,6 +1017,15 @@ function dayBodyEl(t, prIds) {
     });
     body.appendChild(block);
   });
+  const note = document.createElement('textarea');
+  note.className = 'train-note';
+  note.rows = 2;
+  note.maxLength = 500;
+  note.placeholder = 'Agregar una nota';
+  note.setAttribute('aria-label', 'Nota del entrenamiento');
+  note.value = trainNotes[t.fecha] || '';
+  note.addEventListener('input', () => saveTrainNote(t.fecha, note.value));
+  body.prepend(note);
   return body;
 }
 
@@ -1045,41 +1054,83 @@ function renderHistory() {
       : '<div class="card empty-state"><p class="empty-title">Sin entrenos todavía</p><p class="caption">Cada día que entrenes queda guardado aquí.</p></div>';
     return;
   }
-  const lastOpen = all.reduce((m, [fecha], i) => (historyOpen.has(fecha) ? i + 1 : m), 0);
-  const days = all.slice(0, Math.max(historyDays, lastOpen));
-  more.classList.toggle('hidden', days.length >= all.length);
-
   const prIds = buildPrIdSet();
   cardsEl.innerHTML = '';
-  for (const [fecha, rows] of days) {
-    const t = trainingDay(fecha, rows, prIds);
-    const card = document.createElement('article');
-    card.className = `day-card${t.hasPr ? ' has-pr' : ''}`;
-    card.dataset.day = fecha;
-    card.style.setProperty('--tint', t.color);
-    const head = document.createElement('button');
-    head.type = 'button';
-    head.className = 'day-head';
-    head.innerHTML = `${dayHeadHtml(t)}<svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
-    // Buscando, los días que calzan se muestran abiertos
-    const setOpen = (open) => {
-      card.classList.toggle('open', open);
-      head.setAttribute('aria-expanded', open ? 'true' : 'false');
-      const body = card.querySelector('.day-body');
-      if (open && !body) card.appendChild(dayBodyEl(t, prIds));
-      else if (!open && body) body.remove();
-    };
-    head.addEventListener('click', () => {
-      const open = !card.classList.contains('open');
-      if (open) historyOpen.add(fecha);
-      else historyOpen.delete(fecha);
-      haptic('tick');
-      setOpen(open);
-    });
-    card.appendChild(head);
-    setOpen(searching || historyOpen.has(fecha));
-    cardsEl.appendChild(card);
+  // Buscando, los días que calzan se muestran en lista y abiertos
+  if (searching) {
+    more.classList.add('hidden');
+    all.slice(0, 40).forEach(([fecha, rows]) => cardsEl.appendChild(dayCardEl(trainingDay(fecha, rows, prIds), prIds, true)));
+    return;
   }
+
+  const weeks = new Map();
+  all.forEach(([fecha, rows]) => {
+    const monday = isoOf(weekStart(fecha));
+    if (!weeks.has(monday)) weeks.set(monday, new Map());
+    weeks.get(monday).set(fecha, trainingDay(fecha, rows, prIds));
+  });
+  const list = [...weeks.entries()];
+  const lastOpen = list.reduce((m, [, days], i) => ([...days.keys()].some((f) => historyOpen.has(f)) ? i + 1 : m), 0);
+  const shown = list.slice(0, Math.max(historyWeeks, lastOpen));
+  more.classList.toggle('hidden', shown.length >= list.length);
+  shown.forEach(([monday, days]) => cardsEl.appendChild(weekEl(monday, days, prIds)));
+}
+
+/** Semana del historial: sus siete días como calendario y, debajo, el día que toques. */
+function weekEl(monday, days, prIds) {
+  const today = todayISO();
+  const thisMonday = isoOf(weekStart(today));
+  const sunday = shiftISO(monday, 6);
+  const range = `${Number(monday.slice(8))}${monday.slice(5, 7) === sunday.slice(5, 7) ? '' : ` ${MONTHS_SHORT[Number(monday.slice(5, 7)) - 1]}`} al ${Number(sunday.slice(8))} ${MONTHS_SHORT[Number(sunday.slice(5, 7)) - 1]}${sunday.slice(0, 4) === today.slice(0, 4) ? '' : ` ${sunday.slice(0, 4)}`}`;
+  const name = monday === thisMonday ? 'Esta semana' : monday === shiftISO(thisMonday, -7) ? 'Semana pasada' : '';
+  const el = document.createElement('section');
+  el.className = 'hw';
+  el.dataset.week = monday;
+  el.innerHTML = `
+    <header class="hw-head"><h3>${name || range}</h3>${name ? `<span>${range}</span>` : ''}<b class="${days.size >= weekGoal ? 'met' : ''}">${days.size > weekGoal ? days.size : `${days.size} de ${weekGoal}`} ${weekGoal === 1 && days.size <= 1 ? 'día' : 'días'}</b></header>
+    <div class="hw-days">${DAY_LETTERS.map((letter, i) => {
+      const d = shiftISO(monday, i);
+      const t = days.get(d);
+      const short = t && t.routine && t.routine.length <= 6 ? t.routine : '';
+      return `<button type="button" data-hist-day="${d}" class="${t ? 'on' : ''}${d === today ? ' today' : ''}"${t ? ` style="--tint:${t.color}" aria-expanded="false"` : ' disabled'} aria-label="${DAY_NAMES[parseISODate(d).getDay()]} ${Number(d.slice(8))}${t ? `, ${t.meta}${t.hasPr ? ', con récord' : ''}` : ', sin entreno'}">
+        <span>${letter}</span><b>${Number(d.slice(8))}</b><small>${escapeHtml(short)}</small>${t && t.hasPr ? '<i aria-hidden="true">★</i>' : ''}</button>`;
+    }).join('')}</div>`;
+  const paint = () => {
+    const old = el.querySelector('.day-card');
+    if (old) old.remove();
+    const open = [...days.keys()].find((f) => historyOpen.has(f));
+    el.querySelectorAll('.hw-days .on').forEach((b) => {
+      b.classList.toggle('sel', b.dataset.histDay === open);
+      b.setAttribute('aria-expanded', b.dataset.histDay === open ? 'true' : 'false');
+    });
+    if (open) el.appendChild(dayCardEl(days.get(open), prIds, true, () => pick(open)));
+  };
+  const pick = (fecha) => {
+    const wasOpen = historyOpen.has(fecha);
+    days.forEach((_, f) => historyOpen.delete(f));
+    if (!wasOpen) historyOpen.add(fecha);
+    haptic('tick');
+    paint();
+  };
+  el.querySelectorAll('.hw-days .on').forEach((b) => b.addEventListener('click', () => pick(b.dataset.histDay)));
+  paint();
+  return el;
+}
+
+function dayCardEl(t, prIds, open, onHead) {
+  const card = document.createElement('article');
+  card.className = `day-card${t.hasPr ? ' has-pr' : ''}${open ? ' open' : ''}`;
+  card.dataset.day = t.fecha;
+  card.style.setProperty('--tint', t.color);
+  const head = document.createElement('button');
+  head.type = 'button';
+  head.className = 'day-head';
+  head.setAttribute('aria-expanded', 'true');
+  head.innerHTML = `${dayHeadHtml(t)}<svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+  if (onHead) head.addEventListener('click', onHead);
+  card.appendChild(head);
+  card.appendChild(dayBodyEl(t, prIds));
+  return card;
 }
 
 function createTableRowElement(row) {
@@ -1374,6 +1425,7 @@ function buildJsonBackup() {
         routines,
         custom_exercises: customExercises,
         week_goal: weekGoal,
+        train_notes: trainNotes,
         profile,
         body_log: bodyLog
       },
@@ -1995,7 +2047,7 @@ async function init() {
   // Historial búsqueda y vista Tarjetas/Tabla
   document.getElementById('historySearch').addEventListener('input', renderHistory);
   document.getElementById('btnMoreHistory').addEventListener('click', () => {
-    historyDays += HISTORY_PAGE;
+    historyWeeks += HISTORY_PAGE;
     haptic('tick');
     renderHistory();
   });
@@ -2286,6 +2338,11 @@ async function init() {
       if (Array.isArray(imp.settings.custom_exercises)) {
         customExercises = imp.settings.custom_exercises;
         await saveCustomExercises();
+      }
+      if (imp.settings.train_notes && typeof imp.settings.train_notes === 'object' && !Array.isArray(imp.settings.train_notes)) {
+        // Las notas de este teléfono mandan si el mismo día tiene dos
+        trainNotes = { ...imp.settings.train_notes, ...trainNotes };
+        await window.WTDB.setSetting('train_notes', trainNotes);
       }
       if (Number(imp.settings.week_goal) >= 1 && Number(imp.settings.week_goal) <= 7) {
         weekGoal = Number(imp.settings.week_goal);

@@ -891,6 +891,17 @@ function makeExercise(name, target) {
   };
 }
 
+/** Nota del entrenamiento, una por día: { 'aaaa-mm-dd': texto }. */
+let trainNotes = {};
+
+async function saveTrainNote(fecha, text) {
+  const t = String(text || '').trim();
+  if ((trainNotes[fecha] || '') === t) return;
+  if (t) trainNotes[fecha] = t;
+  else delete trainNotes[fecha];
+  await window.WTDB.setSetting('train_notes', trainNotes);
+}
+
 async function saveSession() {
   await window.WTDB.setSetting('active_session', session);
 }
@@ -908,6 +919,7 @@ async function startSession({ name, routineId = null, items = [], failure = fals
     routineId,
     fecha: todayISO(),
     startedAt: Date.now(),
+    note: trainNotes[todayISO()] || '',
     exercises: items.map((it) => makeExercise(it.name, { sets: it.sets, reps: it.reps, rest: it.rest, failure }))
   };
   await saveSession();
@@ -995,6 +1007,7 @@ function renderSessionStats() {
 function renderSession() {
   document.getElementById('btnRenameSession').textContent = session.name;
   renderSessionStats();
+  document.getElementById('sessionNote').value = session.note || '';
   const wrap = document.getElementById('sessionExercises');
   wrap.innerHTML = '';
   if (!session.exercises.length) {
@@ -1019,7 +1032,40 @@ function isDumbbellExercise(name) {
   return eq.includes('mancuernas');
 }
 
-function placeholderFor(ex, i, prev) {
+/**
+ * Doble progresión: con el peso más alto de la vez pasada, si la mejor serie llegó al
+ * tope de reps y las demás no bajaron del mínimo, toca subir un paso; si no, una rep más.
+ */
+function nextStep(ex, prev) {
+  if (!prev.length) return null;
+  const range = String(ex.target ? ex.target.reps : sessionItemFor(ex.name).reps).match(/\d+/g);
+  if (!range) return null;
+  const low = Number(range[0]);
+  const top = Number(range[range.length - 1]);
+  const kg = Math.max(...prev.map((r) => r.peso));
+  const reps = prev.filter((r) => r.peso === kg).map((r) => r.reps);
+  const best = Math.max(...reps);
+  if (kg > 0 && best >= top && Math.min(...reps) >= low) {
+    return { up: true, kg: roundClean(kg + settings.weightStep), low };
+  }
+  return { up: false, kg, reps: best + 1 };
+}
+
+/** Franja del ejercicio: qué toca hoy, la meta y el descanso, a todo el ancho. */
+function planHtml(ex, step) {
+  const cells = [];
+  if (step) {
+    cells.push(`<div class="sx-go${step.up ? ' raise' : ''}"><span>${step.up ? 'Sube a' : 'Busca'}</span><b>${step.kg > 0 ? `${formatKg(step.kg)} kg` : `${step.reps} reps`}${step.kg > 0 && !step.up ? ` × ${step.reps}` : ''}</b></div>`);
+  }
+  if (ex.target) {
+    cells.push(`<div><span${ex.target.failure ? ' class="fail"' : ''}>${ex.target.failure ? `${FAIL_ICON}Al fallo` : 'Meta'}</span><b>${ex.target.sets} × ${escapeHtml(ex.target.reps)}</b></div>`);
+    cells.push(`<div><span>Descanso</span><b>${formatRest(ex.target.rest || DEFAULT_REST)}</b></div>`);
+  }
+  return cells.length ? `<div class="sx-plan">${cells.join('')}</div>` : '';
+}
+
+function placeholderFor(ex, i, prev, step) {
+  if (step && step.up) return { kg: formatKg(step.kg), reps: String(step.low) };
   const p = prev[i] || prev[prev.length - 1];
   if (p) return { kg: formatKg(p.peso), reps: String(p.reps) };
   // Sin historial: usa la serie anterior de esta misma sesión o el objetivo
@@ -1032,25 +1078,23 @@ function placeholderFor(ex, i, prev) {
 
 function renderSessionExercise(ex, exIdx) {
   const prev = previousSets(ex.name, session.fecha);
+  const step = nextStep(ex, prev);
   const card = document.createElement('article');
   card.className = 'sx';
   const doneCount = ex.sets.filter((s) => s.done).length;
   if (ex.sets.length > 0 && doneCount === ex.sets.length) card.classList.add('complete');
-  const tags = muscleTagsHtml(ex.name, { max: 3, compact: true });
-  const target = ex.target
-    ? `<span class="sx-dose">${ex.target.sets} × ${escapeHtml(ex.target.reps)}</span>${ex.target.failure ? failPill() : ''}<span class="sx-rest">Descanso ${formatRest(ex.target.rest || DEFAULT_REST)}</span>`
-    : '';
+  const tags = muscleTagsHtml(ex.name, { max: 2, compact: true });
   card.innerHTML = `
     <header class="sx-head">
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
         <h3 class="sx-name">${escapeHtml(ex.name)}</h3>
-        ${tags ? `<div class="muscle-tags">${tags}</div>` : ''}
-        ${target ? `<p class="sx-target">${target}</p>` : ''}
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
+      ${tags ? `<div class="muscle-tags">${tags}</div>` : ''}
     </header>
+    ${planHtml(ex, step)}
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
         <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
@@ -1064,7 +1108,7 @@ function renderSessionExercise(ex, exIdx) {
 
   const grid = card.querySelector('.sx-grid');
   ex.sets.forEach((s, i) => {
-    const ph = placeholderFor(ex, i, prev);
+    const ph = placeholderFor(ex, i, prev, step);
     const p = prev[i];
     const rec = s.done ? records.find((r) => r.id === s.recordId) : null;
     const row = document.createElement('div');
@@ -1281,6 +1325,7 @@ async function finishSession() {
       }))
     };
   }
+  await saveTrainNote(session.fecha, session.note);
   await closeSession();
   openOverlay('modalSummary');
   haptic('success');
@@ -1760,14 +1805,21 @@ const sessionItemFor = (name) => (CAT().findExercise(name)?.compound
   ? { name, sets: 3, reps: '6–8', rest: 150 }
   : { name, sets: 2, reps: '8–12', rest: 90 });
 
-let musclePick = { ids: [], chosen: new Set() };
+/** Con qué se hace: "Barra", "Mancuernas"… */
+function equipmentName(name) {
+  const custom = findCustom(name);
+  const eq = CAT().findExercise(name)?.equipment || (custom && custom.equipment) || [];
+  return eq.length ? EQUIPMENT_SECTIONS.find((s) => s.id === equipmentSection(eq)).name : 'Ejercicio tuyo';
+}
+
+let musclePick = { ids: [], chosen: new Set(), added: new Map() };
 
 /** Paso 2 de "Por músculos": por cada músculo elegido, sus ejercicios para marcar. */
 function buildSessionFromMuscles() {
   const ids = [...multiSelected];
   if (!ids.length) return;
   const suggested = buildSessionItems(ids).map((it) => it.name);
-  musclePick = { ids, chosen: new Set(suggested) };
+  musclePick = { ids, chosen: new Set(suggested), added: new Map() };
   renderMusclePick();
   openOverlay('sheetMusclePick');
 }
@@ -1780,10 +1832,10 @@ function renderMusclePick() {
     const mu = CAT().muscle(id);
     const { own, catalog } = exercisesForMuscle(id);
     const names = [
+      ...(musclePick.added.get(id) || []),
       ...own.filter(({ m }) => m.primary.includes(id)).map(({ st }) => st.name),
       ...catalog.filter((e) => e.primary.includes(id)).map((e) => e.name)
-    ].filter((n) => !seen.has(foldText(n)));
-    names.forEach((n) => seen.add(foldText(n)));
+    ].filter((n) => !seen.has(foldText(n)) && seen.add(foldText(n)));
     const sec = document.createElement('section');
     sec.className = 'mp-section';
     sec.style.setProperty('--mc', CAT().group(mu.group).color);
@@ -1801,7 +1853,9 @@ function renderMusclePick() {
       b.className = `mp-item${on ? ' on' : ''}`;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       const it = sessionItemFor(n);
-      b.innerHTML = `<span class="mp-check" aria-hidden="true">${on ? '✓' : '+'}</span><span class="mp-name">${escapeHtml(n)}</span><span class="mp-dose">${it.sets} × ${it.reps}</span>`;
+      const last = previousSets(n, '9999')[0];
+      b.innerHTML = `<span class="mp-name">${escapeHtml(n)}</span><span class="mp-check" aria-hidden="true">${on ? '✓' : '+'}</span>
+        <span class="mp-sub">${last ? `Antes ${last.peso > 0 ? `${formatKg(last.peso)} × ${last.reps}` : `${last.reps} reps`}` : escapeHtml(equipmentName(n))}</span><span class="mp-dose">${it.sets} × ${it.reps}</span>`;
       b.addEventListener('click', () => {
         if (musclePick.chosen.has(n)) musclePick.chosen.delete(n);
         else musclePick.chosen.add(n);
@@ -1867,6 +1921,8 @@ function initTraining(initSettings) {
     window.WTDB.setSetting('routines', routines);
   }
   if (initSettings.routines_version !== 2) window.WTDB.setSetting('routines_version', 2);
+  const notes = initSettings.train_notes;
+  trainNotes = notes && typeof notes === 'object' && !Array.isArray(notes) ? notes : {};
   const s = initSettings.active_session;
   // Un entrenamiento sigue abierto hasta 12 horas (cubre sesiones que cruzan la medianoche)
   session = s && Array.isArray(s.exercises) && Date.now() - s.startedAt < 12 * 3600 * 1000 ? s : null;
@@ -1912,6 +1968,22 @@ function initTraining(initSettings) {
     if (r) confirmDeleteRoutine(r);
   });
 
+  document.getElementById('mpNewEmblem').innerHTML = emblem('mas', TINTS.semana, 40);
+  on('btnMusclePickNew', 'click', () => openExerciseForm({
+    primary: musclePick.ids.length === 1 ? musclePick.ids : [],
+    onSaved: (name) => {
+      const own = getExerciseMuscles(name).primary;
+      const id = musclePick.ids.find((x) => own.includes(x)) || musclePick.ids[0];
+      musclePick.added.set(id, [name, ...(musclePick.added.get(id) || [])]);
+      musclePick.chosen.add(name);
+      renderMusclePick();
+    }
+  }));
+  on('sessionNote', 'input', (e) => {
+    if (!session) return;
+    session.note = e.target.value;
+    saveSession();
+  });
   on('btnSessionAddExercise', 'click', () => openExercisePicker('session-add'));
   on('btnFinishSession', 'click', finishSession);
   on('btnDiscardSession', 'click', discardSession);

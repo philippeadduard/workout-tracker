@@ -13,6 +13,13 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.7.0
+
+- **Cuándo subir de peso:** cada ejercicio de la sesión muestra en una franja lo que toca hoy, la meta y el descanso. Si la vez pasada llegaste al tope de reps sin bajar del mínimo en las demás series, dice "Sube a" con el peso nuevo; si no, qué buscar.
+- **Nota del entrenamiento:** una por día, al final de la sesión. Se ve y se edita en Historial, y va en el respaldo.
+- **Historial por semanas:** cada semana es un calendario de lunes a domingo con el color de la rutina; tocar un día lo abre ahí mismo.
+- **Elige tus ejercicios:** fichas de a dos con lo que hiciste la última vez, y "Crear ejercicio" arriba de todo.
+
 ## Novedades de la v2.6.0
 
 Más color y profundidad, con la misma distribución.
