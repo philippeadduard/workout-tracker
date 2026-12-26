@@ -31,21 +31,19 @@
     let layoutCoords = [];
     let pointerActive = false;
 
-    function getPalette() {
-      const isCharcoal = document.documentElement.getAttribute('data-theme') === 'charcoal';
-      return {
-        bg: isCharcoal ? '#1e2023' : '#0e0f11',
-        grid: isCharcoal ? '#2d2f34' : '#1c1d20',
-        axis: isCharcoal ? '#3d4046' : '#34363b',
-        text: '#76767a',
-        line: '#ECEAE4',
-        dot: '#ECEAE4',
-        pr: '#EDBB2C',
-        prLine: 'rgba(237, 187, 44, 0.55)',
-        fillTop: 'rgba(236, 234, 228, 0.16)',
-        fillBot: 'rgba(236, 234, 228, 0.0)'
-      };
-    }
+    // Sin fondo propio: se ve la tarjeta. La línea lleva el celeste de Progreso
+    const pal = {
+      halo: '#131c30',
+      grid: 'rgba(157, 183, 245, 0.11)',
+      axis: 'rgba(157, 183, 245, 0.34)',
+      text: '#9aa7c1',
+      line: '#38c6ff',
+      dot: '#d8f4ff',
+      pr: '#ffb938',
+      prLine: 'rgba(255, 185, 56, 0.6)',
+      fillTop: 'rgba(56, 198, 255, 0.34)',
+      fillBot: 'rgba(56, 198, 255, 0)'
+    };
 
     function draw() {
       if (!canvas) return;
@@ -62,9 +60,7 @@
       const ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const pal = getPalette();
-      ctx.fillStyle = pal.bg;
-      ctx.fillRect(0, 0, width, height);
+      ctx.clearRect(0, 0, width, height);
 
       if (!currentData || !currentData.points || currentData.points.length === 0) {
         layoutCoords = [];
@@ -212,10 +208,13 @@
 
         buildPath();
         ctx.strokeStyle = pal.line;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.6;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(56, 198, 255, 0.75)';
+        ctx.shadowBlur = 10;
         ctx.stroke();
+        ctx.shadowBlur = 0;
       }
 
       // Crosshair vertical si hay punto activo
@@ -240,7 +239,7 @@
         if (isActive) {
           ctx.beginPath();
           ctx.arc(p.cx, p.cy, 11, 0, Math.PI * 2);
-          ctx.fillStyle = isPr ? 'rgba(237, 187, 44, 0.22)' : 'rgba(236, 234, 228, 0.18)';
+          ctx.fillStyle = isPr ? 'rgba(255, 185, 56, 0.28)' : 'rgba(56, 198, 255, 0.28)';
           ctx.fill();
         }
 
@@ -249,7 +248,7 @@
         ctx.fillStyle = isPr ? pal.pr : pal.dot;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = pal.bg;
+        ctx.strokeStyle = pal.halo;
         ctx.stroke();
       });
     }

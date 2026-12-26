@@ -52,7 +52,8 @@ function renderHeader() {
 // HOY: AYUNO, ENTRENO Y PESO
 // =====================================================================
 
-const todayRowHtml = ({ act, cls = '', title, sub, btn = '', primary = false, pct = null }) => `<div class="td-row ${cls}">
+const todayRowHtml = ({ act, cls = '', icon, tint, title, sub, btn = '', primary = false, pct = null }) => `<div class="td-row ${cls}" style="--tint:${tint}">
+    ${emblem(icon, tint)}
     <button type="button" class="td-main" data-today="${act}"><b>${title}</b><span>${sub}</span></button>
     ${btn ? `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-secondary'} btn-sm" data-today="${act}-go">${btn}</button>` : ''}
     ${pct === null ? '' : `<i style="width:${pct}%"></i>`}
@@ -60,34 +61,39 @@ const todayRowHtml = ({ act, cls = '', title, sub, btn = '', primary = false, pc
 
 function fastRowHtml() {
   const st = fastState();
+  const base = { act: 'fast', icon: 'luna', tint: TINTS.ayuno };
   if (st.mode === 'fasting') {
-    return todayRowHtml({ act: 'fast', cls: 'on', title: 'En ayuno', sub: `<span id="fastStripLeft">Faltan ${spanText(st.left)}</span>, termina ${whenText(st.end)}`, btn: 'Ver', pct: Math.round(st.pct * 100) });
+    return todayRowHtml({ ...base, cls: 'on', title: `En ayuno hasta las ${clockText(st.end)}`, sub: `<span id="fastStripLeft">Faltan ${spanText(st.left)}</span>`, btn: 'Ver', pct: Math.round(st.pct * 100) });
   }
   if (st.mode === 'eating') {
-    return todayRowHtml({ act: 'fast', cls: 'ok', title: 'Ayuno cumplido', sub: `Puedes comer hasta ${whenText(st.until)}`, btn: 'Ver' });
+    return todayRowHtml({ ...base, cls: 'ok', title: 'Ayuno cumplido', sub: `Puedes comer hasta las ${clockText(st.until)}`, btn: 'Ver' });
   }
   const h = fastPlan();
-  return todayRowHtml({ act: 'fast', title: `Ayuno ${planName(h)}`, sub: `De ${fasting.from} a ${clockPlus(fasting.from, h)}`, btn: 'Empezar' });
+  return todayRowHtml({ ...base, title: `Ayuno ${planName(h)}`, sub: `De ${fasting.from} a ${clockPlus(fasting.from, h)}`, btn: 'Empezar' });
 }
 
 function trainRowHtml() {
+  const base = { act: 'train', icon: 'pesa', tint: TINTS.entreno };
   if (session) {
     const n = sessionSetCount();
-    return todayRowHtml({ act: 'train', cls: 'go', title: `<span class="up">${escapeHtml(session.name)}</span> en curso`, sub: `${n} ${n === 1 ? 'serie hecha' : 'series hechas'}`, btn: 'Seguir', primary: true });
+    const tint = sessionColor(new Set(session.exercises.map((ex) => ex.name)));
+    return todayRowHtml({ ...base, tint, cls: 'go', title: `<span class="up">${escapeHtml(session.name)}</span> en curso`, sub: `${n} ${n === 1 ? 'serie hecha' : 'series hechas'}`, btn: 'Seguir', primary: true });
   }
   const w = weekStats();
-  const week = `llevas ${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}`;
+  const week = `${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}`;
   if (w.trainedDays.has(w.today)) {
     const rows = records.filter((r) => r.fecha === w.today);
-    const name = routineForDay(new Set(rows.map((r) => r.ejercicio))) || 'Entreno';
-    return todayRowHtml({ act: 'train', cls: 'ok', title: `<span class="up">${escapeHtml(name)}</span> listo`, sub: `${rows.length} ${rows.length === 1 ? 'serie' : 'series'} hoy, ${week}` });
+    const names = new Set(rows.map((r) => r.ejercicio));
+    const name = routineForDay(names) || 'Entreno';
+    return todayRowHtml({ ...base, tint: sessionColor(names), cls: 'ok', title: `<span class="up">${escapeHtml(name)}</span> listo`, sub: `${rows.length} ${rows.length === 1 ? 'serie' : 'series'} hoy, ${week}` });
   }
   const next = nextRoutine();
-  if (!next) return todayRowHtml({ act: 'train', title: 'Entrenar', sub: 'Crea tu primera rutina', btn: 'Ver' });
+  if (!next) return todayRowHtml({ ...base, title: 'Entrenar', sub: 'Crea tu primera rutina', btn: 'Ver' });
   const r = next.routine;
+  base.tint = routineGroupColor(r);
   // Con la meta de la semana cumplida, la siguiente queda a mano pero sin apurarte
-  if (w.thisWeekMet) return todayRowHtml({ act: 'train', title: `Sigue <span class="up">${escapeHtml(r.name)}</span>`, sub: `Semana cumplida, ${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}`, btn: 'Empezar' });
-  return todayRowHtml({ act: 'train', cls: 'go', title: `Toca <span class="up">${escapeHtml(r.name)}</span>`, sub: `${routineMinutes(r)} min, ${week}`, btn: 'Empezar', primary: true });
+  if (w.thisWeekMet) return todayRowHtml({ ...base, title: `Sigue <span class="up">${escapeHtml(r.name)}</span>`, sub: `Semana cumplida, ${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}`, btn: 'Empezar' });
+  return todayRowHtml({ ...base, cls: 'go', title: `Toca <span class="up">${escapeHtml(r.name)}</span>`, sub: `${routineMinutes(r)} min, ${week}`, btn: 'Empezar', primary: true });
 }
 
 /** Solo aparece cuando hace falta: la meta se ajusta con el peso que registras. */
@@ -96,7 +102,7 @@ function weighRowHtml() {
   const last = latestWith('peso');
   const days = last ? Math.round((parseISODate(todayISO()) - parseISODate(last.fecha)) / 86400000) : null;
   if (days !== null && days < 7) return '';
-  return todayRowHtml({ act: 'weigh', title: 'Toca pesarte', sub: days === null ? 'Aún no registras tu peso' : `Tu último peso es de hace ${days} días`, btn: 'Anotar' });
+  return todayRowHtml({ act: 'weigh', icon: 'balanza', tint: TINTS.peso, title: 'Toca pesarte', sub: days === null ? 'Aún no registras tu peso' : `Último peso hace ${days} días`, btn: 'Anotar' });
 }
 
 let todayFast = '';          // estado del ayuno que se está mostrando en Hoy
@@ -195,6 +201,7 @@ function initHome() {
   const el = (id) => document.getElementById(id);
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
 
+  paintEmblems();
   on('btnHeaderBack', 'click', () => { haptic('tick'); handleBack(); });
   on('headerStreak', 'click', () => {
     if (el('headerStreak').dataset.mode === 'today') setFoodDate(todayISO());

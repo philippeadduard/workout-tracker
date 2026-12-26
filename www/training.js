@@ -594,6 +594,12 @@ function routineGroupColor(r) {
   return top ? CAT().group(top[0]).color : 'var(--accent)';
 }
 
+/** Color de un entreno: el de su rutina o, si fue libre, el del grupo que más trabajaste. */
+function sessionColor(names) {
+  const name = routineForDay(names);
+  return routineGroupColor(routines.find((r) => r.name === name) || { items: [...names].map((n) => ({ name: n })) });
+}
+
 function routineMenu(r) {
   openActions(r.name, [
     { label: 'Editar', fn: () => openRoutineEditor(r) },
@@ -602,15 +608,20 @@ function routineMenu(r) {
   ]);
 }
 
+// Tres hexágonos de fondo en la rutina que toca, del color de su grupo
+const MISSION_DECO = '<svg class="mission-deco" viewBox="0 0 220 200" aria-hidden="true"><path d="M150 8l52 30v60l-52 30-52-30V38zM98 98l52 30v60l-52 30-52-30v-60zM202 98l52 30v60l-52 30-52-30v-60z"/><path class="in" d="M150 26l36 21v42l-36 21-36-21V47z"/></svg>';
+
 /** La semana y la rutina que toca. La meta de días se cambia en la hoja de rachas. */
 function renderTrainHero() {
   const el = document.getElementById('trainHero');
   const w = weekStats();
   const next = nextRoutine();
   const left = Math.max(0, weekGoal - w.trained);
+  // Cada día entrenado toma el color de lo que hiciste
+  const dayColor = (d) => sessionColor(new Set(records.filter((r) => r.fecha === d).map((r) => r.ejercicio)));
   const weekHtml = `
     <section class="tw-card" aria-label="Tu semana">
-      <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
+      <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"${w.trainedDays.has(d) ? ` style="--mc:${dayColor(d)}"` : ''}><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
       <p class="tw-text"><b>${w.trained} de ${weekGoal}</b> ${weekGoal === 1 ? 'día' : 'días'}${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}. ${w.thisWeekMet ? 'Esta semana ya suma a tu racha.' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para ${w.streak ? 'seguir' : 'empezar'} la racha.`}</p>
     </section>`;
   let missionHtml = '<div class="empty-inline">No tienes rutinas. Crea una aquí abajo o restaura las sugeridas en Perfil, en Mis ejercicios y rutinas.</div>';
@@ -620,6 +631,7 @@ function renderTrainHero() {
     const last = lastDoneDate(r);
     missionHtml = `
       <section class="mission" style="--mc:${routineGroupColor(r)}">
+        ${MISSION_DECO}
         <button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
         <p class="mission-kicker">${next.prev ? 'Te toca' : 'Para empezar'}${last ? `. Última vez: ${relativeDay(last).toLowerCase()}` : ''}</p>
         <h2 class="mission-name">${escapeHtml(r.name)}</h2>
@@ -665,9 +677,10 @@ function renderRoutines() {
     row.className = 'rt-row';
     row.style.setProperty('--mc', routineGroupColor(r));
     row.innerHTML = `
+      ${emblem('pesa', routineGroupColor(r))}
       <button class="rt-main" type="button">
         <span class="rt-name">${escapeHtml(r.name)}</span>
-        <span class="rt-meta">${r.items.length ? `${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}, ${routineMinutes(r)} min${last ? `. ${relativeDay(last)}` : ''}` : 'Sin ejercicios todavía'}</span>
+        <span class="rt-meta">${r.items.length ? `${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : `, ${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}`}` : 'Sin ejercicios todavía'}</span>
       </button>
       <button class="btn btn-secondary btn-sm rc-start" type="button" aria-label="Empezar ${escapeHtml(r.name)}">Empezar</button>
       <button class="btn-icon rc-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>`;
@@ -688,7 +701,9 @@ function renderRecentSessions() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'rs-row';
-    b.innerHTML = dayHeadHtml(trainingDay(fecha, rows, prIds));
+    const t = trainingDay(fecha, rows, prIds);
+    b.style.setProperty('--tint', t.color);
+    b.innerHTML = dayHeadHtml(t);
     b.addEventListener('click', () => openHistoryDay(fecha));
     box.appendChild(b);
   });
@@ -1403,6 +1418,7 @@ function renderMuscles() {
   if (muscleRange === 'rank' && !multiMode) return renderMusclesRank();
   const range = muscleRange === 'rank' ? 7 : muscleRange;
   ['rankHead', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
+  document.getElementById('bodyMap').style.setProperty('--tc', '');
   document.getElementById('rankNote').classList.add('hidden');
   document.getElementById('groupLegend').className = 'group-legend';
   const vol = muscleVolume(range);
@@ -1410,6 +1426,7 @@ function renderMuscles() {
   const selected = new Set(multiMode ? multiSelected : []);
 
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
+    stage: true,
     fill: (id) => {
       const s = vol.get(id)?.sets || 0;
       return { color: CAT().muscleColor(id), opacity: s <= 0 ? 0 : 0.3 + 0.7 * Math.min(1, s / target) };
@@ -1484,7 +1501,9 @@ function renderMusclesRank() {
   };
 
   document.getElementById('rankHead').innerHTML = o ? rankHeadHtml(o) : '';
+  document.getElementById('bodyMap').style.setProperty('--tc', o && o.tier ? o.tier.color : '');
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
+    stage: true,
     fill: (id) => rankFill(ranks.get(id)),
     onSelect: (id) => onMuscleTap(id)
   });

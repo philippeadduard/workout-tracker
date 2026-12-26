@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -335,7 +335,7 @@ function applyTheme(themeName) {
   settings.theme = valid;
   document.documentElement.setAttribute('data-theme', valid);
 
-  const hex = valid === 'charcoal' ? '#15181e' : '#090c12';
+  const hex = valid === 'charcoal' ? '#15181e' : '#080b14';
   const meta = document.getElementById('themeColorMeta');
   if (meta) meta.setAttribute('content', hex);
 
@@ -587,6 +587,7 @@ function switchTab(tabName, { back = false } = {}) {
   // "Por músculos" se abre desde Entrenar aunque use la figura de Progreso
   const navTab = tabName === 'musculos' && multiFromTrain ? 'entrenar' : navOf(tabName);
   if (lastSection[navTab]) lastSection[navTab] = tabName;
+  document.documentElement.dataset.zone = tabName === 'ayuno' ? 'ayuno' : navTab; // color de luz de la pantalla
   document.querySelectorAll('[data-subtab]').forEach((b) => {
     const on = b.dataset.subtab === tabName;
     b.classList.toggle('active', on);
@@ -896,7 +897,7 @@ function renderProgressRank(exName, bestRM) {
     ${rankBadge(tier, 46)}
     <div class="pr-body">
       <p class="pr-tier">${tier.name}</p>
-      <div class="xp-bar tier"><i style="width:${pct}%;background:${tier.color}"></i></div>
+      <div class="xp-bar tier"><i style="width:${pct}%;--b1:${tier.color};--b2:${tier.color}"></i></div>
       <p class="caption">${next ? `${next.name} con un 1RM de ${formatKg(roundPlate(nextKg))} kg (te faltan ${formatKg(Math.max(0.5, Math.ceil((nextKg - bestRM.rm) * 2) / 2))} kg)` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
     </div>`;
   el.classList.remove('hidden');
@@ -956,6 +957,7 @@ function trainingDay(fecha, rows, prIds) {
     title: fecha === todayISO() ? 'Hoy' : fecha === yesterdayISO() ? 'Ayer' : d ? DAY_NAMES[d.getDay()] : fecha,
     routine: routineForDay(new Set(byEx.keys())),
     meta: `${count(byEx.size, 'ejercicio', 'ejercicios')}, ${count(rows.length, 'serie', 'series')}${vol > 0 ? `, ${formatVolume(vol)}` : ''}`,
+    color: sessionColor(new Set(byEx.keys())),
     hasPr: rows.some((r) => prIds.has(r.id))
   };
 }
@@ -1054,6 +1056,7 @@ function renderHistory() {
     const card = document.createElement('article');
     card.className = `day-card${t.hasPr ? ' has-pr' : ''}`;
     card.dataset.day = fecha;
+    card.style.setProperty('--tint', t.color);
     const head = document.createElement('button');
     head.type = 'button';
     head.className = 'day-head';
