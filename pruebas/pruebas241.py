@@ -1,0 +1,23 @@
+import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from base import App
+a=App(sys.argv[1],sys.argv[2],w=384,h=832); P,ev=a.page,a.ev
+ev("switchTab('comida')"); a.wait(300); P.click('[data-add-meal="desayuno"]'); a.wait(400); a.shot('n1-agregar')
+a.check('15 bloques', P.locator('.cat-block').count()==15 and P.locator('#foodFilters .filter-chip').count()==3, P.get_attribute('#foodSearch','placeholder'))
+P.click('.cat-block[data-food-filter="carne"]'); a.wait(300); a.shot('n2-carnes'); a.check('entra a la categoría', P.inner_text('#foodFilters .active')=='Carnes y pollo')
+ev('wtHandleBack()'); a.wait(200); a.check('atrás vuelve a categorías', P.locator('.cat-block').count()==15); ev('wtHandleBack()'); a.wait(300); a.check('atrás cierra', ev('overlayStack.length')==0)
+ev('openFoodGoal()'); a.wait(300); P.click('[data-goal-objective="bajar"]'); a.wait(100)
+S=lambda: ev("({k:goalDraft.kcal,p:goalDraft.protein,w:projectWeight(goalDraft).weeks,t:goalDraft.target,txt:document.querySelector('.goal-proj').innerText,foco:document.activeElement.id})")
+s0=S(); bw0=ev('currentBodyweight()'); P.fill('#goalWeight','95'); a.wait(80); s1=S()
+a.check('cambiar el peso recalcula todo', s1['k']>s0['k'] and s1['p']>s0['p'] and s1['t']>s0['t'] and s1['txt']!=s0['txt'] and s1['foco']=='goalWeight',(s0,s1)); a.check('sin guardar aún', ev('currentBodyweight()')==bw0)
+P.fill('#goalWeight','9'); a.check('a medio escribir conserva el último', S()['k']==s1['k'] and 'bad' in P.get_attribute('#goalWeight','class')); P.fill('#goalWeight','95')
+def cambia(n,f):
+    b=S(); f(); a.wait(80); c=S(); a.check('recalcula: '+n, b['k']!=c['k'],(b['k'],c['k']))
+cambia('grasa',lambda:P.fill('#goalFat','30')); cambia('sin grasa',lambda:P.fill('#goalFat','')); cambia('estatura',lambda:P.fill('#goalHeight','190')); cambia('año',lambda:P.fill('#goalBirth','1980'))
+cambia('actividad',lambda:P.click('[data-goal-daily="movido"]')); cambia('días',lambda:P.click('[data-goal-days="1"]')); cambia('minutos',lambda:P.click('[data-goal-min="1"]')); cambia('sexo',lambda:P.click('[data-goal-sex="female"]')); cambia('+ peso',lambda:[P.click('[data-goal-weight="0.5"]') for _ in range(4)])
+P.click('[data-goal-kcal="50"]'); cambia('peso tras ajustar a mano',lambda:P.fill('#goalWeight','90'))
+b=S(); P.fill('#goalTarget','85'); a.wait(80); c=S(); a.check('peso meta cambia la fecha al escribir', c['w']<b['w'] and c['k']==b['k'])
+x=ev("[...document.querySelectorAll('.pj-x')].map(e=>e.textContent)"); a.check('eje en semanas', x[0]=='Hoy' and len(x)>=3 and all(t.isdigit() for t in x[1:]), x)
+P.click('[data-goal-sex="male"]'); P.click('[data-goal-save]'); a.wait(300); a.check('guarda datos y meta', ev("currentBodyweight()===90 && profile.heightCm===190 && profile.birthYear===1980 && foodGoal.target===85 && !foodGoal.me"))
+k=ev('currentGoal().kcal'); ev("async()=>{await setTodayWeight(87);renderFood()}"); a.check('registrar peso mueve la meta', ev('currentGoal().kcal')<k)
+ev("async()=>{await setTodayWeight(79)}"); a.check('pasar la meta la cierra', ev('foodGoal.reached')); ev('openFoodGoal()'); a.wait(200); a.check('y la hoja parte en Mantener', 'active' in P.get_attribute('[data-goal-objective="mantener"]','class')); P.click('[data-goal-objective="bajar"]'); a.wait(300); P.fill('#goalTarget','70') if P.locator('#goalTarget').count() else None; a.wait(100); a.shot('n3-meta'); ev("document.querySelector('.goal-proj').scrollIntoView()"); a.shot('n4-proyeccion')
+P.click('[data-goal-edit]'); a.wait(200); ev("document.querySelector('#sheetFoodGoal .sheet-panel').scrollTop=0"); a.shot('n5-datos'); a.end()

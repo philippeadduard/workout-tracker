@@ -1,0 +1,1 @@
+{ "private": true, "description": "Solo para las pruebas; no va en el APK", "dependencies": { "fake-indexeddb": "^6.2.9", "jsdom": "^31.3.0" } }

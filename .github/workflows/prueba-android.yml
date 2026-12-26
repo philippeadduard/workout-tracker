@@ -1,0 +1,57 @@
+name: Prueba en Android (a mano)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prueba-emulador-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: APK debug
+        env:
+          VERSION_NAME: 0.0.1
+          VERSION_CODE: 1
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+          node scripts/patch-android.mjs
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ vars.EMU_API || 36 }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          disable-animations: true
+          script: node pruebas/android/correr.mjs android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Capturas al registro
+        if: always()
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 pruebas/android/hojas.py

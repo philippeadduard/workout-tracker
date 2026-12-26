@@ -1,0 +1,109 @@
+"""v2.5: lo prometido del reorden, medido. Uso: python3 pruebas25.py [ancho alto]"""
+import sys, re
+from base import App
+from v25a import SEED
+W=int(sys.argv[1]) if len(sys.argv)>1 else 384; H=int(sys.argv[2]) if len(sys.argv)>2 else 832
+a=App('http://localhost:8765/index.html','/tmp/wt-fotos',w=W,h=H); P,ev=a.page,a.ev
+nav=lambda t: (P.click(f'.nav-btn[data-tab="{t}"]'), a.wait(150))
+back=lambda: (ev('window.wtHandleBack()'), a.wait(120))[0]
+bottom=lambda sel: ev(f"document.querySelector('{sel}').getBoundingClientRect().bottom")
+navtop=ev("document.querySelector('.bottom-nav').getBoundingClientRect().top")
+pant=lambda: ev("document.documentElement.scrollHeight/innerHeight")
+
+# --- Hoy
+a.check('sin meta ofrece calcularla', P.is_visible('#foodDay [data-food-goal]'))
+ev(SEED); a.wait(250)
+a.check('Hoy entra en una pantalla', bottom('#todayRows')<=navtop, f"termina en {bottom('#todayRows'):.0f}, barra en {navtop:.0f}")
+a.check('las 4 comidas, el ayuno y el entreno a la vista', P.locator('.ml-row').count()==4 and P.locator('.td-row').count()==2, P.inner_text('#todayRows').replace('\n',' | '))
+n=ev('foodLog.length'); P.click('[data-add-meal="almuerzo"] >> nth=-1'); a.wait(); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(); P.click('#btnFoodPickerDone'); a.wait()
+a.check('almuerzo en 3 toques', ev('foodLog.length')==n+1 and ev("dayEntries(todayISO(),'almuerzo').length")==1 and ev('overlayStack.length')==0)
+q=ev("(() => { const g=currentGoal(), t=sumEntries(dayEntries(todayISO())); return [fmtInt(Math.round(g.kcal)-Math.round(t.kcal)), fmtInt(Math.round(g.protein)-Math.round(t.p))]; })()")
+a.check('lo que queda = meta menos lo anotado', [P.inner_text('.fd-meter.kcal b'),P.inner_text('.fd-meter.prot b')]==q, q)
+P.click('[data-repeat="once"]'); a.wait(); a.check('repetir la once de ayer', ev("dayEntries(todayISO(),'once').length")==2); P.click('#toastAction'); a.wait(); a.check('y deshacer', ev("dayEntries(todayISO(),'once').length")==0)
+# días
+ayer=ev('yesterdayISO()'); P.click(f'[data-food-day="{ayer}"]'); a.wait(); a.check('elegir ayer', P.inner_text('#headerTitle')=='Ayer' and P.inner_text('#headerStreak')=='Ir a hoy' and P.locator('.td-row').count()==0)
+P.click('#headerStreak'); a.wait(); a.check('Ir a hoy', P.inner_text('#headerTitle')=='Hoy')
+x0=ev("document.getElementById('foodWeek').scrollLeft"); ev("document.getElementById('foodWeek').scrollBy(-innerWidth,0)"); a.wait(400)
+viejo=ev("(() => { const w=document.getElementById('foodWeek').getBoundingClientRect(); return [...document.querySelectorAll('[data-food-day]')].find((b) => b.getBoundingClientRect().left >= w.left-1).dataset.foodDay; })()")
+a.check('la tira se desliza a la semana anterior', viejo==ev("shiftISO(isoOf(weekStart(todayISO())),-7)") and x0>0, viejo)
+P.click(f'[data-food-day="{viejo}"]'); a.wait(); a.check('y se puede abrir ese día', ev('viewDate()')==viejo, P.inner_text('#headerTitle')+' '+P.inner_text('#headerSubtitle'))
+back(); a.check('atrás vuelve a hoy antes de salir', ev('foodDate')=='' and ev('activeTab')=='comida')
+P.fill('#headerDate', ev("shiftISO(todayISO(),-40)")); a.wait(); a.check('calendario desde el título', ev("viewDate()===shiftISO(todayISO(),-40)")); a.check('la tira llega hasta esa semana', P.locator('.fd-week button.sel').count()==1); ev('setFoodDate(todayISO())')
+
+# --- Botón +
+P.click('#btnQuickAdd'); a.wait(); a.check('+ ofrece las 4 cosas', P.locator('.qa-btn:visible').count()==4)
+P.click('#btnQuickWeight'); a.wait(); P.fill('#bodyPeso','78,2'); P.click('#btnSaveBodyEntry'); a.wait(); a.check('peso desde el +', ev('currentBodyweight()')==78.2 and ev('activeTab')=='comida')
+nav('progreso'); P.click('#btnQuickAdd'); P.click('#quickSet'); a.wait(); a.check('serie suelta desde el +', P.is_visible('#formRegistro') and ev('activeTab')=='entrenar'); back(); a.check('atrás vuelve a las rutinas', P.is_visible('#paneRutinas'))
+P.click('#btnQuickAdd'); P.click('#btnFoodSearch'); a.wait(); a.check('comida desde el + en otra pestaña', ev('overlayStack.join()')=='sheetFoodPicker'); back(); a.check('atrás deja en Entrenar', ev('activeTab')=='entrenar')
+
+# --- Entrenar
+nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...document.querySelectorAll('.rt-name')].map((e)=>e.textContent)")
+a.check('cada rutina aparece una vez', sorted(nombres)==sorted(ev('routines.map((r)=>r.name)')), nombres)
+a.check('la que toca y las demás sin bajar', bottom('#routineList')<=navtop, f"{bottom('#routineList'):.0f}")
+a.check('Entrenar en menos de 1,6 pantallas', pant()<1.6, f'{pant():.2f}'); a.check('3 últimas sesiones cerradas', P.locator('.rs-row').count()==3 and P.locator('#recentSessions .hx').count()==0)
+P.click('.mission-more'); a.wait(); a.check('opciones de la que toca', all(t in P.inner_text('#actionsList') for t in ('Editar','Duplicar','Eliminar')))
+P.click('text=Duplicar'); a.wait(400); a.check('duplicar la muestra', P.locator('.rt-row').count()==3); P.locator('.rc-more').nth(0).click(); a.wait(); P.click('#actionsList .danger'); a.wait(300); P.click('#btnConfirmYes'); a.wait(300); a.check('eliminar la quita', P.locator('.rt-row').count()==2, ev("routines.map(r=>r.name).join()"))
+f=ev("groupByDate(records)[1][0]"); P.click('.rs-row >> nth=1'); a.wait(400)
+r=ev(f"(() => {{ const c=document.querySelector('[data-day=\"{f}\"]'); return [c.classList.contains('open'), c.getBoundingClientRect().top, document.querySelector('.app-header').getBoundingClientRect().bottom]; }})()")
+a.check('tocar una sesión la abre en Historial', r[0] and r[1]>=r[2] and P.locator('.day-card.open').count()==1, r)
+P.click('.day-card.open .day-head'); a.wait(); a.check('20 entrenos en menos de 3 pantallas', pant()<3, f'{pant():.2f} pantallas, {P.locator(".day-card").count()} días')
+P.fill('#historySearch','press banca'); a.wait(); a.check('buscar muestra las series', P.locator('.day-card.open').count()==P.locator('.day-card').count()>0); P.click('#btnClearSearch'); a.wait()
+a.check('al limpiar se cierran', P.locator('.day-card.open').count()==0); P.click('.day-head >> nth=0'); a.wait(); P.click('.hx-set >> nth=0'); a.wait(); a.check('editar una serie', P.is_visible('#sheetEditSet')); back()
+P.click('#btnModeTable'); a.wait(); a.check('la tabla sigue', P.locator('#tablaBody tr').count()==ev('records.length')); P.click('#btnModeCards'); P.click('#btnHeaderBack'); a.wait(); a.check('la flecha vuelve a Entrenar', ev('activeTab')=='entrenar')
+ev("""async()=>{const l=[];for(let i=50;i<85;i++)l.push({id:'z'+i,fecha:shiftISO(todayISO(),-i),ejercicio:'Press Banca',peso:50,reps:8,createdAt:i});window.__r=records;records=records.concat(l);}"""); P.click('#btnAllHistory'); a.wait(); a.check('historial largo por partes', P.locator('.day-card').count()==20 and P.is_visible('#btnMoreHistory')); P.click('#btnMoreHistory'); a.wait(); a.check('Ver más días', P.locator('.day-card').count()==40); ev("records=window.__r"); back()
+P.click('#btnGoBuildSession'); a.wait(); a.check('Por músculos: pantalla propia', P.inner_text('#headerTitle')=='Arma tu sesión' and not P.is_visible('[data-subnav]') and 'active' in P.get_attribute('.nav-btn[data-tab="entrenar"]','class'))
+ev("onMuscleTap('pectoral')"); P.click('#btnBuildSession'); a.wait(); P.click('#btnMusclePickCreate'); a.wait(500); a.check('arma la sesión y queda en Entrenar', ev('activeTab')=='entrenar' and P.is_visible('#sheetRoutine')); back()
+P.click('#btnGoBuildSession'); nav('progreso'); a.check('tocar Progreso sale del modo', not ev('multiMode') and P.is_visible('[data-subnav]'))
+
+# --- Progreso
+P.click('[data-subtab="musculos"]'); P.click('[data-range="rank"]'); a.wait()
+c1=ev("[...document.querySelectorAll('#bodyMap .bm-muscle')].map((e)=>e.getAttribute('style')+e.innerHTML.slice(0,80)).join().length"); a.check('una sola figura', P.locator('#view-musculos svg.bodymap-svg').count()==1, P.locator('#view-musculos svg.bodymap-svg').count())
+a.check('rango, escalera y lo que te frena', P.is_visible('.or-tier') and P.locator('.or-ladder li').count()==8 and P.locator('#rankLow .rank-row').count()==3 and 'faltan' in P.inner_text('#rankLow'))
+h1=ev("document.getElementById('bodyMap').innerHTML"); P.click('[data-range="7"]'); a.wait(); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and not P.is_visible('.or-ladder') and P.is_visible('#muscleHelp')); P.click('[data-range="rank"]')
+P.click('#muscleList .rank-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==7); back()
+P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and 'Hacia 74 kg' in P.inner_text('#bodyGoal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
+P.click('#bodyLogList .history-item >> nth=0'); a.wait(); a.check('editar una medición', P.is_visible('#btnDeleteBodyEntry')); back()
+
+# --- Meta
+P.click('#bodyGoal [data-food-goal]'); a.wait(300)
+def vis(): return ev("(() => { const b=document.querySelector('#goalNow b').getBoundingClientRect(), p=document.querySelector('.goal-panel').getBoundingClientRect(), s=document.getElementById('btnGoalSave').getBoundingClientRect(); return b.top>=p.top && b.bottom<=innerHeight && s.bottom<=innerHeight+1 && s.top>b.bottom; })()")
+v=[]; alto=ev("document.querySelector('.goal-panel').scrollHeight")
+for y in range(0,int(alto),250): ev(f"document.querySelector('.goal-panel').scrollTop={y}"); a.wait(40); v.append(vis())
+a.check('calorías y Guardar siempre a la vista', all(v) and len(v)>2, v)
+k=P.inner_text('#goalNow b >> nth=0'); P.eval_on_selector('#goalRate',"e=>{e.value=0.3;e.dispatchEvent(new Event('input',{bubbles:true}))}"); a.wait(80); a.check('el slider mueve el número de arriba', P.inner_text('#goalNow b >> nth=0')!=k, (k,P.inner_text('#goalNow b >> nth=0'))); back()
+
+# --- Perfil: todo sigue y se llega
+nav('ajustes')
+donde={'pfDatos':['[data-sex="male"]','#profileBirthYear','#profileHeight'],'pfEquipo':['#equipmentChips .eqchip'],'pfRutinas':['#btnOpenManageExercises','#btnRestoreRoutines'],
+ 'pfRespaldo':['#btnExportarJson','label[for=inputImportJson]','#btnExportarCsv','label[for=inputImportCsv]'],'pfUpdate':['#btnBuscarUpdate','#repoInput'],'pfPantalla':['#toggleKeepAwake + .slider','#toggleHaptics + .slider','[data-theme-choice="charcoal"]'],'pfFuentes':[]}
+for sec,sels in donde.items():
+    P.click(f'#{sec} summary'); a.wait(80); a.check(f'{sec} abre con todo', all(P.is_visible(f'#{sec} {x}') for x in sels) and P.locator('details.pf[open]').count()==1)
+P.click('#pfDatos summary'); P.fill('#profileHeight','180'); P.press('#profileHeight','Tab'); a.wait(); a.check('cambiar la estatura actualiza Perfil', '180 cm' in P.inner_text('#pfDatosSub') and ev('profile.heightCm')==180); P.fill('#profileHeight','178'); P.press('#profileHeight','Tab')
+P.click('#pfSemana'); a.wait(); P.click('[data-streak-kind="train"][data-streak-step="1"]'); a.wait(); a.check('días de entreno desde Mi semana', ev('weekGoal')==4 and '4 entrenos' in P.inner_text('#pfSemanaSub'), P.inner_text('#pfSemanaSub')); P.click('[data-streak-kind="train"][data-streak-step="-1"]'); a.wait(); back()
+ev("void (settings.lastBackupAt=0, renderBackupStatus())"); a.check('respaldo pendiente se nota', 'has-dot' in P.get_attribute('.nav-btn[data-tab="ajustes"]','class') and 'Nunca' in P.inner_text('#pfRespaldoSub')); nav('comida'); ev('goToBackup()'); a.wait(500); a.check('el aviso lleva al respaldo', P.is_visible('#btnExportarJson') and ev('activeTab')=='ajustes'); ev("void (settings.lastBackupAt=Date.now(), renderBackupStatus())")
+
+# --- Estados de Hoy
+ev("async()=>{ fasting.noticeSeen=true; await startSessionFromRoutine(routines[0]); }"); a.wait(300); a.check('empezar lleva a la sesión', P.is_visible('#sessionView') and P.inner_text('#headerSubtitle')=='en curso')
+g=ev("(() => { scrollTo(0,300); return [document.querySelector('.sv-head').getBoundingClientRect().top, document.querySelector('.app-header').getBoundingClientRect().bottom]; })()"); a.check('la barra de la sesión queda pegada al título', abs(g[0]-g[1])<1.5, g)
+nav('comida'); a.check('Hoy muestra el entreno en curso', 'en curso' in P.inner_text('#todayRows').lower()); P.click('[data-today="train-go"]'); a.wait(); a.check('Seguir vuelve a la sesión', P.is_visible('#sessionView'))
+P.reload(); a.wait(900); a.check('con una sesión abierta la app parte ahí', ev('activeTab')=='entrenar' and P.is_visible('#sessionView')); ev("async()=>{ session=null; await saveSession(); renderTrain(); }")
+P.reload(); a.wait(900); a.check('sin sesión parte en Hoy', ev('activeTab')=='comida' and P.is_visible('#foodMeals'))
+ev("async()=>{ const it=routines[0].items; records=records.concat(it.map((x,i)=>({id:'h'+i,fecha:todayISO(),ejercicio:x.name,peso:20,reps:8,createdAt:Date.now()+i}))); renderFood(); }"); a.check('ya entrenaste hoy', 'listo' in P.inner_text('#todayRows') and P.locator('[data-today="train-go"]').count()==0, P.inner_text('.td-row >> nth=1').replace('\n',' | '))
+ev("async()=>{ bodyLog=[{id:'x',fecha:shiftISO(todayISO(),-9),peso:78,grasa:null,musculo:null,cintura:null}]; renderFood(); }"); a.check('recuerda pesarse', 'Toca pesarte' in P.inner_text('#todayRows'), P.inner_text('.td-row >> nth=2').replace('\n',' | '))
+
+# --- Bordes: ningún texto pegado a su tarjeta y nada se sale
+CARDS=".week-card,.ml-card,.td-row,.mission,.rt-row,.rs-row,.day-card,.or-card,.body-hero,.chart-card,.pf,.pf-goal,.qa-btn"
+PEGADO=f"""() => {{ const bad=[]; const nx=innerWidth; document.querySelectorAll('.view.active {CARDS.replace(',',', .view.active ')}').forEach((c) => {{ const r=c.getBoundingClientRect(); if(!r.width) return;
+  const w=document.createTreeWalker(c,4); let n; while((n=w.nextNode())) {{ if(!n.data.trim()) continue; if(n.parentElement.closest('svg')) continue; const g=document.createRange(); g.selectNodeContents(n); for(const q of g.getClientRects()) {{ if(q.width<2) continue; if(q.left-r.left<7 || r.right-Math.min(q.right,n.parentElement.getBoundingClientRect().right)<3) bad.push(n.data.trim().slice(0,30)+' '+Math.round(q.left-r.left)); }} }} }}); return bad.slice(0,4); }}"""
+for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo','ajustes'):
+    ev(f"switchTab('{t}')"); a.wait(200)
+    if t=='ajustes': ev("document.querySelectorAll('details.pf').forEach((d)=>d.open=true)"); a.wait(100)
+    if t=='historial': ev("document.querySelectorAll('.day-head').forEach((d,i)=>i<2&&d.click())")
+    TAP="() => { const bad=[]; document.querySelectorAll('.view.active button, .view.active summary, .view.active .file-btn, .view.active select, .view.active input:not([type=file])').forEach((b) => { if (b.closest('details:not([open])') && !b.closest('summary')) return; let r=b.getBoundingClientRect(); if(r.width<4||r.height<4||b.disabled) return; if (b.matches('.switch input')) return; b.scrollIntoView({block:'center',inline:'nearest'}); r=b.getBoundingClientRect(); const x=r.left+r.width/2; if(x<0||x>innerWidth) return; const e=document.elementFromPoint(x,r.top+r.height/2); if(!e||!(b===e||b.contains(e)||e.contains(b)&&e.tagName==='LABEL')) bad.push((b.id||b.className||b.textContent).slice(0,40)+' tapado por '+(e&&(e.className.baseVal??e.className)||e&&e.tagName)); }); scrollTo(0,0); return [...new Set(bad)].slice(0,5); }"
+    tap=P.evaluate(TAP)
+    if t=='ajustes':
+        for sec in donde:
+            ev(f"void (document.getElementById('{sec}').open=true)"); a.wait(120); tap+=P.evaluate(TAP)
+    a.check(f'{t}: todo se puede tocar', not tap, tap)
+    p=P.evaluate(PEGADO); w=ev('document.documentElement.scrollWidth-innerWidth'); a.check(f'{t}: textos con margen y sin desborde', not p and w<=0, (p,w))
+a.end()
