@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '2.7.2';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -780,7 +780,7 @@ function renderProgress() {
     }
   }
 
-  renderProgressRank(selectedExerciseFilter, bestRM);
+  renderProgressRank(selectedExerciseFilter);
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
   document.getElementById('kpiMaxPeso').textContent = maxPesoRow ? `${formatKg(maxPesoRow.peso)} kg` : '—';
@@ -876,19 +876,23 @@ function renderProgress() {
 }
 
 /** Rango del ejercicio elegido (si tiene tabla) y cuánto falta para el siguiente. */
-function renderProgressRank(exName, bestRM) {
+function renderProgressRank(exName) {
   const el = document.getElementById('progressRank');
   const S = window.WTStandards;
-  const liftId = S ? S.liftIdFor(exName, foldText) : null;
+  let liftId = S ? S.liftIdFor(exName, foldText) : null;
   const ctx = liftId && typeof rankContext === 'function' ? rankContext() : null;
-  const mine = ctx ? bestByLift().get(liftId) : null;
-  if (S && liftId && S.LIFTS[liftId].reps) bestRM = mine ? { rm: mine.e1rm } : null;
-  if (!liftId || !ctx || !bestRM) {
+  // La mejor marca de este ejercicio en la unidad de su tabla (kilos o repeticiones)
+  let sc = null;
+  let mark = null;
+  if (ctx) bestByLift(records.filter((r) => r.ejercicio === exName)).forEach((b, id) => {
+    const s = S.score(id, b.e1rm, ctx.bw, ctx.sex, ctx.age);
+    if (sc === null || s > sc) { sc = s; liftId = id; mark = b.e1rm; }
+  });
+  if (mark === null) {
     el.classList.add('hidden');
     el.innerHTML = '';
     return;
   }
-  const sc = S.score(liftId, bestRM.rm, ctx.bw, ctx.sex, ctx.age);
   const tier = S.tierFor(sc);
   const next = S.TIERS.find((t) => t.min > sc);
   const nextKg = next ? S.kgForScore(liftId, next.min, ctx.bw, ctx.sex, ctx.age) : null;
@@ -900,7 +904,7 @@ function renderProgressRank(exName, bestRM) {
     <div class="pr-body">
       <p class="pr-tier">${tier.name}</p>
       <div class="xp-bar tier"><i style="width:${pct}%;--b1:${tier.color};--b2:${tier.color}"></i></div>
-      <p class="caption">${next ? `${next.name} con ${goalText(liftId, nextKg)} (te faltan ${missingText(liftId, nextKg - bestRM.rm)})` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
+      <p class="caption">${next ? `${next.name} con ${goalText(liftId, nextKg)} (te faltan ${missingText(liftId, nextKg - mark)})` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
     </div>`;
   el.classList.remove('hidden');
 }

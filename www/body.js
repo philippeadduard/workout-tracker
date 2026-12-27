@@ -132,13 +132,14 @@ function deleteBodyEntry() {
 // =====================================================================
 
 /** Mejor 1RM estimado (series de 1 a 12 reps) por ejercicio de referencia. */
-function bestByLift() {
+function bestByLift(list = records) {
   const best = new Map();
   const bw = currentBodyweight();
-  for (const r of records) {
-    const id = STD().liftIdFor(r.ejercicio, foldText);
-    if (!id) continue;
-    const rm = STD().mark(id, r.peso, r.reps, bw, calcular1RM);
+  for (const r of list) {
+    const lift = STD().liftForSet(r.ejercicio, r.peso, foldText);
+    if (!lift) continue;
+    const { id } = lift;
+    const rm = STD().mark(id, lift.kg, r.reps, bw, calcular1RM);
     if (rm === null) continue;
     const cur = best.get(id);
     if (!cur || rm > cur.e1rm) best.set(id, { e1rm: rm, rec: r });

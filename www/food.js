@@ -649,18 +649,25 @@ function renderFoodDay() {
       ${target ? `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${Math.min(100, Math.round((value / target) * 100))}%"></i></div>` : ''}
     </div>`;
   };
+  const macro = (cls, name, value, target) => `<div class="fd-macro ${cls}">
+      <p><span>${name}</span><b>${fmtInt(value)}</b>${target ? ` de ${fmtInt(target)}` : ''} g</p>
+      ${target ? `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${Math.min(100, Math.round((value / target) * 100))}%"></i></div>` : ''}
+    </div>`;
   document.getElementById('foodDay').innerHTML = `
     <section class="week-card food-card" aria-label="Resumen del día">
       <div class="fd-meters">
         ${meter('kcal', 'Calorías', t.kcal, goal && goal.kcal, 'kcal', { none: 'anotadas', left: 'quedan de', exact: 'justo en tu meta', over: 'sobre tu meta de' })}
         ${meter('prot', 'Proteína', t.p, goal && goal.protein, 'g prot', { none: 'anotados', left: 'faltan de', exact: 'meta cumplida', over: 'cumplida, meta de' })}
       </div>
+      <div class="fd-macros">
+        ${macro('carb', 'Carbos', t.c, goal && goal.carb)}
+        ${macro('fat', 'Grasas', t.f, goal && goal.fat)}
+      </div>
       ${goal
-    ? `<div class="fd-foot"><p class="caption">Llevas ${fmtInt(t.kcal)} kcal y ${fmtInt(t.p)} g de proteína<br>Carbos ${fmtInt(t.c)}${goal.carb ? ` de ${fmtInt(goal.carb)}` : ''} g, grasas ${fmtInt(t.f)}${goal.fat ? ` de ${fmtInt(goal.fat)}` : ''} g</p>
+    ? `<div class="fd-foot"><p class="caption">Llevas ${fmtInt(t.kcal)} kcal y ${fmtInt(t.p)} g de proteína</p>
         <button type="button" class="btn-text small" data-food-goal>Meta</button></div>
         ${goalAdjustHtml(goal)}`
-    : `<p class="caption">Carbos ${fmtInt(t.c)} g, grasas ${fmtInt(t.f)} g</p>
-        <button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>`}
+    : `<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>`}
     </section>`;
 }
 
@@ -696,7 +703,7 @@ function renderFoodAverage() {
   const days = new Set(list.map((e) => e.fecha)).size;
   const t = sumEntries(list);
   document.getElementById('foodAvg').textContent = days
-    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal y ${fmtInt(t.p / days)} g de proteína al día.` : '';
+    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal al día, con ${fmtInt(t.p / days)} g de proteína, ${fmtInt(t.c / days)} de carbos y ${fmtInt(t.f / days)} de grasas.` : '';
 }
 
 function renderFood() {

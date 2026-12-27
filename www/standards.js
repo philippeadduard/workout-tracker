@@ -75,6 +75,7 @@
     },
     calf: {
       name: 'Elevación De Gemelos Con Barra',
+      zero: 'calfBw',
       male: M([[50, 22, 45, 78, 120, 169], [60, 32, 59, 96, 143, 196], [70, 42, 72, 113, 163, 219], [80, 52, 85, 129, 182, 241], [90, 61, 97, 144, 199, 261], [100, 70, 108, 157, 215, 279], [110, 79, 119, 170, 231, 297], [120, 87, 130, 183, 245, 313], [140, 103, 149, 206, 271, 343]]),
       female: M([[40, 14, 31, 55, 87, 125], [50, 19, 39, 66, 101, 141], [60, 24, 46, 75, 112, 154], [70, 29, 52, 84, 122, 166], [80, 34, 58, 91, 131, 176], [90, 38, 64, 98, 140, 186], [100, 42, 69, 105, 147, 195], [120, 50, 79, 116, 161, 211]])
     },
@@ -224,30 +225,85 @@
       dumbbell: true,
       male: M([[50, 8, 13, 20, 28, 36], [60, 12, 17, 25, 34, 43], [70, 15, 21, 29, 39, 49], [80, 18, 25, 34, 44, 54], [90, 21, 28, 38, 48, 59], [100, 24, 32, 41, 52, 64], [110, 26, 35, 45, 56, 68], [120, 29, 38, 48, 60, 73], [140, 34, 43, 55, 67, 80]]),
       female: M([[40, 5, 8, 12, 17, 22], [50, 6, 10, 14, 19, 25], [60, 7, 11, 16, 22, 28], [70, 9, 13, 18, 24, 30], [80, 10, 14, 19, 26, 32], [90, 11, 15, 21, 27, 34], [100, 12, 16, 22, 29, 36], [110, 13, 17, 23, 30, 37], [120, 14, 19, 25, 32, 39]])
+    },
+
+    // v2.7.2. zero: tabla que se usa cuando la serie va sin kilos
+    calfDb: {
+      name: 'Elevación De Gemelos',
+      dumbbell: true,
+      zero: 'calfBw',
+      male: M([[50, 3, 11, 23, 40, 61], [60, 5, 14, 28, 47, 69], [70, 7, 17, 33, 53, 76], [80, 9, 21, 37, 58, 83], [90, 12, 24, 41, 63, 89], [100, 14, 27, 45, 68, 94], [110, 15, 29, 48, 72, 99], [120, 17, 32, 52, 76, 104], [140, 21, 37, 58, 84, 113]]),
+      female: M([[40, 3, 9, 17, 29, 43], [50, 4, 10, 20, 32, 46], [60, 5, 12, 21, 34, 49], [70, 6, 13, 23, 36, 51], [80, 7, 14, 25, 38, 54], [90, 7, 15, 26, 40, 56], [100, 8, 16, 27, 41, 57], [110, 9, 17, 28, 43, 59], [120, 9, 18, 29, 44, 60]])
+    },
+    calfBw: {
+      name: 'Elevación De Gemelos Sin Peso',
+      reps: true,
+      male: M([[50, 7, 35, 75, 124, 180], [60, 7, 32, 68, 111, 159], [70, 7, 30, 62, 100, 143], [80, 6, 27, 56, 91, 130], [90, 6, 25, 52, 84, 119], [100, 5, 23, 48, 77, 110], [110, 5, 21, 44, 72, 102], [120, 4, 20, 41, 67, 95], [140, 2, 17, 36, 59, 84]]),
+      female: M([[40, 0.5, 17, 50, 93, 142], [50, 0.5, 18, 47, 84, 126], [60, 0.5, 17, 44, 77, 114], [70, 0.5, 17, 41, 71, 104], [80, 0.5, 16, 38, 65, 95], [90, 0.5, 15, 35, 60, 88], [100, 0.5, 14, 33, 56, 81], [110, 0.5, 13, 31, 52, 76], [120, 0.5, 11, 29, 49, 71]])
+    },
+    // Tabla de la máquina sentado: la carga sobre las rodillas es la misma
+    calfSeated: {
+      name: 'Elevación De Gemelos Sentado Con Barra',
+      male: M([[50, 14, 33, 61, 98, 141], [60, 20, 41, 73, 112, 158], [70, 26, 50, 83, 126, 174], [80, 31, 57, 93, 138, 188], [90, 37, 64, 102, 149, 201], [100, 42, 71, 111, 159, 213], [110, 47, 78, 119, 169, 224], [120, 51, 84, 126, 178, 235], [140, 61, 95, 140, 194, 254]]),
+      female: M([[40, 8, 23, 49, 83, 125], [50, 11, 29, 56, 93, 137], [60, 14, 34, 63, 102, 147], [70, 17, 38, 69, 109, 156], [80, 20, 42, 74, 116, 164], [90, 22, 46, 79, 122, 171], [100, 25, 49, 84, 128, 178], [110, 27, 52, 88, 133, 184], [120, 29, 55, 92, 138, 190]])
+    },
+    shrug: {
+      name: 'Encogimientos Con Barra',
+      male: M([[50, 19, 39, 68, 106, 149], [60, 30, 55, 89, 130, 178], [70, 42, 70, 108, 154, 205], [80, 53, 85, 126, 175, 230], [90, 65, 99, 143, 195, 253], [100, 76, 113, 159, 214, 274], [110, 86, 126, 175, 232, 294], [120, 97, 138, 190, 249, 313], [140, 117, 162, 217, 281, 349]]),
+      female: M([[40, 7, 20, 40, 68, 102], [50, 12, 28, 51, 82, 119], [60, 17, 35, 61, 95, 134], [70, 22, 42, 71, 106, 147], [80, 27, 49, 79, 117, 159], [90, 31, 55, 87, 126, 170], [100, 36, 61, 94, 135, 181], [110, 40, 66, 101, 143, 190], [120, 44, 72, 108, 151, 199]])
+    },
+    dbIncline: {
+      name: 'Press Inclinado Con Mancuernas',
+      dumbbell: true,
+      male: M([[50, 10, 16, 24, 32, 42], [60, 14, 21, 29, 39, 49], [70, 18, 25, 34, 45, 56], [80, 22, 29, 39, 50, 62], [90, 25, 33, 44, 55, 68], [100, 28, 37, 48, 60, 73], [110, 31, 41, 52, 65, 78], [120, 34, 44, 56, 69, 83], [140, 40, 51, 63, 77, 91]]),
+      female: M([[40, 4, 8, 13, 20, 27], [50, 6, 10, 16, 23, 31], [60, 7, 12, 19, 26, 35], [70, 9, 14, 21, 29, 38], [80, 10, 16, 23, 31, 41], [90, 12, 18, 25, 34, 43], [100, 13, 19, 27, 36, 46], [110, 14, 20, 28, 38, 48], [120, 15, 22, 30, 40, 50]])
+    },
+    dbFly: {
+      name: 'Aperturas Con Mancuernas',
+      dumbbell: true,
+      male: M([[50, 3, 8, 15, 24, 34], [60, 5, 10, 18, 28, 39], [70, 7, 13, 21, 31, 43], [80, 8, 15, 24, 35, 47], [90, 10, 17, 26, 38, 51], [100, 11, 19, 29, 41, 54], [110, 13, 20, 31, 43, 57], [120, 14, 22, 33, 46, 60], [140, 17, 25, 37, 51, 65]]),
+      female: M([[40, 3, 5, 9, 14, 20], [50, 3, 6, 10, 16, 22], [60, 4, 7, 11, 17, 23], [70, 4, 8, 12, 18, 24], [80, 5, 8, 13, 19, 26], [90, 5, 9, 14, 20, 27], [100, 6, 10, 15, 21, 27], [110, 6, 10, 15, 21, 28], [120, 7, 11, 16, 22, 29]])
+    },
+    dbTriExt: {
+      name: 'Extensión De Tríceps Sobre La Cabeza',
+      dumbbell: true,
+      male: M([[50, 2, 6, 12, 22, 33], [60, 3, 8, 16, 26, 38], [70, 5, 10, 19, 30, 42], [80, 6, 12, 22, 33, 47], [90, 7, 14, 24, 37, 51], [100, 9, 16, 27, 40, 54], [110, 10, 18, 29, 43, 58], [120, 12, 20, 32, 45, 61], [140, 14, 24, 36, 51, 67]]),
+      female: M([[40, 2, 5, 9, 14, 20], [50, 3, 6, 10, 16, 22], [60, 3, 7, 11, 17, 24], [70, 4, 7, 12, 18, 25], [80, 4, 8, 13, 20, 27], [90, 5, 9, 14, 21, 28], [100, 5, 10, 15, 22, 29], [110, 6, 10, 16, 23, 30], [120, 6, 11, 16, 23, 31]])
     }
   };
 
-  // Otros nombres de ejercicio que usan la misma tabla
-  const ALIASES = { 'Zancadas Caminando Con Mancuernas': 'dbLunge' };
+  // Otros nombres de ejercicio que usan la misma tabla. Son variantes iguales o más difíciles,
+  // así que nunca inflan el rango. TIMES: con una mancuerna en cada rodilla la carga es doble.
+  const ALIASES = {
+    'Zancadas Caminando Con Mancuernas': 'dbLunge',
+    'Remo Pendlay': 'row',
+    'Remo Con Pecho Apoyado': 'dbBentRow',
+    'Elevación De Gemelos A Una Pierna': 'calfDb',
+    'Elevación De Gemelos Sentado Con Mancuernas': 'calfSeated',
+    'Elevación De Gemelos TRX': 'calfBw'
+  };
+  const TIMES = { 'Elevación De Gemelos Sentado Con Mancuernas': 2 };
+  const TOP_REPS = 12; // Brzycki deja de ser confiable: una serie más larga cuenta como de 12
 
   // Qué ejercicios de referencia definen el rango de cada músculo
   // Cada músculo se mide solo con ejercicios donde ese músculo es el que limita el peso.
   // Antes se usaban también básicos (p. ej. peso muerto para antebrazos o sentadilla para
   // aductores), y un buen básico inflaba el rango de músculos que casi no trabajan.
   const MUSCLE_LIFTS = {
-    pectoral: ['bench', 'dbBench', 'pushUps'],
+    pectoral: ['bench', 'dbBench', 'dbIncline', 'dbFly', 'pushUps'],
     deltFront: ['ohp', 'dbShoulder', 'dbSeated'],
     deltLateral: ['latRaise'],
     deltRear: ['reverseFly'],
-    triceps: ['closeGrip', 'skull', 'diamond'],
+    triceps: ['closeGrip', 'skull', 'dbTriExt', 'diamond'],
     dorsales: ['row', 'dbRow', 'dbBentRow', 'pullUps', 'chinUps', 'neutralPull'],
-    trapecio: ['dbShrug'],
+    // Es trapecio y romboides: los remos también lo miden
+    trapecio: ['row', 'dbBentRow', 'shrug', 'dbShrug'],
     biceps: ['curl', 'dbCurl', 'hammer'],
     antebrazos: ['hammer'],
     cuadriceps: ['squat', 'frontSquat', 'goblet', 'bulgarian', 'dbSquat', 'dbLunge', 'pistol', 'airSquat'],
     isquios: ['rdl', 'dbRdl'],
     gluteos: ['hipThrust', 'rdl'],
-    gemelos: ['calf'],
+    gemelos: ['calf', 'calfDb', 'calfSeated', 'calfBw'],
     lumbares: ['deadlift', 'rdl', 'dbDeadlift'],
     abdominales: ['legRaise']
     // oblicuos y aductores: no hay un estándar con carga confiable
@@ -306,12 +362,22 @@
     return null;
   }
 
+  /** Tabla y kilos con que cuenta una serie, o null si el ejercicio no tiene tabla. */
+  function liftForSet(exerciseName, kg, foldFn) {
+    let id = liftIdFor(exerciseName, foldFn);
+    if (!id) return null;
+    if (!(kg > 0) && T[id].zero) id = T[id].zero;
+    const f = foldFn(exerciseName);
+    const twice = Object.keys(TIMES).find((n) => foldFn(n) === f);
+    return { id, kg: twice ? kg * TIMES[twice] : kg };
+  }
+
   /**
    * Marca de una serie en la unidad de su tabla: 1RM en kg o repeticiones sin peso.
    * En dominadas con lastre, cuántas saldrían sin él (Brzycki sobre cuerpo + lastre).
    */
   function mark(liftId, kg, reps, bw, oneRm) {
-    if (!T[liftId].reps) return oneRm(kg, reps);
+    if (!T[liftId].reps) return oneRm(kg, Math.min(reps, TOP_REPS));
     if (T[liftId].hang && kg > 0 && bw) {
       const rm = oneRm(bw + kg, reps);
       if (rm !== null) return Math.max(reps, Math.floor(37 - (36 * bw) / rm));
@@ -359,5 +425,5 @@
     return v / ageFactor(age);
   }
 
-  global.WTStandards = { LIFTS: T, MUSCLE_LIFTS, TIERS, ageFactor, liftIdFor, mark, thresholds, score, tierFor, kgForScore };
+  global.WTStandards = { LIFTS: T, MUSCLE_LIFTS, TIERS, ageFactor, liftIdFor, liftForSet, mark, thresholds, score, tierFor, kgForScore };
 })(window);

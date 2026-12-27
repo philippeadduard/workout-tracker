@@ -165,6 +165,7 @@ function goalCardHtml() {
   return `<section class="pf-goal">
     <div class="pf-goal-head"><h2>Tu meta</h2><button type="button" class="btn-text small" data-food-goal>Cambiar</button></div>
     <div class="pf-goal-num"><p><b>${fmtInt(goal.kcal)}</b> kcal</p><p><b>${fmtInt(goal.protein)}</b> g prot</p></div>
+    ${goal.carb ? `<div class="pf-goal-num small"><p><b>${fmtInt(goal.carb)}</b> g carbos</p><p><b>${fmtInt(goal.fat)}</b> g grasas</p></div>` : ''}
     <p class="caption">${goalSummaryText()}</p>
   </section>`;
 }

@@ -13,6 +13,14 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.7.2
+
+- **Gemelos:** todas sus variantes suman al rango (mancuernas, a una pierna, sentado, TRX y sin peso).
+- **Trapecio y romboides:** los remos y los encogimientos con barra ahora suman.
+- **Series largas:** las de más de 12 reps no contaban para el rango; ahora cuentan como de 12.
+- **Macros:** carbohidratos y grasas con su propia barra en Hoy, y también en tu meta y en el promedio de la semana.
+- **Push completo:** press inclinado, aperturas con mancuernas y extensión de tríceps también suman.
+
 ## Novedades de la v2.7.1
 
 - **38 ejercicios nuevos**, 147 en total: dominadas y colgado de la barra, más flexiones, pierna sin peso, mancuernas y abdominales. Las dominadas cuentan como peso corporal; en kilos va solo el lastre.
