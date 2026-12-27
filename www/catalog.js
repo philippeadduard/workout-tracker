@@ -165,7 +165,51 @@
     E('Escaladores', ['abdominales'], ['deltFront', 'oblicuos'], ['corporal']),
     E('Plancha Lateral', ['oblicuos'], ['abdominales'], ['corporal'], { unit: 's' }),
     E('Hiperextensiones En Banco', ['lumbares', 'gluteos'], ['isquios'], ['banco']),
-    E('Bird Dog', ['lumbares'], ['gluteos', 'abdominales'], ['corporal'])
+    E('Bird Dog', ['lumbares'], ['gluteos', 'abdominales'], ['corporal']),
+
+    // v2.7.1. Colgado de una barra fija: cuenta como peso corporal; los kilos son el lastre
+    E('Dominadas', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['corporal'], { compound: true }),
+    E('Dominadas Supinas', ['dorsales', 'biceps'], ['trapecio', 'antebrazos'], ['corporal'], { compound: true }),
+    E('Dominadas Neutras', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['corporal'], { compound: true }),
+    E('Dominadas Negativas', ['dorsales'], ['biceps', 'trapecio'], ['corporal'], { compound: true }),
+    E('Elevación De Piernas Colgado', ['abdominales'], ['oblicuos', 'antebrazos'], ['corporal']),
+    E('Rodillas Al Pecho Colgado', ['abdominales'], ['antebrazos'], ['corporal']),
+    E('Colgarse De La Barra', ['antebrazos'], ['dorsales'], ['corporal'], { unit: 's' }),
+    E('Remo Invertido', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['barra'], { compound: true }),
+    // Flexiones
+    E('Flexiones Inclinadas', ['pectoral'], ['triceps', 'deltFront'], ['banco'], { compound: true }),
+    E('Flexiones Abiertas', ['pectoral'], ['deltFront', 'triceps'], ['corporal'], { compound: true }),
+    E('Flexiones De Rodillas', ['pectoral'], ['triceps', 'deltFront'], ['corporal'], { compound: true }),
+    E('Flexiones Arquero', ['pectoral'], ['triceps', 'deltFront', 'abdominales'], ['corporal'], { compound: true }),
+    E('Flexiones Profundas Con Mancuernas', ['pectoral'], ['triceps', 'deltFront'], ['mancuernas'], { compound: true }),
+    // Pierna sin peso
+    E('Sentadilla Libre', ['cuadriceps', 'gluteos'], ['aductores'], ['corporal'], { compound: true }),
+    E('Sentadilla Búlgara Sin Peso', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['banco'], { compound: true }),
+    E('Sentadilla Pistol', ['cuadriceps', 'gluteos'], ['aductores'], ['corporal'], { compound: true }),
+    E('Sentadilla Cosaca', ['aductores', 'cuadriceps'], ['gluteos'], ['corporal'], { compound: true }),
+    E('Sentadilla Con Salto', ['cuadriceps', 'gluteos'], ['gemelos'], ['corporal'], { compound: true }),
+    E('Sentadilla En La Pared', ['cuadriceps'], ['gluteos'], ['corporal'], { unit: 's' }),
+    E('Zancadas Sin Peso', ['cuadriceps', 'gluteos'], ['aductores'], ['corporal'], { compound: true }),
+    E('Zancada Inversa Sin Peso', ['gluteos', 'cuadriceps'], ['isquios', 'aductores'], ['corporal'], { compound: true }),
+    E('Puente De Glúteos A Una Pierna', ['gluteos'], ['isquios'], ['corporal']),
+    E('Hip Thrust A Una Pierna', ['gluteos'], ['isquios'], ['banco']),
+    E('Curl Nórdico', ['isquios'], ['gluteos'], ['corporal']),
+    E('Elevación De Gemelos Sin Peso', ['gemelos'], [], ['corporal']),
+    // Más con mancuernas
+    E('Sentadilla Con Mancuernas', ['cuadriceps', 'gluteos'], ['aductores'], ['mancuernas'], { compound: true }),
+    E('Zancadas Caminando Con Mancuernas', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['mancuernas'], { compound: true }),
+    E('Peso Muerto Con Mancuernas', ['isquios', 'gluteos', 'lumbares'], ['trapecio', 'antebrazos', 'cuadriceps'], ['mancuernas'], { compound: true }),
+    E('Puente De Glúteos Con Mancuerna', ['gluteos'], ['isquios'], ['mancuernas']),
+    E('Remo Inclinado Con Mancuernas', ['dorsales', 'trapecio'], ['deltRear', 'biceps', 'lumbares'], ['mancuernas'], { compound: true }),
+    E('Press De Hombros Sentado Con Mancuernas', ['deltFront', 'deltLateral'], ['triceps'], ['mancuernas', 'banco'], { compound: true }),
+    E('Remo Al Mentón Con Mancuernas', ['deltLateral', 'trapecio'], ['biceps'], ['mancuernas']),
+    E('Thruster Con Mancuernas', ['cuadriceps', 'deltFront'], ['gluteos', 'triceps'], ['mancuernas'], { compound: true }),
+    E('Curl Araña Con Mancuernas', ['biceps'], [], ['mancuernas', 'banco']),
+    E('Crunch Con Mancuerna', ['abdominales'], [], ['mancuernas']),
+    // Abdominales
+    E('Dead Bug', ['abdominales'], ['oblicuos'], ['corporal']),
+    E('Abdominales En V', ['abdominales'], [], ['corporal']),
+    E('Toques De Talón', ['oblicuos'], ['abdominales'], ['corporal'])
   ];
 
   // Rutinas para barra + mancuernas + banco + TRX. reps es texto (rango), rest en segundos.

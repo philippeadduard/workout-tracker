@@ -394,6 +394,15 @@ function renderPickerFilters() {
  * su músculo principal en el orden de la figura: pecho, hombros, brazos, espalda, piernas y
  * abdomen. Dentro de cada músculo, primero los básicos y luego por nombre.
  */
+/** Busca por palabras sueltas en el nombre y el equipo, sin importar plurales ni "con" / "de". */
+function matchesSearch(e, qFold) {
+  const name = foldText(e.name);
+  if (name.includes(qFold)) return true;
+  const text = `${name} ${e.equipment.map((id) => foldText(CAT().EQUIPMENT.find((x) => x.id === id)?.name || '')).join(' ')}`;
+  const words = qFold.split(/\s+/).filter((w) => w && !['con', 'de', 'en', 'a', 'la', 'el'].includes(w));
+  return words.length > 0 && words.every((w) => text.includes(w.length > 3 ? w.replace(/s$/, '') : w));
+}
+
 function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
   const shown = new Set(shownNames.map((n) => foldText(n)));
   const lastBy = new Map(statsList.filter((st) => st.last).map((st) => [foldText(st.name), st]));
@@ -410,7 +419,7 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
 
   const items = [...pool.values()].filter((e) =>
     !shown.has(foldText(e.name)) &&
-    (!qFold || foldText(e.name).includes(qFold)) &&
+    (!qFold || matchesSearch(e, qFold)) &&
     exerciseMatchesGroup(e.name)
   );
   if (!items.length) return 0;
@@ -1025,6 +1034,12 @@ function renderSession() {
 const FAIL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
 const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">${FAIL_ICON}Al fallo</span>`;
 
+/** Con el propio cuerpo: los kilos son solo el lastre. */
+const isBodyweightExercise = (name) => {
+  const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
+  return eq.length === 1 && eq[0] === 'corporal';
+};
+
 function isDumbbellExercise(name) {
   const cat = CAT().findExercise(name);
   const custom = customExercises.find((c) => CAT().foldName(c.name) === CAT().foldName(name));
@@ -1098,7 +1113,7 @@ function renderSessionExercise(ex, exIdx) {
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
         <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
-        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : 'kg'}</span><span role="columnheader">Reps</span><span></span>
+        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">Reps</span><span></span>
       </div>
     </div>
     <div class="sx-foot">
@@ -1587,7 +1602,7 @@ function renderMusclesRank() {
   if (ctx) {
     const p = document.createElement('p');
     p.className = 'caption source-note';
-    p.textContent = `Cada músculo suma de 0 a 5.000 puntos según tu mejor 1RM estimado frente a gente de tu sexo, peso (${formatKg(ctx.bw)} kg)${ctx.age && (ctx.age >= 40 || ctx.age < 21) ? ' y edad' : ''}. Tu rango es el promedio. Para que sea justo, anota series al fallo o cerca.`;
+    p.textContent = `Cada músculo suma de 0 a 5.000 puntos según tu mejor 1RM estimado (o repeticiones, en los ejercicios sin peso) frente a gente de tu sexo, peso (${formatKg(ctx.bw)} kg)${ctx.age && (ctx.age >= 40 || ctx.age < 21) ? ' y edad' : ''}. Tu rango es el promedio. Para que sea justo, anota series al fallo o cerca.`;
     list.appendChild(p);
   }
   syncMuscleControls();

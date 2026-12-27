@@ -248,7 +248,11 @@ const check = (label, cond, extra = '') => {
   ev("profile.sex = 'male'; bodyLog = [{ id: 'b1', fecha: '2026-12-01', peso: 80 }]");
   const rk = ev("muscleRank('pectoral')");
   check('con perfil hay rango de pectoral', rk.status === 'ok', JSON.stringify({ s: rk.status, t: rk.tier && rk.tier.name, lift: rk.liftName }));
-  check('abdominales sin tabla', ev("muscleRank('abdominales').status") === 'no-standard');
+  check('oblicuos sin tabla', ev("muscleRank('oblicuos').status") === 'no-standard');
+  check('tablas ordenadas y con ejercicio en el catálogo', ev(`Object.entries(${S}.LIFTS).every(([id, l]) => WTCatalog.findExercise(l.name) && Object.values(${S}.MUSCLE_LIFTS).some((x) => x.includes(id)) && ['male', 'female'].every((x) => l[x].every((r) => r.length === 6 && r.every((v, i) => i < 2 || i === 1 || v >= r[i - 1]))))`));
+  check('dominadas: 13 reps a 80 kg = Oro', ev(`${S}.score('pullUps', 13, 80, 'male', 25)`) === 3);
+  check('dominadas con lastre valen más reps', ev(`${S}.mark('pullUps', 20, 8, 80, calcular1RM)`) === 13 && ev(`${S}.mark('pullUps', 0, 15, 80, calcular1RM)`) === 15);
+  check('rango por reps sin peso', ev(`(() => { const keep = records; records = [{ id: 'dx', fecha: '2026-12-01', ejercicio: 'Dominadas', peso: 0, reps: 10 }, { id: 'lx', fecha: '2026-12-01', ejercicio: 'Elevación De Piernas Colgado', peso: 0, reps: 12 }]; const a = muscleRank('dorsales'), b = muscleRank('abdominales'); const t = nextTierText(a), l = rankLadderHtml('dorsales'); records = keep; return a.status === 'ok' && a.tier.id === 'plata' && b.status === 'ok' && t.includes('3 reps') && !t.includes('kg') && l.includes('Faltan 3 reps'); })()`));
 
   ev("muscleRange = 'rank'; switchTab('musculos')");
   await sleep(80);
@@ -262,6 +266,8 @@ const check = (label, cond, extra = '') => {
   ev("pickerGroupFilter = 'all'; pickerMode = 'session-add'; renderExercisePickerList('')");
   const heads = [...window.document.querySelectorAll('#pickerList .picker-group')].map(h => h.textContent);
   check('selector agrupado por músculo en orden', heads[0] === 'Pectoral' && heads.includes('Bíceps') && heads.indexOf('Pectoral') < heads.indexOf('Gemelos'), heads.slice(0,4).join('|'));
+  check('catálogo sin repetidos y con músculos y equipo válidos', ev(`(() => { const C = WTCatalog; const n = C.EXERCISES.map((e) => foldText(e.name)); return new Set(n).size === n.length && C.EXERCISES.every((e) => [...e.primary, ...e.secondary].every((id) => C.muscle(id)) && e.equipment.every((id) => C.EQUIPMENT.some((x) => x.id === id))); })()`));
+  check('buscar en plural y por equipo', ev(`['sentadillas bulgaras con mancuerna', 'dominada', 'flexiones con mancuernas'].every((q) => WTCatalog.EXERCISES.some((e) => matchesSearch(e, q))) && !WTCatalog.EXERCISES.some((e) => matchesSearch(e, 'xyz')) && !matchesSearch(WTCatalog.findExercise('Dominadas'), 'con')`));
   check('catálogo con más de 100 ejercicios', ev('WTCatalog.EXERCISES.length') > 100);
   check('nav: 4 pestañas y el botón +', window.document.querySelectorAll('.nav-btn').length === 4 && Boolean($('btnQuickAdd')));
   ev("switchTab('historial')");

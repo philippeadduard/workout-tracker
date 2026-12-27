@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.7.1';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -881,6 +881,8 @@ function renderProgressRank(exName, bestRM) {
   const S = window.WTStandards;
   const liftId = S ? S.liftIdFor(exName, foldText) : null;
   const ctx = liftId && typeof rankContext === 'function' ? rankContext() : null;
+  const mine = ctx ? bestByLift().get(liftId) : null;
+  if (S && liftId && S.LIFTS[liftId].reps) bestRM = mine ? { rm: mine.e1rm } : null;
   if (!liftId || !ctx || !bestRM) {
     el.classList.add('hidden');
     el.innerHTML = '';
@@ -898,7 +900,7 @@ function renderProgressRank(exName, bestRM) {
     <div class="pr-body">
       <p class="pr-tier">${tier.name}</p>
       <div class="xp-bar tier"><i style="width:${pct}%;--b1:${tier.color};--b2:${tier.color}"></i></div>
-      <p class="caption">${next ? `${next.name} con un 1RM de ${formatKg(roundPlate(nextKg))} kg (te faltan ${formatKg(Math.max(0.5, Math.ceil((nextKg - bestRM.rm) * 2) / 2))} kg)` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
+      <p class="caption">${next ? `${next.name} con ${goalText(liftId, nextKg)} (te faltan ${missingText(liftId, nextKg - bestRM.rm)})` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
     </div>`;
   el.classList.remove('hidden');
 }

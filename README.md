@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v2.7.1
+
+- **38 ejercicios nuevos**, 147 en total: dominadas y colgado de la barra, más flexiones, pierna sin peso, mancuernas y abdominales. Las dominadas cuentan como peso corporal; en kilos va solo el lastre.
+- **Rangos:** 13 ejercicios más suman a tu rango, con tablas por peso y sexo. Dominadas, flexiones, sentadilla libre, pistol y piernas colgado se miden en repeticiones, y abdominales ahora tiene rango.
+- **Buscador:** encuentra por palabras sueltas y por equipo, aunque escribas en plural.
+
 ## Novedades de la v2.7.0
 
 - **Cuándo subir de peso:** cada ejercicio de la sesión muestra en una franja lo que toca hoy, la meta y el descanso. Si la vez pasada llegaste al tope de reps sin bajar del mínimo en las demás series, dice "Sube a" con el peso nuevo; si no, qué buscar.
