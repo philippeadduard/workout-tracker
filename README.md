@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.1.0
+
+- **Polea:** 35 ejercicios nuevos, 182 en total. Se apaga en Perfil, Mi equipo.
+- **Todos los ejercicios suman a tu rango:** 39 tablas nuevas de Strength Level. Los que no tienen tabla usan la de uno parecido y dicen "aprox.". Oblicuos y aductores ahora tienen rango.
+- Las rutinas no cambian.
+
 ## Novedades de la v3.0.0
 
 - **Diseño nuevo:** fondo casi negro, franjas inclinadas y casi sin cajas. Rojo para entrenar y las acciones, dorado para los logros, verde para la comida; los rangos conservan sus colores.

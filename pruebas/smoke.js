@@ -35,6 +35,8 @@ const check = (label, cond, extra = '') => {
   await sleep(300);
   check('init sin errores', errors.length === 0, errors.map(String).join(' | '));
 
+  check('la polea llega activada', ev("settings.equipment.includes('polea')"));
+
   // Primera vez: Entrenar pregunta cómo entrenas
   ev("switchTab('entrenar')");
   check('primera vez ofrece las 4 divisiones y armar la propia', ev('routines.length') === 0 && window.document.querySelectorAll('#trainHero [data-split]').length === 5);
@@ -258,7 +260,12 @@ const check = (label, cond, extra = '') => {
   ev("profile.sex = 'male'; bodyLog = [{ id: 'b1', fecha: '2026-12-01', peso: 80 }]");
   const rk = ev("muscleRank('pectoral')");
   check('con perfil hay rango de pectoral', rk.status === 'ok', JSON.stringify({ s: rk.status, t: rk.tier && rk.tier.name, lift: rk.liftName }));
-  check('oblicuos sin tabla', ev("muscleRank('oblicuos').status") === 'no-standard');
+  check('los 17 músculos tienen tabla', ev(`WTCatalog.MUSCLES.every((m) => (${S}.MUSCLE_LIFTS[m.id] || []).length > 0 && muscleRank(m.id).status !== 'no-standard')`));
+  check('guardar cualquier ejercicio mueve el rango de su músculo principal', ev(`(() => { const keep = records; const bad = WTCatalog.EXERCISES.filter((e) => { const id = ${S}.liftIdFor(e.name, foldText); if (!id) return true; const reps = ${S}.LIFTS[id].reps; records = [{ id: 'tx', fecha: '2026-12-01', ejercicio: e.name, peso: reps ? 0 : 20, reps: reps ? 30 : 10 }]; return !Object.keys(${S}.MUSCLE_LIFTS).some((m) => e.primary.includes(m) && muscleRank(m).status === 'ok'); }).map((e) => e.name); records = keep; return bad.join(', '); })()`) === '');
+  check('plancha en segundos y marcada como aproximada', ev(`(() => { const keep = records; records = [{ id: 'px', fecha: '2026-12-01', ejercicio: 'Plancha', peso: 0, reps: 90 }]; const r = muscleRank('abdominales'); const h = rankLineHtml(r) + nextTierText(r) + rankLadderHtml('abdominales'); records = keep; return h.includes('90 s') && h.includes('(aprox.)') && h.includes('Meta aproximada') && !h.includes('90 reps'); })()`));
+  check('polea: mitad por lado', ev(`${S}.score(${S}.liftIdFor('Jalón A Un Brazo', foldText), 42.5, 80, 'male', 25)`) === ev(`${S}.score('latPull', 85, 80, 'male', 25)`));
+  check('35 ejercicios de polea', ev("WTCatalog.EXERCISES.filter((e) => e.equipment.includes('polea')).length") === 35);
+  check('Push Pull Legs sin cambios', ev("WTCatalog.ROUTINES.map((r) => r.items.map((i) => i.name + i.sets).join()).join('|')") === 'Press Banca3,Press Inclinado Con Mancuernas2,Press De Hombros Con Mancuernas2,Elevaciones Laterales3,Aperturas Con Mancuernas2,Extensión De Tríceps Sobre La Cabeza2|Remo Con Barra3,Remo Con Mancuerna2,Pullover Con Mancuerna2,Pájaros Con Mancuernas2,Curl Con Barra2,Curl Martillo2|Sentadilla Con Barra3,Peso Muerto Rumano3,Sentadilla Búlgara2,Curl Femoral TRX2,Elevación De Gemelos Con Barra3,Rodillas Al Pecho TRX2');
   check('tablas ordenadas y con ejercicio en el catálogo', ev(`Object.entries(${S}.LIFTS).every(([id, l]) => WTCatalog.findExercise(l.name) && Object.values(${S}.MUSCLE_LIFTS).some((x) => x.includes(id)) && ['male', 'female'].every((x) => l[x].every((r) => r.length === 6 && r.every((v, i) => i < 2 || i === 1 || v >= r[i - 1]))))`));
   check('dominadas: 13 reps a 80 kg = Oro', ev(`${S}.score('pullUps', 13, 80, 'male', 25)`) === 3);
   check('dominadas con lastre valen más reps', ev(`${S}.mark('pullUps', 20, 8, 80, calcular1RM)`) === 13 && ev(`${S}.mark('pullUps', 0, 15, 80, calcular1RM)`) === 15);
@@ -320,7 +327,7 @@ const check = (label, cond, extra = '') => {
   ev("exerciseMeta = {}");
   check('abdomen: 3 pares y uno largo', window.document.querySelectorAll('#bodyMap [data-muscle="abdominales"]').length === 7);
   check('curl martillo tiene su tabla', ev("WTStandards.liftIdFor('Curl Martillo', WTCatalog.foldName)") === 'hammer');
-  check('lateral solo con elevaciones', JSON.stringify(ev("WTStandards.MUSCLE_LIFTS.deltLateral")) === '["latRaise"]');
+  check('lateral sin presses', ev("WTStandards.MUSCLE_LIFTS.deltLateral.every((id) => !/press/i.test(WTStandards.LIFTS[id].name))"));
   check('mancuernas marcan kg c/u', ev("isDumbbellExercise('Remo Con Mancuerna')") === true && ev("isDumbbellExercise('Press Banca')") === false);
   ev("switchTab('entrenar')");
   check('Entrenar con semana y siguiente rutina', Boolean(window.document.querySelector('#trainHero .mission')) && window.document.querySelectorAll('#trainHero .wk-days li').length === 7);

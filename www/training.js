@@ -8,7 +8,7 @@
  * app.js llama a initTraining() al iniciar.
  */
 
-const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'trx', 'corporal'];
+const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal'];
 const DEFAULT_REST = 90;
 const WEEK_TARGET_SETS = 10;
 const REST_OPTIONS = [45, 60, 90, 120, 150, 180, 240];
@@ -1745,6 +1745,7 @@ function exercisesForMuscle(id) {
 const EQUIPMENT_SECTIONS = [
   { id: 'barra', name: 'Con barra' },
   { id: 'mancuernas', name: 'Con mancuernas' },
+  { id: 'polea', name: 'Con polea' },
   { id: 'trx', name: 'Con TRX' },
   { id: 'corporal', name: 'Peso corporal y banco' }
 ];
@@ -1752,6 +1753,7 @@ const EQUIPMENT_SECTIONS = [
 function equipmentSection(eq) {
   if (eq.includes('barra')) return 'barra';
   if (eq.includes('mancuernas')) return 'mancuernas';
+  if (eq.includes('polea')) return 'polea';
   if (eq.includes('trx')) return 'trx';
   return 'corporal';
 }
@@ -2021,6 +2023,12 @@ function initTraining(initSettings) {
   exerciseMeta = initSettings.exercise_meta && typeof initSettings.exercise_meta === 'object' ? initSettings.exercise_meta : {};
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
+  // v3.1: la polea llega activada una vez; si después la apagas en Mi equipo, se respeta
+  if (initSettings.equipment_version !== 2) {
+    if (!settings.equipment.includes('polea')) settings.equipment = settings.equipment.concat('polea');
+    window.WTDB.setSetting('equipment', settings.equipment);
+    window.WTDB.setSetting('equipment_version', 2);
+  }
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
   // Siempre se abre en las rutinas; la serie suelta es un atajo, no un modo guardado
   trainMode = 'rutinas';

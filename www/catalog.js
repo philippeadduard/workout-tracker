@@ -42,6 +42,7 @@
     { id: 'barra', name: 'Barra' },
     { id: 'mancuernas', name: 'Mancuernas' },
     { id: 'banco', name: 'Banco' },
+    { id: 'polea', name: 'Polea' },
     { id: 'trx', name: 'TRX' },
     { id: 'corporal', name: 'Peso corporal' }
   ];
@@ -209,7 +210,44 @@
     // Abdominales
     E('Dead Bug', ['abdominales'], ['oblicuos'], ['corporal']),
     E('Abdominales En V', ['abdominales'], [], ['corporal']),
-    E('Toques De Talón', ['oblicuos'], ['abdominales'], ['corporal'])
+    E('Toques De Talón', ['oblicuos'], ['abdominales'], ['corporal']),
+
+    // v3.1.0. Polea: van al final para que las sugerencias no cambien
+    E('Jalón Al Pecho', ['dorsales'], ['biceps', 'trapecio'], ['polea'], { compound: true }),
+    E('Jalón Agarre Cerrado', ['dorsales'], ['biceps', 'trapecio'], ['polea'], { compound: true }),
+    E('Jalón Supino', ['dorsales'], ['biceps', 'trapecio'], ['polea'], { compound: true }),
+    E('Jalón A Un Brazo', ['dorsales'], ['biceps'], ['polea'], { compound: true }),
+    E('Pullover En Polea', ['dorsales'], ['triceps', 'abdominales'], ['polea']),
+    E('Remo Sentado En Polea', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['polea'], { compound: true }),
+    E('Remo A Un Brazo En Polea', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['polea'], { compound: true }),
+    E('Face Pull En Polea', ['deltRear', 'trapecio'], ['biceps'], ['polea']),
+    E('Pájaros En Polea', ['deltRear'], ['trapecio'], ['polea']),
+    E('Encogimientos En Polea', ['trapecio'], ['antebrazos'], ['polea']),
+    E('Remo Al Mentón En Polea', ['deltLateral', 'trapecio'], ['biceps'], ['polea']),
+    E('Cruce De Poleas', ['pectoral'], ['deltFront'], ['polea']),
+    E('Cruce De Polea Alta A Baja', ['pectoral'], ['deltFront'], ['polea']),
+    E('Cruce De Polea Baja A Alta', ['pectoral'], ['deltFront'], ['polea']),
+    E('Press De Pecho En Polea', ['pectoral'], ['triceps', 'deltFront'], ['polea'], { compound: true }),
+    E('Elevación Lateral En Polea', ['deltLateral'], [], ['polea']),
+    E('Elevación Frontal En Polea', ['deltFront'], [], ['polea']),
+    E('Extensión De Tríceps En Polea', ['triceps'], [], ['polea']),
+    E('Extensión De Tríceps Con Cuerda', ['triceps'], [], ['polea']),
+    E('Extensión De Tríceps Sobre La Cabeza En Polea', ['triceps'], [], ['polea']),
+    E('Extensión De Tríceps A Un Brazo En Polea', ['triceps'], [], ['polea']),
+    E('Patada De Tríceps En Polea', ['triceps'], [], ['polea']),
+    E('Curl En Polea', ['biceps'], ['antebrazos'], ['polea']),
+    E('Curl Martillo Con Cuerda', ['biceps', 'antebrazos'], [], ['polea']),
+    E('Curl A Un Brazo En Polea', ['biceps'], ['antebrazos'], ['polea']),
+    E('Curl Bayesian En Polea', ['biceps'], ['antebrazos'], ['polea']),
+    E('Curl Inverso En Polea', ['antebrazos', 'biceps'], [], ['polea']),
+    E('Crunch En Polea', ['abdominales'], ['oblicuos'], ['polea']),
+    E('Leñador En Polea', ['oblicuos'], ['abdominales'], ['polea']),
+    E('Press Pallof', ['oblicuos'], ['abdominales'], ['polea']),
+    E('Patada De Glúteo En Polea', ['gluteos'], ['isquios'], ['polea']),
+    E('Pull Through En Polea', ['gluteos', 'isquios'], ['lumbares'], ['polea'], { compound: true }),
+    E('Abducción De Cadera En Polea', ['gluteos'], [], ['polea']),
+    E('Aducción De Cadera En Polea', ['aductores'], [], ['polea']),
+    E('Curl Femoral En Polea', ['isquios'], ['gemelos'], ['polea'])
   ];
 
   // Rutinas para barra + mancuernas + banco + TRX. reps es texto (rango), rest en segundos.

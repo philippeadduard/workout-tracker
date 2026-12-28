@@ -193,10 +193,10 @@ function rankBadge(tier, size = 34) {
 }
 
 const byReps = (liftId) => Boolean(STD().LIFTS[liftId].reps);
-const repsText = (n) => `${Math.ceil(n)} ${Math.ceil(n) === 1 ? 'rep' : 'reps'}`;
+const repsText = (n, liftId) => (liftId && STD().LIFTS[liftId].unit === 's' ? `${Math.ceil(n)} s` : `${Math.ceil(n)} ${Math.ceil(n) === 1 ? 'rep' : 'reps'}`);
 /** La meta en su unidad: "1RM de 80 kg" o "12 reps". */
-const goalText = (liftId, v) => (byReps(liftId) ? repsText(v) : `un 1RM de ${formatKg(roundPlate(v))} kg`);
-const missingText = (liftId, v) => (byReps(liftId) ? repsText(Math.max(1, v)) : `${formatKg(Math.max(0.5, Math.ceil(v * 2) / 2))} kg`);
+const goalText = (liftId, v) => (byReps(liftId) ? repsText(v, liftId) : `un 1RM de ${formatKg(roundPlate(v))} kg`);
+const missingText = (liftId, v) => (byReps(liftId) ? repsText(Math.max(1, v), liftId) : `${formatKg(Math.max(0.5, Math.ceil(v * 2) / 2))} kg`);
 
 function rankLineHtml(r, { compact = false } = {}) {
   if (r.status === 'no-standard') return '<span class="caption">Sin tabla de referencia para este músculo</span>';
@@ -206,14 +206,14 @@ function rankLineHtml(r, { compact = false } = {}) {
     return `<span class="caption">Anota ${escapeHtml(names.slice(0, 2).join(' o '))} para tener rango</span>`;
   }
   const head = `<b style="color:${r.tier.color}">${r.tier.name}</b>`;
-  const detail = `${escapeHtml(r.liftName)}: ${byReps(r.liftId) ? repsText(r.e1rm) : `1RM ${fmt1(r.e1rm)} kg`}`;
+  const detail = `${escapeHtml(r.liftName)}: ${byReps(r.liftId) ? repsText(r.e1rm, r.liftId) : `1RM ${fmt1(r.e1rm)} kg`}${STD().LIFTS[r.liftId].near ? ' (aprox.)' : ''}`;
   return compact ? `${head} <span class="caption">${detail}</span>` : `${head}<span class="caption">${detail}</span>`;
 }
 
 function nextTierText(r) {
   if (r.status !== 'ok') return '';
   if (!r.next) return 'Rango máximo. Estás sobre el nivel élite para tu peso.';
-  if (byReps(r.liftId)) return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${r.liftName} para ${r.next.tier.name} (${repsText(r.next.kgTarget)}).`;
+  if (byReps(r.liftId)) return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${r.liftName} para ${r.next.tier.name} (${repsText(r.next.kgTarget, r.liftId)}).`;
   return `Te faltan ${formatKg(Math.ceil(r.next.kgMissing * 2) / 2)} kg de 1RM en ${r.liftName} para ${r.next.tier.name} (${formatKg(roundPlate(r.next.kgTarget))} kg).`;
 }
 
@@ -231,7 +231,7 @@ function roundPlate(kg) {
  * Devuelve '' si el músculo no tiene tabla.
  */
 function rankLadderHtml(muscleId) {
-  const lifts = STD().MUSCLE_LIFTS[muscleId];
+  let lifts = STD().MUSCLE_LIFTS[muscleId];
   if (!lifts) return '';
   const ctx = rankContext();
   if (!ctx) {
@@ -241,6 +241,8 @@ function rankLadderHtml(muscleId) {
     </section>`;
   }
   const best = bestByLift();
+  // Los aproximados aparecen solo cuando los haces: si no, la lista no termina nunca
+  lifts = lifts.filter((id) => !STD().LIFTS[id].near || best.has(id));
   const rank = muscleRank(muscleId, ctx, best);
   let liftId = ladderLift[muscleId];
   if (!lifts.includes(liftId)) liftId = rank.status === 'ok' ? rank.liftId : lifts.find((id) => best.has(id)) || lifts[0];
@@ -262,12 +264,12 @@ function rankLadderHtml(muscleId) {
       ${rankBadge(t, 24)}
       <span class="lr-name">${t.name}</span>
       <span class="lr-tag">${done ? 'Logrado' : isNext ? (missing !== null ? `Faltan ${missingText(liftId, missing)}` : 'Primera meta') : ''}</span>
-      <span class="lr-kg">${inReps ? `${Math.ceil(kg1)}<small> ${Math.ceil(kg1) === 1 ? 'rep' : 'reps'}</small>` : `${formatKg(kg)}<small> kg</small>`}</span>
+      <span class="lr-kg">${inReps ? `${Math.ceil(kg1)}<small> ${repsText(kg1, liftId).split(' ')[1]}</small>` : `${formatKg(kg)}<small> kg</small>`}</span>
     </li>`;
   }).reverse().join('');
 
   const youLine = mine && inReps
-    ? `Tu mejor marca: ${mine.rec.peso > 0 ? `${formatKg(mine.rec.peso)} kg extra × ${mine.rec.reps}` : repsText(mine.rec.reps)}${mine.e1rm > mine.rec.reps ? `, unas ${repsText(mine.e1rm)} sin peso` : ''}.`
+    ? `Tu mejor marca: ${mine.rec.peso > 0 ? `${formatKg(mine.rec.peso)} kg extra × ${mine.rec.reps}` : repsText(mine.rec.reps, liftId)}${mine.e1rm > mine.rec.reps ? `, unas ${repsText(mine.e1rm, liftId)} sin peso` : ''}.`
     : mine
     ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps} (1RM ${fmt1(mine.e1rm)} kg${ladderReps > 1 ? `, unos ${formatKg(roundPlate(weightForReps(mine.e1rm, ladderReps)))} kg × ${ladderReps}` : ''}).`
     : `Aún no anotas ${escapeHtml(STD().LIFTS[liftId].name)}. La primera meta es Bronce.`;
@@ -278,8 +280,9 @@ function rankLadderHtml(muscleId) {
       <span class="caption">${formatKg(ctx.bw)} kg${ctx.age ? `, ${ctx.age} años` : ''}</span>
     </div>
     ${lifts.length > 1 ? `<div class="chip-grid ladder-lifts">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : `<p class="ladder-lift-one">${escapeHtml(STD().LIFTS[liftId].name)}</p>`}
+    ${STD().LIFTS[liftId].near ? '<p class="caption ladder-db">Meta aproximada: no hay tabla de este ejercicio, se calcula con la de uno parecido.</p>' : ''}
     ${STD().LIFTS[liftId].dumbbell ? '<p class="caption ladder-db">Kilos de una mancuerna, no la suma de las dos. Anótalo igual en tus series.</p>' : ''}
-    ${inReps ? `<p class="caption ladder-db">Repeticiones seguidas con tu peso.${STD().LIFTS[liftId].hang ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="segmented slim ladder-reps" role="group" aria-label="Mostrar peso para">
+    ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="segmented slim ladder-reps" role="group" aria-label="Mostrar peso para">
       ${[1, 5, 8, 12].map((r) => `<button class="seg-btn${r === ladderReps ? ' active' : ''}" type="button" data-ladder-reps="${r}">${r === 1 ? '1RM' : `× ${r}`}</button>`).join('')}
     </div>`}
     <ol class="ladder-list" aria-label="Meta de cada rango, ${repsLabel}">${rows}</ol>

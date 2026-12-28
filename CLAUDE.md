@@ -15,8 +15,9 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 - Estilo gamer tipo Apex, oscuro, cohesivo y fácil de leer. Cada cosa en un solo lugar, ordenada, sin repetir. Nada de personajes con derechos.
 - La figura humana ya está aprobada: no cambiar proporciones, sin serratos, sin dedos en los pies, "Abdominales" y "Espalda baja" separados.
-- Equipo: barra, mancuernas, press banca, TRX y peso corporal. No proponer ejercicios con otro equipo.
-- Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series.
+- Equipo: barra, mancuernas, press banca, polea, TRX y peso corporal. No proponer ejercicios con otro equipo.
+- Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series. No cambiar sus ejercicios (la polea no entra en ellas).
+- Todo ejercicio del catálogo tiene rango: con tabla propia o, si no hay, aproximado en `LIKE` (`standards.js`).
 - Rachas por semana, con los días que él elige.
 
 ## Mapa del código (`www/`)

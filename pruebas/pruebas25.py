@@ -125,4 +125,7 @@ for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo'
             ev(f"void (document.getElementById('{sec}').open=true)"); a.wait(120); tap+=P.evaluate(TAP)
     a.check(f'{t}: todo se puede tocar', not tap, tap)
     p=P.evaluate(PEGADO); w=ev('document.documentElement.scrollWidth-innerWidth'); a.check(f'{t}: textos con margen y sin desborde', not p and w<=0, (p,w))
+# --- v3.1: al actualizar, la polea se suma una vez y después manda lo que elijas
+ev("async()=>{await WTDB.setSetting('equipment',['barra','banco']);await WTDB.setSetting('equipment_version',1);}"); P.reload(); a.wait(900); a.check('la polea se suma al equipo guardado', ev('settings.equipment.join()')=='barra,banco,polea')
+ev("WTDB.setSetting('equipment',['barra','banco'])"); P.reload(); a.wait(900); a.check('si la apagas, queda apagada', ev('settings.equipment.join()')=='barra,banco')
 a.end()
