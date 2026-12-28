@@ -2308,7 +2308,6 @@ body { background: none; }
 .nav-add { display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; }
 .nav-add span { display: grid; place-items: center; width: 56px; height: 52px; margin-top: -10px; background: linear-gradient(180deg, #ff5664, var(--accent) 55%, var(--accent-deep)); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
 .nav-add:active span { filter: brightness(0.9); }
-.nav-btn.has-dot::after { content: ''; position: absolute; top: 5px; left: calc(50% + 9px); width: 10px; height: 10px; border-radius: 50%; background: var(--gold); border: 2px solid #06080c; }
 
 /* ---------- Hoy ---------- */
 .fd-weeks { display: flex; overflow-x: auto; margin-bottom: 10px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -3055,3 +3054,13 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .es-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .es-del { height: 48px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 1.05rem; }
 .kpi-card { align-content: start; justify-content: flex-start; }
+
+/* El ícono de Perfil se enciende cuando hay versión nueva */
+.nv-down { display: none; }
+.nav-btn.has-update .nv-user { display: none; }
+.nav-btn.has-update .nv-down { display: inline; }
+.nav-btn.has-update svg { box-sizing: content-box; padding: 4px 13px; margin: -4px 0; background: var(--accent); color: #fff !important; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.nav-btn.has-update span { color: var(--accent); }
+.upd-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 var(--bleed) 14px; padding: 16px 20px 32px; background: var(--slab); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 0 100%); }
+.upd-card b { display: block; font-family: var(--font-num); font-size: 1.7rem; line-height: 1.05; }
+.upd-card a { flex: none; display: grid; place-items: center; min-height: 48px; padding: 0 20px; background: #f2f3f5; color: #0b0c0e; font-weight: 700; text-decoration: none; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
