@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#080b14" id="themeColorMeta" />
+  <meta name="theme-color" content="#0b0c0e" id="themeColorMeta" />
   <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,7 +20,7 @@
       <button id="btnHeaderBack" class="hd-back hidden" type="button" aria-label="Volver"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <div class="header-titles">
         <input id="headerDate" class="hd-date hidden" type="date" aria-label="Elegir otro día" />
-        <h1 id="headerTitle">Hoy</h1>
+        <h1 id="headerTitle">Comida</h1>
         <p id="headerSubtitle" class="subtitle"></p>
       </div>
       <button id="headerStreak" class="hd-chip hidden" type="button"></button>
@@ -34,11 +34,13 @@
 
     <main class="views-container">
       <!-- ==================== HOY ==================== -->
-      <section id="view-comida" class="view active" aria-label="Hoy">
+      <section id="view-comida" class="view active" aria-label="Comida">
         <div id="foodWeek" class="fd-weeks" aria-label="Elegir día"></div>
         <div id="foodDay"></div>
-        <div id="foodMeals" class="ml-card"></div>
-        <div id="todayRows" class="td-rows"></div>
+        <div class="day-line">
+          <div id="foodMeals" class="ml-card"></div>
+          <div id="todayRows" class="td-rows"></div>
+        </div>
         <p id="foodAvg" class="caption fd-avg"></p>
       </section>
 
@@ -48,15 +50,11 @@
         <div id="trainHome">
           <div id="paneRutinas" class="pane">
             <div id="trainHero" class="train-hero"></div>
-            <div class="section-head">
-              <h2>Tus otras rutinas</h2>
-              <button id="btnNewRoutine" class="btn-text small" type="button">Nueva rutina</button>
-            </div>
-            <div id="routineList" class="rt-list"></div>
             <div class="alt-row" role="group" aria-label="Entrenar sin rutina">
               <button id="btnGoBuildSession" type="button">Por músculos</button>
               <button id="btnFreeSession" type="button">Libre</button>
               <button type="button" data-train-mode="suelta">Serie suelta</button>
+              <button id="btnNewRoutine" type="button">Nueva rutina</button>
             </div>
             <div class="section-head">
               <h2>Últimas sesiones</h2>
@@ -153,7 +151,7 @@
         </div>
       </section>
 
-      <!-- ==================== AYUNO (se abre desde Hoy) ==================== -->
+      <!-- ==================== AYUNO (se abre desde Comida) ==================== -->
       <section id="view-ayuno" class="view" aria-label="Ayuno">
         <div id="fastMain"></div>
         <div class="section-head fast-hist-head"><h2>Historial</h2><button id="btnFastAdd" class="btn-text small" type="button">Agregar ayuno</button></div>
@@ -163,7 +161,6 @@
 
       <!-- ==================== MÚSCULOS (dentro de Progreso) ==================== -->
       <section id="view-musculos" class="view" aria-label="Músculos">
-        <div id="rankHead"></div>
         <div class="muscles-toolbar">
           <div class="segmented slim" role="group" aria-label="Qué muestra la figura">
             <button class="seg-btn active" type="button" data-range="rank">Rango</button>
@@ -172,10 +169,11 @@
           </div>
           <button id="btnMultiMuscle" class="btn-text" type="button">Armar sesión</button>
         </div>
-
+        <div id="rankHead"></div>
         <div class="bodymap-wrap">
           <div id="bodyMap" class="bodymap"></div>
         </div>
+        <div id="rankPts"></div>
         <div id="groupLegend" class="group-legend"></div>
         <div id="rankNote" class="note hidden"></div>
 
@@ -375,7 +373,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v2.7.2</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.0.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -405,7 +403,7 @@
             <div class="setting-row stacked">
               <div class="setting-text">
                 <span class="setting-title">Fondo</span>
-                <span class="setting-desc">Noche es azul muy oscuro; Grafito es gris, más suave</span>
+                <span class="setting-desc">Noche es casi negro; Grafito es gris, más suave</span>
               </div>
               <div class="segmented slim" role="group" aria-label="Fondo">
                 <button class="seg-btn active" type="button" data-theme-choice="oled">Noche</button>
@@ -443,8 +441,8 @@
 
     <nav class="bottom-nav" aria-label="Navegación principal">
       <button class="nav-btn active" type="button" data-tab="comida" aria-current="page">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M9.5 20v-6h5v6"/></svg>
-        <span>Hoy</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18"/><path d="M19 21V3c-3 1.5-4.5 5-4.5 9.5H19"/></svg>
+        <span>Comida</span>
       </button>
       <button class="nav-btn" type="button" data-tab="entrenar">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
@@ -538,6 +536,17 @@
   </div>
 
   <!-- ============ SHEET: DETALLE DE RUTINA ============ -->
+  <div id="sheetSplit" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="splitTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="splitTitle">Nueva rutina</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetSplit" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="splitList" class="sp-list"></div>
+    </div>
+  </div>
+
   <div id="sheetRoutine" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="routineSheetTitle">
     <div class="sheet-panel tall">
       <div class="sheet-handle"></div>
@@ -978,7 +987,7 @@
       <h3 id="movedTitle">La app cambió de orden</h3>
       <p class="caption">No se borró nada, solo cambió de lugar:</p>
       <dl class="moved">
-        <div><dt>Comida y ayuno</dt><dd>Hoy</dd></div>
+        <div><dt>Comida y ayuno</dt><dd>Comida</dd></div>
         <div><dt>Historial</dt><dd>Entrenar, en Ver todas</dd></div>
         <div><dt>Rangos y tu peso</dt><dd>Progreso</dd></div>
         <div><dt>Tus datos y ajustes</dt><dd>Perfil</dd></div>

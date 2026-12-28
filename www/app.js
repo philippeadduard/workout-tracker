@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '2.7.2';
+const APP_VERSION = '3.0.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -25,7 +25,7 @@ const INITIAL_SEED = [
 const HOME_TAB = 'comida';
 const LAYOUT = 25; // cambia solo cuando las pantallas se reordenan: avisa una vez
 const TAB_META = {
-  comida: { title: 'Hoy' },
+  comida: { title: 'Comida' },
   ayuno: { title: 'Ayuno', parent: 'comida', up: true },
   entrenar: { title: 'Entrenar' },
   historial: { title: 'Historial', parent: 'entrenar', up: true },
@@ -335,7 +335,7 @@ function applyTheme(themeName) {
   settings.theme = valid;
   document.documentElement.setAttribute('data-theme', valid);
 
-  const hex = valid === 'charcoal' ? '#15181e' : '#080b14';
+  const hex = valid === 'charcoal' ? '#15181e' : '#0b0c0e';
   const meta = document.getElementById('themeColorMeta');
   if (meta) meta.setAttribute('content', hex);
 

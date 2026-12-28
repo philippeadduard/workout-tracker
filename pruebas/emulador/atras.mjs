@@ -47,7 +47,7 @@ check('la app sigue viva en segundo plano', pidof() === pid, `${pid} → ${pidof
 // Entrenamiento en curso
 await launch(); await sleep(1500);
 check('al volver sigue donde estaba', foreground() && (await ev('activeTab')) === 'comida');
-await ev('startSessionFromRoutine(routines[0])'); await until('Boolean(session)');
+await ev("(async () => { if (!routines.length) await applySplit(WTCatalog.SPLITS.find((s) => s.id === 'ppl'), true); startSessionFromRoutine(routines[0]); })()"); await until('Boolean(session)');
 const ini = await ev('session.startedAt'); await sleep(2500);
 await back(); check('desde el entrenamiento, atrás va a Hoy', await until("activeTab === 'comida'"));
 await back(); check('con un entrenamiento abierto avisa que queda guardado', await until("document.getElementById('toastText').textContent.includes('guardado')"));

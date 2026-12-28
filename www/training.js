@@ -617,47 +617,147 @@ function routineMenu(r) {
   ]);
 }
 
-// Tres hexágonos de fondo en la rutina que toca, del color de su grupo
-const MISSION_DECO = '<svg class="mission-deco" viewBox="0 0 220 200" aria-hidden="true"><path d="M150 8l52 30v60l-52 30-52-30V38zM98 98l52 30v60l-52 30-52-30v-60zM202 98l52 30v60l-52 30-52-30v-60z"/><path class="in" d="M150 26l36 21v42l-36 21-36-21V47z"/></svg>';
+/** Figura chica con los músculos de unas rutinas encendidos: solo para mirar. */
+function paintMiniBody(el, items) {
+  const main = new Set();
+  const extra = new Set();
+  items.forEach((it) => {
+    const m = getExerciseMuscles(it.name);
+    m.primary.forEach((id) => main.add(id));
+    m.secondary.forEach((id) => extra.add(id));
+  });
+  window.WTBodyMap.render(el, {
+    labels: false,
+    fill: (id) => ({ color: 'var(--lit)', opacity: main.has(id) ? 1 : extra.has(id) ? 0.4 : 0 })
+  });
+  el.firstElementChild.setAttribute('aria-hidden', 'true');
+}
 
-/** La semana y la rutina que toca. La meta de días se cambia en la hoja de rachas. */
+/** Tamaño del nombre para que quepa en la franja: en una línea o, si es largo, por palabras. */
+function slabTitleSize(name, width, max = 108) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return 64;
+  ctx.font = "700 100px 'Barlow Condensed'";
+  const fit = (t) => (width / Math.max(1, ctx.measureText(t.toUpperCase()).width)) * 100;
+  const line = fit(name);
+  const words = name.trim().split(/\s+/);
+  const size = line >= 46 || words.length < 2 ? line : Math.min(60, ...words.map(fit));
+  return Math.floor(Math.max(28, Math.min(max, size)));
+}
+
+/** Lo que toca en un ejercicio: el peso nuevo o lo de la última vez. */
+function slabDoseHtml(it) {
+  const prev = previousSets(it.name, '9999');
+  const step = nextStep({ name: it.name, target: it }, prev);
+  if (!step) return `<span>${it.sets} × ${escapeHtml(it.reps)}</span>`;
+  if (step.up) return `<span class="up-kg">Sube a ${formatKg(step.kg)} kg</span>`;
+  return `<span>${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}</span>`;
+}
+
+let pickedRoutine = '';      // franja elegida a mano; vacío = la que toca
+
+const SLAB_MAX = 4;          // ejercicios a la vista en la franja
+
+/** Entrenar: la rutina elegida en una franja grande y las demás de canto, al lado. */
 function renderTrainHero() {
   const el = document.getElementById('trainHero');
   const w = weekStats();
   const next = nextRoutine();
+  if (!next) {
+    el.innerHTML = `<h2 class="sp-title">¿Cómo entrenas?</h2><p class="sp-sub">Elige una división. Después la cambias como quieras.</p><div class="sp-list"></div>`;
+    renderSplitPicker(el.querySelector('.sp-list'));
+    return;
+  }
+  const r = routines.find((x) => x.id === pickedRoutine) || next.routine;
+  const at = routines.indexOf(r);
+  const others = routines.slice(at + 1).concat(routines.slice(0, at));
+  const side = others.length > 3 ? others.slice(0, 2) : others;
+  const rest = others.length - side.length;
+  const due = r === next.routine;
+  const last = lastDoneDate(r);
+  const more = r.items.length - SLAB_MAX;
+  const names = r.items.slice(0, more === 1 ? SLAB_MAX + 1 : SLAB_MAX);
   const left = Math.max(0, weekGoal - w.trained);
-  // Cada día entrenado toma el color de lo que hiciste
-  const dayColor = (d) => sessionColor(new Set(records.filter((r) => r.fecha === d).map((r) => r.ejercicio)));
-  const weekHtml = `
-    <section class="tw-card" aria-label="Tu semana">
-      <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"${w.trainedDays.has(d) ? ` style="--mc:${dayColor(d)}"` : ''}><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
-      <p class="tw-text"><b>${w.trained} de ${weekGoal}</b> ${weekGoal === 1 ? 'día' : 'días'}${w.series ? `, ${w.series} ${w.series === 1 ? 'serie' : 'series'}` : ''}. ${w.thisWeekMet ? 'Esta semana ya suma a tu racha.' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para ${w.streak ? 'seguir' : 'empezar'} la racha.`}</p>
-    </section>`;
-  let missionHtml = '<div class="empty-inline">No tienes rutinas. Crea una aquí abajo o restaura las sugeridas en Perfil, en Mis ejercicios y rutinas.</div>';
-  if (next) {
-    const r = next.routine;
-    const sets = r.items.reduce((a, it) => a + (Number(it.sets) || 0), 0);
-    const last = lastDoneDate(r);
-    missionHtml = `
-      <section class="mission" style="--mc:${routineGroupColor(r)}">
-        ${MISSION_DECO}
+  el.innerHTML = `
+    <section class="slabs n${side.length + (rest ? 1 : 0)}" aria-label="Tus rutinas">
+      <div class="slab-main mission">
         <button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
-        <p class="mission-kicker">${next.prev ? 'Te toca' : 'Para empezar'}${last ? `. Última vez: ${relativeDay(last).toLowerCase()}` : ''}</p>
+        <p class="mission-kicker">${due ? (next.prev ? 'Te toca' : 'Para empezar') : 'Elegida'}</p>
         <h2 class="mission-name">${escapeHtml(r.name)}</h2>
-        <p class="mission-meta">${r.items.length} ejercicios, ${sets} series, unos ${routineMinutes(r)} min${r.failure ? failPill() : ''}</p>
-        <div class="muscle-tags">${muscleTagsForIds(routineMuscleIds(r.items).slice(0, 5))}</div>
-        <div class="mission-actions">
-          <button class="btn btn-primary btn-lg mission-start" type="button">Empezar ${escapeHtml(r.name)}</button>
-          <button class="btn btn-secondary btn-lg mission-view" type="button">Ver</button>
-        </div>
-      </section>`;
+        <p class="mission-meta">${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : ''}</p>
+        <div class="slab-body"></div>
+        <button class="slab-list mission-view" type="button" aria-label="Ver ${escapeHtml(r.name)}">
+          ${names.map((it) => `<span class="slab-ex"><b>${escapeHtml(it.name)}</b>${slabDoseHtml(it)}</span>`).join('') || '<span class="slab-ex"><b>Sin ejercicios todavía</b></span>'}
+          ${more > 1 ? `<span class="slab-more">y ${more} más</span>` : ''}
+        </button>
+      </div>
+      ${side.map((x, i) => `<button class="slab-side s${i}" type="button" data-slab="${escapeHtml(x.id)}" aria-label="Elegir ${escapeHtml(x.name)}"><i aria-hidden="true">‹</i><b>${escapeHtml(x.name)}</b></button>`).join('')}
+      ${rest ? `<button class="slab-side s2 rest" type="button" data-slab-all aria-label="Ver las otras ${rest} rutinas"><b>+${rest}</b></button>` : ''}
+    </section>
+    <button class="slab-go mission-start" type="button">Empezar <span>${escapeHtml(r.name)}</span></button>
+    <section class="tw-card${w.thisWeekMet ? ' met' : ''}" aria-label="Tu semana">
+      <p class="tw-text"><b>${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}</b><span>${w.thisWeekMet ? 'Semana cumplida' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para la racha`}</span></p>
+      <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
+    </section>`;
+  const slabs = el.querySelector('.slabs');
+  const title = el.querySelector('.mission-name');
+  title.style.fontSize = `${slabTitleSize(r.name, slabs.clientWidth - [84, 118, 166, 200][side.length + (rest ? 1 : 0)])}px`;
+  if (r.items.length) paintMiniBody(el.querySelector('.slab-body'), r.items);
+  slabs.querySelectorAll('[data-slab]').forEach((b) => b.addEventListener('click', () => {
+    pickedRoutine = b.dataset.slab;
+    haptic('tick');
+    renderTrainHero();
+  }));
+  const all = slabs.querySelector('[data-slab-all]');
+  if (all) all.addEventListener('click', () => openActions('Tus rutinas', routines.map((x) => ({ label: x.name, fn: () => { pickedRoutine = x.id; renderTrainHero(); } }))));
+  el.querySelector('.mission-start').addEventListener('click', () => { pickedRoutine = ''; startSessionFromRoutine(r); });
+  el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(r));
+  el.querySelector('.mission-more').addEventListener('click', () => routineMenu(r));
+}
+
+/** Las divisiones para elegir, con la figura de lo que entrena cada día. */
+function renderSplitPicker(box) {
+  box.innerHTML = `${CAT().SPLITS.map((s) => `<button type="button" class="sp-row" data-split="${s.id}">
+      <span class="sp-head"><b>${s.name}</b><span>${s.days}</span></span>
+      <span class="sp-days">${s.routines.map((r) => `<span><i class="sp-body"></i><small>${r.name}</small></span>`).join('')}</span>
+    </button>`).join('')}
+    <button type="button" class="sp-row own" data-split="own"><span class="sp-head"><b>Armar la mía</b><span>Tú eliges los ejercicios</span></span></button>`;
+  CAT().SPLITS.forEach((s) => {
+    box.querySelectorAll(`[data-split="${s.id}"] .sp-body`).forEach((el, i) => paintMiniBody(el, s.routines[i].items));
+  });
+  box.querySelectorAll('[data-split]').forEach((b) => b.addEventListener('click', () => {
+    haptic('light');
+    if (b.dataset.split === 'own') {
+      closeOverlay('sheetSplit');
+      openRoutineEditor(null);
+      return;
+    }
+    const s = CAT().SPLITS.find((x) => x.id === b.dataset.split);
+    if (!routines.length) { applySplit(s, true); return; }
+    openActions(s.name, [
+      { label: 'Agregar a mis rutinas', fn: () => applySplit(s, false) },
+      { label: 'Reemplazar mis rutinas', danger: true, fn: () => openConfirm('Reemplazar rutinas', `Tus ${routines.length} rutinas se cambian por ${s.name}. Tus series registradas no se borran.`, 'Reemplazar', () => applySplit(s, true)) }
+    ]);
+  }));
+}
+
+async function applySplit(s, replace) {
+  const first = !routines.length;
+  const have = new Set(replace ? [] : routines.map((r) => r.id));
+  const fresh = s.routines.filter((r) => !have.has(r.id)).map(clone);
+  routines = replace ? fresh : routines.concat(fresh);
+  pickedRoutine = fresh.length && !replace ? fresh[0].id : '';
+  await saveRoutines();
+  // La primera vez, la meta de la semana parte con los días de la división
+  if (first) {
+    weekGoal = s.goal;
+    await window.WTDB.setSetting('week_goal', weekGoal);
   }
-  el.innerHTML = weekHtml + missionHtml;
-  if (next) {
-    el.querySelector('.mission-start').addEventListener('click', () => startSessionFromRoutine(next.routine));
-    el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(next.routine));
-    el.querySelector('.mission-more').addEventListener('click', () => routineMenu(next.routine));
-  }
+  closeOverlay('sheetSplit');
+  haptic('success');
+  showToast(fresh.length ? `${s.name} listo` : 'Ya tienes esas rutinas');
+  refreshAllViews();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /** Nombre de la rutina que se hizo un día (si se hizo al menos la mitad de sus ejercicios). */
@@ -673,31 +773,8 @@ function routineForDay(names) {
   return best;
 }
 
-/** Las demás rutinas, en filas: la que toca ya está arriba. */
 function renderRoutines() {
-  const list = document.getElementById('routineList');
-  const next = nextRoutine();
-  list.innerHTML = '';
-  // Crear, borrar o cambiar una rutina también puede cambiar la que toca
   renderTrainHero();
-  routines.filter((r) => !next || r !== next.routine).forEach((r) => {
-    const last = lastDoneDate(r);
-    const row = document.createElement('div');
-    row.className = 'rt-row';
-    row.style.setProperty('--mc', routineGroupColor(r));
-    row.innerHTML = `
-      ${emblem('pesa', routineGroupColor(r))}
-      <button class="rt-main" type="button">
-        <span class="rt-name">${escapeHtml(r.name)}</span>
-        <span class="rt-meta">${r.items.length ? `${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : `, ${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}`}` : 'Sin ejercicios todavía'}</span>
-      </button>
-      <button class="btn btn-secondary btn-sm rc-start" type="button" aria-label="Empezar ${escapeHtml(r.name)}">Empezar</button>
-      <button class="btn-icon rc-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>`;
-    row.querySelector('.rt-main').addEventListener('click', () => openRoutineSheet(r));
-    row.querySelector('.rc-start').addEventListener('click', () => startSessionFromRoutine(r));
-    row.querySelector('.rc-more').addEventListener('click', () => routineMenu(r));
-    list.appendChild(row);
-  });
 }
 
 /** Los últimos entrenos, cerrados: tocar uno lo abre en Historial. */
@@ -1010,8 +1087,14 @@ function renderSessionStats() {
   const total = session.exercises.reduce((a, ex) => a + ex.sets.length, 0);
   document.getElementById('sessionStats').textContent =
     `${n}${total ? ` de ${total}` : ''} ${(total || n) === 1 ? 'serie' : 'series'}${vol > 0 ? `, ${formatVolume(vol)}` : ''}`;
+  // Terminar llama la atención solo cuando ya no queda nada por marcar
+  const ready = total > 0 && n >= total;
+  document.getElementById('btnFinishSession').classList.toggle('btn-primary', ready);
+  document.getElementById('btnFinishSession').classList.toggle('btn-secondary', !ready);
   document.getElementById('sessionProgressFill').style.width = `${total ? Math.round((n / total) * 100) : 0}%`;
 }
+
+let sxFocus = null;          // ejercicio que abriste a mano; null = el que toca
 
 function renderSession() {
   document.getElementById('btnRenameSession').textContent = session.name;
@@ -1026,6 +1109,7 @@ function renderSession() {
   session.exercises.forEach((ex, exIdx) => {
     const card = renderSessionExercise(ex, exIdx);
     if (exIdx === current) card.classList.add('current');
+    if (ex === (session.exercises.includes(sxFocus) ? sxFocus : session.exercises[current])) card.classList.add('open');
     wrap.appendChild(card);
   });
 }
@@ -1103,7 +1187,8 @@ function renderSessionExercise(ex, exIdx) {
     <header class="sx-head">
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
-        <h3 class="sx-name">${escapeHtml(ex.name)}</h3>
+        <h3 class="sx-name"><button class="sx-toggle" type="button">${escapeHtml(ex.name)}</button></h3>
+        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => `${formatKg(r.peso)} × ${r.reps}`).join(', ') : (ex.target ? `${ex.target.sets} × ${escapeHtml(ex.target.reps)}` : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}` : '')}</p>
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
@@ -1147,12 +1232,21 @@ function renderSessionExercise(ex, exIdx) {
     };
     kgEl.addEventListener('change', onEdit);
     repsEl.addEventListener('change', onEdit);
-    row.querySelector('.sx-check').addEventListener('click', () =>
-      toggleSet(ex, s, kgEl.value || kgEl.placeholder, repsEl.value || repsEl.placeholder));
+    row.querySelector('.sx-check').addEventListener('click', () => {
+      // Al cerrar la última serie se abre solo el ejercicio que sigue
+      sxFocus = !s.done && ex.sets.every((x) => x === s || x.done) ? null : ex;
+      toggleSet(ex, s, kgEl.value || kgEl.placeholder, repsEl.value || repsEl.placeholder);
+    });
     grid.appendChild(row);
   });
 
+  card.querySelector('.sx-toggle').addEventListener('click', () => {
+    sxFocus = card.classList.contains('open') ? null : ex;
+    haptic('tick');
+    renderSession();
+  });
   card.querySelector('.sx-add').addEventListener('click', async () => {
+    sxFocus = ex;
     ex.sets.push({ kg: '', reps: '', done: false, recordId: null });
     haptic('tick');
     await saveSession();
@@ -1161,6 +1255,7 @@ function renderSessionExercise(ex, exIdx) {
   card.querySelector('.sx-remove').addEventListener('click', async () => {
     const last = ex.sets[ex.sets.length - 1];
     if (!last) return;
+    sxFocus = ex;
     if (last.done) await removeLoggedSet(last);
     ex.sets.pop();
     haptic('light');
@@ -1477,8 +1572,9 @@ function fmtSets(n) {
 function renderMuscles() {
   if (muscleRange === 'rank' && !multiMode) return renderMusclesRank();
   const range = muscleRange === 'rank' ? 7 : muscleRange;
-  ['rankHead', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
+  ['rankHead', 'rankPts', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('bodyMap').style.setProperty('--tc', '');
+  document.querySelector('.bodymap-wrap').style.setProperty('--rk', 'var(--accent)');
   document.getElementById('rankNote').classList.add('hidden');
   document.getElementById('groupLegend').className = 'group-legend';
   const vol = muscleVolume(range);
@@ -1495,8 +1591,7 @@ function renderMuscles() {
     onSelect: (id) => onMuscleTap(id)
   });
 
-  document.getElementById('groupLegend').innerHTML = CAT().GROUPS
-    .map((g) => `<span style="--mc:${g.color}"><i class="gdot"></i>${escapeHtml(g.name)}</span>`).join('');
+  document.getElementById('groupLegend').innerHTML = '<span>Menos series</span><i class="heat"></i><span>Más series</span>';
 
   const list = document.getElementById('muscleList');
   list.innerHTML = '';
@@ -1560,8 +1655,13 @@ function renderMusclesRank() {
     return b;
   };
 
-  document.getElementById('rankHead').innerHTML = o ? rankHeadHtml(o) : '';
+  const head = document.getElementById('rankHead');
+  head.innerHTML = o ? rankHeadHtml(o) : '';
+  document.getElementById('rankPts').innerHTML = o ? rankPointsHtml(o) : '';
+  const tierName = head.querySelector('.or-tier');
+  if (tierName) tierName.style.fontSize = `${slabTitleSize(o.tier.name, head.clientWidth, 150)}px`;
   document.getElementById('bodyMap').style.setProperty('--tc', o && o.tier ? o.tier.color : '');
+  document.querySelector('.bodymap-wrap').style.setProperty('--rk', o && o.tier ? o.tier.color : '');
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
     stage: true,
     fill: (id) => rankFill(ranks.get(id)),
@@ -1589,15 +1689,19 @@ function renderMusclesRank() {
     o.ok.slice().sort((a, b) => a.r.score - b.r.score).slice(0, 3).forEach((x) => low.appendChild(row(x.id, { next: true })));
   }
 
+  // Todos, del más fuerte al más débil; al final los que todavía no tienen rango
   const list = document.getElementById('muscleList');
-  list.innerHTML = '<div class="section-head"><h2>Todos tus músculos</h2></div>';
-  CAT().GROUPS.forEach((g) => {
-    const h = document.createElement('p');
-    h.className = 'list-heading';
-    h.style.setProperty('--mc', g.color);
-    h.innerHTML = `<i class="gdot"></i>${escapeHtml(g.name)}`;
-    list.appendChild(h);
-    CAT().MUSCLES.filter((m) => m.group === g.id).forEach((m) => list.appendChild(row(m.id)));
+  list.innerHTML = '<div class="section-head"><h2>Tus músculos</h2></div>';
+  const order = CAT().MUSCLES.map((m) => ({ m, r: ranks.get(m.id) }))
+    .sort((a, b) => (b.r.status === 'ok' ? b.r.score : -1) - (a.r.status === 'ok' ? a.r.score : -1));
+  order.forEach(({ m, r }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mt-row';
+    const ok = r.status === 'ok';
+    b.innerHTML = `<b>${escapeHtml(m.name)}</b><span class="mt-bar"><i style="width:${ok ? Math.max(3, Math.min(100, (r.score / 5) * 100)) : 0}%;background:${ok ? r.tier.color : 'none'}"></i></span><span class="mt-tier"${ok ? ` style="color:${r.tier.color}"` : ''}>${ok ? r.tier.name : 'Sin rango'}</span>`;
+    b.addEventListener('click', () => onMuscleTap(m.id));
+    list.appendChild(b);
   });
   if (ctx) {
     const p = document.createElement('p');
@@ -1932,8 +2036,7 @@ function initTraining(initSettings) {
       window.WTDB.setSetting('routines', routines);
     }
   } else {
-    routines = CAT().ROUTINES.map(clone);
-    window.WTDB.setSetting('routines', routines);
+    routines = []; // primera vez: Entrenar pregunta cómo entrenas
   }
   if (initSettings.routines_version !== 2) window.WTDB.setSetting('routines_version', 2);
   const notes = initSettings.train_notes;
@@ -1958,7 +2061,10 @@ function initTraining(initSettings) {
   on('btnResetMuscles', 'click', resetMuscleEditor);
 
   on('btnFreeSession', 'click', () => startSession({ name: 'Entrenamiento libre', items: [] }));
-  on('btnNewRoutine', 'click', () => openRoutineEditor(null));
+  on('btnNewRoutine', 'click', () => {
+    renderSplitPicker(document.getElementById('splitList'));
+    openOverlay('sheetSplit');
+  });
   on('btnStartRoutine', 'click', () => {
     if (!routineSheetTarget) return;
     const saved = routines.some((r) => r.id === routineSheetTarget.id);

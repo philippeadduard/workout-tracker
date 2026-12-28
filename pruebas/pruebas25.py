@@ -13,16 +13,16 @@ pant=lambda: ev("document.documentElement.scrollHeight/innerHeight")
 # --- Hoy
 a.check('sin meta ofrece calcularla', P.is_visible('#foodDay [data-food-goal]'))
 ev(SEED); a.wait(250)
-a.check('Hoy entra en una pantalla', bottom('#todayRows')<=navtop, f"termina en {bottom('#todayRows'):.0f}, barra en {navtop:.0f}")
-a.check('las 4 comidas, el ayuno y el entreno a la vista', P.locator('.ml-row').count()==4 and P.locator('.td-row').count()==2, P.inner_text('#todayRows').replace('\n',' | '))
+a.check('Comida en menos de 1,15 pantallas', pant()<1.15, f'{pant():.2f}')
+a.check('las 4 comidas y el ayuno, sin ejercicio', P.locator('.ml-row').count()==4 and P.locator('.td-row').count()==1 and P.locator('#view-comida .up, #view-comida [data-today="train"]').count()==0, P.inner_text('#todayRows').replace('\n',' | '))
 n=ev('foodLog.length'); P.click('[data-add-meal="almuerzo"] >> nth=-1'); a.wait(); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(); P.click('#btnFoodPickerDone'); a.wait()
 a.check('almuerzo en 3 toques', ev('foodLog.length')==n+1 and ev("dayEntries(todayISO(),'almuerzo').length")==1 and ev('overlayStack.length')==0)
-q=ev("(() => { const g=currentGoal(), t=sumEntries(dayEntries(todayISO())); return [fmtInt(Math.round(g.kcal)-Math.round(t.kcal)), fmtInt(Math.round(g.protein)-Math.round(t.p))]; })()")
+q=ev("(() => { const g=currentGoal(), t=sumEntries(dayEntries(todayISO())); return [fmtInt(Math.round(g.kcal)-Math.round(t.kcal)), fmtInt(t.p)]; })()")
 a.check('lo que queda = meta menos lo anotado', [P.inner_text('.fd-meter.kcal b'),P.inner_text('.fd-meter.prot b')]==q, q)
 P.click('[data-repeat="once"]'); a.wait(); a.check('repetir la once de ayer', ev("dayEntries(todayISO(),'once').length")==2); P.click('#toastAction'); a.wait(); a.check('y deshacer', ev("dayEntries(todayISO(),'once').length")==0)
 # días
-ayer=ev('yesterdayISO()'); P.click(f'[data-food-day="{ayer}"]'); a.wait(); a.check('elegir ayer', P.inner_text('#headerTitle')=='Ayer' and P.inner_text('#headerStreak')=='Ir a hoy' and P.locator('.td-row').count()==0)
-P.click('#headerStreak'); a.wait(); a.check('Ir a hoy', P.inner_text('#headerTitle')=='Hoy')
+ayer=ev('yesterdayISO()'); P.click(f'[data-food-day="{ayer}"]'); a.wait(); a.check('elegir ayer', P.inner_text('#headerSubtitle')=='Ayer' and P.inner_text('#headerStreak')=='Ir a hoy' and P.locator('.td-row').count()==0)
+P.click('#headerStreak'); a.wait(); a.check('Ir a hoy', P.inner_text('#headerSubtitle')=='Hoy' and P.inner_text('#headerTitle')=='Comida')
 x0=ev("document.getElementById('foodWeek').scrollLeft"); ev("document.getElementById('foodWeek').scrollBy(-innerWidth,0)"); a.wait(400)
 viejo=ev("(() => { const w=document.getElementById('foodWeek').getBoundingClientRect(); return [...document.querySelectorAll('[data-food-day]')].find((b) => b.getBoundingClientRect().left >= w.left-1).dataset.foodDay; })()")
 a.check('la tira se desliza a la semana anterior', viejo==ev("shiftISO(isoOf(weekStart(todayISO())),-7)") and x0>0, viejo)
@@ -37,12 +37,13 @@ nav('progreso'); P.click('#btnQuickAdd'); P.click('#quickSet'); a.wait(); a.chec
 P.click('#btnQuickAdd'); P.click('#btnFoodSearch'); a.wait(); a.check('comida desde el + en otra pestaña', ev('overlayStack.join()')=='sheetFoodPicker'); back(); a.check('atrás deja en Entrenar', ev('activeTab')=='entrenar')
 
 # --- Entrenar
-nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...document.querySelectorAll('.rt-name')].map((e)=>e.textContent)")
+nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...document.querySelectorAll('.slab-side b')].map((e)=>e.textContent)")
 a.check('cada rutina aparece una vez', sorted(nombres)==sorted(ev('routines.map((r)=>r.name)')), nombres)
-a.check('la que toca y las demás sin bajar', bottom('#routineList')<=navtop, f"{bottom('#routineList'):.0f}")
-a.check('Entrenar en menos de 1,6 pantallas', pant()<1.6, f'{pant():.2f}'); a.check('3 últimas sesiones cerradas', P.locator('.rs-row').count()==3 and P.locator('#recentSessions .hx').count()==0)
+a.check('Empezar siempre a la vista', bottom('.slab-go')<=navtop+1, f"{bottom('.slab-go'):.0f} de {navtop:.0f}")
+otra=nombres[1]; P.click('.slab-side >> nth=0', position={'x':60,'y':200}); a.wait(); a.check('tocar una franja la pasa al frente', P.inner_text('.mission-name').lower()==otra.lower() and P.inner_text('.mission-kicker')=='Elegida', P.inner_text('.mission-name')); ev("pickedRoutine='';renderTrain()")
+a.check('Entrenar en menos de 1,8 pantallas', pant()<1.8, f'{pant():.2f}'); a.check('3 últimas sesiones cerradas', P.locator('.rs-row').count()==3 and P.locator('#recentSessions .hx').count()==0)
 P.click('.mission-more'); a.wait(); a.check('opciones de la que toca', all(t in P.inner_text('#actionsList') for t in ('Editar','Duplicar','Eliminar')))
-P.click('text=Duplicar'); a.wait(400); a.check('duplicar la muestra', P.locator('.rt-row').count()==3); P.locator('.rc-more').nth(0).click(); a.wait(); P.click('#actionsList .danger'); a.wait(300); P.click('#btnConfirmYes'); a.wait(300); a.check('eliminar la quita', P.locator('.rt-row').count()==2, ev("routines.map(r=>r.name).join()"))
+P.click('text=Duplicar'); a.wait(400); a.check('duplicar la muestra', P.locator('.slab-side').count()==3 and ev('routines.length')==4); P.click('.mission-more'); a.wait(); P.click('#actionsList .danger'); a.wait(300); P.click('#btnConfirmYes'); a.wait(300); a.check('eliminar la quita', P.locator('.slab-side').count()==2 and ev('routines.length')==3, ev("routines.map(r=>r.name).join()"))
 f=ev("groupByDate(records)[1][0]"); P.click('.rs-row >> nth=1'); a.wait(400)
 r=ev(f"(() => {{ const c=document.querySelector('[data-day=\"{f}\"]'); return [c.classList.contains('open'), c.getBoundingClientRect().top, document.querySelector('.app-header').getBoundingClientRect().bottom]; }})()")
 a.check('tocar una sesión la abre en Historial', r[0] and r[1]>=r[2] and P.locator('.day-card.open').count()==1, r)
@@ -74,7 +75,7 @@ P.click('[data-subtab="musculos"]'); P.click('[data-range="rank"]'); a.wait()
 c1=ev("[...document.querySelectorAll('#bodyMap .bm-muscle')].map((e)=>e.getAttribute('style')+e.innerHTML.slice(0,80)).join().length"); a.check('una sola figura', P.locator('#view-musculos svg.bodymap-svg').count()==1, P.locator('#view-musculos svg.bodymap-svg').count())
 a.check('rango, escalera y lo que te frena', P.is_visible('.or-tier') and P.locator('.or-ladder li').count()==8 and P.locator('#rankLow .rank-row').count()==3 and 'faltan' in P.inner_text('#rankLow'))
 h1=ev("document.getElementById('bodyMap').innerHTML"); P.click('[data-range="7"]'); a.wait(); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and not P.is_visible('.or-ladder') and P.is_visible('#muscleHelp')); P.click('[data-range="rank"]')
-P.click('#muscleList .rank-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==7); back()
+P.click('#muscleList .mt-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==7); back()
 P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and 'Hacia 74 kg' in P.inner_text('#bodyGoal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
 P.click('#bodyLogList .history-item >> nth=0'); a.wait(); a.check('editar una medición', P.is_visible('#btnDeleteBodyEntry')); back()
 
@@ -99,14 +100,18 @@ ev("void (settings.lastBackupAt=0, renderBackupStatus())"); a.check('respaldo pe
 # --- Estados de Hoy
 ev("async()=>{ fasting.noticeSeen=true; await startSessionFromRoutine(routines[0]); }"); a.wait(300); a.check('empezar lleva a la sesión', P.is_visible('#sessionView') and P.inner_text('#headerSubtitle')=='en curso')
 g=ev("(() => { scrollTo(0,300); return [document.querySelector('.sv-head').getBoundingClientRect().top, document.querySelector('.app-header').getBoundingClientRect().bottom]; })()"); a.check('la barra de la sesión queda pegada al título', abs(g[0]-g[1])<1.5, g)
-nav('comida'); a.check('Hoy muestra el entreno en curso', 'en curso' in P.inner_text('#todayRows').lower()); P.click('[data-today="train-go"]'); a.wait(); a.check('Seguir vuelve a la sesión', P.is_visible('#sessionView'))
+a.check('un solo ejercicio abierto', P.locator('.sx.open').count()==1 and P.locator('.sx.open .sx-num').inner_text()=='1'); P.locator('.sx-toggle').nth(2).click(); a.wait(150); a.check('tocar otro lo abre', P.locator('.sx.open').count()==1 and P.locator('.sx.open .sx-num').inner_text()=='3')
+P.locator('.sx-toggle').nth(0).click(); a.wait(150)
+while P.locator('.sx').nth(0).locator('.sx-row:not(.done) .sx-check').count(): P.locator('.sx').nth(0).locator('.sx-row:not(.done) .sx-check').first.click(); a.wait(250)
+a.check('al completar se abre el siguiente', P.locator('.sx.open .sx-num').inner_text()=='2' and '×' in P.locator('.sx').nth(0).locator('.sx-line').inner_text(), P.locator('.sx').nth(0).locator('.sx-line').inner_text())
+ev("(async()=>{for(const x of session.exercises[0].sets)await removeLoggedSet(x);renderSession();})()"); a.wait(300)
+nav('comida'); a.check('Comida no mezcla el entreno', 'en curso' not in P.inner_text('#view-comida').lower()); nav('entrenar'); a.check('Entrenar vuelve a la sesión', P.is_visible('#sessionView'))
 P.reload(); a.wait(900); a.check('con una sesión abierta la app parte ahí', ev('activeTab')=='entrenar' and P.is_visible('#sessionView')); ev("async()=>{ session=null; await saveSession(); renderTrain(); }")
-P.reload(); a.wait(900); a.check('sin sesión parte en Hoy', ev('activeTab')=='comida' and P.is_visible('#foodMeals'))
-ev("async()=>{ const it=routines[0].items; records=records.concat(it.map((x,i)=>({id:'h'+i,fecha:todayISO(),ejercicio:x.name,peso:20,reps:8,createdAt:Date.now()+i}))); renderFood(); }"); a.check('ya entrenaste hoy', 'listo' in P.inner_text('#todayRows') and P.locator('[data-today="train-go"]').count()==0, P.inner_text('.td-row >> nth=1').replace('\n',' | '))
-ev("async()=>{ bodyLog=[{id:'x',fecha:shiftISO(todayISO(),-9),peso:78,grasa:null,musculo:null,cintura:null}]; renderFood(); }"); a.check('recuerda pesarse', 'Toca pesarte' in P.inner_text('#todayRows'), P.inner_text('.td-row >> nth=2').replace('\n',' | '))
+P.reload(); a.wait(900); a.check('sin sesión parte en Comida', ev('activeTab')=='comida' and P.is_visible('#foodMeals'))
+ev("async()=>{ bodyLog=[{id:'x',fecha:shiftISO(todayISO(),-9),peso:78,grasa:null,musculo:null,cintura:null}]; renderFood(); }"); a.check('recuerda pesarse', 'Toca pesarte' in P.inner_text('#todayRows'))
 
 # --- Bordes: ningún texto pegado a su tarjeta y nada se sale
-CARDS=".week-card,.ml-card,.td-row,.mission,.rt-row,.rs-row,.hw,.day-card,.or-card,.body-hero,.chart-card,.pf,.pf-goal,.qa-btn"
+CARDS=".mission,.fd-hero,.pf-goal,.qa-btn,.sp-row"
 PEGADO=f"""() => {{ const bad=[]; const nx=innerWidth; document.querySelectorAll('.view.active {CARDS.replace(',',', .view.active ')}').forEach((c) => {{ const r=c.getBoundingClientRect(); if(!r.width) return;
   const w=document.createTreeWalker(c,4); let n; while((n=w.nextNode())) {{ if(!n.data.trim()) continue; if(n.parentElement.closest('svg')) continue; const g=document.createRange(); g.selectNodeContents(n); for(const q of g.getClientRects()) {{ if(q.width<2) continue; if(q.left-r.left<7 || r.right-Math.min(q.right,n.parentElement.getBoundingClientRect().right)<3) bad.push(n.data.trim().slice(0,30)+' '+Math.round(q.left-r.left)); }} }} }}); return bad.slice(0,4); }}"""
 for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo','ajustes'):

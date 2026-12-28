@@ -470,21 +470,23 @@ function overallRank(ctx = rankContext()) {
 /** Puntos de rango, al estilo de Apex: el puntaje 0–5 por mil. */
 const rankPoints = (score) => Math.round(Math.max(0, score) * 1000);
 
-/** Encabezado de rango: insignia, puntos y cuánto falta para el siguiente. */
+/** El nombre de tu rango, gigante, detrás de la figura. */
 function rankHeadHtml(o) {
   if (!o.ok.length) {
     return '<p class="caption or-empty">Anota series de press banca, sentadilla, remo, curl u otro ejercicio de referencia y aquí verás tu rango.</p>';
   }
+  return `<h2 class="or-tier" style="--tc:${o.tier.color}" aria-label="Tu rango es ${o.tier.name}">${o.tier.name}</h2>`;
+}
+
+/** Tus puntos y cuánto falta para el siguiente. */
+function rankPointsHtml(o) {
+  if (!o.ok.length) return '';
   const pts = rankPoints(o.avg);
   const span = o.next ? o.next.min - o.tier.min : 1;
   const pct = o.next ? Math.max(3, Math.min(100, Math.round(((o.avg - o.tier.min) / span) * 100))) : 100;
-  return `<section class="or-card or-hero" style="--tc:${o.tier.color}" aria-label="Rango general">
-    ${rankBadge(o.tier, 58)}
-    <div class="or-main">
-      <p class="or-tier">${o.tier.name}</p>
-      <div class="xp-bar tier"><i style="width:${pct}%;--b1:${o.tier.color};--b2:${o.tier.color}"></i></div>
-      <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b> pts${o.next ? `<span>, faltan ${(rankPoints(o.next.min) - pts).toLocaleString('es-CL')} para ${o.next.name}</span>` : '<span>, el rango máximo</span>'}</p>
-    </div>
+  return `<section class="or-hero" style="--tc:${o.tier.color}" aria-label="Puntos de rango">
+    <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b><span>${o.next ? `faltan ${(rankPoints(o.next.min) - pts).toLocaleString('es-CL')} para ${o.next.name}` : 'el rango máximo'}</span></p>
+    <div class="or-bar"><i style="width:${pct}%"></i></div>
   </section>`;
 }
 

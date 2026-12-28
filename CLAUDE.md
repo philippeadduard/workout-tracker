@@ -9,7 +9,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 - **Cambios visuales: primero una foto** (`bash pruebas/todo.sh fotos`), espera su visto bueno y recién ahí prueba.
 - **Una sola pasada de pruebas** al final. Si algo falla y no es un arreglo evidente, avísale y ofrece la salida simple antes de investigar.
 - Junta varios cambios en una versión. Trabaja en una rama; a `main` solo con las pruebas pasadas.
-- Pregunta antes de mover pantallas: la distribución de la v2.5 ya está acordada.
+- Pregunta antes de mover pantallas: la distribución de la v3.0 ya está acordada.
 
 ## Sus gustos
 
@@ -26,16 +26,16 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | Archivo | Qué tiene |
 |---|---|
 | `app.js` | navegación (`switchTab`, `TAB_META`), ventanas (`openOverlay`), atrás (`wtHandleBack`), actualizador, `APP_VERSION` |
-| `home.js` | filas de Hoy, botón +, Perfil |
+| `home.js` | ayuno y peso en Comida, botón +, Perfil |
 | `training.js`, `catalog.js` | rutinas, sesión, ejercicios |
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
-| `emblem.js` | hexágonos de color (`TINTS`, `emblem()`) |
+| `emblem.js` | hexágonos con icono en línea (`emblem()`) |
 | `styles.css` | estilos; lo más nuevo está al final |
 
-- Pestañas: Hoy (`comida`), Entrenar, +, Progreso, Perfil (`ajustes`). Ayuno e Historial son subpantallas.
-- Color: `--zone` es la luz de la pestaña (`data-zone` en `<html>`), `--tint` el color de la cosa, rojo para botones de acción.
+- Pestañas: Comida (`comida`), Entrenar, +, Progreso, Perfil (`ajustes`). Comida y ejercicio van separados: no mezclarlos. Ayuno e Historial son subpantallas.
+- Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos y el resto va en grises.
 - Datos en IndexedDB `wt_db_v1`. Nunca romper los datos guardados al actualizar.
 - `android/` no está en el repo: lo genera Capacitor y lo ajusta `scripts/patch-android.mjs`.
 

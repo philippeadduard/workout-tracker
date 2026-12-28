@@ -581,8 +581,10 @@ function renderStreakSheet() {
       <div class="streak-weeks" aria-hidden="true">${x.recent.map((n) => `<i class="${n >= need ? 'ok' : ''}"><em style="height:${Math.round((Math.min(n, 7) / 7) * 100)}%"></em></i>`).join('')}</div>
       <p class="caption">${x.met ? 'Esta semana ya suma.' : `Esta semana llevas ${x.now} de ${need}.`} Mejor racha: ${x.best ? streakText(x.best) : 'todavía ninguna'}.</p>
     </section>`;
-  document.getElementById('streakBody').innerHTML = `
-    ${block('Entrenos', 'Días con al menos una serie', train, weekGoal, steps('train', weekGoal, 'Entrenos'))}
+  // Comida y ejercicio van aparte: cada pestaña muestra lo suyo y Perfil, las dos cosas
+  const trainHtml = block('Entrenos', 'Días con al menos una serie', train, weekGoal, steps('train', weekGoal, 'Entrenos'));
+  document.getElementById('streakBody').innerHTML = activeTab === 'entrenar' ? trainHtml : `
+    ${activeTab === 'comida' ? '' : trainHtml}
     ${block('Registro', 'Días en que anotas lo que comes', s.log, foodDays, steps('food', foodDays, 'Registro'))}
     ${s.protein ? block('Proteína', 'Días en que llegas a tu proteína', s.protein, foodDays) : '<p class="caption">Calcula tu meta para sumar también la racha de proteína.</p>'}
     <p class="caption">Pasarte o quedarte corto en calorías no corta ninguna racha.</p>`;
@@ -600,12 +602,9 @@ function openStreaks() {
 
 function foodDayTitle(iso) {
   const d = parseISODate(iso);
-  const short = `${weekdayOf(iso)} ${d.getDate()}`;
-  if (iso === todayISO()) return { main: 'Hoy', sub: short };
-  if (iso === yesterdayISO()) return { main: 'Ayer', sub: short };
-  if (iso === shiftISO(todayISO(), 1)) return { main: 'Mañana', sub: short };
+  const near = { [todayISO()]: 'Hoy', [yesterdayISO()]: 'Ayer', [shiftISO(todayISO(), 1)]: 'Mañana' }[iso];
   const year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
-  return { main: `${short[0].toUpperCase()}${short.slice(1)}`, sub: `${MONTHS_SHORT[d.getMonth()]}${year}` };
+  return near || `${weekdayOf(iso).slice(0, 3)} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}${year}`;
 }
 
 const FOOD_AHEAD = 7;        // días hacia adelante que se pueden planificar
@@ -639,54 +638,49 @@ function renderFoodDay() {
   const iso = viewDate();
   const goal = currentGoal();
   const t = sumEntries(dayEntries(iso));
-  const meter = (cls, name, value, target, unit, words) => {
-    const left = target ? Math.round(target) - Math.round(value) : null;
-    const done = left !== null && left <= 0;
-    const big = left === null ? value : cls === 'prot' && done ? value : Math.abs(left);
-    return `<div class="fd-meter ${cls}${done ? ' done' : ''}">
-      <p class="fd-meter-value"><b>${fmtInt(big)}</b> ${unit}</p>
-      <span class="fd-meter-sub">${left === null ? words.none : left > 0 ? `${words.left} ${fmtInt(target)}` : left === 0 ? words.exact : `${words.over} ${fmtInt(target)}`}</span>
-      ${target ? `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${Math.min(100, Math.round((value / target) * 100))}%"></i></div>` : ''}
+  const left = goal ? Math.round(goal.kcal) - Math.round(t.kcal) : null;
+  const pct = (value, target) => Math.min(100, Math.round((value / target) * 100));
+  const bar = (name, value, target) => `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${pct(value, target)}%"></i></div>`;
+  const macro = (cls, name, value, target) => `<div class="fd-macro fd-meter ${cls}">
+      <span>${name}</span><p><b>${fmtInt(value)}</b>${target ? ` / ${fmtInt(target)}` : ''} g</p>${target ? bar(name, value, target) : ''}
     </div>`;
-  };
-  const macro = (cls, name, value, target) => `<div class="fd-macro ${cls}">
-      <p><span>${name}</span><b>${fmtInt(value)}</b>${target ? ` de ${fmtInt(target)}` : ''} g</p>
-      ${target ? `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${Math.min(100, Math.round((value / target) * 100))}%"></i></div>` : ''}
-    </div>`;
+  // El fondo es la barra: avanza con lo que comes. Rojo solo si pasas tu meta
   document.getElementById('foodDay').innerHTML = `
-    <section class="week-card food-card" aria-label="Resumen del día">
-      <div class="fd-meters">
-        ${meter('kcal', 'Calorías', t.kcal, goal && goal.kcal, 'kcal', { none: 'anotadas', left: 'quedan de', exact: 'justo en tu meta', over: 'sobre tu meta de' })}
-        ${meter('prot', 'Proteína', t.p, goal && goal.protein, 'g prot', { none: 'anotados', left: 'faltan de', exact: 'meta cumplida', over: 'cumplida, meta de' })}
+    <section class="food-card" aria-label="Resumen del día">
+      <div class="fd-hero fd-meter kcal${left !== null && left < 0 ? ' over' : ''}">
+        ${goal ? `<i class="fd-fill" style="width:${pct(t.kcal, goal.kcal)}%"></i>` : ''}
+        <b>${fmtInt(left === null ? t.kcal : Math.abs(left))}</b>
+        <p>${left === null ? 'kcal anotadas' : left > 0 ? 'kcal te quedan' : left === 0 ? 'justo en tu meta' : 'kcal sobre tu meta'}</p>
+        ${goal ? `<div class="fd-foot"><span>de ${fmtInt(goal.kcal)}</span><button type="button" class="btn-text small" data-food-goal>Meta</button></div>` : ''}
       </div>
       <div class="fd-macros">
+        ${macro('prot', 'Proteína', t.p, goal && goal.protein)}
         ${macro('carb', 'Carbos', t.c, goal && goal.carb)}
         ${macro('fat', 'Grasas', t.f, goal && goal.fat)}
       </div>
-      ${goal
-    ? `<div class="fd-foot"><p class="caption">Llevas ${fmtInt(t.kcal)} kcal y ${fmtInt(t.p)} g de proteína</p>
-        <button type="button" class="btn-text small" data-food-goal>Meta</button></div>
-        ${goalAdjustHtml(goal)}`
-    : `<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>`}
+      ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
 }
 
-const CAT_TINTS = ['#ffb52e', '#ff7b3a', '#ff6fa8', '#c58bff', '#9a8cff', '#38c6ff', '#35d49b', '#b6d94c'];
+const CAT_TINTS = ['var(--steel)'];
 const REPEAT_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /** Las cuatro comidas en una tarjeta. Tocar una abre su detalle; + agrega; ↻ repite la anterior. */
 function renderMeals() {
   const iso = viewDate();
-  document.getElementById('foodMeals').innerHTML = MEALS.map((m) => {
+  document.getElementById('foodMeals').innerHTML = MEALS.map((m, i) => {
     const list = dayEntries(iso, m.id);
     const t = sumEntries(list);
     const prev = list.length ? null : previousMeal(m.id, iso);
     const what = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
     const sub = list.length ? escapeHtml(list.map((e) => e.name).join(', ')) : prev ? `${what}, ${fmtInt(sumEntries(prev.list).kcal)} kcal` : 'Nada anotado';
-    return `<div class="ml-row${list.length ? '' : ' empty'}" style="--tint:${TINTS[m.id]}">
+    // La hora sale de lo primero que anotaste, si fue ese mismo día
+    const first = list.length ? Math.min(...list.map((e) => e.createdAt || Infinity)) : Infinity;
+    const time = Number.isFinite(first) && localISOFromTs(first) === iso ? `<time>${clockText(first)}</time>` : '';
+    return `<div class="ml-row${list.length ? '' : ' empty'}" style="--tint:${TINTS[m.id]};order:${(i + 1) * 10}">
       ${emblem(MEAL_ICONS[m.id], TINTS[m.id])}
-      <button type="button" class="ml-main" ${list.length || prev ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b>${m.name}</b><span>${sub}</span></button>
+      <button type="button" class="ml-main" ${list.length || prev ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b>${m.name}${time}</b><span>${sub}</span></button>
       ${list.length ? `<span class="ml-num"><b>${fmtInt(t.kcal)}</b><small>${fmtInt(t.p)} g prot</small></span>` : ''}
       ${prev ? `<button type="button" class="ml-again" data-repeat="${m.id}" aria-label="${m.name}: ${what.toLowerCase()}">${REPEAT_ICON}</button>` : ''}
       <button type="button" class="fm-add" data-add-meal="${m.id}" aria-label="Agregar a ${m.name}">${PLUS_ICON}</button>
@@ -740,7 +734,7 @@ function renderMealSheet() {
   const t = sumEntries(list);
   const prev = previousMeal(meal, iso);
   const day = foodDayTitle(iso);
-  document.getElementById('mealTitle').textContent = iso === todayISO() ? mealName(meal) : `${mealName(meal)}, ${day.main.toLowerCase()}`;
+  document.getElementById('mealTitle').textContent = iso === todayISO() ? mealName(meal) : `${mealName(meal)}, ${day.toLowerCase()}`;
   const rows = list.map((e) => `
       <button type="button" class="fe" data-entry="${escapeHtml(e.id)}">
         <span class="fe-left"><span class="fe-name">${escapeHtml(e.name)}</span>

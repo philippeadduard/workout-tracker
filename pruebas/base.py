@@ -21,7 +21,7 @@ def seed():
     return recs, body
 
 class App:
-    def __init__(self, url, out, w=384, h=832, scale=2, profile=True, extra_args=(), perms=None, theme=None):
+    def __init__(self, url, out, w=384, h=832, scale=2, profile=True, extra_args=(), perms=None, theme=None, split='ppl'):
         self.out = out
         self.p = sync_playwright().start()
         self.b = self.p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", *extra_args])
@@ -40,6 +40,9 @@ class App:
         self.page.goto(url); self.page.wait_for_timeout(900)
         self.moved = self.ev("typeof overlayStack !== 'undefined' && overlayStack.includes('modalMoved')")
         if self.moved: self.ev("closeOverlay('modalMoved')")
+        # Al instalar, Entrenar pregunta la división; las pruebas parten con Push Pull Legs
+        if split and self.ev("typeof applySplit === 'function' && !routines.length"):
+            self.ev(f"applySplit(WTCatalog.SPLITS.find((s) => s.id === '{split}'), true)"); self.wait(200)
         if profile:
             self.ev(f"""async () => {{ profile = {{ sex: 'male', birthYear: 2003, heightCm: 178 }}; bodyLog = {json.dumps(body)};
               await saveProfile(); await saveBodyLog(); await WTDB.setSetting('lastBackupAt', Date.now()); settings.lastBackupAt = Date.now(); }}""")
