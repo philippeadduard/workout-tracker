@@ -71,10 +71,16 @@ a.check('crear un ejercicio lo deja marcado', P.locator('.mp-item.on',has_text='
 ev("(async()=>{closeOverlay('sheetMusclePick');dropMuscleSelection();customExercises=customExercises.filter((c)=>c.name!=='Press Inventado');delete exerciseMeta['Press Inventado'];await saveCustomExercises();await saveExerciseMeta();switchTab('progreso');})()"); a.wait(300)
 
 # --- Progreso
-P.click('[data-subtab="musculos"]'); P.click('[data-range="rank"]'); a.wait()
+P.click('[data-subtab="musculos"]')
+def rango(r): P.click('#headerMenu'); a.wait(100); P.click(f'[data-range="{r}"]'); a.wait(300)
+rango('rank'); vista="(() => { const l=document.querySelector('#groupLegend .or-ladder').getBoundingClientRect(), n=document.querySelector('.bottom-nav').getBoundingClientRect(); return scrollY===0 && l.top>0 && l.bottom<=n.top+1; })()"
+a.check('los 8 rangos se ven sin bajar', ev(vista))
+P.click('#headerMenu'); a.check('el menú se abre', P.is_visible('#headerMenuList')); back(); a.check('atrás cierra el menú y no sale', not P.is_visible('#headerMenuList') and ev('activeTab')=='musculos')
 c1=ev("[...document.querySelectorAll('#bodyMap .bm-muscle')].map((e)=>e.getAttribute('style')+e.innerHTML.slice(0,80)).join().length"); a.check('una sola figura', P.locator('#view-musculos svg.bodymap-svg').count()==1, P.locator('#view-musculos svg.bodymap-svg').count())
 a.check('rango, escalera y lo que te frena', P.is_visible('.or-tier') and P.locator('.or-ladder li').count()==8 and P.locator('#rankLow .rank-row').count()==3 and 'faltan' in P.inner_text('#rankLow'))
-h1=ev("document.getElementById('bodyMap').innerHTML"); P.click('[data-range="7"]'); a.wait(); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and not P.is_visible('.or-ladder') and P.is_visible('#muscleHelp')); P.click('[data-range="rank"]')
+h1=ev("document.getElementById('bodyMap').innerHTML"); rango('7'); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and P.locator('.or-ladder.work li').count()==4 and P.is_visible('#muscleHelp') and ev(vista))
+a.check('meta de 4 series por semana', ev("[0,1.5,2,3.5,4,9].map((n)=>workLevel(n).name).join()")=='Nada,Poco,Casi,Casi,Bien,Bien' and '4 series o más' in P.inner_text('.or-pts'), P.inner_text('.or-pts'))
+rango('30'); a.check('30 días va por semana', 'por semana' in P.inner_text('.or-pts') and ev(vista)); rango('rank')
 P.click('#muscleList .mt-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==8); back()
 P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and 'Hacia 74 kg' in P.inner_text('#bodyGoal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
 P.click('#bodyLogList .history-item >> nth=0'); a.wait(); a.check('editar una medición', P.is_visible('#btnDeleteBodyEntry')); back()
@@ -191,4 +197,8 @@ t=L(); a.check('parte en 8 reps y muestra Novato superado', '8 reps' in t and 'N
 P.click('[data-ladder-step="1"]'); P.click('[data-ladder-step="1"]'); a.wait(150); a.check('elegir 10 reps', '10 reps' in L() and ev('settings.rankReps')==10)
 P.reload(); a.wait(900); ev("()=>{selectedExerciseFilter='Press Banca';switchTab('progreso')}"); a.wait(200); a.check('la elección queda guardada y vale en Progreso', '× 10' in P.inner_text('#progressRank'), P.inner_text('#progressRank'))
 ev("async()=>{settings.rankReps=8;await WTDB.setSetting('rankReps',8)}")
+# --- v3.3.4: Empezar no se vuelve a dibujar al cambiar de rutina
+ev("async()=>{await applySplit(WTCatalog.SPLITS.find((s)=>s.id==='ppl'),true);switchTab('entrenar');window.__go=document.querySelector('#trainHero .slab-go')}"); a.wait(300)
+antes=P.inner_text('#trainHero .slab-go'); P.click('.slab-side >> nth=0'); a.wait(500)
+a.check('Empezar cambia de rutina sin parpadear', ev("window.__go===document.querySelector('#trainHero .slab-go')") and P.inner_text('#trainHero .slab-go')!=antes, antes+' / '+P.inner_text('#trainHero .slab-go'))
 a.end()

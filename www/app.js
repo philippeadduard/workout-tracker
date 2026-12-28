@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.3.3';
+const APP_VERSION = '3.3.4';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -432,6 +432,7 @@ const BACK_EXIT_MS = 2000;
  * con dos toques. Salir solo manda la app al fondo: el entrenamiento en curso sigue ahí.
  */
 function handleBack() {
+  if (toggleHeaderMenu(false)) return true;
   if (overlayStack.at(-1) === 'sheetFoodPicker' && foodPickerBack()) return true;
   if (closeTopOverlay()) return true;
   if (activeTab === 'entrenar' && trainMode === 'suelta' && !session) {
@@ -615,7 +616,7 @@ function enterMotion(view) {
   if (!view || calmMotion()) return;
   motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
   view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-hero > b, .fd-macro b, .ml-num b, .pf-goal b').forEach((el) => countUp(el));
-  view.querySelectorAll('.xp-bar i, .or-bar i, .fd-fill').forEach((el) => growBar(el));
+  view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill').forEach((el) => growBar(el));
   view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
   lightMuscles(view);
 }

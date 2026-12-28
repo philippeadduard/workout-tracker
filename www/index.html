@@ -22,9 +22,16 @@
         <input id="headerDate" class="hd-date hidden" type="date" aria-label="Elegir otro día" />
         <h1 id="headerTitle">Comida</h1>
         <p id="headerSubtitle" class="subtitle"></p>
+        <button id="headerMenu" class="hd-menu hidden" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="headerMenuList"></button>
       </div>
       <button id="headerStreak" class="hd-chip hidden" type="button"></button>
     </header>
+
+    <div id="headerMenuList" class="hd-menu-list hidden" role="group" aria-label="Qué muestra la figura">
+      <button type="button" data-range="rank"><b>Rango</b><span>Qué tan fuerte es cada músculo</span></button>
+      <button type="button" data-range="7"><b>7 días</b><span>Cuánto trabajaste cada músculo</span></button>
+      <button type="button" data-range="30"><b>30 días</b><span>Cuánto trabajaste cada músculo</span></button>
+    </div>
 
     <div class="subnav hidden" role="tablist" aria-label="Secciones de Progreso" data-subnav="progreso">
       <button class="subnav-btn" type="button" role="tab" data-subtab="musculos">Músculos</button>
@@ -161,14 +168,6 @@
 
       <!-- ==================== MÚSCULOS (dentro de Progreso) ==================== -->
       <section id="view-musculos" class="view" aria-label="Músculos">
-        <div class="muscles-toolbar">
-          <div class="segmented slim" role="group" aria-label="Qué muestra la figura">
-            <button class="seg-btn active" type="button" data-range="rank">Rango</button>
-            <button class="seg-btn" type="button" data-range="7">7 días</button>
-            <button class="seg-btn" type="button" data-range="30">30 días</button>
-          </div>
-          <button id="btnMultiMuscle" class="btn-text" type="button">Armar sesión</button>
-        </div>
         <div id="rankHead"></div>
         <div class="bodymap-wrap">
           <div id="bodyMap" class="bodymap"></div>
@@ -186,7 +185,7 @@
         </div>
 
         <div id="rankLow"></div>
-        <p id="muscleHelp" class="caption">Series por músculo: cada serie cuenta completa para los músculos principales y media para los secundarios. Entre 10 y 20 por semana es un buen rango.</p>
+        <p id="muscleHelp" class="caption">Una serie cuenta completa para el músculo principal y media para el secundario.</p>
         <div id="muscleList" class="muscle-list"></div>
       </section>
 
@@ -377,7 +376,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.3</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.4</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>

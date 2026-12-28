@@ -13,6 +13,13 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.3.4
+
+- **Progreso cabe en una pantalla:** puntaje, figura, barra y los 8 rangos se ven sin bajar. Rango, 7 días y 30 días ahora están en un menú junto al título.
+- **7 y 30 días rediseñados:** total de series, cuántos músculos llegaron a la meta y la lista de menos a más. El rojo es solo para los que llegaron.
+- **Meta de 4 series al fallo por músculo a la semana** (antes 10), acorde a rutinas de pocas series.
+- El botón Empezar ya no parpadea al cambiar de rutina.
+
 ## Novedades de la v3.3.3
 
 - **Metas de rango para las reps que elijas** (8 si no cambias nada), en todos los músculos y en Progreso. Novato aparece al final de la lista.

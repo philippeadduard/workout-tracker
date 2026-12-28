@@ -20,7 +20,19 @@ function headerChip() {
     const { streak } = weekStats();
     return { mode: 'streak', on: streak > 0, text: streak ? streakText(streak) : 'Rachas' };
   }
+  if (activeTab === 'musculos' && !multiMode) return { mode: 'build', text: 'Armar sesión' };
   return null;
+}
+
+/** Menú al lado del título: en Progreso, Músculos elige qué muestra la figura. */
+function toggleHeaderMenu(open) {
+  const list = document.getElementById('headerMenuList');
+  const was = !list.classList.contains('hidden');
+  list.classList.toggle('hidden', !open);
+  document.getElementById('headerMenu').setAttribute('aria-expanded', String(open));
+  if (open) list.style.top = `${document.querySelector('.app-header').getBoundingClientRect().bottom + 6}px`;
+  if (open) motion(list, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
+  return was;
 }
 
 function renderHeader() {
@@ -38,13 +50,17 @@ function renderHeader() {
   document.querySelector('[data-subnav]').classList.toggle('hidden', navOf(activeTab) !== 'progreso' || picking);
   el('headerDate').classList.toggle('hidden', !today);
   if (today) el('headerDate').value = viewDate();
+  const menu = activeTab === 'musculos' && !multiMode;
+  el('headerMenu').classList.toggle('hidden', !menu);
+  el('headerMenu').textContent = muscleRange === 'rank' ? 'Rango' : `${muscleRange} días`;
+  if (!menu) toggleHeaderMenu(false);
   const chip = headerChip();
   const b = el('headerStreak');
   b.classList.toggle('hidden', !chip);
   if (!chip) return;
   b.dataset.mode = chip.mode;
   b.classList.toggle('on', Boolean(chip.on));
-  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : `Racha: ${chip.text}. Ver rachas`);
+  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'build' ? 'Armar una sesión por músculos' : `Racha: ${chip.text}. Ver rachas`);
   b.innerHTML = `${chip.mode === 'streak' ? FAIL_ICON : ''}${chip.text}`;
 }
 
@@ -175,7 +191,16 @@ function initHome() {
 
   paintEmblems();
   on('btnHeaderBack', 'click', () => { haptic('tick'); handleBack(); });
+  on('headerMenu', 'click', () => toggleHeaderMenu(document.getElementById('headerMenuList').classList.contains('hidden')));
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#headerMenuList, #headerMenu')) toggleHeaderMenu(false); });
   on('headerStreak', 'click', () => {
+    if (el('headerStreak').dataset.mode === 'build') {
+      multiMode = true;
+      multiFromTrain = false;
+      haptic('tick');
+      renderMuscles();
+      return;
+    }
     if (el('headerStreak').dataset.mode === 'today') setFoodDate(todayISO());
     else openStreaks();
   });

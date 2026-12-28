@@ -10,7 +10,7 @@
 
 const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal'];
 const DEFAULT_REST = 90;
-const WEEK_TARGET_SETS = 10;
+const WEEK_TARGET_SETS = 4;
 const REST_OPTIONS = [45, 60, 90, 120, 150, 180, 240];
 
 let exerciseMeta = {};          // { [nombre]: { primary: [], secondary: [] } }
@@ -694,7 +694,8 @@ function dressSlab(main, r, width) {
 }
 
 /** Entrenar: la rutina elegida en una franja grande y las demás de canto, al lado. */
-function renderTrainHero() {
+/** `moved`: viene de cambiar de rutina. Solo se cambia la franja; el botón y la semana no se tocan para que no parpadeen. */
+function renderTrainHero(moved = false) {
   const el = document.getElementById('trainHero');
   const w = weekStats();
   const next = nextRoutine();
@@ -709,7 +710,7 @@ function renderTrainHero() {
   const side = others.length > 3 ? others.slice(0, 2) : others;
   const rest = others.length - side.length;
   const left = Math.max(0, weekGoal - w.trained);
-  el.innerHTML = `
+  const html = `
     <button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
     <section class="slabs n${side.length + (rest ? 1 : 0)}" aria-label="Tus rutinas">
       <div class="slab-main mission">${slabMainHtml(r, next)}</div>
@@ -721,7 +722,22 @@ function renderTrainHero() {
       <p class="tw-text"><b>${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}</b><span>${w.thisWeekMet ? 'Semana cumplida' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para la racha`}</span></p>
       <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
     </section>`;
-  el.querySelector('.sp-switch').addEventListener('click', openSplitSheet);
+  const kept = moved === true && el.querySelector('.slab-go');
+  if (kept) {
+    const fresh = document.createElement('div');
+    fresh.innerHTML = html;
+    el.querySelector('.slabs').replaceWith(fresh.querySelector('.slabs'));
+    if (kept.lastElementChild.textContent !== r.name) kept.lastElementChild.textContent = r.name;
+  } else {
+    el.innerHTML = html;
+    el.querySelector('.sp-switch').addEventListener('click', openSplitSheet);
+    el.querySelector('.mission-start').addEventListener('click', () => {
+      const chosen = heroRoutine;
+      pickedRoutine = '';
+      startSessionFromRoutine(chosen);
+    });
+  }
+  heroRoutine = r;
   const slabs = el.querySelector('.slabs');
   const titleRoom = slabs.clientWidth - [84, 118, 166, 200][side.length + (rest ? 1 : 0)];
   dressSlab(slabs.querySelector('.slab-main'), r, titleRoom);
@@ -733,7 +749,6 @@ function renderTrainHero() {
   }));
   const all = slabs.querySelector('[data-slab-all]');
   if (all) all.addEventListener('click', () => openActions('Tus rutinas', routines.map((x) => ({ label: x.name, fn: () => { pickedRoutine = x.id; renderTrainHero(); lightMuscles(document.getElementById('trainHero')); } }))));
-  el.querySelector('.mission-start').addEventListener('click', () => { pickedRoutine = ''; startSessionFromRoutine(r); });
   el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(r));
   el.querySelector('.mission-more').addEventListener('click', () => routineMenu(r));
 }
@@ -748,6 +763,7 @@ function renderTrainHero() {
  * alcanza a pintarla y sale en negro. Los botones de verdad quedan encima, invisibles.
  */
 let slabRow = null;
+let heroRoutine = null;      // la rutina que está al frente
 
 function keepWheel(slabs, r, o) {
   const stage = document.getElementById('slabStage');
@@ -852,7 +868,7 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width }) {
       draw();
       if (pickedRoutine === at(target).id && from === target) return;
       pickedRoutine = at(target).id;
-      renderTrainHero();
+      renderTrainHero(true);
     };
     if (calmMotion() || from === target) { done(); return; }
     const step = (now) => {
@@ -925,15 +941,17 @@ window.addEventListener('resize', () => {
   if (slabs && slabs.clientWidth && slabs.clientWidth !== document.getElementById('slabStage').clientWidth) renderTrainHero();
 });
 
-/** Achica la figura lo justo para que tus puntos y la barra se vean sin bajar. */
+/** Achica la figura lo justo para que tus puntos, la barra y los rangos se vean sin bajar. */
 function fitRankFigure() {
   const map = document.getElementById('bodyMap');
   const pts = document.getElementById('rankPts');
   map.style.width = '';
   const nav = document.querySelector('.bottom-nav');
   if (!pts.childElementCount || !map.clientHeight || !nav) return;
-  const over = pts.getBoundingClientRect().bottom + window.scrollY + 10 - nav.getBoundingClientRect().top;
-  if (over > 0) map.style.width = `${Math.round(100 * Math.max(0.66, 1 - over / map.clientHeight))}%`;
+  const last = document.querySelector('#groupLegend .or-ladder') || pts;
+  if (activeTab !== 'musculos') return;
+  const over = last.getBoundingClientRect().bottom + window.scrollY + 8 - nav.getBoundingClientRect().top;
+  if (over > 0) map.style.width = `${Math.round(100 * Math.max(0.6, 1 - over / map.clientHeight))}%`;
 }
 
 /** Las divisiones para elegir, con la figura de lo que entrena cada día. */
@@ -1958,25 +1976,28 @@ function renderMuscles() {
   if (muscleRange === 'rank' && !multiMode) return renderMusclesRank();
   const range = muscleRange === 'rank' ? 7 : muscleRange;
   ['rankHead', 'rankPts', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
-  document.getElementById('bodyMap').style.setProperty('--tc', '');
-  document.querySelector('.bodymap-wrap').style.setProperty('--rk', 'var(--accent)');
+  document.getElementById('bodyMap').style.setProperty('--tc', '#8b94a0');
+  document.getElementById('bodyMap').style.width = '';
+  document.querySelector('.bodymap-wrap').style.setProperty('--rk', '');
   document.getElementById('rankNote').classList.add('hidden');
   document.getElementById('groupLegend').className = 'group-legend';
   const vol = muscleVolume(range);
-  const target = range === 7 ? WEEK_TARGET_SETS : Math.round((WEEK_TARGET_SETS * 30) / 7);
+  const weeks = weeksIn(range);
+  const perWeek = (id) => (vol.get(id)?.sets || 0) / weeks;
   const selected = new Set(multiMode ? multiSelected : []);
 
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
     stage: true,
     fill: (id) => {
-      const s = vol.get(id)?.sets || 0;
-      return { color: CAT().muscleColor(id), opacity: s <= 0 ? 0 : 0.3 + 0.7 * Math.min(1, s / target) };
+      const lv = workLevel(perWeek(id));
+      return { color: lv.color, opacity: lv.min ? 1 : 0 };
     },
     selected,
     onSelect: (id) => onMuscleTap(id)
   });
 
-  document.getElementById('groupLegend').innerHTML = '<span>Menos series</span><i class="heat"></i><span>Más series</span>';
+  if (!multiMode) { renderWorkSummary(vol, range, weeks, perWeek); syncMuscleControls(); return; }
+  document.getElementById('groupLegend').innerHTML = '';
 
   const list = document.getElementById('muscleList');
   list.innerHTML = '';
@@ -1988,7 +2009,7 @@ function renderMuscles() {
     list.appendChild(h);
     CAT().MUSCLES.filter((m) => m.group === g.id).forEach((m) => {
       const v = vol.get(m.id);
-      const pct = Math.min(100, (v.sets / target) * 100);
+      const pct = Math.min(100, (perWeek(m.id) / WEEK_TARGET_SETS) * 100);
       const row = document.createElement('button');
       row.type = 'button';
       row.className = `muscle-row${selected.has(m.id) ? ' selected' : ''}`;
@@ -2006,9 +2027,57 @@ function renderMuscles() {
   syncMuscleControls();
 }
 
+/** Cuánto se trabajó un músculo, en series por semana. Los grises se aclaran al acercarse y el rojo es solo para los que llegaron. */
+const WORK_LEVELS = [
+  { name: 'Nada', min: 0, label: '0', color: '#363c44' },
+  { name: 'Poco', min: 0.5, label: 'menos de 2', color: '#66707c' },
+  { name: 'Casi', min: 2, label: '2 a 3,5', color: '#b4bcc7' },
+  { name: 'Bien', min: WEEK_TARGET_SETS, label: `${WEEK_TARGET_SETS} o más`, color: '#ff4655' }
+];
+const workLevel = (perWeek) => [...WORK_LEVELS].reverse().find((l) => perWeek >= l.min);
+
+/** Semanas del plazo; si llevas menos tiempo anotando, cuentan solo las que llevas. */
+function weeksIn(range) {
+  const first = records.reduce((min, r) => (r.fecha < min ? r.fecha : min), todayISO());
+  const days = Math.round((parseISODate(todayISO()) - parseISODate(first)) / 86400000) + 1;
+  return Math.max(7, Math.min(range, days)) / 7;
+}
+
+/** 7 y 30 días: cuántas series hiciste, cuántos músculos llegaron a la meta y cuáles faltan. */
+function renderWorkSummary(vol, range, weeks, perWeek) {
+  const since = shiftISO(todayISO(), 1 - range);
+  const total = records.filter((r) => r.fecha >= since).length;
+  const muscles = CAT().MUSCLES;
+  const ready = muscles.filter((m) => perWeek(m.id) >= WEEK_TARGET_SETS).length;
+  const title = `${total} ${total === 1 ? 'serie' : 'series'}`;
+  const head = document.getElementById('rankHead');
+  head.innerHTML = `<h2 class="or-tier work" aria-label="${title} en ${range} días">${title}</h2>`;
+  head.firstElementChild.style.fontSize = `${slabTitleSize(title, head.clientWidth, 104)}px`;
+  document.getElementById('rankPts').innerHTML = `<section class="or-hero" style="--tc:var(--accent)" aria-label="Músculos en la meta">
+    <p class="or-pts"><b>${ready} de ${muscles.length}</b><span>${range > 7 ? `músculos con ${WEEK_TARGET_SETS} o más por semana` : `músculos con ${WEEK_TARGET_SETS} series o más`}</span></p>
+    <div class="or-bar"><i style="width:${Math.round((ready / muscles.length) * 100)}%"></i></div>
+  </section>`;
+  const legend = document.getElementById('groupLegend');
+  legend.className = 'or-legend';
+  legend.innerHTML = `<ol class="or-ladder work" aria-label="Series por semana">${WORK_LEVELS.map((l) => `<li style="--tc:${l.color}">${rankBadge(l, 26)}<span>${l.name}</span><small>${l.label}</small></li>`).join('')}</ol>`;
+
+  const list = document.getElementById('muscleList');
+  list.innerHTML = `<p class="list-heading">De menos a más, ${range > 7 ? 'series por semana' : 'series en 7 días'}</p>`;
+  [...muscles].sort((a, b) => perWeek(a.id) - perWeek(b.id)).forEach((m) => {
+    const n = perWeek(m.id);
+    const lv = workLevel(n);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'mt-row';
+    row.innerHTML = `<b>${escapeHtml(m.name)}</b><span class="mt-bar"><i style="width:${Math.min(100, (n / WEEK_TARGET_SETS) * 100)}%;background:${lv.color}"></i></span><span class="mt-tier">${lv.min ? fmtSets(Math.floor(n * 2 + 1e-6) / 2) : relativeDay(vol.get(m.id).last).replace('Sin registros', 'Nunca')}</span>`;
+    row.addEventListener('click', () => onMuscleTap(m.id));
+    list.append(row);
+  });
+  requestAnimationFrame(fitRankFigure);
+}
+
 function syncMuscleControls() {
   document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
-  document.querySelector('.muscles-toolbar').classList.toggle('hidden', multiMode);
   renderHeader();
   document.getElementById('multiBar').classList.toggle('hidden', !multiMode);
   document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || muscleRange === 'rank');
@@ -2525,12 +2594,6 @@ function initTraining(initSettings) {
 
   on('btnAllHistory', 'click', () => { historyOpen.clear(); switchTab('historial'); });
   on('btnGoBuildSession', 'click', () => { multiMode = true; multiFromTrain = true; switchTab('musculos'); });
-  on('btnMultiMuscle', 'click', () => {
-    multiMode = true;
-    multiFromTrain = false;
-    haptic('tick');
-    renderMuscles();
-  });
   // Vuelve a donde se empezó: Entrenar o la figura de Progreso
   on('btnCancelMulti', 'click', handleBack);
   on('btnBuildSession', 'click', buildSessionFromMuscles);
@@ -2539,7 +2602,10 @@ function initTraining(initSettings) {
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => {
     muscleRange = b.dataset.range === 'rank' ? 'rank' : Number(b.dataset.range);
     haptic('tick');
+    toggleHeaderMenu(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     renderMuscles();
+    enterMotion(document.getElementById('view-musculos'));
   }));
 
   renderPickerFilters();
