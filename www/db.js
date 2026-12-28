@@ -82,6 +82,7 @@
       tx.objectStore(STORE_SETTINGS).put({ key, value });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Escritura cancelada'));
     });
   }
 
@@ -118,6 +119,7 @@
       tx.objectStore(storeName).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Escritura cancelada'));
     });
   }
 

@@ -2,6 +2,8 @@
 <html lang="es" data-theme="oled" data-zone="comida">
 <head>
   <meta charset="UTF-8" />
+  <!-- Solo corre el código de la app y solo se conecta a GitHub (actualizar) y Open Food Facts (alimentos) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.github.com https://world.openfoodfacts.org https://search.openfoodfacts.org; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0c0e" id="themeColorMeta" />
   <meta name="color-scheme" content="dark" />
@@ -376,7 +378,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.5</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.6</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -391,7 +393,7 @@
           <div class="pf-body">
             <div class="setting-row">
               <div class="setting-text">
-                <span class="setting-title">Pantalla siempre encendida</span>
+                <span class="setting-title">Pantalla encendida al entrenar</span>
                 <span class="setting-desc">No se apaga mientras descansas entre series</span>
               </div>
               <label class="switch"><input id="toggleKeepAwake" type="checkbox" checked /><span class="slider"></span></label>

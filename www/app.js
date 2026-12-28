@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.3.5';
+const APP_VERSION = '3.3.6';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -84,12 +84,16 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const folded = new Map();     // el mismo nombre se compara miles de veces al calcular los rangos
 function foldText(str) {
-  return String(str ?? '')
-    .toLocaleLowerCase('es')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
+  const raw = String(str ?? '');
+  let out = folded.get(raw);
+  if (out === undefined) {
+    out = raw.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    if (folded.size > 4000) folded.clear();
+    folded.set(raw, out);
+  }
+  return out;
 }
 
 function toTitleCase(str) {
@@ -304,6 +308,12 @@ function haptic(kind = 'light') {
 
 async function applyKeepAwake(enabled) {
   settings.keepAwake = Boolean(enabled);
+  await syncScreen();
+}
+
+/** La pantalla queda encendida solo con un entrenamiento abierto: el resto del tiempo gasta batería. */
+async function syncScreen() {
+  const on = settings.keepAwake && Boolean(session);
 
   const toggle = document.getElementById('toggleKeepAwake');
   if (toggle) toggle.checked = settings.keepAwake;
@@ -311,13 +321,13 @@ async function applyKeepAwake(enabled) {
   // 1. Puente nativo FLAG_KEEP_SCREEN_ON
   try {
     if (window.AndroidNative && typeof window.AndroidNative.setKeepAwake === 'function') {
-      window.AndroidNative.setKeepAwake(settings.keepAwake);
+      window.AndroidNative.setKeepAwake(on);
     }
   } catch {}
 
   // 2. W3C Screen Wake Lock API (respaldo en navegadores y WebView)
   try {
-    if (settings.keepAwake) {
+    if (on) {
       if ('wakeLock' in navigator && !wakeLockSentinel && document.visibilityState === 'visible') {
         wakeLockSentinel = await navigator.wakeLock.request('screen');
         wakeLockSentinel.addEventListener('release', () => {
@@ -1545,6 +1555,26 @@ function buildExcelCsv() {
   return '\uFEFF' + [header, ...lines].join('\r\n') + '\r\n';
 }
 
+/** Ajustes, rutinas, ejercicios propios y peso corporal: lo que un respaldo trae además de series y comida. */
+function settingsBackup() {
+  return {
+    keepAwake: settings.keepAwake,
+    haptics: settings.haptics,
+    theme: settings.theme,
+    github_repo: settings.github_repo,
+    weightStep: settings.weightStep,
+    rankReps: settings.rankReps,
+    equipment: settings.equipment,
+    exercise_meta: exerciseMeta,
+    routines,
+    custom_exercises: customExercises,
+    week_goal: weekGoal,
+    train_notes: trainNotes,
+    profile,
+    body_log: bodyLog
+  };
+}
+
 function buildJsonBackup() {
   return JSON.stringify(
     {
@@ -1552,22 +1582,7 @@ function buildJsonBackup() {
       schema: 3,
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
-      settings: {
-        keepAwake: settings.keepAwake,
-        haptics: settings.haptics,
-        theme: settings.theme,
-        github_repo: settings.github_repo,
-        weightStep: settings.weightStep,
-        rankReps: settings.rankReps,
-        equipment: settings.equipment,
-        exercise_meta: exerciseMeta,
-        routines,
-        custom_exercises: customExercises,
-        week_goal: weekGoal,
-        train_notes: trainNotes,
-        profile,
-        body_log: bodyLog
-      },
+      settings: settingsBackup(),
       food: foodBackup(),
       records
     },
@@ -1751,16 +1766,82 @@ function describeSkipped(skipped) {
   return ` ${skipped.length} ${skipped.length === 1 ? 'fila no se importará' : 'filas no se importarán'} (${ejemplos}${extra}).`;
 }
 
+/**
+ * Aplica los ajustes de un respaldo. Todo pasa por los mismos filtros que al abrir la app: un
+ * archivo dañado no puede dejar una pantalla sin abrir. `exact`: volver a una copia tal cual.
+ */
+async function applySettingsBackup(s, { exact = false } = {}) {
+  const save = (key, value) => window.WTDB.setSetting(key, value);
+  if (s.theme) {
+    applyTheme(s.theme);
+    await save('theme', settings.theme);
+  }
+  if (typeof s.keepAwake === 'boolean') {
+    await applyKeepAwake(s.keepAwake);
+    await save('keepAwake', settings.keepAwake);
+  }
+  if (typeof s.haptics === 'boolean') {
+    settings.haptics = s.haptics;
+    await save('haptics', settings.haptics);
+  }
+  if (s.exercise_meta && typeof s.exercise_meta === 'object') {
+    exerciseMeta = readExerciseMeta(s.exercise_meta);
+    migrateExerciseMeta(exerciseMeta);
+    await saveExerciseMeta();
+  }
+  if (Array.isArray(s.custom_exercises)) {
+    customExercises = readCustomExercises(s.custom_exercises);
+    await saveCustomExercises();
+  }
+  if (s.train_notes && typeof s.train_notes === 'object') {
+    // Al importar, las notas de este teléfono mandan si el mismo día tiene dos
+    trainNotes = exact ? readTrainNotes(s.train_notes) : { ...readTrainNotes(s.train_notes), ...trainNotes };
+    await save('train_notes', trainNotes);
+  }
+  if (Number(s.week_goal) >= 1 && Number(s.week_goal) <= 7) {
+    weekGoal = Number(s.week_goal);
+    await save('week_goal', weekGoal);
+  }
+  if (s.profile && typeof s.profile === 'object') {
+    profile = readProfile({ ...profile, ...s.profile });
+    await saveProfile();
+  }
+  if (Array.isArray(s.body_log)) {
+    bodyLog = readBodyLog(s.body_log);
+    await saveBodyLog();
+  }
+  if (Array.isArray(s.routines)) {
+    routines = readRoutines(s.routines);
+    await saveRoutines();
+  }
+  if (Array.isArray(s.equipment)) {
+    settings.equipment = s.equipment.filter((id) => ALL_EQUIPMENT.includes(id));
+    await save('equipment', settings.equipment);
+  }
+  if (Number(s.rankReps) >= 1 && Number(s.rankReps) <= 12) {
+    settings.rankReps = Math.round(Number(s.rankReps));
+    await save('rankReps', settings.rankReps);
+  }
+  if (Number(s.weightStep) > 0) {
+    settings.weightStep = Number(s.weightStep);
+    await save('weightStep', settings.weightStep);
+    document.querySelectorAll('.step-pill').forEach((pill) => {
+      pill.classList.toggle('active', Number(pill.dataset.step) === settings.weightStep);
+    });
+  }
+}
+
 // --- COPIA AUTOMÁTICA ANTES DE CAMBIOS MASIVOS ---
 
 /**
  * Guarda el historial completo antes de reemplazar, purgar, renombrar o guardar la tabla,
  * para poder volver atrás desde Perfil aunque ya haya pasado el toast de "Deshacer".
  */
-async function saveSnapshot(reason, { withFood = false } = {}) {
+async function saveSnapshot(reason, { withFood = false, withSettings = false } = {}) {
   settings.autoSnapshot = { at: Date.now(), reason, records: records.map((r) => ({ ...r })) };
   // La comida solo cambia de golpe al importar un respaldo
   if (withFood) settings.autoSnapshot.food = JSON.parse(JSON.stringify(foodBackup()));
+  if (withSettings) settings.autoSnapshot.settings = JSON.parse(JSON.stringify(settingsBackup()));
   await window.WTDB.setSetting('autoSnapshot', settings.autoSnapshot);
   renderBackupStatus();
 }
@@ -1770,12 +1851,15 @@ async function restoreSnapshot() {
   if (!snap || !Array.isArray(snap.records)) return;
   const current = records.map((r) => ({ ...r }));
   const foodNow = snap.food ? JSON.parse(JSON.stringify(foodBackup())) : null;
+  const settingsNow = snap.settings ? JSON.parse(JSON.stringify(settingsBackup())) : null;
   records = snap.records.map(normalizeRecord).filter(Boolean);
   await window.WTDB.replaceAllRecords(records);
   if (snap.food) await replaceFoodData(readFoodBackup(snap.food));
+  if (snap.settings) await applySettingsBackup(snap.settings, { exact: true });
   // El estado previo a restaurar pasa a ser la nueva copia: restaurar es reversible.
   settings.autoSnapshot = { at: Date.now(), reason: 'antes de restaurar la copia', records: current };
   if (foodNow) settings.autoSnapshot.food = foodNow;
+  if (settingsNow) settings.autoSnapshot.settings = settingsNow;
   await window.WTDB.setSetting('autoSnapshot', settings.autoSnapshot);
   haptic('success');
   showToast(`Copia restaurada (${records.length} series).`);
@@ -2021,7 +2105,7 @@ async function init() {
   // Al volver de segundo plano: re-adquirir Wake Lock y corregir la fecha si cambió el día
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    if (settings.keepAwake) applyKeepAwake(true);
+    syncScreen();
     refreshStaleDate();
     checkNewDay();
   });
@@ -2060,6 +2144,7 @@ async function init() {
   }
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
   initTraining(initRes.settings);
+  syncScreen();
   initBody(initRes.settings);
   initFood(initRes.settings, initRes.food);
   initFasting(initRes.settings);
@@ -2495,7 +2580,7 @@ async function init() {
     const imp = pendingImport;
     pendingImport = null;
     if (!imp) return;
-    await saveSnapshot('antes de reemplazar el historial', { withFood: Boolean(imp.food) });
+    await saveSnapshot('antes de reemplazar el historial', { withFood: Boolean(imp.food), withSettings: Boolean(imp.settings) });
     // Un respaldo que solo trae comida no borra las series
     if (imp.rows.length || !imp.food) {
       records = imp.rows.slice();
@@ -2503,65 +2588,7 @@ async function init() {
     }
     // Los respaldos anteriores a la v2.2 no traen comida: en ese caso la tuya se conserva
     if (imp.food) await replaceFoodData(imp.food);
-    if (imp.settings) {
-      if (imp.settings.theme) {
-        applyTheme(imp.settings.theme);
-        await window.WTDB.setSetting('theme', settings.theme);
-      }
-      if (typeof imp.settings.keepAwake === 'boolean') {
-        await applyKeepAwake(imp.settings.keepAwake);
-        await window.WTDB.setSetting('keepAwake', settings.keepAwake);
-      }
-      if (typeof imp.settings.haptics === 'boolean') {
-        settings.haptics = imp.settings.haptics;
-        await window.WTDB.setSetting('haptics', settings.haptics);
-      }
-      if (imp.settings.exercise_meta && typeof imp.settings.exercise_meta === 'object') {
-        exerciseMeta = imp.settings.exercise_meta;
-        migrateExerciseMeta(exerciseMeta);
-        await saveExerciseMeta();
-      }
-      if (Array.isArray(imp.settings.custom_exercises)) {
-        customExercises = imp.settings.custom_exercises;
-        await saveCustomExercises();
-      }
-      if (imp.settings.train_notes && typeof imp.settings.train_notes === 'object' && !Array.isArray(imp.settings.train_notes)) {
-        // Las notas de este teléfono mandan si el mismo día tiene dos
-        trainNotes = { ...imp.settings.train_notes, ...trainNotes };
-        await window.WTDB.setSetting('train_notes', trainNotes);
-      }
-      if (Number(imp.settings.week_goal) >= 1 && Number(imp.settings.week_goal) <= 7) {
-        weekGoal = Number(imp.settings.week_goal);
-        await window.WTDB.setSetting('week_goal', weekGoal);
-      }
-      if (imp.settings.profile && typeof imp.settings.profile === 'object') {
-        profile = { ...profile, ...imp.settings.profile };
-        await saveProfile();
-      }
-      if (Array.isArray(imp.settings.body_log)) {
-        bodyLog = imp.settings.body_log;
-        await saveBodyLog();
-      }
-      if (Array.isArray(imp.settings.routines)) {
-        routines = imp.settings.routines;
-        await saveRoutines();
-      }
-      if (Array.isArray(imp.settings.equipment)) {
-        settings.equipment = imp.settings.equipment;
-        await window.WTDB.setSetting('equipment', settings.equipment);
-      }
-      if (Number(imp.settings.rankReps) >= 1 && Number(imp.settings.rankReps) <= 12) {
-        settings.rankReps = Math.round(Number(imp.settings.rankReps));
-        await window.WTDB.setSetting('rankReps', settings.rankReps);
-      }
-      if (Number(imp.settings.weightStep) > 0) {
-        settings.weightStep = Number(imp.settings.weightStep);
-        await window.WTDB.setSetting('weightStep', settings.weightStep);
-        document.querySelectorAll('.step-pill').forEach((pill) => {
-          pill.classList.toggle('active', Number(pill.dataset.step) === settings.weightStep);
-        });
-      }
-    }
+    if (imp.settings) await applySettingsBackup(imp.settings);
     closeOverlay('modalImport');
     haptic('success');
     showToast('Historial reemplazado. Puedes volver atrás desde Ajustes → Restaurar copia automática.');

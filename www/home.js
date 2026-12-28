@@ -166,7 +166,7 @@ function renderPerfil() {
   set('pfRutinasSub', `${routines.length} ${routines.length === 1 ? 'rutina' : 'rutinas'}, ${getExerciseStats().size || 0} ejercicios con series`);
   set('pfAyunoSub', `${planName(fastPlan())}${fasting.remind ? `, recordatorio a las ${fasting.from}` : ', sin recordatorio'}`);
   set('pfUpdateSub', `Versión instalada ${APP_VERSION}`);
-  set('pfPantallaSub', `${settings.keepAwake ? 'Siempre encendida' : 'Se apaga sola'}, ${settings.haptics ? 'con' : 'sin'} vibración`);
+  set('pfPantallaSub', `${settings.keepAwake ? 'Encendida al entrenar' : 'Se apaga sola'}, ${settings.haptics ? 'con' : 'sin'} vibración`);
   syncProfileInputs();
   renderSettingsStats();
   renderEquipmentChips();

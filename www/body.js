@@ -530,12 +530,24 @@ function onBodyChartPoint(point, vibrar) {
   el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${fmt1(point.y)} ${unit}</span>`;
 }
 
+function readProfile(p) {
+  return { sex: p.sex === 'female' ? 'female' : p.sex === 'male' ? 'male' : '', birthYear: Number(p.birthYear) || 0, heightCm: Number(p.heightCm) || 0 };
+}
+
+/** Mediciones con fecha; un número que no se entiende queda vacío. */
+function readBodyLog(list) {
+  const num = (v) => (v !== null && v !== '' && Number(v) > 0 ? Number(v) : null);
+  return (Array.isArray(list) ? list : []).filter((e) => e && typeof e === 'object' && normalizeDate(e.fecha)).map((e) => ({
+    ...e, id: String(e.id || uid()), fecha: normalizeDate(e.fecha), peso: num(e.peso), grasa: num(e.grasa), musculo: num(e.musculo), cintura: num(e.cintura)
+  })).filter((e) => e.peso || e.grasa || e.musculo || e.cintura);
+}
+
 function initBody(initSettings) {
   const p = initSettings.profile;
   if (p && typeof p === 'object') {
-    profile = { sex: p.sex === 'female' ? 'female' : p.sex === 'male' ? 'male' : '', birthYear: Number(p.birthYear) || 0, heightCm: Number(p.heightCm) || 0 };
+    profile = readProfile(p);
   }
-  bodyLog = Array.isArray(initSettings.body_log) ? initSettings.body_log.filter((e) => e && normalizeDate(e.fecha)) : [];
+  bodyLog = readBodyLog(initSettings.body_log);
 
   bodyChart = window.WTChart.createProgressChart(document.getElementById('bodyChart'), onBodyChartPoint);
   window.addEventListener('resize', () => { if (activeTab === 'cuerpo' && bodyChart) bodyChart.redraw(); });

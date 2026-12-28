@@ -1,6 +1,6 @@
 # Workout Tracker APK (Offline + Parches vía GitHub Releases)
 
-Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin dependencias externas y con compilación automática de APK en GitHub Actions.
+App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con compilación automática de APK en GitHub Actions.
 
 ## Funciones incluidas (paridad completa + correcciones)
 - Registro de series (`fecha`, `ejercicio`, `peso`, `reps`) con normalización Title Case.
@@ -11,7 +11,15 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Importar CSV/JSON**: acepta `;` o `,`, decimales con punto o coma y fechas `AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AA` o ISO con hora. Avisa cuántas filas no se importarán y por qué. Al "Agregar" un respaldo JSON, las series que ya existen (mismo id) no se duplican.
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
-- **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
+- **Datos iniciales**: si se abre por primera vez, carga una serie de ejemplo (`2026-06-16`, `Press Banca`, `60 kg × 8`).
+
+## Novedades de la v3.3.6
+
+- **Respaldos a prueba de fallas:** uno dañado ya no puede dejar Entrenar ni Historial sin abrir.
+- **La copia automática también guarda** tus rutinas, ejercicios propios, peso corporal y ajustes cuando reemplazas todo con un respaldo.
+- **Más segura:** solo corre el código de la app y solo se conecta a GitHub y Open Food Facts.
+- **Menos batería:** la pantalla queda encendida solo mientras entrenas.
+- Músculos abre más rápido con mucho historial.
 
 ## Novedades de la v3.3.5
 

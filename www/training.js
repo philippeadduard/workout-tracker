@@ -71,6 +71,37 @@ function muscleTagsHtml(name, { max = 6, compact = false } = {}) {
 
 // v1.6: el antiguo músculo 'hombros' se dividió en frontal, lateral y posterior.
 const DELTS = ['deltFront', 'deltLateral', 'deltRear'];
+// --- LECTURA SEGURA: lo guardado y lo que trae un respaldo pasan por aquí ---
+
+const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+/** Una rutina sin lista de ejercicios o un ejercicio sin nombre se descartan; lo demás queda igual. */
+function readRoutines(list) {
+  return (Array.isArray(list) ? list : []).filter((r) => isObj(r) && Array.isArray(r.items)).map((r) => ({
+    ...r,
+    id: String(r.id || newId('r')),
+    name: String(r.name || 'Rutina'),
+    items: r.items.filter((it) => isObj(it) && typeof it.name === 'string' && it.name.trim()).map((it) => ({
+      ...it,
+      sets: Math.max(1, Math.min(20, Math.round(Number(it.sets)) || 3)),
+      reps: String(it.reps || '8–10')
+    }))
+  }));
+}
+
+function readCustomExercises(list) {
+  return (Array.isArray(list) ? list : []).filter((c) => isObj(c) && typeof c.name === 'string' && c.name.trim())
+    .map((c) => ({ ...c, equipment: Array.isArray(c.equipment) ? c.equipment : [] }));
+}
+
+function readExerciseMeta(meta) {
+  return isObj(meta) ? Object.fromEntries(Object.entries(meta).filter(([, m]) => isObj(m))) : {};
+}
+
+function readTrainNotes(notes) {
+  return isObj(notes) ? Object.fromEntries(Object.entries(notes).filter(([d, t]) => normalizeDate(d) && typeof t === 'string')) : {};
+}
+
 function migrateExerciseMeta(meta) {
   let changed = false;
   Object.keys(meta || {}).forEach((name) => {
@@ -1427,6 +1458,7 @@ async function startSession({ name, routineId = null, items = [], failure = fals
     exercises: items.map((it) => makeExercise(it.name, { sets: it.sets, reps: it.reps, rest: it.rest, failure }))
   };
   await saveSession();
+  syncScreen();
   closeOverlay('sheetRoutine');
   switchTab('entrenar');
   renderTrain();
@@ -1917,6 +1949,7 @@ async function finishSession() {
 async function closeSession() {
   session = null;
   await saveSession();
+  syncScreen();
   stopRest();
   renderTrain();
   refreshAllViews();
@@ -2545,7 +2578,7 @@ function createSessionFromMusclePick() {
 // =====================================================================
 
 function initTraining(initSettings) {
-  exerciseMeta = initSettings.exercise_meta && typeof initSettings.exercise_meta === 'object' ? initSettings.exercise_meta : {};
+  exerciseMeta = readExerciseMeta(initSettings.exercise_meta);
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
   // v3.1: la polea llega activada una vez; si después la apagas en Mi equipo, se respeta
@@ -2559,10 +2592,10 @@ function initTraining(initSettings) {
   trainMode = 'rutinas';
   const wg = Number(initSettings.week_goal);
   weekGoal = wg >= 1 && wg <= 7 ? wg : 3;
-  customExercises = Array.isArray(initSettings.custom_exercises) ? initSettings.custom_exercises.filter((c) => c && c.name) : [];
+  customExercises = readCustomExercises(initSettings.custom_exercises);
 
   if (Array.isArray(initSettings.routines)) {
-    routines = initSettings.routines;
+    routines = readRoutines(initSettings.routines);
     // v1.7: las sugeridas antiguas se cambian por Push / Pull / Legs (las tuyas se quedan)
     if (initSettings.routines_version !== 2) {
       routines = migrateRoutines(routines);
@@ -2572,11 +2605,10 @@ function initTraining(initSettings) {
     routines = []; // primera vez: Entrenar pregunta cómo entrenas
   }
   if (initSettings.routines_version !== 2) window.WTDB.setSetting('routines_version', 2);
-  const notes = initSettings.train_notes;
-  trainNotes = notes && typeof notes === 'object' && !Array.isArray(notes) ? notes : {};
+  trainNotes = readTrainNotes(initSettings.train_notes);
   const s = initSettings.active_session;
   // Un entrenamiento sigue abierto hasta 12 horas (cubre sesiones que cruzan la medianoche)
-  session = s && Array.isArray(s.exercises) && Date.now() - s.startedAt < 12 * 3600 * 1000 ? s : null;
+  session = s && Array.isArray(s.exercises) && s.exercises.every((ex) => ex && ex.name && Array.isArray(ex.sets)) && Date.now() - s.startedAt < 12 * 3600 * 1000 ? s : null;
 
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
 

@@ -252,7 +252,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private boolean nativeBridgeAdded = false;
-    private boolean keepAwakeEnabled = true;
+    private boolean keepAwakeEnabled = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {

@@ -1,3 +1,4 @@
+import os
 """v2.5: lo prometido del reorden, medido. Uso: python3 pruebas25.py [ancho alto]"""
 import sys, re
 from base import App
@@ -205,4 +206,25 @@ a.check('Empezar cambia de rutina sin parpadear', ev("window.__go===document.que
 ev("scrollTo(0,0)"); a.wait(200)
 m=ev("(()=>{const q=(s)=>document.querySelector(s).getBoundingClientRect(),g=q('#trainHero .slab-go');return [q('.sw-panel.now .slab-list').bottom,q('#trainHero .slab-list').bottom,g.top,g.bottom,q('.bottom-nav').top]})()")
 a.check('la lista termina antes de Empezar', m[0]<=m[2], m); a.check('Empezar pegado a la barra', abs(m[3]-m[4])<=1, m); a.check('los botones calzan con el dibujo', abs(m[0]-m[1])<=1, m)
+# --- v3.3.6: respaldo dañado, copia automática completa, pantalla encendida y seguridad
+import json, tempfile
+def importar(aj):
+    with tempfile.NamedTemporaryFile('w',suffix='.json',delete=False) as t: json.dump({'records':[{'id':'z1','fecha':ev('todayISO()'),'ejercicio':'Press Banca','peso':60,'reps':8}],'settings':aj},t)
+    P.set_input_files('#inputImportJson',t.name); a.wait(300); P.click('#btnImportReplace'); a.wait(500); os.unlink(t.name)
+ev("async()=>{bodyLog=[{id:'b9',fecha:todayISO(),peso:81.5,grasa:null,musculo:null,cintura:null,createdAt:1}];await saveBodyLog()}")
+R0=ev("JSON.stringify([routines,bodyLog.map((e)=>e.peso),records.length])")
+MAL='<img src=x onerror="window.__xss=1">'
+importar({'routines':[{},None,{'id':'q','name':MAL,'items':[None,{},{'name':'Press Banca','sets':'x'}]}],'custom_exercises':[None,{},{'name':MAL}],'body_log':[None,{},{'fecha':ev('todayISO()'),'peso':MAL}],'exercise_meta':{'Press Banca':None},'profile':{'birthYear':'x'},'train_notes':{'x':{}}})
+P.reload(); a.wait(900); roto=[]
+for t in ('comida','entrenar','musculos','progreso','cuerpo','historial','ajustes','ayuno'):
+    try: ev(f"switchTab('{t}')"); a.wait(80)
+    except Exception as e: roto.append(t)
+a.check('un respaldo dañado no deja pantallas sin abrir', not roto and ev('routines.length')==1 and ev('routines[0].items.length')==1 and ev('bodyLog.length')==0, roto)
+a.check('el texto de un respaldo no se ejecuta', ev("window.__xss===undefined && !document.querySelector('img[src=x]')"))
+ev('restoreSnapshot()'); a.wait(500); a.check('la copia devuelve rutinas, peso y series', ev("JSON.stringify([routines,bodyLog.map((e)=>e.peso),records.length])")==R0)
+ev("window.__on=[];window.AndroidNative={setKeepAwake:(v)=>__on.push(v),haptic(){},setSystemBars(){}};syncScreen()"); ev("startSessionFromRoutine(routines[0])"); a.wait(200); ev('closeSession()'); a.wait(200); ev('delete window.AndroidNative')
+a.check('pantalla encendida solo entrenando', ev('__on')[0]==False and True in ev('__on') and ev('__on')[-1]==False, ev('__on'))
+antes_csp=len(a.errors)
+a.check('no corre código ajeno ni se conecta a otros sitios', ev("""async()=>{const s=document.createElement('script');s.textContent='window.__malo=1';document.head.append(s);let red=false;const h=new Promise((r)=>document.addEventListener('securitypolicyviolation',(e)=>{if(e.effectiveDirective==='connect-src')r(true)}));fetch('https://example.com/').catch(()=>{});red=await Promise.race([h,new Promise((r)=>setTimeout(()=>r(false),800))]);return window.__malo===undefined&&red}"""))
+a.wait(200); a.errors[antes_csp:]=[e for e in a.errors[antes_csp:] if 'Content Security Policy' not in e]   # esos avisos son el bloqueo que se acaba de probar
 a.end()
