@@ -1792,16 +1792,14 @@ function goToBackup() {
   openPerfilSection('pfRespaldo');
 }
 
-let backupPending = false;
 let updateFound = null;      // { tag, url } si GitHub tiene una versión más nueva que esta
 
-/** Perfil avisa con su propio ícono: encendido en rojo si hay versión nueva, dorado si falta respaldar. */
+/** El ícono de Perfil se enciende solo cuando hay versión nueva. */
 function renderPerfilAlert() {
   const nav = document.querySelector('.nav-btn[data-tab="ajustes"]');
   const fresh = Boolean(updateFound && compareSemver(updateFound.tag, APP_VERSION) > 0);
   nav.classList.toggle('has-update', fresh);
-  nav.classList.toggle('has-backup', backupPending && !fresh);
-  if (fresh || backupPending) nav.setAttribute('aria-label', fresh ? 'Perfil, hay una versión nueva' : 'Perfil, respaldo pendiente');
+  if (fresh) nav.setAttribute('aria-label', 'Perfil, hay una versión nueva');
   else nav.removeAttribute('aria-label');
   const card = document.getElementById('updateCard');
   card.classList.toggle('hidden', !fresh);
@@ -1843,8 +1841,6 @@ function renderBackupStatus() {
     el.textContent = `Último: ${d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`}`;
   }
   el.classList.toggle('warn', due);
-  backupPending = due;
-  renderPerfilAlert();
   const btn = document.getElementById('btnRestoreSnapshot');
   if (btn) {
     const snap = settings.autoSnapshot;
@@ -2029,6 +2025,7 @@ async function init() {
 
   // ¿Hay versión nueva? Solo en el teléfono: en el navegador no hay nada que instalar
   updateFound = initRes.settings.update_found || null;
+  renderPerfilAlert();
   if (window.Capacitor?.isNativePlatform?.()) {
     autoCheckUpdate();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheckUpdate(); });
@@ -2037,7 +2034,7 @@ async function init() {
   // Recordatorio de respaldo
   renderBackupStatus();
   if ((records.length > 0 || foodLog.length > 0) && backupIsDue()) {
-    // Una vez al día como máximo; el punto en Perfil queda hasta que exportes
+    // Una vez al día como máximo; el aviso en Perfil, Respaldo queda hasta que exportes
     if (initRes.settings.backupNagDay !== todayISO()) {
       window.WTDB.setSetting('backupNagDay', todayISO());
       setTimeout(() => {

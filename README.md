@@ -16,6 +16,8 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 ## Novedades de la v3.3.2
 
 - **Logo nuevo:** la figura de la app dentro del hexágono de rangos. Está en el ícono del celular (también en el temático de Android), en la pantalla de carga y en la web.
+- **Avisa si hay versión nueva:** la app lo revisa sola al abrirla. El ícono de Perfil se enciende en rojo y arriba sale el botón para descargarla.
+- El respaldo pendiente ya no pone un punto amarillo: se ve en Perfil, Respaldo.
 
 ## Novedades de la v3.3.1
 

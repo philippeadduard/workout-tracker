@@ -95,7 +95,7 @@ for sec,sels in donde.items():
     P.click(f'#{sec} summary'); a.wait(80); a.check(f'{sec} abre con todo', all(P.is_visible(f'#{sec} {x}') for x in sels) and P.locator('details.pf[open]').count()==1)
 P.click('#pfDatos summary'); P.fill('#profileHeight','180'); P.press('#profileHeight','Tab'); a.wait(); a.check('cambiar la estatura actualiza Perfil', '180 cm' in P.inner_text('#pfDatosSub') and ev('profile.heightCm')==180); P.fill('#profileHeight','178'); P.press('#profileHeight','Tab')
 P.click('#pfSemana'); a.wait(); P.click('[data-streak-kind="train"][data-streak-step="1"]'); a.wait(); a.check('días de entreno desde Mi semana', ev('weekGoal')==4 and '4 entrenos' in P.inner_text('#pfSemanaSub'), P.inner_text('#pfSemanaSub')); P.click('[data-streak-kind="train"][data-streak-step="-1"]'); a.wait(); back()
-ev("void (settings.lastBackupAt=0, renderBackupStatus())"); a.check('respaldo pendiente se nota', 'has-backup' in P.get_attribute('.nav-btn[data-tab="ajustes"]','class') and 'Nunca' in P.inner_text('#pfRespaldoSub')); nav('comida'); ev('goToBackup()'); a.wait(500); a.check('el aviso lleva al respaldo', P.is_visible('#btnExportarJson') and ev('activeTab')=='ajustes'); ev("void (settings.lastBackupAt=Date.now(), renderBackupStatus())")
+ev("void (settings.lastBackupAt=0, renderBackupStatus())"); a.check('respaldo pendiente se nota', 'warn' in P.get_attribute('#pfRespaldoSub','class') and 'Nunca' in P.inner_text('#pfRespaldoSub')); nav('comida'); ev('goToBackup()'); a.wait(500); a.check('el aviso lleva al respaldo', P.is_visible('#btnExportarJson') and ev('activeTab')=='ajustes'); ev("void (settings.lastBackupAt=Date.now(), renderBackupStatus())")
 
 # --- Estados de Hoy
 ev("async()=>{ fasting.noticeSeen=true; await startSessionFromRoutine(routines[0]); }"); a.wait(300); a.check('empezar lleva a la sesión', P.is_visible('#sessionView') and P.inner_text('#headerSubtitle')=='en curso')
@@ -174,4 +174,13 @@ P.fill(KG%1,'abc'); P.keyboard.press('Enter'); a.wait(150); a.check('un peso inv
 a.check('Editar series sin desborde', ev("(()=>{const p=document.querySelector('#sheetExerciseSets .sheet-panel');return p.scrollWidth<=p.clientWidth})()"))
 P.fill(KG%1,'20'); P.keyboard.press('Enter'); P.fill(KG%2,'20'); P.keyboard.press('Enter'); a.wait(200); ev("closeOverlay('sheetExerciseSets')"); a.wait(150); a.check('el récord se recalcula', P.inner_text('#kpiMaxPeso').startswith('20 '), P.inner_text('#kpiMaxPeso'))
 P.reload(); a.wait(900); a.check('la corrección queda guardada', ev("records.map(r=>r.peso).join()")=='20,20,20', ev("records.map(r=>r.peso).join()"))
+# --- v3.3.2: aviso de versión nueva
+GH=lambda tag,apk: """async()=>{const f=window.fetch;let n=0;window.fetch=async()=>{n++;return{ok:true,json:async()=>({tag_name:'%s',assets:%s})}};updateCheckedAt=0;await autoCheckUpdate();await autoCheckUpdate();window.fetch=f;return n}"""%(tag,"[{name:'app.apk',browser_download_url:'https://example.com/a.apk'}]" if apk else '[]')
+luz=lambda: ev("document.querySelector('.nav-btn[data-tab=ajustes]').classList.contains('has-update')")
+ev(GH('v99.0.0',False)); a.check('sin el APK subido no avisa', not luz())
+n=ev(GH('v99.0.0',True)); a.check('con versión nueva enciende Perfil y no repite la consulta', luz() and n==1, n)
+nav('ajustes'); a.check('Perfil ofrece descargarla', P.is_visible('#updateCard a') and P.get_attribute('#updateCard a','href')=='https://example.com/a.apk' and ev('document.documentElement.scrollWidth-innerWidth')<=0)
+P.reload(); a.wait(900); a.check('lo recuerda sin internet', luz())
+ev("async()=>{updateCheckedAt=0;const f=window.fetch;window.fetch=async()=>{throw new Error('sin red')};await autoCheckUpdate();window.fetch=f}"); a.check('sin internet no falla', luz() and ev('updateCheckedAt')==0)
+ev(GH('v'+ev('APP_VERSION'),True)); nav('ajustes'); a.check('al día se apaga', not luz() and not P.is_visible('#updateCard'))
 a.end()

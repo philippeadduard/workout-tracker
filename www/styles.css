@@ -3055,13 +3055,12 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .es-del { height: 48px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 1.05rem; }
 .kpi-card { align-content: start; justify-content: flex-start; }
 
-/* Perfil avisa con su ícono: rojo encendido = versión nueva, dorado = falta respaldar */
+/* El ícono de Perfil se enciende cuando hay versión nueva */
 .nv-down { display: none; }
 .nav-btn.has-update .nv-user { display: none; }
 .nav-btn.has-update .nv-down { display: inline; }
 .nav-btn.has-update svg { box-sizing: content-box; padding: 4px 13px; margin: -4px 0; background: var(--accent); color: #fff !important; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .nav-btn.has-update span { color: var(--accent); }
-.nav-btn.has-backup:not(.active) svg { color: var(--gold); }
 .upd-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 var(--bleed) 14px; padding: 16px 20px 32px; background: var(--slab); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 0 100%); }
 .upd-card b { display: block; font-family: var(--font-num); font-size: 1.7rem; line-height: 1.05; }
 .upd-card a { flex: none; display: grid; place-items: center; min-height: 48px; padding: 0 20px; background: #f2f3f5; color: #0b0c0e; font-weight: 700; text-decoration: none; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
