@@ -245,11 +245,12 @@
               <span id="kpiMaxPeso" class="kpi-value">—</span>
               <span id="kpiMaxPesoSub" class="kpi-sub">Récord</span>
             </div>
-            <div class="kpi-card">
+            <button id="btnExerciseSets" class="kpi-card" type="button">
               <span class="kpi-label">Series</span>
               <span id="kpiTotalSets" class="kpi-value">0</span>
               <span id="kpiDeltaSub" class="kpi-sub">Total</span>
-            </div>
+              <span class="kpi-fix">Editar</span>
+            </button>
           </div>
 
           <div class="chart-card">
@@ -375,7 +376,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.1</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -924,6 +925,18 @@
   </div>
 
   <!-- ============ SHEET: EDITAR SERIE ============ -->
+  <div id="sheetExerciseSets" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exerciseSetsTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="exerciseSetsTitle">Tus series</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetExerciseSets" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="caption">Toca el peso o las reps y escribe el valor correcto. Se guarda solo.</p>
+      <div id="exerciseSetsList"></div>
+    </div>
+  </div>
+
   <div id="sheetEditSet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheetEditTitle">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>

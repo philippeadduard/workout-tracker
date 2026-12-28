@@ -13,6 +13,10 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.3.1
+
+- **Editar series desde Progreso:** debajo de "Series", toca Editar y corrige el peso o las reps ahí mismo. Se guarda solo, con opción de deshacer, y el rango se recalcula.
+
 ## Novedades de la v3.3.0
 
 - **Cambiar split** a la vista en Entrenar, y **Haz tu split**: eliges los días y qué entrenas en cada uno, y los ejercicios se ponen según tu equipo.

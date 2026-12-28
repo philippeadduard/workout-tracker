@@ -3041,3 +3041,17 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .slab-main .slab-body { width: min(138px, 36vw); margin: 2px 0 6px -6px; }
 .slab-main .slab-list { width: calc(100% - 10px); }
 .slab-main .mission-kicker { padding-right: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Progreso: corregir las series de un ejercicio */
+#btnExerciseSets { border: 0; color: inherit; font: inherit; text-align: left; }
+.kpi-fix { display: block; margin-top: 4px; color: var(--accent); font-weight: 600; font-size: 1rem; }
+.es-day { padding: 14px 0 6px; border-top: 1px solid var(--line); }
+.es-day header, .es-row { display: grid; grid-template-columns: 1fr 88px 72px 40px; align-items: center; gap: 8px; }
+.es-day header span { color: var(--text-2); font-size: 0.95rem; text-align: center; }
+.es-day h4 { margin: 0; font-family: var(--font-num); font-size: 1.3rem; }
+.es-row { min-height: 58px; }
+.es-row b { color: var(--text-2); font-weight: 500; }
+.es-row input { width: 100%; min-width: 0; height: 48px; padding: 0; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--bg); color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.4rem; text-align: center; }
+.es-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.es-del { height: 48px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 1.05rem; }
+.kpi-card { align-content: start; justify-content: flex-start; }

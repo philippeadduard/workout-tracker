@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.3.1';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -801,6 +801,7 @@ function fillLastSetValues(exerciseName) {
 // --- RENDER: TAB PROGRESO ---
 
 function renderProgress() {
+  if (overlayStack.includes('sheetExerciseSets')) renderExerciseSets();
   const emptyEl = document.getElementById('progresoEmpty');
   const contentEl = document.getElementById('progresoContent');
 
@@ -1364,6 +1365,80 @@ async function duplicateSet(record) {
   haptic('success');
   showToast(`Serie duplicada: ${formatKg(copy.peso)} kg × ${copy.reps}`);
   refreshAllViews();
+}
+
+let setsExercise = '';       // ejercicio abierto en "Tus series"
+
+function openExerciseSets(name) {
+  setsExercise = name;
+  document.getElementById('exerciseSetsList').dataset.key = '';
+  renderExerciseSets();
+  openOverlay('sheetExerciseSets');
+}
+
+/** Las series de un ejercicio por día, con el peso y las reps listos para corregir. */
+function renderExerciseSets() {
+  const days = new Map();
+  records.filter((r) => r.ejercicio === setsExercise)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || (a.createdAt || 0) - (b.createdAt || 0))
+    .forEach((r) => days.set(r.fecha, (days.get(r.fecha) || []).concat(r)));
+  if (!days.size) { closeOverlay('sheetExerciseSets'); return; }
+  document.getElementById('exerciseSetsTitle').textContent = setsExercise;
+  const list = document.getElementById('exerciseSetsList');
+  // Si son las mismas series solo se ponen al día los números, sin quitar el campo que estás escribiendo
+  const key = [...days.values()].flat().map((r) => r.id).join();
+  if (list.dataset.key === key && list.childElementCount) {
+    [...days.values()].flat().forEach((r) => {
+      const row = list.querySelector(`[data-set="${CSS.escape(r.id)}"]`);
+      const put = (el, v) => { if (el !== document.activeElement) el.value = v; };
+      put(row.querySelector('.es-kg'), formatKg(r.peso));
+      put(row.querySelector('.es-reps'), r.reps);
+    });
+    return;
+  }
+  list.dataset.key = key;
+  list.innerHTML = [...days].map(([fecha, rows]) => `<section class="es-day" data-day="${fecha}">
+      <header><h4>${formatDateFriendly(fecha)}</h4><span>kg</span><span>Reps</span></header>
+      ${rows.map((r, i) => `<div class="es-row" data-set="${escapeHtml(r.id)}"><b>Serie ${i + 1}</b>
+        <input class="es-kg" type="text" inputmode="decimal" enterkeyhint="done" value="${formatKg(r.peso)}" aria-label="Peso de la serie ${i + 1}" />
+        <input class="es-reps" type="text" inputmode="numeric" enterkeyhint="done" value="${r.reps}" aria-label="Reps de la serie ${i + 1}" />
+        <button type="button" class="es-del" aria-label="Borrar la serie ${i + 1}">✕</button></div>`).join('')}
+    </section>`).join('');
+  list.querySelectorAll('.es-row').forEach((row) => {
+    const id = row.dataset.set;
+    row.querySelectorAll('input').forEach((el) => {
+      el.addEventListener('focus', () => el.select());
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); });
+      el.addEventListener('change', () => fixSet(id, row));
+    });
+    row.querySelector('.es-del').addEventListener('click', () => deleteSingleSet(id));
+  });
+}
+
+/** Guarda la serie corregida apenas sales del campo, con opción de deshacer. */
+async function fixSet(id, row) {
+  const idx = records.findIndex((r) => r.id === id);
+  if (idx === -1) return;
+  const old = records[idx];
+  const v = validarSerie({ ...old, peso: row.querySelector('.es-kg').value, reps: row.querySelector('.es-reps').value });
+  if (!v.ok) {
+    haptic('error');
+    showToast(`Revisa la serie: ${v.error}.`, 'error');
+    row.querySelector('.es-kg').value = formatKg(old.peso);
+    row.querySelector('.es-reps').value = old.reps;
+    return;
+  }
+  if (v.value.peso === old.peso && v.value.reps === old.reps) return;
+  const save = async (rec) => {
+    const at = records.findIndex((r) => r.id === id);
+    if (at === -1) return;
+    records[at] = rec;
+    await window.WTDB.putRecord(rec, records);
+    refreshAllViews();
+  };
+  await save({ ...old, peso: v.value.peso, reps: v.value.reps });
+  haptic('success');
+  showToast(`Quedó en ${formatKg(v.value.peso)} kg × ${v.value.reps}`, 'success', () => save(old));
 }
 
 async function deleteSingleSet(id) {
@@ -1991,6 +2066,7 @@ async function init() {
 
   // Picker ejercicio
   document.getElementById('btnOpenExercisePicker').addEventListener('click', () => openExercisePicker('entry'));
+  document.getElementById('btnExerciseSets').addEventListener('click', () => openExerciseSets(selectedExerciseFilter));
   document.getElementById('btnOpenFilterPicker').addEventListener('click', () => openExercisePicker('filter'));
   document.getElementById('pickerSearch').addEventListener('input', (e) => renderExercisePickerList(e.target.value));
 

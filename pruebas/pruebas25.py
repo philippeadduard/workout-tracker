@@ -164,4 +164,14 @@ medio=ev("document.querySelectorAll('.slab-wheel').length"); T('touchEnd',[]); a
 a.check('deslizar cambia de rutina sin abrir nada', medio==1 and P.inner_text('.mission-name')!=antes and ev("document.querySelectorAll('.slab-wheel').length")==0 and ev('overlayStack.length')==0, (antes,P.inner_text('.mission-name')))
 ev("()=>{selectedExerciseFilter='Press Banca';switchTab('progreso')}"); a.wait(1300); a.check('los números terminan en su valor', P.inner_text('#kpiMaxPeso').startswith('62,5'), P.inner_text('#kpiMaxPeso'))
 P.emulate_media(reduced_motion='reduce'); ev("async()=>{await applySplit(WTCatalog.SPLITS.find(s=>s.id==='ppl'),true)}")
+# --- v3.3.1: editar las series de un ejercicio desde Progreso
+ev("""async()=>{const mk=(k,r,n)=>({id:'v331'+n,fecha:shiftISO(todayISO(),-1),ejercicio:'Press Banca',peso:k,reps:r,createdAt:n});records=[mk(40,4,1),mk(40,4,2),mk(40,3,3)];await WTDB.replaceAllRecords(records);selectedExerciseFilter='Press Banca';switchTab('entrenar');switchTab('progreso')}"""); a.wait(250)
+P.click('#btnExerciseSets'); a.wait(200); KG='.es-row >> nth=%d >> .es-kg'
+P.fill(KG%0,'20'); P.click(KG%1); a.wait(200); a.check('editar guarda sin quitarte el campo siguiente', ev("records.find(r=>r.id==='v3311').peso")==20 and ev("document.activeElement.closest('.es-row').dataset.set")=='v3312')
+P.fill(KG%1,'22,5'); P.keyboard.press('Enter'); a.wait(200); a.check('acepta coma', ev("records.find(r=>r.id==='v3312').peso")==22.5)
+P.click('#toastAction'); a.wait(200); a.check('deshacer vuelve al peso anterior', P.input_value(KG%1)=='40' and ev("records.find(r=>r.id==='v3312').peso")==40)
+P.fill(KG%1,'abc'); P.keyboard.press('Enter'); a.wait(150); a.check('un peso inválido no se guarda', P.input_value(KG%1)=='40' and ev("records.find(r=>r.id==='v3312').peso")==40)
+a.check('Editar series sin desborde', ev("(()=>{const p=document.querySelector('#sheetExerciseSets .sheet-panel');return p.scrollWidth<=p.clientWidth})()"))
+P.fill(KG%1,'20'); P.keyboard.press('Enter'); P.fill(KG%2,'20'); P.keyboard.press('Enter'); a.wait(200); ev("closeOverlay('sheetExerciseSets')"); a.wait(150); a.check('el récord se recalcula', P.inner_text('#kpiMaxPeso').startswith('20 '), P.inner_text('#kpiMaxPeso'))
+P.reload(); a.wait(900); a.check('la corrección queda guardada', ev("records.map(r=>r.peso).join()")=='20,20,20', ev("records.map(r=>r.peso).join()"))
 a.end()
