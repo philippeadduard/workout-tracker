@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -780,6 +780,7 @@ function renderProgress() {
     }
   }
 
+  renderProgressNext(selectedExerciseFilter);
   renderProgressRank(selectedExerciseFilter);
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';

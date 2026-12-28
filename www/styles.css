@@ -2942,3 +2942,20 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 .fast-hex:not(.off) + .fast-center .fast-kicker { color: var(--food); }
 .wk-streak.on svg, .fav-btn.on svg { filter: none; }
 .pj-band { fill: rgba(255, 185, 56, 0.16); }
+
+/* Qué músculo trabaja el ejercicio y qué peso toca */
+.sx-info { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.sx-info > div:last-child { display: grid; gap: 8px; min-width: 0; }
+.sx-info p { margin: 0; color: var(--text-2); font-size: 0.98rem; line-height: 1.3; }
+.sx-info p:empty, .sx-info .muscle-tags:empty { display: none; }
+.sx-zone { flex: 0 0 92px; height: 164px; }
+.sx-zone .bm-body * { fill: #3a3f47; }
+.sx-zone .bm-outline * { stroke-width: 2; }
+.sx-zone .bodymap-svg { height: 100%; pointer-events: none; }
+.sx-next { grid-column: 2 / -1; margin: 0; color: var(--text-2); font-size: 0.95rem; }
+.sx-next b { color: var(--gold); font-weight: 600; }
+.sx.open .sx-next, .sx-next:empty { display: none; }
+.progress-next { display: grid; margin: 0 0 14px; }
+.progress-next span, .progress-next small { color: var(--text-2); font-size: 0.95rem; }
+.progress-next b { font-family: var(--font-num); font-size: 1.7rem; line-height: 1.2; }
+.progress-next.up b { color: var(--gold); }

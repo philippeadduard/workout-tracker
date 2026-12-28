@@ -13,6 +13,11 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.2.0
+
+- **Qué músculo trabajas:** cada ejercicio de la sesión muestra el brazo, la pierna o el torso con el músculo principal en rojo.
+- **Cuándo subir de peso:** al abrir el ejercicio ves por qué toca subir o qué te falta, al terminarlo qué toca la próxima vez, y en Progreso, Ejercicios sale "Próxima vez".
+
 ## Novedades de la v3.1.0
 
 - **Polea:** 35 ejercicios nuevos, 182 en total. Se apaga en Perfil, Mi equipo.

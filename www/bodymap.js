@@ -269,6 +269,49 @@
     return el;
   }
 
+  /** Cada músculo suelto: la parte del cuerpo que lo rodea y sus piezas. */
+  const both = (list) => list.flatMap(([id, p, central]) => central ? [[id, p]] : [[id, p], [id, mx(p)]]);
+  const BUST = [NECK, TORSO.flatMap(([x, y]) => y > 224 ? [[137, 241], [103, 241]] : [[x, y]])];   // cadera recta, sin punta
+  // Mismos giros que en la figura, para que el brazo y la pierna caigan igual
+  const spin = ([cx, cy], deg) => (p) => {
+    const a = deg * Math.PI / 180;
+    return p.map(([x, y]) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)]);
+  };
+  const upper = spin(SHOULDER, ARM_ANGLE);
+  const fore = (p) => upper(spin(ELBOW, FORE_ANGLE)(p));
+  const leg = spin(HIP, LEG_ANGLE);
+  const turn = (list, f) => list.map(([id, p]) => [id, f(p)]);
+  // Del hombro a la mano y de la cadera al pie
+  const arm = (cap) => FORE_BASE.map(fore).concat(UPPER_BASE.map(upper), [cap, DELT_OUTER]);
+  const glute = BACK_TORSO.filter(([id]) => id === 'gluteos');
+  const PARTS = {
+    armFront: [arm(DELT_INNER), turn(BICEPS, upper).concat(turn(FOREARM, fore))],
+    armBack: [arm(DELT_REAR), turn(TRICEPS, upper)],
+    legFront: [LEG_BASE.concat(FOOT_FRONT).map(leg), turn(FRONT_LEG, leg)],
+    legBack: [LEG_BASE.concat(FOOT_BACK).map(leg).concat(glute.map(([, p]) => p)), turn(BACK_LEG, leg).concat(glute)],
+    front: [BUST, both(FRONT_TORSO)],
+    back: [BUST, both(BACK_TORSO)]
+  };
+  const PART_OF = {
+    biceps: 'armFront', antebrazos: 'armFront', triceps: 'armBack',
+    cuadriceps: 'legFront', aductores: 'legFront', isquios: 'legBack', gemelos: 'legBack', gluteos: 'legBack',
+    deltRear: 'back', dorsales: 'back', trapecio: 'back', lumbares: 'back'
+  };
+
+  /** Solo la parte del cuerpo del músculo principal, sin ningún otro músculo. */
+  function renderPart(container, ids, color) {
+    const [base, muscles] = PARTS[PART_OF[ids[0]] || 'front'];
+    const lit = muscles.filter(([id]) => ids.includes(id));
+    const all = base.concat(lit.map(([, p]) => p)).flat();
+    const xs = all.map((p) => p[0]);
+    const ys = all.map((p) => p[1]);
+    const x = Math.min(...xs) - 3;
+    const y = Math.min(...ys) - 3;
+    container.innerHTML = `<svg class="bodymap-svg" viewBox="${x} ${y} ${Math.max(...xs) + 3 - x} ${Math.max(...ys) + 3 - y}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${
+      bodyPolys(base, (p) => p, 'bm-outline')}${bodyPolys(base, (p) => p)}${musclePolys(lit, (p) => p)}</svg>`;
+    paint(container.firstElementChild, { fill: () => ({ color, opacity: 1 }) });
+  }
+
   function paint(el, opts) {
     el.querySelectorAll('.bm-muscle').forEach((p) => {
       const id = p.dataset.muscle;
@@ -281,5 +324,5 @@
     });
   }
 
-  global.WTBodyMap = { render, paint };
+  global.WTBodyMap = { render, renderPart, paint };
 })(window);

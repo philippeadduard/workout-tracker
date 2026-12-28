@@ -128,4 +128,17 @@ for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo'
 # --- v3.1: al actualizar, la polea se suma una vez y después manda lo que elijas
 ev("async()=>{await WTDB.setSetting('equipment',['barra','banco']);await WTDB.setSetting('equipment_version',1);}"); P.reload(); a.wait(900); a.check('la polea se suma al equipo guardado', ev('settings.equipment.join()')=='barra,banco,polea')
 ev("WTDB.setSetting('equipment',['barra','banco'])"); P.reload(); a.wait(900); a.check('si la apagas, queda apagada', ev('settings.equipment.join()')=='barra,banco')
+# --- v3.2: el músculo de cada ejercicio y cuándo subir de peso
+a.check('cada músculo tiene su dibujo', ev("WTCatalog.MUSCLES.every(m=>{const d=document.createElement('div');WTBodyMap.renderPart(d,[m.id],'red');return d.querySelector('.bm-muscle.worked') && [...d.querySelectorAll('.bm-muscle')].every(p=>p.dataset.muscle===m.id) && !/NaN/.test(d.innerHTML)})"))
+ev("""async()=>{ settings.weightStep=2.5; const d=shiftISO(todayISO(),-5); const mk=(e,k,r,n)=>({id:'v32'+n,fecha:d,ejercicio:e,peso:k,reps:r,createdAt:n});
+  records=[mk('Press Banca',60,8,1),mk('Press Banca',60,7,2),mk('Curl Con Barra',30,8,3)]; await WTDB.replaceAllRecords(records);
+  const it=(name,reps)=>({name,sets:1,reps,rest:60}); await startSession({name:'Prueba',items:[it('Press Banca','6–8'),it('Curl Con Barra','8–10'),it('Press Militar','6–8')]}); switchTab('entrenar'); }"""); a.wait(300)
+abre=lambda i: (ev(f"()=>{{sxFocus=session.exercises[{i}];renderSession()}}"), a.wait(150), P.inner_text('.sx.open'))[2]
+t=abre(0); a.check('dice que toca subir y por qué', 'Llegaste a 8 reps con 60 kg' in t and '62,5 kg' in t, t); a.check('dibuja el músculo', P.is_visible('.sx.open .sx-zone svg'))
+t=abre(1); a.check('dice qué falta para subir', 'Subes a 32,5 kg cuando hagas 10 reps y ninguna serie baje de 8' in t, t)
+t=abre(2); a.check('la primera vez ayuda a elegir el peso', 'Primera vez' in t, t)
+ev("async()=>{const e=session.exercises[0];await toggleSet(e,e.sets[0],'62.5','8');stopRest();sxFocus=session.exercises[1];renderSession()}"); a.wait(200)
+a.check('al terminar dice la próxima', 'La próxima: sube a 65 kg' in P.inner_text('.sx.complete'), P.inner_text('.sx.complete')); a.check('sesión sin desborde', ev('document.documentElement.scrollWidth-innerWidth')<=0)
+ev("()=>{selectedExerciseFilter='Curl Con Barra';switchTab('progreso')}"); a.wait(250); a.check('Progreso dice la próxima vez', '30 kg × 9' in P.inner_text('#progressNext'), P.inner_text('#progressNext'))
+ev("async()=>{session=null;await saveSession()}")
 a.end()

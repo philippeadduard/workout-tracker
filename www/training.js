@@ -1150,6 +1150,48 @@ function nextStep(ex, prev) {
   return { up: false, kg, reps: best + 1 };
 }
 
+/** El objetivo de un ejercicio: el de su rutina o, si no está en ninguna, el general. */
+function targetFor(name) {
+  return routines.flatMap((r) => r.items).find((it) => it.name === name) || sessionItemFor(name);
+}
+
+/** Por qué toca ese peso hoy, o qué falta para subirlo. */
+function stepHint(ex, prev, step) {
+  const nums = String(ex.target ? ex.target.reps : sessionItemFor(ex.name).reps).match(/\d+/g);
+  if (!nums) return '';
+  const low = Number(nums[0]);
+  const top = Number(nums[nums.length - 1]);
+  const range = low === top ? `${top}` : `${low} a ${top}`;
+  if (!prev.length) {
+    return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} reps.` : `Primera vez. Elige un peso que te deje justo en ${range} reps.`;
+  }
+  if (!step) return '';
+  if (step.up) return `Llegaste a ${top} reps con ${formatKg(Math.max(...prev.map((r) => r.peso)))} kg. Te toca subir.`;
+  if (step.kg > 0) return `Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando hagas ${top} reps${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
+  return 'Una rep más que la vez pasada.';
+}
+
+/** Al terminar el ejercicio: qué toca la próxima vez. */
+function nextTimeText(ex) {
+  const today = ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean);
+  const step = nextStep(ex, today);
+  if (!step) return '';
+  if (step.up) return `<b>La próxima: sube a ${formatKg(step.kg)} kg</b>`;
+  return `La próxima: ${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}`;
+}
+
+/** Progreso: qué hacer la próxima vez con el ejercicio elegido. */
+function renderProgressNext(name) {
+  const el = document.getElementById('progressNext');
+  const prev = previousSets(name, '9999');
+  const ex = { name, target: targetFor(name) };
+  const step = nextStep(ex, prev);
+  el.classList.toggle('hidden', !step);
+  if (!step) return;
+  el.classList.toggle('up', step.up);
+  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `Sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}</b><small>${stepHint(ex, prev, step)}</small>`;
+}
+
 /** Franja del ejercicio: qué toca hoy, la meta y el descanso, a todo el ancho. */
 function planHtml(ex, step) {
   const cells = [];
@@ -1192,8 +1234,12 @@ function renderSessionExercise(ex, exIdx) {
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
-      ${tags ? `<div class="muscle-tags">${tags}</div>` : ''}
+      ${card.classList.contains('complete') ? `<p class="sx-next">${nextTimeText(ex)}</p>` : ''}
     </header>
+    <div class="sx-info">
+      <div class="sx-zone"></div>
+      <div><div class="muscle-tags">${tags}</div><p>${stepHint(ex, prev, step)}</p></div>
+    </div>
     ${planHtml(ex, step)}
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
@@ -1205,6 +1251,12 @@ function renderSessionExercise(ex, exIdx) {
       <button class="chip-btn sx-add" type="button">Agregar serie</button>
       <button class="chip-btn sx-remove" type="button" ${ex.sets.length ? '' : 'disabled'}>Quitar serie</button>
     </div>`;
+
+  const mu = getExerciseMuscles(ex.name);
+  const zone = card.querySelector('.sx-zone');
+  if (mu.primary.length) {
+    window.WTBodyMap.renderPart(zone, mu.primary, 'var(--accent)');
+  } else zone.remove();
 
   const grid = card.querySelector('.sx-grid');
   ex.sets.forEach((s, i) => {
