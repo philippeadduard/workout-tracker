@@ -152,6 +152,43 @@ if (fs.existsSync(stylesPath)) {
   }
 }
 
+// 3a. Logo: ícono del celular, ícono temático y pantalla de carga (imágenes en logo/res)
+const androidRes = path.join('android', 'app', 'src', 'main', 'res');
+if (fs.existsSync(androidRes)) {
+  const LOGO_BG = '#121417';
+  for (const dir of fs.readdirSync(androidRes)) {
+    if (dir.startsWith('drawable')) fs.rmSync(path.join(androidRes, dir, 'splash.png'), { force: true });
+  }
+  fs.cpSync(path.join('logo', 'res'), androidRes, { recursive: true });
+  const put = (file, body) => {
+    fs.mkdirSync(path.dirname(path.join(androidRes, file)), { recursive: true });
+    fs.writeFileSync(path.join(androidRes, file), `<?xml version="1.0" encoding="utf-8"?>\n${body}\n`, 'utf8');
+  };
+  const adaptive = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>
+</adaptive-icon>`;
+  put('mipmap-anydpi-v26/ic_launcher.xml', adaptive);
+  put('mipmap-anydpi-v26/ic_launcher_round.xml', adaptive);
+  put('values/ic_launcher_background.xml', `<resources>\n    <color name="ic_launcher_background">${LOGO_BG}</color>\n</resources>`);
+  put('drawable/splash.xml', `<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="${LOGO_BG}"/></item>
+    <item><bitmap android:src="@drawable/splash_logo" android:gravity="center"/></item>
+</layer-list>`);
+  const launch = path.join(androidRes, 'values', 'styles.xml');
+  const css = fs.readFileSync(launch, 'utf8');
+  const spot = '<item name="android:background">@drawable/splash</item>';
+  if (css.includes('windowSplashScreenBackground')) { /* ya está */ } else if (css.includes(spot)) {
+    fs.writeFileSync(launch, css.replace(spot, `${spot}
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>`), 'utf8');
+  } else {
+    console.warn('WARN: styles.xml cambió de forma; la pantalla de carga queda con el fondo por defecto.');
+  }
+  console.log('Logo de la app puesto en Android.');
+}
+
 // 3b. Icono blanco para la barra de estado (aviso de ayuno cumplido)
 const resDir = path.join('android', 'app', 'src', 'main', 'res', 'drawable');
 fs.mkdirSync(resDir, { recursive: true });
