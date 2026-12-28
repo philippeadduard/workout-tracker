@@ -3058,18 +3058,23 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .slab-stage { position: absolute; z-index: 0; left: var(--bleed); overflow: hidden; pointer-events: none; }
 .slabs.live { background: none; }
 .slabs.live > * { opacity: 0; }
-.sw-panel { position: absolute; top: 0; left: 0; height: 100%; background: #0f1113; clip-path: polygon(60px 0, 100% 0, 100% 100%, 0 100%); will-change: transform; }
-.sw-in { position: absolute; inset: 0; clip-path: polygon(66px 0, 100% 0, 100% 100%, 6px 100%); }
-.sw-body, .sw-cover, .sw-shade { position: absolute; inset: 0; }
+.sw-panel { position: absolute; top: 0; left: 0; height: 100%; will-change: transform; }
+.sw-edge, .sw-body, .sw-cover, .sw-shade, .sw-rest .sw-in { position: absolute; inset: 0; clip-path: polygon(66px 0, 100% 0, 100% 100%, 6px 100%); }
+.sw-edge { background: #0f1113; clip-path: polygon(60px 0, 100% 0, 100% 100%, 0 100%); }
 .sw-body { background: var(--slab-under); }
-.sw-body .slab-main { position: absolute; top: 0; left: 66px; min-height: 500px; margin: 0; padding: 16px calc(var(--w) + 44px) 44px 20px; border: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; overflow: visible; }
+.sw-body .slab-main { position: absolute; top: 0; left: 66px; min-height: 0; margin: 0; padding: 16px calc(var(--w) + 44px) 26px 20px; border: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; overflow: visible; }
 .sw-body .slab-main::before, .sw-body .slab-main::after { display: none; }
 .sw-body .slab-top { margin-left: -100px; padding-left: 100px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 80px 100%, 0 100%); }
 .sw-cover { background: #2f343a; will-change: opacity; }
-.sw-shade { background: #000; }
-.sw-cover > b, .sw-rest b { position: absolute; top: 0; left: 0; font-family: var(--font-num); font-weight: 700; font-size: 2.1rem; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; }
-.sw-cover > i { position: absolute; top: 0; left: 0; font-style: normal; font-size: 1.5rem; line-height: 1; color: #fff; opacity: 0.75; }
+.sw-shade { right: auto; width: 200px; background: #000; will-change: opacity; }
+.sw-panel > b, .sw-rest b { position: absolute; top: 0; left: 0; font-family: var(--font-num); font-weight: 700; font-size: 2.1rem; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; }
+.sw-panel > i { position: absolute; top: 0; left: 0; font-style: normal; font-size: 1.5rem; line-height: 1; color: #fff; }
+.sw-panel > b, .sw-panel > i { will-change: transform, opacity; }
 .sw-rest .sw-in { background: #16181b; }
+.slabs .slab-main { min-height: 0; padding-bottom: 26px; }
+.slab-main .slab-body { transition: none !important; }
+/* Empezar va pegado a la barra de abajo: no tapa la lista ni deja ver nada por debajo */
+.slab-go { bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); margin-top: -26px; padding-top: 8px; clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%); }
 #bodyMap { margin-inline: auto; }
 
 /* Metas de rango: para cuántas reps */

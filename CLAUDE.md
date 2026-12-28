@@ -53,7 +53,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 ## Pruebas
 
 - `bash pruebas/todo.sh rapido`: para cambios visuales o de texto.
-- `bash pruebas/todo.sh`: completa, unos 7 minutos. Usa Chrome en `/usr/bin/google-chrome` (cambiable en `pruebas/base.py`).
+- `bash pruebas/todo.sh`: completa, unos 2 minutos (varias a la vez). Usa Chrome en `/usr/bin/google-chrome` (cambiable en `pruebas/base.py`).
 - `gh workflow run prueba-android.yml`: Android 16 emulado, unos 10 minutos. Solo si cambió algo de Android, el botón atrás, el teclado, la cámara o las notificaciones. Si falla una vez, mira si fue el emulador lento antes de buscar un error.
 
 ## Publicar

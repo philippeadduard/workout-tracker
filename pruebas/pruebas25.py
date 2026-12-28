@@ -201,4 +201,8 @@ ev("async()=>{settings.rankReps=8;await WTDB.setSetting('rankReps',8)}")
 ev("async()=>{await applySplit(WTCatalog.SPLITS.find((s)=>s.id==='ppl'),true);switchTab('entrenar');window.__go=document.querySelector('#trainHero .slab-go')}"); a.wait(300)
 antes=P.inner_text('#trainHero .slab-go'); P.click('.slab-side >> nth=0'); a.wait(500)
 a.check('Empezar cambia de rutina sin parpadear', ev("window.__go===document.querySelector('#trainHero .slab-go')") and P.inner_text('#trainHero .slab-go')!=antes, antes+' / '+P.inner_text('#trainHero .slab-go'))
+# --- v3.3.5: nada queda debajo de Empezar, y los botones calzan con lo dibujado
+ev("scrollTo(0,0)"); a.wait(200)
+m=ev("(()=>{const q=(s)=>document.querySelector(s).getBoundingClientRect(),g=q('#trainHero .slab-go');return [q('.sw-panel.now .slab-list').bottom,q('#trainHero .slab-list').bottom,g.top,g.bottom,q('.bottom-nav').top]})()")
+a.check('la lista termina antes de Empezar', m[0]<=m[2], m); a.check('Empezar pegado a la barra', abs(m[3]-m[4])<=1, m); a.check('los botones calzan con el dibujo', abs(m[0]-m[1])<=1, m)
 a.end()

@@ -676,14 +676,14 @@ function slabMainHtml(r, next) {
   const due = r === next.routine;
   const last = lastDoneDate(r);
   const more = r.items.length - SLAB_MAX;
-  const names = r.items.slice(0, more === 1 ? SLAB_MAX + 1 : SLAB_MAX);
+  const names = r.items.slice(0, SLAB_MAX);
   return `<div class="slab-top"><button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
     <p class="mission-kicker">${due ? (next.prev ? 'Te toca' : 'Para empezar') : 'Elegida'}<span>${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : ''}</span></p>
     <h2 class="mission-name">${escapeHtml(r.name)}</h2></div>
     <div class="slab-body"></div>
     <button class="slab-list mission-view" type="button" aria-label="Ver ${escapeHtml(r.name)}">
       ${names.map((it) => `<span class="slab-ex"><b>${escapeHtml(it.name)}</b>${slabDoseHtml(it)}</span>`).join('') || '<span class="slab-ex"><b>Sin ejercicios todavía</b></span>'}
-      ${more > 1 ? `<span class="slab-more">y ${more} más</span>` : ''}
+      ${more > 0 ? `<span class="slab-more">y ${more} más</span>` : ''}
     </button>`;
 }
 
@@ -691,6 +691,49 @@ function slabMainHtml(r, next) {
 function dressSlab(main, r, width) {
   main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, width)}px`;
   if (r.items.length) paintMiniBody(main.querySelector('.slab-body'), r.items);
+}
+
+/** Alto libre entre el título de la rutina y el botón Empezar, para que la lista no quede debajo. */
+function slabRoom(slabs) {
+  const nav = document.querySelector('.bottom-nav');
+  const go = document.querySelector('#trainHero .slab-go');
+  if (!nav?.offsetHeight || !go) return 0;
+  return Math.round(nav.getBoundingClientRect().top - go.offsetHeight + GO_OVERLAP - slabs.getBoundingClientRect().top - window.scrollY);
+}
+const GO_OVERLAP = 14;       // lo que la punta inclinada del botón tapa de la franja
+
+/** Deja la franja con esa figura y esa cantidad de ejercicios a la vista. */
+function trimSlab(main, r, fit) {
+  main.querySelector('.slab-body').style.width = fit.figure ? `${fit.figure}px` : '';
+  const list = main.querySelector('.slab-list');
+  [...list.querySelectorAll('.slab-ex')].slice(fit.count).forEach((x) => x.remove());
+  const hidden = r.items.length - Math.min(fit.count, r.items.length);
+  let more = list.querySelector('.slab-more');
+  if (hidden && !more) {
+    more = document.createElement('span');
+    more.className = 'slab-more';
+    list.append(more);
+  }
+  if (more) more.textContent = `y ${hidden} más`;
+}
+
+/** Todas las rutinas con la misma figura: primero se achica (hasta el 65 %) y, si no basta, va un ejercicio menos. */
+function fitSlabs(list, room) {
+  const fit = { figure: 0, count: SLAB_MAX };
+  if (!room) return fit;
+  const body = list[0].main.querySelector('.slab-body');
+  const full = body.offsetWidth;
+  const ratio = list.reduce((m, x) => Math.max(m, x.main.querySelector('.slab-body').offsetHeight / full), 0);
+  if (!full || !ratio) return fit;
+  for (;;) {
+    fit.figure = full;
+    list.forEach((x) => trimSlab(x.main, x.r, fit));
+    const over = Math.max(...list.map((x) => x.main.offsetHeight)) - room;
+    if (over > 0) fit.figure = Math.floor(Math.max(full * 0.65, full - over / ratio));
+    list.forEach((x) => trimSlab(x.main, x.r, fit));
+    if (fit.count === 2 || over <= (full - fit.figure) * ratio + 1) return fit;
+    fit.count -= 1;
+  }
 }
 
 /** Entrenar: la rutina elegida en una franja grande y las demás de canto, al lado. */
@@ -740,8 +783,21 @@ function renderTrainHero(moved = false) {
   heroRoutine = r;
   const slabs = el.querySelector('.slabs');
   const titleRoom = slabs.clientWidth - [84, 118, 166, 200][side.length + (rest ? 1 : 0)];
-  dressSlab(slabs.querySelector('.slab-main'), r, titleRoom);
-  const wheel = keepWheel(slabs, r, others.length ? { vis: side.length + (rest ? 1 : 0), rest, next, titleRoom } : null);
+  const main = slabs.querySelector('.slab-main');
+  // Al terminar de deslizar, la fila ya muestra todo: aquí solo se ponen los botones, sin volver a dibujar
+  const same = kept && slabRow && slabRow.current() === r.id;
+  if (!same) dressSlab(main, r, titleRoom);
+  const wheel = same ? slabRow : keepWheel(slabs, r, others.length ? { vis: side.length + (rest ? 1 : 0), rest, next, titleRoom } : null);
+  if (same) wheel.attach(slabs);
+  if (wheel) {
+    trimSlab(main, r, wheel.fit);
+    main.querySelector('.slab-body').style.height = `${wheel.fit.bodyHeight}px`;
+    main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, titleRoom)}px`;
+  } else {
+    const room = slabRoom(slabs);
+    fitSlabs([{ main, r }], room);
+    main.style.minHeight = `${room}px`;
+  }
   slabs.querySelectorAll('[data-slab]').forEach((b, i) => b.addEventListener('click', () => {
     haptic('tick');
     if (wheel) wheel.go(i + 1);
@@ -774,16 +830,17 @@ function keepWheel(slabs, r, o) {
     return null;
   }
   const html = routines.map((x) => slabMainHtml(x, o.next));
-  const key = JSON.stringify([routines.map((x) => [x.id, x.name, x.items.map((it) => it.name)]), html, width, o.vis, o.rest]);
+  const room = slabRoom(slabs);
+  const key = JSON.stringify([room, routines.map((x) => [x.id, x.name, x.items.map((it) => it.name)]), html, width, o.vis, o.rest]);
   if (!slabRow || slabRow.key !== key || slabRow.current() !== r.id) {
-    slabRow = slabWheel(stage, routines.slice(routines.indexOf(r)).concat(routines.slice(0, routines.indexOf(r))), { ...o, width });
+    slabRow = slabWheel(stage, routines.slice(routines.indexOf(r)).concat(routines.slice(0, routines.indexOf(r))), { ...o, width, room });
     slabRow.key = key;
   }
   slabRow.attach(slabs);
   return slabRow;
 }
 
-function slabWheel(stage, order, { vis, rest, next, titleRoom, width }) {
+function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
   const N = order.length;
   const K = N * Math.ceil((vis + 3) / N);          // con pocas rutinas se repiten: la que sale también entra
   const SKEW = 60;
@@ -804,31 +861,34 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width }) {
 
   stage.replaceChildren();
   stage.style.width = `${width}px`;
-  const drawn = new Map();
+  const drawn = order.map((r) => {
+    const main = document.createElement('div');
+    main.className = 'slab-main mission';
+    main.style.width = `${width}px`;
+    main.style.setProperty('--w', `${width - big}px`);
+    main.innerHTML = slabMainHtml(r, next);
+    return { r, main };
+  });
+  // Cada pieza que se mueve o se aclara es una capa suelta y sin nada adentro que cambie: así el
+  // teléfono la dibuja una sola vez y después solo la corre de lugar.
   const panels = Array.from({ length: K }, (_, i) => {
-    const r = order[i % N];
     const el = document.createElement('div');
     el.className = 'sw-panel';
     el.style.width = `${width + SKEW + GAP}px`;
-    el.innerHTML = '<div class="sw-in"><div class="sw-body"></div><div class="sw-cover"><div class="sw-shade"></div><i>‹</i><b></b></div></div>';
-    const cover = el.querySelector('.sw-cover');
-    cover.querySelector('b').textContent = r.name;
+    el.innerHTML = '<div class="sw-edge"></div><div class="sw-body"></div><div class="sw-cover"></div><div class="sw-shade"></div><i>‹</i><b></b>';
+    const [, body, cover, shade, arrow, label] = el.children;
+    label.textContent = order[i % N].name;
     stage.append(el);
-    const body = el.querySelector('.sw-body');
-    if (drawn.has(r.id)) body.append(drawn.get(r.id).cloneNode(true));
-    else {
-      const main = document.createElement('div');
-      main.className = 'slab-main mission';
-      main.style.width = `${width}px`;
-      main.style.setProperty('--w', `${width - big}px`);
-      main.innerHTML = slabMainHtml(r, next);
-      body.append(main);
-      dressSlab(main, r, titleRoom);
-      drawn.set(r.id, main);
+    if (i < N) {
+      body.append(drawn[i].main);
+      dressSlab(drawn[i].main, drawn[i].r, titleRoom);
     }
-    return { el, body, cover, shade: cover.querySelector('.sw-shade'), label: cover.querySelector('b'), arrow: cover.querySelector('i') };
+    return { el, body, cover, shade, label, arrow, was: {} };
   });
-  const height = Math.ceil(Math.max(...[...drawn.values()].map((m) => m.offsetHeight)));
+  const fit = fitSlabs(drawn, room);
+  fit.bodyHeight = drawn[0].main.querySelector('.slab-body').offsetHeight;
+  const height = Math.ceil(Math.max(room, ...drawn.map((d) => d.main.offsetHeight)));
+  panels.slice(N).forEach((p, i) => p.body.append(drawn[i % N].main.cloneNode(true)));
   stage.style.height = `${height}px`;
   if (rest) {
     const el = document.createElement('div');
@@ -838,18 +898,26 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width }) {
     stage.append(el);
   }
 
+  const put = (p, key, el, prop, value) => { if (p.was[key] !== value) { p.was[key] = value; el.style[prop] = value; } };
+  const px = (n) => Math.round(n * 100) / 100;
   function draw() {
+    const still = Number.isInteger(t);
     panels.forEach((p, i) => {
       const pos = ((((i - t + 1) % K) + K) % K) - 1;
-      p.el.style.transform = `translate3d(${along(STOPS, pos) - SKEW}px,0,0)`;
-      p.el.style.zIndex = Math.round(pos + 2);
-      p.el.classList.toggle('now', Math.abs(pos) < 0.001);
-      p.cover.style.opacity = pos >= 1 ? 1 : Math.max(0, Math.min(1, 1 - (1 - pos) * 2.2));
-      p.shade.style.opacity = along(SHADE, pos);
-      p.label.style.transform = `translate(${along([62, 62, 62, 57, 57], pos)}px,${height / 2}px) translate(-50%,-50%) rotate(-84deg) scale(${along(SCALE, pos)})`;
-      p.arrow.style.transform = `translate(${along([86, 86, 86, vis === 2 ? 65 : 81, 65], pos)}px,14px) translateX(-50%)`;
-      // Las vecinas quedan pintadas y listas; las lejanas no gastan memoria
-      p.body.style.visibility = pos < 2.2 || pos > K - 2.2 ? '' : 'hidden';
+      const covered = pos >= 1 ? 1 : px(Math.max(0, 1 - (1 - pos) * 2.2));
+      put(p, 'x', p.el, 'transform', `translate3d(${px(along(STOPS, pos) - SKEW)}px,0,0)`);
+      put(p, 'z', p.el, 'zIndex', String(Math.round(pos + 2)));
+      const now = Math.abs(pos) < 0.001;
+      if (p.was.now !== now) { p.was.now = now; p.el.classList.toggle('now', now); }
+      put(p, 'c', p.cover, 'opacity', String(covered));
+      put(p, 's', p.shade, 'opacity', String(px(along(SHADE, pos))));
+      put(p, 'lo', p.label, 'opacity', String(covered));
+      put(p, 'ao', p.arrow, 'opacity', String(px(covered * 0.75)));
+      put(p, 'l', p.label, 'transform', `translate3d(${px(along([62, 62, 62, 57, 57], pos))}px,${height / 2}px,0) translate(-50%,-50%) rotate(-84deg) scale(${px(along(SCALE, pos))})`);
+      put(p, 'a', p.arrow, 'transform', `translate3d(${px(along([86, 86, 86, vis === 2 ? 65 : 81, 65], pos))}px,14px,0) translateX(-50%)`);
+      // Las vecinas quedan pintadas desde antes; las lejanas se apagan recién con la fila quieta
+      const near = pos < 2.2 || pos <= vis || pos > K - 2.2;
+      if (near || still) put(p, 'v', p.el, 'visibility', near ? '' : 'hidden');
     });
     const go = document.querySelector('#trainHero .slab-go span');
     const name = at(Math.round(t)).name;
@@ -883,6 +951,7 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width }) {
 
   draw();
   return {
+    fit,
     current: () => at(Math.round(t)).id,
     go(steps) { if (!running) settle(Math.round(t) + steps, 380 + 90 * (steps - 1)); },
     attach(slabs) {
@@ -1388,6 +1457,7 @@ function syncSessionWithRecords() {
 function renderTrain() {
   const home = document.getElementById('trainHome');
   const view = document.getElementById('sessionView');
+  if (activeTab === 'entrenar') renderHeader();      // primero: de su alto depende cuánto cabe en la franja
   if (session) {
     home.classList.add('hidden');
     view.classList.remove('hidden');
