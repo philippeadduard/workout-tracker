@@ -295,22 +295,21 @@ const check = (label, cond, extra = '') => {
   check('secciones ocultas fuera de Progreso', window.document.querySelector('[data-subnav="progreso"]').classList.contains('hidden'));
 
   // v1.6: escalera de metas
-  ev("openMuscleSheet('pectoral')");
+  ev("settings.rankReps = 1; openMuscleSheet('pectoral')");
   await sleep(60);
   const rows = [...window.document.querySelectorAll('#muscleSheetHead .ladder-row')];
-  check('escalera con 7 rangos', rows.length === 7, String(rows.length));
+  check('escalera con los 7 rangos y Novato abajo', rows.length === 8 && rows[7].textContent.includes('Novato'), String(rows.length));
   check('escalera ordenada de Depredador a Bronce', rows[0].textContent.includes('Depredador') && rows[6].textContent.includes('Bronce'));
   const platinoKg = rows.find(r => r.textContent.includes('Platino')).querySelector('.lr-kg').textContent;
   check('platino pectoral 80 kg ≈ 115–125 kg', /^1[12]\d/.test(platinoKg), platinoKg);
-  window.document.querySelector('[data-ladder-reps="8"]').click();
+  for (let i = 0; i < 7; i++) window.document.querySelector('[data-ladder-step="1"]').click();
   await sleep(40);
   const platino8 = window.document.querySelector('#muscleSheetHead .ladder-row:nth-child(4) .lr-kg').textContent;
-  check('modo ×8 baja los kg', parseFloat(platino8) < parseFloat(platinoKg), platino8);
+  check('elegir 8 reps baja los kg y se guarda', parseFloat(platino8) < parseFloat(platinoKg) && ev('settings.rankReps') === 8, platino8);
   window.document.querySelector('[data-ladder-lift="dbBench"]').click();
   await sleep(40);
   check('cambia a press con mancuernas', window.document.querySelector('[data-ladder-lift="dbBench"]').classList.contains('active'));
   ev("closeOverlay('sheetMuscle')");
-  ev("ladderReps = 1");
 
   // migración de 'hombros'
   ev("exerciseMeta = { 'Press Militar': { primary: ['hombros'], secondary: ['triceps'] }, 'Mi Press': { primary: ['pectoral'], secondary: ['hombros'] } }");

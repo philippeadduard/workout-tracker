@@ -13,6 +13,12 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.3.3
+
+- **Metas de rango para las reps que elijas** (8 si no cambias nada), en todos los músculos y en Progreso. Novato aparece al final de la lista.
+- **Deslizar rutinas sin cuadros negros:** las de al lado ya están dibujadas antes de moverse.
+- El puntaje y la barra del rango se ven sin bajar la pantalla.
+
 ## Novedades de la v3.3.2
 
 - **Logo nuevo:** la figura de la app dentro del hexágono de rangos. Está en el ícono del celular (también en el temático de Android), en la pantalla de carga y en la web.

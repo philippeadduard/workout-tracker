@@ -725,8 +725,12 @@ function renderTrainHero() {
   const slabs = el.querySelector('.slabs');
   const titleRoom = slabs.clientWidth - [84, 118, 166, 200][side.length + (rest ? 1 : 0)];
   dressSlab(slabs.querySelector('.slab-main'), r, titleRoom);
-  const wheel = others.length ? slabWheel(slabs, [r, ...others], { n: side.length, rest, next, titleRoom }) : null;
-  slabs.querySelectorAll('[data-slab]').forEach((b, i) => b.addEventListener('click', () => { haptic('tick'); wheel.go(i + 1); }));
+  const wheel = keepWheel(slabs, r, others.length ? { vis: side.length + (rest ? 1 : 0), rest, next, titleRoom } : null);
+  slabs.querySelectorAll('[data-slab]').forEach((b, i) => b.addEventListener('click', () => {
+    haptic('tick');
+    if (wheel) wheel.go(i + 1);
+    else { pickedRoutine = b.dataset.slab; renderTrainHero(); }
+  }));
   const all = slabs.querySelector('[data-slab-all]');
   if (all) all.addEventListener('click', () => openActions('Tus rutinas', routines.map((x) => ({ label: x.name, fn: () => { pickedRoutine = x.id; renderTrainHero(); lightMuscles(document.getElementById('trainHero')); } }))));
   el.querySelector('.mission-start').addEventListener('click', () => { pickedRoutine = ''; startSessionFromRoutine(r); });
@@ -736,198 +740,200 @@ function renderTrainHero() {
 
 /**
  * Cambio de rutina de una sola pieza. Las rutinas van en fila: la grande y las de canto.
- * `t` es cuánto avanzó la fila: en 0 está la de ahora y en 1 la que sigue. Entre medio, la
- * franja de canto se abre y se vuelve la grande mientras la otra sale pegada a su borde.
- * El dedo mueve `t` directo; al soltar, termina sola en la más cercana.
+ * `t` es cuánto avanzó la fila: en 0 está la de ahora y en 1 la que sigue. El dedo mueve `t`
+ * directo; al soltar, termina sola en la más cercana.
+ *
+ * Lo que se ve es siempre la fila (`#slabStage`), ya dibujada de antes: al moverse no se crea ni
+ * se recorta nada, solo cambian posición y transparencia. Si se arma al deslizar, el teléfono no
+ * alcanza a pintarla y sale en negro. Los botones de verdad quedan encima, invisibles.
  */
-function slabWheel(slabs, order, { n, rest, next, titleRoom }) {
-  const EDGE = [6, 64, 112];                       // dónde parte cada canto, desde el borde de la grande
-  const TONE = ['#2f343a', '#202327', '#16181b'];
-  const SIZE = [2.1, 1.7, 1.5];
-  const FAR = 900;
-  const at = (i) => order[((i % order.length) + order.length) % order.length];
-  const mix = (a, b, q) => a + (b - a) * q;
-  const tone = (a, b, q) => `color-mix(in srgb, ${b} ${Math.round(q * 100)}%, ${a})`;
-  const goLabel = document.querySelector('#trainHero .slab-go span');
-  let t = 0;
-  let stage = null;
-  let base = null;
-  let frame = 0;
-  let parts = null;
-  let W = 0;
-  let big = 0;                                     // ancho de la franja grande
-  let skew = 60;
-  const mains = new Map();
+let slabRow = null;
 
-  const mainOf = (r) => {
-    if (!mains.has(r.id)) {
-      const el = document.createElement('div');
-      el.className = 'slab-main mission';
-      el.innerHTML = slabMainHtml(r, next);
-      mains.set(r.id, el);
-      stage.append(el);
-      dressSlab(el, r, titleRoom);
-      el.dataset.h = el.getBoundingClientRect().height;
-      el.remove();
-    }
-    return mains.get(r.id);
+function keepWheel(slabs, r, o) {
+  const stage = document.getElementById('slabStage');
+  const width = slabs.clientWidth;
+  if (!o || !width) {
+    slabRow = null;
+    stage.replaceChildren();
+    return null;
+  }
+  const html = routines.map((x) => slabMainHtml(x, o.next));
+  const key = JSON.stringify([routines.map((x) => [x.id, x.name, x.items.map((it) => it.name)]), html, width, o.vis, o.rest]);
+  if (!slabRow || slabRow.key !== key || slabRow.current() !== r.id) {
+    slabRow = slabWheel(stage, routines.slice(routines.indexOf(r)).concat(routines.slice(0, routines.indexOf(r))), { ...o, width });
+    slabRow.key = key;
+  }
+  slabRow.attach(slabs);
+  return slabRow;
+}
+
+function slabWheel(stage, order, { vis, rest, next, titleRoom, width }) {
+  const N = order.length;
+  const K = N * Math.ceil((vis + 3) / N);          // con pocas rutinas se repiten: la que sale también entra
+  const SKEW = 60;
+  const GAP = 6;
+  const big = width - [0, 40, 88, 122][vis];       // ancho de la franja grande
+  const STOPS = [-(big + GAP), -GAP, big, big + 58, big + 106].slice(0, vis + 2).concat(width + SKEW + GAP);
+  const SHADE = [0, 0, 0, 0.31, 0.53];
+  const SCALE = [1, 1, 1, 0.81, 0.71];
+  // Valor entre dos puestos; el puesto -1 es el primero de la lista
+  const along = (list, pos) => {
+    const p = Math.max(0, Math.min(list.length - 1, pos + 1));
+    const i = Math.min(list.length - 2, Math.floor(p));
+    return list[i] + (list[i + 1] - list[i]) * (p - i);
   };
-  const panel = (r, withMain) => {
+  let t = 0;
+  let frame = 0;
+  let running = false;
+
+  stage.replaceChildren();
+  stage.style.width = `${width}px`;
+  const drawn = new Map();
+  const panels = Array.from({ length: K }, (_, i) => {
+    const r = order[i % N];
     const el = document.createElement('div');
     el.className = 'sw-panel';
-    if (withMain) el.append(mainOf(r));
-    const label = document.createElement('b');
-    label.textContent = r.name;
-    const arrow = document.createElement('i');
-    arrow.textContent = /^\+/.test(r.name) ? '' : '‹';
-    el.append(arrow, label);
+    el.style.width = `${width + SKEW + GAP}px`;
+    el.innerHTML = '<div class="sw-in"><div class="sw-body"></div><div class="sw-cover"><div class="sw-shade"></div><i>‹</i><b></b></div></div>';
+    const cover = el.querySelector('.sw-cover');
+    cover.querySelector('b').textContent = r.name;
     stage.append(el);
-    return { el, label, arrow, main: withMain ? mainOf(r) : null };
-  };
-  const shape = (p, l, r, H) => {
-    p.el.style.clipPath = `polygon(${l}px 0, ${r}px 0, ${r - skew}px ${H}px, ${l - skew}px ${H}px)`;
-  };
-  const arrowOff = (k) => (k === 2 || (k === 1 && n === 2 && !rest) ? 8 : 24);
-  const place = (p, l, r, H, size, color, off = 24) => {
-    p.arrow.style.cssText = `left:${(l + r) / 2 - skew / 2 + off}px;color:${color}`;
-    p.label.style.cssText = `left:${(l + r) / 2 - skew / 2}px;top:${H / 2}px;font-size:${size}rem;color:${color}`;
-  };
-
-  function open() {
-    if (stage) return;
-    W = slabs.clientWidth;
-    big = W - parseFloat(getComputedStyle(slabs).getPropertyValue('--w'));
-    skew = parseFloat(getComputedStyle(slabs).getPropertyValue('--skew')) || 60;
-    const { height } = slabs.getBoundingClientRect();
-    stage = document.createElement('div');
-    stage.className = 'slab-wheel';
-    stage.setAttribute('aria-hidden', 'true');
-    slabs.append(stage);
-    slabs.classList.add('moving');
-    slabs.style.height = `${height}px`;
+    const body = el.querySelector('.sw-body');
+    if (drawn.has(r.id)) body.append(drawn.get(r.id).cloneNode(true));
+    else {
+      const main = document.createElement('div');
+      main.className = 'slab-main mission';
+      main.style.width = `${width}px`;
+      main.style.setProperty('--w', `${width - big}px`);
+      main.innerHTML = slabMainHtml(r, next);
+      body.append(main);
+      dressSlab(main, r, titleRoom);
+      drawn.set(r.id, main);
+    }
+    return { el, body, cover, shade: cover.querySelector('.sw-shade'), label: cover.querySelector('b'), arrow: cover.querySelector('i') };
+  });
+  const height = Math.ceil(Math.max(...[...drawn.values()].map((m) => m.offsetHeight)));
+  stage.style.height = `${height}px`;
+  if (rest) {
+    const el = document.createElement('div');
+    el.className = 'sw-panel sw-rest';
+    el.style.cssText = `width:${width}px;transform:translateX(${STOPS[4] - SKEW}px);z-index:${K + 2}`;
+    el.innerHTML = `<div class="sw-in"><b style="transform:translate(57px,${height / 2}px) translate(-50%,-50%) scale(0.71)">+${rest}</b></div>`;
+    stage.append(el);
   }
 
   function draw() {
-    const now = Math.floor(t);
-    const q = t - now;
-    if (now !== base) {
-      base = now;
-      stage.replaceChildren();
-      parts = { a: panel(at(now), true), b: panel(at(now + 1), true), sides: [] };
-      // Los cantos que siguen y, al final, el que entra
-      for (let k = 1; k <= n; k += 1) parts.sides.push(panel(at(now + 1 + k), false));
-      if (rest) { parts.rest = panel({ name: `+${rest}` }, false); parts.rest.el.classList.add('rest'); }
-      stage.style.setProperty('--sw-w', `${W}px`);
-    }
-    const H = mix(Number(parts.a.main.dataset.h), Number(parts.b.main.dataset.h), q);
-    slabs.style.height = `${H}px`;
-    const edge = (k) => (k < n || (rest && k === n) ? big + EDGE[k] : W + skew + 6);
-    const out = q * (big + 6);
-    // La que sale
-    shape(parts.a, -FAR, big - out, H);
-    parts.a.el.style.background = 'var(--slab-under)';
-    parts.a.main.style.transform = `translateX(${-out}px)`;
-    parts.a.label.style.opacity = 0;
-    parts.a.arrow.style.opacity = 0;
-    // La que se abre
-    const lefts = parts.sides.map((_, i) => mix(edge(i + 1), edge(i), q));
-    const bl = mix(big + 6, 0, q);
-    shape(parts.b, bl, q > 0.999 ? big : Math.min(lefts[0] - 6, big + FAR), H);
-    parts.b.el.style.background = tone(TONE[0], 'var(--slab-under)', Math.min(1, q * 2.2));
-    parts.b.main.style.transform = `translateX(${bl}px)`;
-    parts.b.main.style.opacity = Math.max(0, Math.min(1, (q - 0.12) / 0.4));
-    place(parts.b, bl, bl + 52, H, SIZE[0], '#fff');
-    parts.b.label.style.opacity = Math.max(0, 1 - q * 4);
-    parts.b.arrow.style.opacity = Math.max(0, 0.75 - q * 4);
-    // Los cantos se corren un puesto
-    parts.sides.forEach((p, i) => {
-      const from = i === n - 1 && !rest ? i : Math.min(i + 1, 2);   // el que entra ya viene con el tono de su puesto
-      const l = lefts[i];
-      const r = i + 1 < parts.sides.length ? lefts[i + 1] - 6 : rest ? big + EDGE[2] - 6 : big + FAR;
-      shape(p, l, r, H);
-      p.el.style.background = tone(TONE[from], TONE[Math.min(i, 2)], q);
-      const wide = [52, 42, 42];
-      place(p, l, l + mix(wide[from], wide[Math.min(i, 2)], q), H, mix(SIZE[from], SIZE[Math.min(i, 2)], q), tone('#c9cdd3', i ? '#c9cdd3' : '#fff', q), mix(arrowOff(i + 1), arrowOff(i), q));
+    panels.forEach((p, i) => {
+      const pos = ((((i - t + 1) % K) + K) % K) - 1;
+      p.el.style.transform = `translate3d(${along(STOPS, pos) - SKEW}px,0,0)`;
+      p.el.style.zIndex = Math.round(pos + 2);
+      p.el.classList.toggle('now', Math.abs(pos) < 0.001);
+      p.cover.style.opacity = pos >= 1 ? 1 : Math.max(0, Math.min(1, 1 - (1 - pos) * 2.2));
+      p.shade.style.opacity = along(SHADE, pos);
+      p.label.style.transform = `translate(${along([62, 62, 62, 57, 57], pos)}px,${height / 2}px) translate(-50%,-50%) rotate(-84deg) scale(${along(SCALE, pos)})`;
+      p.arrow.style.transform = `translate(${along([86, 86, 86, vis === 2 ? 65 : 81, 65], pos)}px,14px) translateX(-50%)`;
+      // Las vecinas quedan pintadas y listas; las lejanas no gastan memoria
+      p.body.style.visibility = pos < 2.2 || pos > K - 2.2 ? '' : 'hidden';
     });
-    if (rest) {
-      shape(parts.rest, big + EDGE[2], big + FAR, H);
-      parts.rest.el.style.background = TONE[2];
-      place(parts.rest, big + EDGE[2], big + EDGE[2] + 42, H, SIZE[2], '#c9cdd3');
-    }
-    goLabel.textContent = at(Math.round(t)).name;
+    const go = document.querySelector('#trainHero .slab-go span');
+    const name = at(Math.round(t)).name;
+    if (go && go.textContent !== name) go.textContent = name;
   }
+  const at = (i) => order[((i % N) + N) % N];
 
   function settle(target, ms) {
     cancelAnimationFrame(frame);
     const from = t;
     const start = performance.now();
+    running = true;
     const done = () => {
+      running = false;
+      t = target;
+      draw();
+      if (pickedRoutine === at(target).id && from === target) return;
       pickedRoutine = at(target).id;
       renderTrainHero();
     };
     if (calmMotion() || from === target) { done(); return; }
     const step = (now) => {
       const x = Math.min(1, Math.max(0, (now - start) / ms));
-      t = from + (target - from) * (1 - (1 - x) ** 3);
       if (x === 1) { done(); return; }
+      t = from + (target - from) * (1 - (1 - x) ** 3);
       draw();
       frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
   }
 
-  let grab = null;
-  let moved = false;
-  slabs.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary) return;
-    moved = Boolean(stage);                        // tomarla a medio camino sigue desde ahí
-    cancelAnimationFrame(frame);
-    grab = { x: e.clientX, y: e.clientY, id: e.pointerId, t, home: Math.round(t), lastX: e.clientX, lastAt: e.timeStamp, v: 0 };
-    if (moved) slabs.setPointerCapture(e.pointerId);
-  });
-  slabs.addEventListener('pointermove', (e) => {
-    if (!grab || e.pointerId !== grab.id) return;
-    const x = e.clientX - grab.x;
-    if (!moved) {
-      if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(e.clientY - grab.y)) return;
-      moved = true;
-      grab.x = e.clientX;                          // parte justo donde está el dedo, sin salto
-      slabs.setPointerCapture(e.pointerId);
-      open();
-      draw();
-      return;
-    }
-    const gap = Math.max(1, e.timeStamp - grab.lastAt);
-    grab.v = grab.v * 0.4 + ((e.clientX - grab.lastX) / gap) * 0.6;
-    grab.lastX = e.clientX;
-    grab.lastAt = e.timeStamp;
-    t = Math.max(grab.home - 1, Math.min(grab.home + 1, grab.t - x / big));
-    draw();
-  });
-  const release = () => {
-    if (!grab) return;
-    const g = grab;
-    grab = null;
-    if (!stage) return;
-    const move = t - g.home;
-    let target = g.home;
-    if (Math.abs(g.v) > 0.35) target = g.v < 0 ? Math.ceil(t) : Math.floor(t);
-    else if (Math.abs(move) > 0.28) target = g.home + Math.sign(move);
-    if (target !== g.home) haptic('tick');
-    settle(target, 200 + 160 * Math.min(1, Math.abs(target - t)));
-  };
-  slabs.addEventListener('pointerup', release);
-  slabs.addEventListener('pointercancel', release);
-  // Soltar después de deslizar no cuenta como toque
-  slabs.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-
+  draw();
   return {
-    go(steps) {
-      if (stage) return;
-      open();
-      settle(steps, 380 + 90 * (steps - 1));
+    current: () => at(Math.round(t)).id,
+    go(steps) { if (!running) settle(Math.round(t) + steps, 380 + 90 * (steps - 1)); },
+    attach(slabs) {
+      slabs.classList.add('live');
+      slabs.style.height = `${height}px`;
+      stage.style.top = `${slabs.offsetTop + slabs.offsetParent.offsetTop}px`;
+      let grab = null;
+      let moved = false;
+      slabs.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) return;
+        moved = running;                           // tomarla a medio camino sigue desde ahí
+        cancelAnimationFrame(frame);
+        grab = { x: e.clientX, y: e.clientY, id: e.pointerId, t, home: Math.round(t), lastX: e.clientX, lastAt: e.timeStamp, v: 0 };
+        if (moved) slabs.setPointerCapture(e.pointerId);
+      });
+      slabs.addEventListener('pointermove', (e) => {
+        if (!grab || e.pointerId !== grab.id) return;
+        const x = e.clientX - grab.x;
+        if (!moved) {
+          if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(e.clientY - grab.y)) return;
+          moved = true;
+          grab.x = e.clientX;                      // parte justo donde está el dedo, sin salto
+          slabs.setPointerCapture(e.pointerId);
+          return;
+        }
+        const gap = Math.max(1, e.timeStamp - grab.lastAt);
+        grab.v = grab.v * 0.4 + ((e.clientX - grab.lastX) / gap) * 0.6;
+        grab.lastX = e.clientX;
+        grab.lastAt = e.timeStamp;
+        t = Math.max(grab.home - 1, Math.min(grab.home + 1, grab.t - x / big));
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);       // un dibujo por cuadro, aunque el dedo mande más
+      });
+      const release = () => {
+        if (!grab) return;
+        const g = grab;
+        grab = null;
+        if (!moved) return;
+        const move = t - g.home;
+        let target = g.home;
+        if (Math.abs(g.v) > 0.35) target = g.v < 0 ? Math.ceil(t) : Math.floor(t);
+        else if (Math.abs(move) > 0.28) target = g.home + Math.sign(move);
+        if (target !== g.home) haptic('tick');
+        settle(target, 200 + 160 * Math.min(1, Math.abs(target - t)));
+      };
+      slabs.addEventListener('pointerup', release);
+      slabs.addEventListener('pointercancel', release);
+      // Soltar después de deslizar no cuenta como toque
+      slabs.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     }
   };
+}
+
+window.addEventListener('resize', () => {
+  const slabs = document.querySelector('#trainHero .slabs.live');
+  if (slabs && slabs.clientWidth && slabs.clientWidth !== document.getElementById('slabStage').clientWidth) renderTrainHero();
+});
+
+/** Achica la figura lo justo para que tus puntos y la barra se vean sin bajar. */
+function fitRankFigure() {
+  const map = document.getElementById('bodyMap');
+  const pts = document.getElementById('rankPts');
+  map.style.width = '';
+  const nav = document.querySelector('.bottom-nav');
+  if (!pts.childElementCount || !map.clientHeight || !nav) return;
+  const over = pts.getBoundingClientRect().bottom + window.scrollY + 10 - nav.getBoundingClientRect().top;
+  if (over > 0) map.style.width = `${Math.round(100 * Math.max(0.66, 1 - over / map.clientHeight))}%`;
 }
 
 /** Las divisiones para elegir, con la figura de lo que entrena cada día. */
@@ -2038,7 +2044,7 @@ function renderMusclesRank() {
   head.innerHTML = o ? rankHeadHtml(o) : '';
   document.getElementById('rankPts').innerHTML = o ? rankPointsHtml(o) : '';
   const tierName = head.querySelector('.or-tier');
-  if (tierName) tierName.style.fontSize = `${slabTitleSize(o.tier.name, head.clientWidth, 150)}px`;
+  if (tierName) tierName.style.fontSize = `${slabTitleSize(o.tier.name, head.clientWidth, 104)}px`;
   document.getElementById('bodyMap').style.setProperty('--tc', o && o.tier ? o.tier.color : '');
   document.querySelector('.bodymap-wrap').style.setProperty('--rk', o && o.tier ? o.tier.color : '');
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
@@ -2046,6 +2052,7 @@ function renderMusclesRank() {
     fill: (id) => rankFill(ranks.get(id)),
     onSelect: (id) => onMuscleTap(id)
   });
+  requestAnimationFrame(fitRankFigure);          // cuando la pantalla ya tiene su forma final
   // La escalera es también la leyenda de colores de la figura
   const legend = document.getElementById('groupLegend');
   legend.className = 'or-legend';

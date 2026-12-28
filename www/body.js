@@ -12,7 +12,6 @@ let bodyChartMode = 'peso';
 let bodyChart = null;
 let editingBodyId = null;
 const ladderLift = {};     // músculo → ejercicio de referencia elegido en la escalera
-let ladderReps = 1;        // 1 = 1RM; 5, 8 o 12 = peso para esas reps al fallo
 let quickSex = '';
 
 const STD = () => window.WTStandards;
@@ -194,9 +193,14 @@ function rankBadge(tier, size = 34) {
 
 const byReps = (liftId) => Boolean(STD().LIFTS[liftId].reps);
 const repsText = (n, liftId) => (liftId && STD().LIFTS[liftId].unit === 's' ? `${Math.ceil(n)} s` : `${Math.ceil(n)} ${Math.ceil(n) === 1 ? 'rep' : 'reps'}`);
-/** La meta en su unidad: "1RM de 80 kg" o "12 reps". */
-const goalText = (liftId, v) => (byReps(liftId) ? repsText(v, liftId) : `un 1RM de ${formatKg(roundPlate(v))} kg`);
-const missingText = (liftId, v) => (byReps(liftId) ? repsText(Math.max(1, v), liftId) : `${formatKg(Math.max(0.5, Math.ceil(v * 2) / 2))} kg`);
+/** Todas las metas de peso se muestran para las reps que él elige (8 si no ha elegido). */
+const goalReps = () => settings.rankReps || 8;
+const forGoal = (oneRm) => weightForReps(oneRm, goalReps());
+const kgByReps = (oneRm) => `${formatKg(roundPlate(forGoal(oneRm)))} kg × ${goalReps()}`;
+
+/** La meta en su unidad: "65 kg × 8" o "12 reps". */
+const goalText = (liftId, v) => (byReps(liftId) ? repsText(v, liftId) : kgByReps(v));
+const missingText = (liftId, v) => (byReps(liftId) ? repsText(Math.max(1, v), liftId) : `${formatKg(Math.max(0.5, Math.ceil(forGoal(v) * 2) / 2))} kg`);
 
 function rankLineHtml(r, { compact = false } = {}) {
   if (r.status === 'no-standard') return '<span class="caption">Sin tabla de referencia para este músculo</span>';
@@ -206,7 +210,7 @@ function rankLineHtml(r, { compact = false } = {}) {
     return `<span class="caption">Anota ${escapeHtml(names.slice(0, 2).join(' o '))} para tener rango</span>`;
   }
   const head = `<b style="color:${r.tier.color}">${r.tier.name}</b>`;
-  const detail = `${escapeHtml(r.liftName)}: ${byReps(r.liftId) ? repsText(r.e1rm, r.liftId) : `1RM ${fmt1(r.e1rm)} kg`}${STD().LIFTS[r.liftId].near ? ' (aprox.)' : ''}`;
+  const detail = `${escapeHtml(r.liftName)}: ${byReps(r.liftId) ? repsText(r.e1rm, r.liftId) : kgByReps(r.e1rm)}${STD().LIFTS[r.liftId].near ? ' (aprox.)' : ''}`;
   return compact ? `${head} <span class="caption">${detail}</span>` : `${head}<span class="caption">${detail}</span>`;
 }
 
@@ -214,7 +218,7 @@ function nextTierText(r) {
   if (r.status !== 'ok') return '';
   if (!r.next) return 'Rango máximo. Estás sobre el nivel élite para tu peso.';
   if (byReps(r.liftId)) return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${r.liftName} para ${r.next.tier.name} (${repsText(r.next.kgTarget, r.liftId)}).`;
-  return `Te faltan ${formatKg(Math.ceil(r.next.kgMissing * 2) / 2)} kg de 1RM en ${r.liftName} para ${r.next.tier.name} (${formatKg(roundPlate(r.next.kgTarget))} kg).`;
+  return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${r.liftName} para ${r.next.tier.name} (${kgByReps(r.next.kgTarget)}).`;
 }
 
 /** Peso que se mueve para `reps` al fallo con ese 1RM (Brzycki inverso). */
@@ -251,15 +255,15 @@ function rankLadderHtml(muscleId) {
   const tiers = STD().TIERS.slice(1);
   const nextIdx = myScore === null ? 0 : tiers.findIndex((t) => myScore < t.min);
   const inReps = byReps(liftId);
-  const repsLabel = inReps ? 'repeticiones sin peso' : ladderReps === 1 ? '1RM' : `${ladderReps} reps`;
+  const repsLabel = inReps ? 'repeticiones sin peso' : `${goalReps()} reps`;
 
   const rows = tiers.map((t, i) => {
     const kg1 = STD().kgForScore(liftId, t.min, ctx.bw, ctx.sex, ctx.age);
-    const kg = roundPlate(weightForReps(kg1, ladderReps));
+    const kg = roundPlate(forGoal(kg1));
     const done = myScore !== null && myScore >= t.min;
     const isNext = i === nextIdx;
     const cls = done ? 'done' : isNext ? 'next' : '';
-    const missing = isNext && mine ? inReps ? Math.max(0, kg1 - mine.e1rm) : Math.max(0, weightForReps(kg1, ladderReps) - weightForReps(mine.e1rm, ladderReps)) : null;
+    const missing = isNext && mine ? Math.max(0, kg1 - mine.e1rm) : null;
     return `<li class="ladder-row ${cls}" style="--tc:${t.color}">
       ${rankBadge(t, 24)}
       <span class="lr-name">${t.name}</span>
@@ -267,11 +271,20 @@ function rankLadderHtml(muscleId) {
       <span class="lr-kg">${inReps ? `${Math.ceil(kg1)}<small> ${repsText(kg1, liftId).split(' ')[1]}</small>` : `${formatKg(kg)}<small> kg</small>`}</span>
     </li>`;
   }).reverse().join('');
+  // Novato no tiene meta: es donde se parte, todo lo que está bajo Bronce
+  const [start] = STD().TIERS;
+  const kgBronze = STD().kgForScore(liftId, tiers[0].min, ctx.bw, ctx.sex, ctx.age);
+  const startRow = `<li class="ladder-row ${myScore !== null && myScore >= tiers[0].min ? 'done' : ''}" style="--tc:${start.color}">
+      ${rankBadge(start, 24)}
+      <span class="lr-name">${start.name}</span>
+      <span class="lr-tag">${myScore === null ? 'Aquí se parte' : myScore < tiers[0].min ? 'Estás aquí' : 'Superado'}</span>
+      <span class="lr-kg"><small>menos de </small>${inReps ? Math.ceil(kgBronze) : formatKg(roundPlate(forGoal(kgBronze)))}<small> ${inReps ? repsText(kgBronze, liftId).split(' ')[1] : 'kg'}</small></span>
+    </li>`;
 
   const youLine = mine && inReps
     ? `Tu mejor marca: ${mine.rec.peso > 0 ? `${formatKg(mine.rec.peso)} kg extra × ${mine.rec.reps}` : repsText(mine.rec.reps, liftId)}${mine.e1rm > mine.rec.reps ? `, unas ${repsText(mine.e1rm, liftId)} sin peso` : ''}.`
     : mine
-    ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps} (1RM ${fmt1(mine.e1rm)} kg${ladderReps > 1 ? `, unos ${formatKg(roundPlate(weightForReps(mine.e1rm, ladderReps)))} kg × ${ladderReps}` : ''}).`
+    ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps}${mine.rec.reps === goalReps() ? '' : `, equivale a unos ${kgByReps(mine.e1rm)}`}.`
     : `Aún no anotas ${escapeHtml(STD().LIFTS[liftId].name)}. La primera meta es Bronce.`;
 
   return `<section class="ladder">
@@ -282,10 +295,13 @@ function rankLadderHtml(muscleId) {
     ${lifts.length > 1 ? `<div class="chip-grid ladder-lifts">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : `<p class="ladder-lift-one">${escapeHtml(STD().LIFTS[liftId].name)}</p>`}
     ${STD().LIFTS[liftId].near ? '<p class="caption ladder-db">Meta aproximada: no hay tabla de este ejercicio, se calcula con la de uno parecido.</p>' : ''}
     ${STD().LIFTS[liftId].dumbbell ? '<p class="caption ladder-db">Kilos de una mancuerna, no la suma de las dos. Anótalo igual en tus series.</p>' : ''}
-    ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="segmented slim ladder-reps" role="group" aria-label="Mostrar peso para">
-      ${[1, 5, 8, 12].map((r) => `<button class="seg-btn${r === ladderReps ? ' active' : ''}" type="button" data-ladder-reps="${r}">${r === 1 ? '1RM' : `× ${r}`}</button>`).join('')}
+    ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="rep-pick" role="group" aria-label="Repeticiones de la meta">
+      <span>Peso para hacer</span>
+      <button type="button" data-ladder-step="-1" aria-label="Una rep menos"${goalReps() <= 1 ? ' disabled' : ''}>−</button>
+      <b aria-live="polite">${goalReps()} ${goalReps() === 1 ? 'rep' : 'reps'}</b>
+      <button type="button" data-ladder-step="1" aria-label="Una rep más"${goalReps() >= 12 ? ' disabled' : ''}>+</button>
     </div>`}
-    <ol class="ladder-list" aria-label="Meta de cada rango, ${repsLabel}">${rows}</ol>
+    <ol class="ladder-list" aria-label="Meta de cada rango, ${repsLabel}">${rows}${startRow}</ol>
     <p class="caption ladder-you">${youLine}</p>
   </section>`;
 }
@@ -296,10 +312,12 @@ function bindRankLadder(root, muscleId, rerender) {
     haptic('tick');
     rerender();
   }));
-  root.querySelectorAll('[data-ladder-reps]').forEach((b) => b.addEventListener('click', () => {
-    ladderReps = Number(b.dataset.ladderReps);
+  root.querySelectorAll('[data-ladder-step]').forEach((b) => b.addEventListener('click', () => {
+    settings.rankReps = Math.max(1, Math.min(12, goalReps() + Number(b.dataset.ladderStep)));
+    window.WTDB.setSetting('rankReps', settings.rankReps);
     haptic('tick');
     rerender();
+    refreshAllViews();
   }));
   bindRankProfilePrompt(root, rerender);
 }

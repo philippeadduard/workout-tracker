@@ -37,7 +37,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 
 - Pestañas: Comida (`comida`), Entrenar, +, Progreso, Perfil (`ajustes`). Comida y ejercicio van separados: no mezclarlos. Ayuno e Historial son subpantallas.
 - Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos y el resto va en grises.
-- Animaciones: `motion`, `countUp`, `growBar` y `enterMotion` (`app.js`); el cambio de rutina es `slabWheel` (`training.js`). Cortas, y ninguna con `prefers-reduced-motion`. Las pruebas corren sin animación; para verlas, `App(..., motion=True)`.
+- Animaciones: `motion`, `countUp`, `growBar` y `enterMotion` (`app.js`); el cambio de rutina es `slabWheel` (`training.js`): siempre dibujado en `#slabStage`, y al mover solo cambian `transform` y `opacity` (crear o recortar capas ahí deja cuadros negros en el teléfono). Cortas, y ninguna con `prefers-reduced-motion`. Las pruebas corren sin animación; para verlas, `App(..., motion=True)`.
 - Datos en IndexedDB `wt_db_v1`. Nunca romper los datos guardados al actualizar.
 - Logo: `www/icon.svg` es el original; `logo/res` tiene las imágenes para Android y `patch-android.mjs` las copia.
 - `android/` no está en el repo: lo genera Capacitor y lo ajusta `scripts/patch-android.mjs`.

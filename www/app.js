@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.3.2';
+const APP_VERSION = '3.3.3';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -45,6 +45,7 @@ let settings = {
   theme: 'oled',
   github_repo: DEFAULT_REPO,
   weightStep: 2.5,
+  rankReps: 8,
   selectedExercise: ''
 };
 
@@ -606,7 +607,7 @@ function countUp(el, from = 0) {
 const growBar = (el, from = '0%') => motion(el, [{ width: from }, { width: el.style.width }], { duration: 600, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 
 function lightMuscles(root) {
-  root.querySelectorAll('.slab-body .bm-muscle.worked').forEach((p) => motion(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }));
+  root.querySelectorAll('.sw-panel.now .slab-body .bm-muscle.worked, .slabs:not(.live) .slab-body .bm-muscle.worked').forEach((p) => motion(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }));
 }
 
 /** Al entrar a una pantalla: aparece, los números suben y las barras se llenan. */
@@ -1556,6 +1557,7 @@ function buildJsonBackup() {
         theme: settings.theme,
         github_repo: settings.github_repo,
         weightStep: settings.weightStep,
+        rankReps: settings.rankReps,
         equipment: settings.equipment,
         exercise_meta: exerciseMeta,
         routines,
@@ -1988,6 +1990,7 @@ async function init() {
     theme: initRes.settings.theme === 'charcoal' ? 'charcoal' : 'oled',
     github_repo: initRes.settings.github_repo || DEFAULT_REPO,
     weightStep: Number(initRes.settings.weightStep) || 2.5,
+    rankReps: Math.max(1, Math.min(12, Math.round(Number(initRes.settings.rankReps)) || 8)),
     selectedExercise: initRes.settings.selectedExercise || '',
     lastBackupAt: Number(initRes.settings.lastBackupAt) || 0,
     autoSnapshot: initRes.settings.autoSnapshot || null
@@ -2545,6 +2548,10 @@ async function init() {
       if (Array.isArray(imp.settings.equipment)) {
         settings.equipment = imp.settings.equipment;
         await window.WTDB.setSetting('equipment', settings.equipment);
+      }
+      if (Number(imp.settings.rankReps) >= 1 && Number(imp.settings.rankReps) <= 12) {
+        settings.rankReps = Math.round(Number(imp.settings.rankReps));
+        await window.WTDB.setSetting('rankReps', settings.rankReps);
       }
       if (Number(imp.settings.weightStep) > 0) {
         settings.weightStep = Number(imp.settings.weightStep);

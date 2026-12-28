@@ -3002,26 +3002,13 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .nav-btn.active svg { animation: navPop 0.24s ease-out; }
 @keyframes navPop { from { transform: scale(0.8); } 60% { transform: scale(1.1); } to { transform: none; } }
 
-/* Cambio de rutina de una sola pieza (slabWheel en training.js) */
-.slabs.moving > :not(.slab-wheel) { visibility: hidden; }
-.slab-wheel { position: absolute; inset: 0; overflow: hidden; }
-.slab-wheel .sw-panel { position: absolute; inset: 0; will-change: clip-path; }
-.slab-wheel .slab-main { position: absolute; top: 0; left: 0; width: 100%; will-change: transform; }
-.slabs .slab-wheel .slab-main::before { display: none; }
-.sw-panel > b { position: absolute; font-family: var(--font-num); font-weight: 700; line-height: 1; white-space: nowrap; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-84deg); }
-.sw-panel.rest > b { transform: translate(-50%, -50%); }
-.sw-panel > i { position: absolute; top: 14px; font-style: normal; font-size: 1.5rem; line-height: 1; opacity: 0.75; transform: translateX(-50%); }
-
 /* Entrenar: rojo arriba con el nombre, oscuro abajo para que se enciendan los músculos */
 :root { --slab-under: #131518; }
 .slabs .slab-main::before { background: var(--slab-under); }
 .slabs .slab-main { clip-path: polygon(0 0, calc(100% - var(--w)) 0, calc(100% - var(--w) - var(--skew)) 100%, 0 100%); }
-.slabs .slab-wheel .slab-main { clip-path: none; }
 .slab-top { position: relative; margin: -16px -56px 0 -20px; padding: 16px 56px 36px 20px; background: var(--slab); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); }
 .slab-top > .mission-more { z-index: 1; top: 6px; right: 14px; color: #fff; background: none; }
 .slab-body { --lit: #ff4655; --map-idle: #2f343a; --map-body: #1d2024; --map-edge: #6d737c; }
-/* En movimiento, el rojo de la que entra llega hasta su borde inclinado */
-.slab-wheel .slab-top { margin-left: -100px; padding-left: 100px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 80px 100%, 0 100%); }
 
 /* Los ejercicios de la franja: pocos, grandes y separados */
 .slab-main .mission-kicker span { margin-left: 10px; font-weight: 500; opacity: 0.9; }
@@ -3064,3 +3051,30 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .upd-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 var(--bleed) 14px; padding: 16px 20px 32px; background: var(--slab); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 0 100%); }
 .upd-card b { display: block; font-family: var(--font-num); font-size: 1.7rem; line-height: 1.05; }
 .upd-card a { flex: none; display: grid; place-items: center; min-height: 48px; padding: 0 20px; background: #f2f3f5; color: #0b0c0e; font-weight: 700; text-decoration: none; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+
+/* Cambio de rutina (slabWheel en training.js): lo que se ve es #slabStage; los botones van encima, invisibles */
+.hero-wrap { position: relative; }
+.hero-wrap > .train-hero { position: relative; z-index: 1; }
+.slab-stage { position: absolute; z-index: 0; left: var(--bleed); overflow: hidden; pointer-events: none; }
+.slabs.live { background: none; }
+.slabs.live > * { opacity: 0; }
+.sw-panel { position: absolute; top: 0; left: 0; height: 100%; background: #0f1113; clip-path: polygon(60px 0, 100% 0, 100% 100%, 0 100%); will-change: transform; }
+.sw-in { position: absolute; inset: 0; clip-path: polygon(66px 0, 100% 0, 100% 100%, 6px 100%); }
+.sw-body, .sw-cover, .sw-shade { position: absolute; inset: 0; }
+.sw-body { background: var(--slab-under); }
+.sw-body .slab-main { position: absolute; top: 0; left: 66px; min-height: 500px; margin: 0; padding: 16px calc(var(--w) + 44px) 44px 20px; border: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; overflow: visible; }
+.sw-body .slab-main::before, .sw-body .slab-main::after { display: none; }
+.sw-body .slab-top { margin-left: -100px; padding-left: 100px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 80px 100%, 0 100%); }
+.sw-cover { background: #2f343a; will-change: opacity; }
+.sw-shade { background: #000; }
+.sw-cover > b, .sw-rest b { position: absolute; top: 0; left: 0; font-family: var(--font-num); font-weight: 700; font-size: 2.1rem; line-height: 1; white-space: nowrap; text-transform: uppercase; color: #fff; }
+.sw-cover > i { position: absolute; top: 0; left: 0; font-style: normal; font-size: 1.5rem; line-height: 1; color: #fff; opacity: 0.75; }
+.sw-rest .sw-in { background: #16181b; }
+#bodyMap { margin-inline: auto; }
+
+/* Metas de rango: para cuántas reps */
+.rep-pick { display: grid; grid-template-columns: 1fr 48px 78px 48px; align-items: center; gap: 4px; margin: 12px 0 8px; }
+.rep-pick span { color: var(--text-2); }
+.rep-pick b { font-family: var(--font-num); font-size: 1.5rem; text-align: center; white-space: nowrap; }
+.rep-pick button { height: 48px; padding: 0; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--accent); font-size: 1.6rem; line-height: 1; }
+.rep-pick button:disabled { opacity: 0.35; }

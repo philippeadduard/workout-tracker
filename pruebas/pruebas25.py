@@ -75,7 +75,7 @@ P.click('[data-subtab="musculos"]'); P.click('[data-range="rank"]'); a.wait()
 c1=ev("[...document.querySelectorAll('#bodyMap .bm-muscle')].map((e)=>e.getAttribute('style')+e.innerHTML.slice(0,80)).join().length"); a.check('una sola figura', P.locator('#view-musculos svg.bodymap-svg').count()==1, P.locator('#view-musculos svg.bodymap-svg').count())
 a.check('rango, escalera y lo que te frena', P.is_visible('.or-tier') and P.locator('.or-ladder li').count()==8 and P.locator('#rankLow .rank-row').count()==3 and 'faltan' in P.inner_text('#rankLow'))
 h1=ev("document.getElementById('bodyMap').innerHTML"); P.click('[data-range="7"]'); a.wait(); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and not P.is_visible('.or-ladder') and P.is_visible('#muscleHelp')); P.click('[data-range="rank"]')
-P.click('#muscleList .mt-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==7); back()
+P.click('#muscleList .mt-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==8); back()
 P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and 'Hacia 74 kg' in P.inner_text('#bodyGoal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
 P.click('#bodyLogList .history-item >> nth=0'); a.wait(); a.check('editar una medición', P.is_visible('#btnDeleteBodyEntry')); back()
 
@@ -118,7 +118,7 @@ for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo'
     ev(f"switchTab('{t}')"); a.wait(200)
     if t=='ajustes': ev("document.querySelectorAll('details.pf').forEach((d)=>d.open=true)"); a.wait(100)
     if t=='historial': ev("document.querySelector('.hw-days .on').click()")
-    TAP="() => { const bad=[]; document.querySelectorAll('.view.active button, .view.active summary, .view.active .file-btn, .view.active select, .view.active input:not([type=file])').forEach((b) => { if (b.closest('details:not([open])') && !b.closest('summary')) return; let r=b.getBoundingClientRect(); if(r.width<4||r.height<4||b.disabled) return; if (b.matches('.switch input')) return; b.scrollIntoView({block:'center',inline:'nearest'}); r=b.getBoundingClientRect(); const x=r.left+r.width/2; if(x<0||x>innerWidth) return; const e=document.elementFromPoint(x,r.top+r.height/2); if(!e||!(b===e||b.contains(e)||e.contains(b)&&e.tagName==='LABEL')) bad.push((b.id||b.className||b.textContent).slice(0,40)+' tapado por '+(e&&(e.className.baseVal??e.className)||e&&e.tagName)); }); scrollTo(0,0); return [...new Set(bad)].slice(0,5); }"
+    TAP="() => { const bad=[]; document.querySelectorAll('.view.active button, .view.active summary, .view.active .file-btn, .view.active select, .view.active input:not([type=file])').forEach((b) => { if (b.closest('details:not([open])') && !b.closest('summary')) return; let r=b.getBoundingClientRect(); if(r.width<4||r.height<4||b.disabled) return; if (b.closest('[inert]')) return; if (b.matches('.switch input')) return; b.scrollIntoView({block:'center',inline:'nearest'}); r=b.getBoundingClientRect(); const x=r.left+r.width/2; if(x<0||x>innerWidth) return; const e=document.elementFromPoint(x,r.top+r.height/2); if(!e||!(b===e||b.contains(e)||e.contains(b)&&e.tagName==='LABEL')) bad.push((b.id||b.className||b.textContent).slice(0,40)+' tapado por '+(e&&(e.className.baseVal??e.className)||e&&e.tagName)); }); scrollTo(0,0); return [...new Set(bad)].slice(0,5); }"
     tap=P.evaluate(TAP)
     if t=='ajustes':
         for sec in donde:
@@ -154,14 +154,14 @@ a.check('crea el split', ev("routines.map(r=>r.name).join('|')")=='Pecho y tríc
 a.check('máximo 3 series y sin repetir', ev("routines.every(r=>r.items.every(i=>i.sets<=3)&&new Set(r.items.map(i=>i.name)).size===r.items.length&&r.items.length>=5)"))
 a.check('cada parte tiene ejercicios con cualquier equipo', ev("""()=>{const q=settings.equipment;const ok=[['corporal'],['mancuernas'],['trx'],['polea'],['barra']].every(e=>{settings.equipment=e;return SPLIT_PARTS.every(([n])=>{const l=splitDayItems({name:'',parts:[n]});return l.length&&l.every(i=>WTCatalog.findExercise(i.name).equipment.every(x=>x==='corporal'||e.includes(x)))})});settings.equipment=q;return ok}"""))
 P.reload(); a.wait(900); a.check('el split queda guardado', ev('routines.length')==3 and ev('currentSplit().name')=='Mi <b>split')
-ev("()=>switchTab('entrenar')"); a.wait(150); P.click('.slab-side.s0'); a.wait(150); a.check('tocar una franja la elige', P.inner_text('.mission-name').lower()=='espalda y bíceps' and ev("document.querySelectorAll('.slab-wheel').length")==0)
+ev("()=>switchTab('entrenar')"); a.wait(150); P.click('.slab-side.s0'); a.wait(150); a.check('tocar una franja la elige', P.inner_text('.mission-name').lower()=='espalda y bíceps' and ev("document.querySelectorAll('.sw-panel.now').length")==1)
 a.check('nunca pide más reps que el tope', ev("(()=>{const s=nextStep({name:'Press Banca',target:{reps:'6–8'}},[{peso:40,reps:8},{peso:40,reps:5}]);return !s.up&&s.reps===8})()"))
 P.emulate_media(reduced_motion='no-preference')
 c=a.ctx.new_cdp_session(P); T=lambda k,p: c.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':p})
 antes=P.inner_text('.mission-name'); T('touchStart',[{'x':290,'y':400}])
 for x in (270,220,160,100): T('touchMove',[{'x':x,'y':401}]); a.wait(20)
-medio=ev("document.querySelectorAll('.slab-wheel').length"); T('touchEnd',[]); a.wait(900)
-a.check('deslizar cambia de rutina sin abrir nada', medio==1 and P.inner_text('.mission-name')!=antes and ev("document.querySelectorAll('.slab-wheel').length")==0 and ev('overlayStack.length')==0, (antes,P.inner_text('.mission-name')))
+ev("()=>{window.__sw=[...document.querySelectorAll('.sw-panel')]}"); a.wait(30); medio=ev("document.querySelectorAll('.sw-panel.now').length"); T('touchEnd',[]); a.wait(900)
+a.check('deslizar cambia de rutina sin abrir nada', medio==0 and P.inner_text('.mission-name')!=antes and ev("document.querySelector('.sw-panel.now .mission-name').textContent===document.querySelector('.slabs .mission-name').textContent && [...document.querySelectorAll('.sw-panel')].every((x,i)=>x===window.__sw[i])") and ev('overlayStack.length')==0, (antes,P.inner_text('.mission-name')))
 ev("()=>{selectedExerciseFilter='Press Banca';switchTab('progreso')}"); a.wait(1300); a.check('los números terminan en su valor', P.inner_text('#kpiMaxPeso').startswith('62,5'), P.inner_text('#kpiMaxPeso'))
 P.emulate_media(reduced_motion='reduce'); ev("async()=>{await applySplit(WTCatalog.SPLITS.find(s=>s.id==='ppl'),true)}")
 # --- v3.3.1: editar las series de un ejercicio desde Progreso
@@ -183,4 +183,12 @@ nav('ajustes'); a.check('Perfil ofrece descargarla', P.is_visible('#updateCard a
 P.reload(); a.wait(900); a.check('lo recuerda sin internet', luz())
 ev("async()=>{updateCheckedAt=0;const f=window.fetch;window.fetch=async()=>{throw new Error('sin red')};await autoCheckUpdate();window.fetch=f}"); a.check('sin internet no falla', luz() and ev('updateCheckedAt')==0)
 ev(GH('v'+ev('APP_VERSION'),True)); nav('ajustes'); a.check('al día se apaga', not luz() and not P.is_visible('#updateCard'))
+# --- v3.3.3: reps de la meta, Novato y la barra del rango a la vista
+ev("""async()=>{profile={sex:'male',birthYear:2002,heightCm:183};await saveProfile();bodyLog=[{id:'b',fecha:todayISO(),peso:93.4,grasa:null,musculo:null,cintura:null,createdAt:1}];records=[{id:'q',fecha:todayISO(),ejercicio:'Press Banca',peso:60,reps:6,createdAt:1}];await WTDB.replaceAllRecords(records);ladderLift.pectoral='bench';switchTab('entrenar');switchTab('musculos')}"""); a.wait(300)
+a.check('la barra del rango se ve sin bajar', ev("document.querySelector('.or-bar').getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top"))
+ev("openMuscleSheet('pectoral')"); a.wait(200); L=lambda: P.inner_text('#muscleSheetHead .ladder').replace('\n',' ')
+t=L(); a.check('parte en 8 reps y muestra Novato superado', '8 reps' in t and 'Novato' in t and 'Superado' in t, t)
+P.click('[data-ladder-step="1"]'); P.click('[data-ladder-step="1"]'); a.wait(150); a.check('elegir 10 reps', '10 reps' in L() and ev('settings.rankReps')==10)
+P.reload(); a.wait(900); ev("()=>{selectedExerciseFilter='Press Banca';switchTab('progreso')}"); a.wait(200); a.check('la elección queda guardada y vale en Progreso', '× 10' in P.inner_text('#progressRank'), P.inner_text('#progressRank'))
+ev("async()=>{settings.rankReps=8;await WTDB.setSetting('rankReps',8)}")
 a.end()
