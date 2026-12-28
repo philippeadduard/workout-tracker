@@ -375,7 +375,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.2.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -542,7 +542,7 @@
     <div class="sheet-panel tall">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 id="splitTitle">Nueva rutina</h3>
+        <h3 id="splitTitle">Cambiar split</h3>
         <button class="sheet-close" type="button" data-close-sheet="sheetSplit" aria-label="Cerrar">✕</button>
       </div>
       <div id="splitList" class="sp-list"></div>
@@ -563,6 +563,27 @@
         <button id="btnStartRoutine" class="btn btn-primary btn-full btn-lg" type="button">Empezar</button>
         <button id="btnEditRoutine" class="btn btn-secondary btn-full" type="button">Editar rutina</button>
         <button id="btnSaveGenerated" class="btn btn-secondary btn-full hidden" type="button">Guardar como rutina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: HAZ TU SPLIT ============ -->
+  <div id="sheetMySplit" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mySplitTitle">
+    <div class="sheet-panel tall">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="mySplitTitle">Haz tu split</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetMySplit" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="caption">Marca qué entrenas cada día. Los ejercicios se ponen solos y después los cambias.</p>
+      <div class="field">
+        <label for="mySplitName">Nombre</label>
+        <input id="mySplitName" type="text" maxlength="30" placeholder="Mi split" autocomplete="off" />
+      </div>
+      <div id="mySplitDays"></div>
+      <button id="btnMySplitAdd" class="btn btn-secondary btn-full" type="button">Agregar día</button>
+      <div class="stack">
+        <button id="btnMySplitSave" class="btn btn-primary btn-full" type="button">Crear split</button>
       </div>
     </div>
   </div>
@@ -744,7 +765,7 @@
 
   <!-- ============ ESCÁNER ============ -->
   <div id="scanScreen" class="scan-screen hidden" role="dialog" aria-modal="true" aria-label="Escanear código de barras">
-    <video id="scanVideo" playsinline muted></video>
+    <video id="scanVideo" playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
     <div class="scan-frame" aria-hidden="true"><i></i></div>
     <div class="scan-top">
       <button id="btnScanClose" class="scan-tool" type="button" aria-label="Cerrar">✕</button>

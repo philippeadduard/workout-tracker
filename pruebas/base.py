@@ -21,12 +21,13 @@ def seed():
     return recs, body
 
 class App:
-    def __init__(self, url, out, w=384, h=832, scale=2, profile=True, extra_args=(), perms=None, theme=None, split='ppl'):
+    def __init__(self, url, out, w=384, h=832, scale=2, profile=True, extra_args=(), perms=None, theme=None, split='ppl', motion=False):
         self.out = out
         self.p = sync_playwright().start()
         self.b = self.p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", *extra_args])
         self.ctx = self.b.new_context(viewport={"width": w, "height": h}, device_scale_factor=scale, has_touch=True, is_mobile=True,
-                                      locale="es-CL", timezone_id="America/Santiago", permissions=perms or [])
+                                      locale="es-CL", timezone_id="America/Santiago", permissions=perms or [],
+                                      reduced_motion="no-preference" if motion else "reduce")
         recs, body = seed()
         self.ctx.add_init_script(f"""
           try {{ if (!localStorage.getItem('wt_seeded')) {{

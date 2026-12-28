@@ -2763,7 +2763,6 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 /* Figura chica: lo que se entrena, encendido */
 .slab-body, .sp-body { pointer-events: none; }
 .slab-body svg, .sp-body svg { display: block; width: 100%; height: auto; }
-.slab-body { --lit: #fff; --map-idle: rgba(40, 4, 9, 0.42); --map-body: #a92531; --map-edge: rgba(255, 255, 255, 0.45); }
 
 /* Entrenar: franjas */
 .slabs { position: relative; margin: 0 var(--bleed); overflow: hidden; }
@@ -2958,4 +2957,87 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 .progress-next { display: grid; margin: 0 0 14px; }
 .progress-next span, .progress-next small { color: var(--text-2); font-size: 0.95rem; }
 .progress-next b { font-family: var(--font-num); font-size: 1.7rem; line-height: 1.2; }
-.progress-next.up b { color: var(--gold); }
+
+/* Entrenar: qué división usas y cómo cambiarla */
+.sp-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.sp-switch b { font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; }
+.sp-switch span { color: var(--accent); font-weight: 600; font-size: 1rem; }
+
+/* Haz tu split */
+.sp-list .sp-row.own { background: var(--slab); }
+.sp-row.own .sp-head > span { color: #fff; }
+.ms-day { padding: 14px 0; border-top: 1px solid var(--line); }
+.ms-top.field { margin: 0; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; }
+.ms-top b { font-family: var(--font-num); font-size: 1.4rem; color: var(--accent); }
+.ms-top input { min-width: 0; }
+.ms-parts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ms-parts .chip-btn { min-height: 44px; }
+.ms-day p { margin: 10px 0 0; color: var(--text-2); font-size: 0.95rem; line-height: 1.35; }
+#mySplitDays { margin-top: 16px; }
+
+/* v3.3: más color. Verde en toda la zona de comida y rojo en el ejercicio elegido */
+html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-2: var(--food); }
+#view-comida .fd-hero { background: color-mix(in srgb, var(--food-deep) 38%, var(--bg)); }
+#view-comida .fd-hero.over { background: color-mix(in srgb, var(--slab) 30%, var(--bg)); }
+#view-comida .fd-fill { background: #178a66; }
+#view-comida .fd-hero.over .fd-fill { background: var(--slab); }
+#view-comida .fd-macro .xp-bar { background: color-mix(in srgb, var(--food-deep) 45%, var(--bg)); }
+#view-comida .fd-macro b, #view-comida .ml-num b { color: var(--food); }
+#view-comida .fd-week button.sel { background: var(--food-deep); }
+#view-comida .fd-week button.sel span { color: #fff; }
+#view-comida .fd-week button.sel i { background: rgba(0, 0, 0, 0.35); }
+#view-comida .day-line::before { background: color-mix(in srgb, var(--food-deep) 75%, var(--bg)); }
+#view-comida .day-line .emblem .hex { stroke: var(--food-deep); fill: color-mix(in srgb, var(--food-deep) 30%, var(--bg)); }
+#view-comida .ml-row:not(.empty) .emblem .hex, #view-comida .td-row.ok .emblem .hex { fill: var(--food); stroke: var(--food); }
+#view-comida .day-line .ml-row .fm-add, #view-comida .day-line .ml-row:not(.empty) .fm-add { color: var(--food); }
+#btnOpenFilterPicker { width: calc(100% - 2 * var(--bleed)); margin: 0 var(--bleed) 14px; padding: 16px 20px 30px; background: var(--slab); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
+#btnOpenFilterPicker .exercise-name { font-size: 2.3rem; line-height: 1; }
+#btnOpenFilterPicker .exercise-meta, #btnOpenFilterPicker .exercise-chevron { color: #fff; }
+.progress-next.go b { color: var(--gold); }
+
+/* La cámara aparece cuando ya hay imagen */
+.scan-screen video { opacity: 0; transition: opacity 0.25s; }
+.scan-screen.live video { opacity: 1; }
+
+.slabs { touch-action: pan-y; }
+.nav-btn.active svg { animation: navPop 0.24s ease-out; }
+@keyframes navPop { from { transform: scale(0.8); } 60% { transform: scale(1.1); } to { transform: none; } }
+
+/* Cambio de rutina de una sola pieza (slabWheel en training.js) */
+.slabs.moving > :not(.slab-wheel) { visibility: hidden; }
+.slab-wheel { position: absolute; inset: 0; overflow: hidden; }
+.slab-wheel .sw-panel { position: absolute; inset: 0; will-change: clip-path; }
+.slab-wheel .slab-main { position: absolute; top: 0; left: 0; width: 100%; will-change: transform; }
+.slabs .slab-wheel .slab-main::before { display: none; }
+.sw-panel > b { position: absolute; font-family: var(--font-num); font-weight: 700; line-height: 1; white-space: nowrap; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-84deg); }
+.sw-panel.rest > b { transform: translate(-50%, -50%); }
+.sw-panel > i { position: absolute; top: 14px; font-style: normal; font-size: 1.5rem; line-height: 1; opacity: 0.75; transform: translateX(-50%); }
+
+/* Entrenar: rojo arriba con el nombre, oscuro abajo para que se enciendan los músculos */
+:root { --slab-under: #131518; }
+.slabs .slab-main::before { background: var(--slab-under); }
+.slabs .slab-main { clip-path: polygon(0 0, calc(100% - var(--w)) 0, calc(100% - var(--w) - var(--skew)) 100%, 0 100%); }
+.slabs .slab-wheel .slab-main { clip-path: none; }
+.slab-top { position: relative; margin: -16px -56px 0 -20px; padding: 16px 56px 36px 20px; background: var(--slab); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); }
+.slab-top > .mission-more { z-index: 1; top: 6px; right: 14px; color: #fff; background: none; }
+.slab-body { --lit: #ff4655; --map-idle: #2f343a; --map-body: #1d2024; --map-edge: #6d737c; }
+/* En movimiento, el rojo de la que entra llega hasta su borde inclinado */
+.slab-wheel .slab-top { margin-left: -100px; padding-left: 100px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 80px 100%, 0 100%); }
+
+/* Los ejercicios de la franja: pocos, grandes y separados */
+.slab-main .mission-kicker span { margin-left: 10px; font-weight: 500; opacity: 0.9; }
+.slabs .slab-main { padding-right: calc(var(--w) + 44px); }
+.slab-top { margin-right: -44px; padding: 16px 44px 34px 20px; }
+.slab-list { gap: 0; }
+.slab-ex { display: block; padding: 9px 0 10px; border-top: 1px solid var(--line-strong); }
+.slab-ex:first-child { border-top: 0; padding-top: 2px; }
+.slab-ex b { font-size: 1.4rem; line-height: 1.05; }
+.slab-ex > span { display: inline-block; margin-top: 3px; color: var(--steel); font-size: 1.08rem; font-weight: 500; }
+.slab-ex .up-kg { color: #0b0c0e; font-weight: 600; }
+.slab-more { padding-top: 9px; border-top: 1px solid var(--line-strong); color: var(--accent); font-size: 1.02rem; }
+.slab-go { min-height: 76px; }
+.sp-switch { min-height: 44px; margin: -6px 0 -10px; }
+.train-hero { margin-top: 0; }
+.slab-main .slab-body { width: min(138px, 36vw); margin: 2px 0 6px -6px; }
+.slab-main .slab-list { width: calc(100% - 10px); }
+.slab-main .mission-kicker { padding-right: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

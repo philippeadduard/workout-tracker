@@ -285,6 +285,7 @@ function stopCamera() {
   scan = null;
   const video = document.getElementById('scanVideo');
   video.srcObject = null;
+  document.getElementById('scanScreen').classList.remove('live');
 }
 
 async function startCamera() {
@@ -317,6 +318,7 @@ async function startCamera() {
     [mine.track] = stream.getVideoTracks();
     video.srcObject = stream;
     await video.play().catch(() => {});
+    if (scan === mine) document.getElementById('scanScreen').classList.add('live');
   } catch (err) {
     const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
     fail(denied

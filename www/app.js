@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.3.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -572,6 +572,55 @@ function dropMuscleSelection() {
   multiSelected.clear();
 }
 
+// ---------- Animaciones: cortas, y ninguna si el teléfono pide menos movimiento ----------
+
+const calmMotion = () => typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function motion(el, frames, options) {
+  if (el && el.animate && !calmMotion()) el.animate(frames, options);
+}
+
+/** El número sube (o baja) hasta el valor que ya está escrito. */
+function countUp(el, from = 0) {
+  if (!el || calmMotion() || el.childElementCount) return;
+  const text = el.textContent;
+  const m = text.match(/\d[\d.]*(,\d+)?/);
+  if (!m) return;
+  const to = Number(m[0].replace(/\./g, '').replace(',', '.'));
+  if (!Number.isFinite(to) || to === from) return;
+  const dec = m[1] ? m[1].length - 1 : 0;
+  const write = (n) => text.slice(0, m.index) + n.toFixed(dec).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, m[0].includes('.') || to < 1000 ? '.' : '') + text.slice(m.index + m[0].length);
+  const start = performance.now();
+  let last = write(from);
+  el.textContent = last;
+  const step = (now) => {
+    if (el.textContent !== last) return;   // la pantalla ya escribió otra cosa
+    const t = Math.min(1, Math.max(0, (now - start) / 550));
+    last = t === 1 ? text : write(from + (to - from) * (1 - (1 - t) ** 3));
+    el.textContent = last;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const growBar = (el, from = '0%') => motion(el, [{ width: from }, { width: el.style.width }], { duration: 600, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+
+function lightMuscles(root) {
+  root.querySelectorAll('.slab-body .bm-muscle.worked').forEach((p) => motion(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }));
+}
+
+/** Al entrar a una pantalla: aparece, los números suben y las barras se llenan. */
+function enterMotion(view) {
+  if (!view || calmMotion()) return;
+  motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-hero > b, .fd-macro b, .ml-num b, .pf-goal b').forEach((el) => countUp(el));
+  view.querySelectorAll('.xp-bar i, .or-bar i, .fd-fill').forEach((el) => growBar(el));
+  view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
+  lightMuscles(view);
+}
+
+let enteredOnce = false;
+
 function switchTab(tabName, { back = false } = {}) {
   if (!TAB_META[tabName]) return;
   const changed = tabName !== activeTab;
@@ -623,6 +672,10 @@ function switchTab(tabName, { back = false } = {}) {
     renderFast();
   }
   renderHeader();
+  if (changed || !enteredOnce) {
+    enteredOnce = true;
+    requestAnimationFrame(() => enterMotion(document.getElementById(`view-${tabName}`)));
+  }
 }
 
 // --- RENDER: TAB ENTRENAR ---
@@ -1270,6 +1323,7 @@ async function selectExerciseFromPicker(name, isNew) {
   if (pickerMode === 'filter') {
     selectedExerciseFilter = name;
     renderProgress();
+    enterMotion(document.getElementById('view-progreso'));
   } else {
     selectedExerciseEntry = name;
     settings.selectedExercise = name;
@@ -1834,7 +1888,8 @@ async function init() {
   // Inicializar gráfico HiDPI local
   progressChart = window.WTChart.createProgressChart(
     document.getElementById('progressChart'),
-    updateChartReadout
+    updateChartReadout,
+    { line: '#ff4655', fillTop: 'rgba(255, 70, 85, 0.3)', fillBot: 'rgba(255, 70, 85, 0)' }
   );
   window.addEventListener('resize', () => {
     if (activeTab === 'progreso' && progressChart) progressChart.redraw();

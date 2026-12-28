@@ -6,6 +6,9 @@
  */
 const TINTS = Object.fromEntries(['desayuno', 'almuerzo', 'once', 'colacion', 'comida', 'ayuno', 'peso', 'escaner', 'entreno',
   'datos', 'semana', 'equipo', 'rutinas', 'respaldo', 'update', 'pantalla', 'fuentes'].map((k) => [k, 'var(--steel)']));
+// Mismo código de color que el resto: verde comida, rojo entrenar, dorado rachas
+Object.assign(TINTS, Object.fromEntries(['desayuno', 'almuerzo', 'once', 'colacion', 'comida', 'ayuno', 'escaner'].map((k) => [k, 'var(--food)'])),
+  Object.fromEntries(['entreno', 'equipo', 'rutinas'].map((k) => [k, 'var(--accent)'])), { semana: 'var(--gold)' });
 
 // Trazos en una caja de 24 × 24
 const EMBLEM_ICONS = {

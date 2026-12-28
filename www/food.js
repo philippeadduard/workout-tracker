@@ -645,7 +645,12 @@ function renderFoodDay() {
       <span>${name}</span><p><b>${fmtInt(value)}</b>${target ? ` / ${fmtInt(target)}` : ''} g</p>${target ? bar(name, value, target) : ''}
     </div>`;
   // El fondo es la barra: avanza con lo que comes. Rojo solo si pasas tu meta
-  document.getElementById('foodDay').innerHTML = `
+  const box = document.getElementById('foodDay');
+  const bars = () => [...box.querySelectorAll('.fd-fill, .fd-macro .xp-bar i')];
+  const nums = () => [...box.querySelectorAll('.fd-hero > b, .fd-macro b')];
+  const wasBars = bars().map((el) => el.style.width);
+  const wasNums = nums().map((el) => Number(el.textContent.replace(/\./g, '')) || 0);
+  box.innerHTML = `
     <section class="food-card" aria-label="Resumen del día">
       <div class="fd-hero fd-meter kcal${left !== null && left < 0 ? ' over' : ''}">
         ${goal ? `<i class="fd-fill" style="width:${pct(t.kcal, goal.kcal)}%"></i>` : ''}
@@ -660,6 +665,9 @@ function renderFoodDay() {
       </div>
       ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
+  // Al anotar algo, las barras y los números avanzan desde donde estaban
+  if (wasBars.length === bars().length) bars().forEach((el, i) => { if (el.style.width !== wasBars[i]) growBar(el, wasBars[i]); });
+  if (wasNums.length) nums().forEach((el, i) => countUp(el, wasNums[i]));
 }
 
 const CAT_TINTS = ['var(--steel)'];

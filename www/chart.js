@@ -25,7 +25,7 @@
     return 10 * exp;
   }
 
-  function createProgressChart(canvas, onSelectPoint) {
+  function createProgressChart(canvas, onSelectPoint, colors) {
     let currentData = null;
     let activeIdx = -1;
     let layoutCoords = [];
@@ -42,7 +42,8 @@
       pr: '#ffb938',
       prLine: 'rgba(255, 185, 56, 0.6)',
       fillTop: 'rgba(255, 255, 255, 0.14)',
-      fillBot: 'rgba(255, 255, 255, 0)'
+      fillBot: 'rgba(255, 255, 255, 0)',
+      ...colors
     };
 
     function draw() {

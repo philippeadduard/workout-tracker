@@ -619,11 +619,12 @@ function routineMenu(r) {
 
 /** Figura chica con los músculos de unas rutinas encendidos: solo para mirar. */
 function paintMiniBody(el, items) {
+  // Encendido: lo que un ejercicio trabaja primero o lo que se repite en dos. Lo demás, suave
   const main = new Set();
   const extra = new Set();
   items.forEach((it) => {
     const m = getExerciseMuscles(it.name);
-    m.primary.forEach((id) => main.add(id));
+    m.primary.forEach((id, i) => { if (i === 0 || extra.has(`p:${id}`)) main.add(id); extra.add(id); extra.add(`p:${id}`); });
     m.secondary.forEach((id) => extra.add(id));
   });
   window.WTBodyMap.render(el, {
@@ -656,7 +657,41 @@ function slabDoseHtml(it) {
 
 let pickedRoutine = '';      // franja elegida a mano; vacío = la que toca
 
-const SLAB_MAX = 4;          // ejercicios a la vista en la franja
+const SLAB_MAX = 3;          // ejercicios a la vista en la franja
+
+/** La división que usas ahora, si tus rutinas son justo las de una. */
+function currentSplit() {
+  const own = routines[0]?.split;
+  if (own && routines.every((r) => r.split === own)) return { name: own };
+  return CAT().SPLITS.find((s) => s.routines.length === routines.length && s.routines.every((r) => routines.some((x) => x.id === r.id))) || null;
+}
+
+function openSplitSheet() {
+  renderSplitPicker(document.getElementById('splitList'));
+  openOverlay('sheetSplit');
+}
+
+/** Lo que va dentro de la franja grande de una rutina. */
+function slabMainHtml(r, next) {
+  const due = r === next.routine;
+  const last = lastDoneDate(r);
+  const more = r.items.length - SLAB_MAX;
+  const names = r.items.slice(0, more === 1 ? SLAB_MAX + 1 : SLAB_MAX);
+  return `<div class="slab-top"><button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
+    <p class="mission-kicker">${due ? (next.prev ? 'Te toca' : 'Para empezar') : 'Elegida'}<span>${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : ''}</span></p>
+    <h2 class="mission-name">${escapeHtml(r.name)}</h2></div>
+    <div class="slab-body"></div>
+    <button class="slab-list mission-view" type="button" aria-label="Ver ${escapeHtml(r.name)}">
+      ${names.map((it) => `<span class="slab-ex"><b>${escapeHtml(it.name)}</b>${slabDoseHtml(it)}</span>`).join('') || '<span class="slab-ex"><b>Sin ejercicios todavía</b></span>'}
+      ${more > 1 ? `<span class="slab-more">y ${more} más</span>` : ''}
+    </button>`;
+}
+
+/** Título al ancho disponible y figura con sus músculos. */
+function dressSlab(main, r, width) {
+  main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, width)}px`;
+  if (r.items.length) paintMiniBody(main.querySelector('.slab-body'), r.items);
+}
 
 /** Entrenar: la rutina elegida en una franja grande y las demás de canto, al lado. */
 function renderTrainHero() {
@@ -673,24 +708,11 @@ function renderTrainHero() {
   const others = routines.slice(at + 1).concat(routines.slice(0, at));
   const side = others.length > 3 ? others.slice(0, 2) : others;
   const rest = others.length - side.length;
-  const due = r === next.routine;
-  const last = lastDoneDate(r);
-  const more = r.items.length - SLAB_MAX;
-  const names = r.items.slice(0, more === 1 ? SLAB_MAX + 1 : SLAB_MAX);
   const left = Math.max(0, weekGoal - w.trained);
   el.innerHTML = `
+    <button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
     <section class="slabs n${side.length + (rest ? 1 : 0)}" aria-label="Tus rutinas">
-      <div class="slab-main mission">
-        <button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
-        <p class="mission-kicker">${due ? (next.prev ? 'Te toca' : 'Para empezar') : 'Elegida'}</p>
-        <h2 class="mission-name">${escapeHtml(r.name)}</h2>
-        <p class="mission-meta">${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : ''}</p>
-        <div class="slab-body"></div>
-        <button class="slab-list mission-view" type="button" aria-label="Ver ${escapeHtml(r.name)}">
-          ${names.map((it) => `<span class="slab-ex"><b>${escapeHtml(it.name)}</b>${slabDoseHtml(it)}</span>`).join('') || '<span class="slab-ex"><b>Sin ejercicios todavía</b></span>'}
-          ${more > 1 ? `<span class="slab-more">y ${more} más</span>` : ''}
-        </button>
-      </div>
+      <div class="slab-main mission">${slabMainHtml(r, next)}</div>
       ${side.map((x, i) => `<button class="slab-side s${i}" type="button" data-slab="${escapeHtml(x.id)}" aria-label="Elegir ${escapeHtml(x.name)}"><i aria-hidden="true">‹</i><b>${escapeHtml(x.name)}</b></button>`).join('')}
       ${rest ? `<button class="slab-side s2 rest" type="button" data-slab-all aria-label="Ver las otras ${rest} rutinas"><b>+${rest}</b></button>` : ''}
     </section>
@@ -699,46 +721,348 @@ function renderTrainHero() {
       <p class="tw-text"><b>${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}</b><span>${w.thisWeekMet ? 'Semana cumplida' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para la racha`}</span></p>
       <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
     </section>`;
+  el.querySelector('.sp-switch').addEventListener('click', openSplitSheet);
   const slabs = el.querySelector('.slabs');
-  const title = el.querySelector('.mission-name');
-  title.style.fontSize = `${slabTitleSize(r.name, slabs.clientWidth - [84, 118, 166, 200][side.length + (rest ? 1 : 0)])}px`;
-  if (r.items.length) paintMiniBody(el.querySelector('.slab-body'), r.items);
-  slabs.querySelectorAll('[data-slab]').forEach((b) => b.addEventListener('click', () => {
-    pickedRoutine = b.dataset.slab;
-    haptic('tick');
-    renderTrainHero();
-  }));
+  const titleRoom = slabs.clientWidth - [84, 118, 166, 200][side.length + (rest ? 1 : 0)];
+  dressSlab(slabs.querySelector('.slab-main'), r, titleRoom);
+  const wheel = others.length ? slabWheel(slabs, [r, ...others], { n: side.length, rest, next, titleRoom }) : null;
+  slabs.querySelectorAll('[data-slab]').forEach((b, i) => b.addEventListener('click', () => { haptic('tick'); wheel.go(i + 1); }));
   const all = slabs.querySelector('[data-slab-all]');
-  if (all) all.addEventListener('click', () => openActions('Tus rutinas', routines.map((x) => ({ label: x.name, fn: () => { pickedRoutine = x.id; renderTrainHero(); } }))));
+  if (all) all.addEventListener('click', () => openActions('Tus rutinas', routines.map((x) => ({ label: x.name, fn: () => { pickedRoutine = x.id; renderTrainHero(); lightMuscles(document.getElementById('trainHero')); } }))));
   el.querySelector('.mission-start').addEventListener('click', () => { pickedRoutine = ''; startSessionFromRoutine(r); });
   el.querySelector('.mission-view').addEventListener('click', () => openRoutineSheet(r));
   el.querySelector('.mission-more').addEventListener('click', () => routineMenu(r));
 }
 
+/**
+ * Cambio de rutina de una sola pieza. Las rutinas van en fila: la grande y las de canto.
+ * `t` es cuánto avanzó la fila: en 0 está la de ahora y en 1 la que sigue. Entre medio, la
+ * franja de canto se abre y se vuelve la grande mientras la otra sale pegada a su borde.
+ * El dedo mueve `t` directo; al soltar, termina sola en la más cercana.
+ */
+function slabWheel(slabs, order, { n, rest, next, titleRoom }) {
+  const EDGE = [6, 64, 112];                       // dónde parte cada canto, desde el borde de la grande
+  const TONE = ['#2f343a', '#202327', '#16181b'];
+  const SIZE = [2.1, 1.7, 1.5];
+  const FAR = 900;
+  const at = (i) => order[((i % order.length) + order.length) % order.length];
+  const mix = (a, b, q) => a + (b - a) * q;
+  const tone = (a, b, q) => `color-mix(in srgb, ${b} ${Math.round(q * 100)}%, ${a})`;
+  const goLabel = document.querySelector('#trainHero .slab-go span');
+  let t = 0;
+  let stage = null;
+  let base = null;
+  let frame = 0;
+  let parts = null;
+  let W = 0;
+  let big = 0;                                     // ancho de la franja grande
+  let skew = 60;
+  const mains = new Map();
+
+  const mainOf = (r) => {
+    if (!mains.has(r.id)) {
+      const el = document.createElement('div');
+      el.className = 'slab-main mission';
+      el.innerHTML = slabMainHtml(r, next);
+      mains.set(r.id, el);
+      stage.append(el);
+      dressSlab(el, r, titleRoom);
+      el.dataset.h = el.getBoundingClientRect().height;
+      el.remove();
+    }
+    return mains.get(r.id);
+  };
+  const panel = (r, withMain) => {
+    const el = document.createElement('div');
+    el.className = 'sw-panel';
+    if (withMain) el.append(mainOf(r));
+    const label = document.createElement('b');
+    label.textContent = r.name;
+    const arrow = document.createElement('i');
+    arrow.textContent = /^\+/.test(r.name) ? '' : '‹';
+    el.append(arrow, label);
+    stage.append(el);
+    return { el, label, arrow, main: withMain ? mainOf(r) : null };
+  };
+  const shape = (p, l, r, H) => {
+    p.el.style.clipPath = `polygon(${l}px 0, ${r}px 0, ${r - skew}px ${H}px, ${l - skew}px ${H}px)`;
+  };
+  const arrowOff = (k) => (k === 2 || (k === 1 && n === 2 && !rest) ? 8 : 24);
+  const place = (p, l, r, H, size, color, off = 24) => {
+    p.arrow.style.cssText = `left:${(l + r) / 2 - skew / 2 + off}px;color:${color}`;
+    p.label.style.cssText = `left:${(l + r) / 2 - skew / 2}px;top:${H / 2}px;font-size:${size}rem;color:${color}`;
+  };
+
+  function open() {
+    if (stage) return;
+    W = slabs.clientWidth;
+    big = W - parseFloat(getComputedStyle(slabs).getPropertyValue('--w'));
+    skew = parseFloat(getComputedStyle(slabs).getPropertyValue('--skew')) || 60;
+    const { height } = slabs.getBoundingClientRect();
+    stage = document.createElement('div');
+    stage.className = 'slab-wheel';
+    stage.setAttribute('aria-hidden', 'true');
+    slabs.append(stage);
+    slabs.classList.add('moving');
+    slabs.style.height = `${height}px`;
+  }
+
+  function draw() {
+    const now = Math.floor(t);
+    const q = t - now;
+    if (now !== base) {
+      base = now;
+      stage.replaceChildren();
+      parts = { a: panel(at(now), true), b: panel(at(now + 1), true), sides: [] };
+      // Los cantos que siguen y, al final, el que entra
+      for (let k = 1; k <= n; k += 1) parts.sides.push(panel(at(now + 1 + k), false));
+      if (rest) { parts.rest = panel({ name: `+${rest}` }, false); parts.rest.el.classList.add('rest'); }
+      stage.style.setProperty('--sw-w', `${W}px`);
+    }
+    const H = mix(Number(parts.a.main.dataset.h), Number(parts.b.main.dataset.h), q);
+    slabs.style.height = `${H}px`;
+    const edge = (k) => (k < n || (rest && k === n) ? big + EDGE[k] : W + skew + 6);
+    const out = q * (big + 6);
+    // La que sale
+    shape(parts.a, -FAR, big - out, H);
+    parts.a.el.style.background = 'var(--slab-under)';
+    parts.a.main.style.transform = `translateX(${-out}px)`;
+    parts.a.label.style.opacity = 0;
+    parts.a.arrow.style.opacity = 0;
+    // La que se abre
+    const lefts = parts.sides.map((_, i) => mix(edge(i + 1), edge(i), q));
+    const bl = mix(big + 6, 0, q);
+    shape(parts.b, bl, q > 0.999 ? big : Math.min(lefts[0] - 6, big + FAR), H);
+    parts.b.el.style.background = tone(TONE[0], 'var(--slab-under)', Math.min(1, q * 2.2));
+    parts.b.main.style.transform = `translateX(${bl}px)`;
+    parts.b.main.style.opacity = Math.max(0, Math.min(1, (q - 0.12) / 0.4));
+    place(parts.b, bl, bl + 52, H, SIZE[0], '#fff');
+    parts.b.label.style.opacity = Math.max(0, 1 - q * 4);
+    parts.b.arrow.style.opacity = Math.max(0, 0.75 - q * 4);
+    // Los cantos se corren un puesto
+    parts.sides.forEach((p, i) => {
+      const from = i === n - 1 && !rest ? i : Math.min(i + 1, 2);   // el que entra ya viene con el tono de su puesto
+      const l = lefts[i];
+      const r = i + 1 < parts.sides.length ? lefts[i + 1] - 6 : rest ? big + EDGE[2] - 6 : big + FAR;
+      shape(p, l, r, H);
+      p.el.style.background = tone(TONE[from], TONE[Math.min(i, 2)], q);
+      const wide = [52, 42, 42];
+      place(p, l, l + mix(wide[from], wide[Math.min(i, 2)], q), H, mix(SIZE[from], SIZE[Math.min(i, 2)], q), tone('#c9cdd3', i ? '#c9cdd3' : '#fff', q), mix(arrowOff(i + 1), arrowOff(i), q));
+    });
+    if (rest) {
+      shape(parts.rest, big + EDGE[2], big + FAR, H);
+      parts.rest.el.style.background = TONE[2];
+      place(parts.rest, big + EDGE[2], big + EDGE[2] + 42, H, SIZE[2], '#c9cdd3');
+    }
+    goLabel.textContent = at(Math.round(t)).name;
+  }
+
+  function settle(target, ms) {
+    cancelAnimationFrame(frame);
+    const from = t;
+    const start = performance.now();
+    const done = () => {
+      pickedRoutine = at(target).id;
+      renderTrainHero();
+    };
+    if (calmMotion() || from === target) { done(); return; }
+    const step = (now) => {
+      const x = Math.min(1, Math.max(0, (now - start) / ms));
+      t = from + (target - from) * (1 - (1 - x) ** 3);
+      if (x === 1) { done(); return; }
+      draw();
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  }
+
+  let grab = null;
+  let moved = false;
+  slabs.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary) return;
+    moved = Boolean(stage);                        // tomarla a medio camino sigue desde ahí
+    cancelAnimationFrame(frame);
+    grab = { x: e.clientX, y: e.clientY, id: e.pointerId, t, home: Math.round(t), lastX: e.clientX, lastAt: e.timeStamp, v: 0 };
+    if (moved) slabs.setPointerCapture(e.pointerId);
+  });
+  slabs.addEventListener('pointermove', (e) => {
+    if (!grab || e.pointerId !== grab.id) return;
+    const x = e.clientX - grab.x;
+    if (!moved) {
+      if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(e.clientY - grab.y)) return;
+      moved = true;
+      grab.x = e.clientX;                          // parte justo donde está el dedo, sin salto
+      slabs.setPointerCapture(e.pointerId);
+      open();
+      draw();
+      return;
+    }
+    const gap = Math.max(1, e.timeStamp - grab.lastAt);
+    grab.v = grab.v * 0.4 + ((e.clientX - grab.lastX) / gap) * 0.6;
+    grab.lastX = e.clientX;
+    grab.lastAt = e.timeStamp;
+    t = Math.max(grab.home - 1, Math.min(grab.home + 1, grab.t - x / big));
+    draw();
+  });
+  const release = () => {
+    if (!grab) return;
+    const g = grab;
+    grab = null;
+    if (!stage) return;
+    const move = t - g.home;
+    let target = g.home;
+    if (Math.abs(g.v) > 0.35) target = g.v < 0 ? Math.ceil(t) : Math.floor(t);
+    else if (Math.abs(move) > 0.28) target = g.home + Math.sign(move);
+    if (target !== g.home) haptic('tick');
+    settle(target, 200 + 160 * Math.min(1, Math.abs(target - t)));
+  };
+  slabs.addEventListener('pointerup', release);
+  slabs.addEventListener('pointercancel', release);
+  // Soltar después de deslizar no cuenta como toque
+  slabs.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+
+  return {
+    go(steps) {
+      if (stage) return;
+      open();
+      settle(steps, 380 + 90 * (steps - 1));
+    }
+  };
+}
+
 /** Las divisiones para elegir, con la figura de lo que entrena cada día. */
 function renderSplitPicker(box) {
-  box.innerHTML = `${CAT().SPLITS.map((s) => `<button type="button" class="sp-row" data-split="${s.id}">
-      <span class="sp-head"><b>${s.name}</b><span>${s.days}</span></span>
+  const now = routines.length ? currentSplit() : null;
+  box.innerHTML = `<button type="button" class="sp-row own" data-split="own"><span class="sp-head"><b>Haz tu split</b><span>Tú eliges los días</span></span></button>
+    ${CAT().SPLITS.map((s) => `<button type="button" class="sp-row" data-split="${s.id}">
+      <span class="sp-head"><b>${s.name}</b><span>${s === now ? 'La que usas' : s.days}</span></span>
       <span class="sp-days">${s.routines.map((r) => `<span><i class="sp-body"></i><small>${r.name}</small></span>`).join('')}</span>
-    </button>`).join('')}
-    <button type="button" class="sp-row own" data-split="own"><span class="sp-head"><b>Armar la mía</b><span>Tú eliges los ejercicios</span></span></button>`;
+    </button>`).join('')}`;
   CAT().SPLITS.forEach((s) => {
     box.querySelectorAll(`[data-split="${s.id}"] .sp-body`).forEach((el, i) => paintMiniBody(el, s.routines[i].items));
   });
   box.querySelectorAll('[data-split]').forEach((b) => b.addEventListener('click', () => {
     haptic('light');
     if (b.dataset.split === 'own') {
-      closeOverlay('sheetSplit');
-      openRoutineEditor(null);
+      openMySplit();
       return;
     }
     const s = CAT().SPLITS.find((x) => x.id === b.dataset.split);
-    if (!routines.length) { applySplit(s, true); return; }
-    openActions(s.name, [
-      { label: 'Agregar a mis rutinas', fn: () => applySplit(s, false) },
-      { label: 'Reemplazar mis rutinas', danger: true, fn: () => openConfirm('Reemplazar rutinas', `Tus ${routines.length} rutinas se cambian por ${s.name}. Tus series registradas no se borran.`, 'Reemplazar', () => applySplit(s, true)) }
-    ]);
+    chooseSplit(s);
   }));
+}
+
+/** Sin rutinas se aplica al tiro; si ya tienes, pregunta si cambiar o agregar. */
+function chooseSplit(s) {
+  if (!routines.length) { applySplit(s, true); return; }
+  openActions(s.name, [
+      { label: `Cambiar a ${s.name}`, fn: () => openConfirm(`Cambiar a ${s.name}`, `Reemplaza tus ${routines.length} rutinas de ahora, con los cambios que les hayas hecho. Tus series y tu rango no se borran.`, 'Cambiar', () => applySplit(s, true)) },
+      { label: 'Agregarla a las que tengo', fn: () => applySplit(s, false) }
+    ]);
+}
+
+// ---------- Haz tu split: días y músculos, con los ejercicios puestos ----------
+
+// Por parte: cuántos ejercicios lleva sola, con otra, con otras dos o con más, y sus
+// ejercicios en orden. En cada uno se usa el primero que calce con tu equipo.
+const SPLIT_PARTS = [
+  ['Pecho', [4, 3, 2, 1], [
+    'Press Banca|Press Banca Con Mancuernas|Press En El Suelo Con Mancuernas|Press De Pecho En Polea|Flexiones TRX|Flexiones',
+    'Press Inclinado Con Mancuernas|Press Banca Inclinado|Cruce De Polea Baja A Alta|Press De Pecho TRX|Flexiones Abiertas',
+    'Aperturas Con Mancuernas|Cruce De Poleas|Aperturas TRX|Flexiones Arquero', 'Flexiones']],
+  ['Espalda', [4, 3, 2, 1], [
+    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo TRX|Dominadas',
+    'Remo Con Mancuerna|Jalón Al Pecho|Remo A Un Brazo TRX|Dominadas Neutras',
+    'Pullover Con Mancuerna|Pullover En Polea|Pullover TRX|Dominadas Supinas', 'Encogimientos Con Mancuernas|Face Pull En Polea|Face Pull TRX']],
+  ['Hombros', [4, 3, 2, 1], [
+    'Press Militar|Press De Hombros Con Mancuernas|Flexiones Pike',
+    'Elevaciones Laterales|Elevación Lateral En Polea|Remo Al Mentón',
+    'Pájaros Con Mancuernas|Pájaros En Polea|Face Pull TRX', 'Press De Hombros Con Mancuernas']],
+  ['Bíceps', [3, 2, 2, 1], [
+    'Curl Con Barra|Curl Con Mancuernas|Curl En Polea|Curl De Bíceps TRX|Dominadas Supinas',
+    'Curl Martillo|Curl Martillo Con Cuerda', 'Curl Inclinado Con Mancuernas|Curl Bayesian En Polea']],
+  ['Tríceps', [3, 2, 2, 1], [
+    'Extensión De Tríceps Sobre La Cabeza|Extensión De Tríceps Sobre La Cabeza En Polea|Extensión De Tríceps TRX|Press Francés|Flexiones Diamante',
+    'Press Cerrado|Extensión De Tríceps Con Cuerda|Fondos En Banco|Patada De Tríceps', 'Press Francés|Extensión De Tríceps En Polea']],
+  ['Piernas', [5, 4, 3, 2], [
+    'Sentadilla Con Barra|Sentadilla Goblet|Sentadilla TRX|Sentadilla Libre',
+    'Peso Muerto Rumano|Peso Muerto Rumano Con Mancuernas|Pull Through En Polea|Peso Muerto A Una Pierna TRX|Curl Nórdico',
+    'Sentadilla Búlgara|Zancadas Con Mancuernas|Zancadas Con Barra|Zancadas Sin Peso', 'Elevación De Gemelos Con Barra|Elevación De Gemelos|Elevación De Gemelos TRX|Elevación De Gemelos Sin Peso',
+    'Curl Femoral TRX|Curl Femoral En Polea']],
+  ['Abdominales', [3, 2, 1, 1], ['Rodillas Al Pecho TRX|Crunch En Polea|Crunch Inverso', 'Crunch|Crunch Con Mancuerna', 'Plancha']]
+];
+const MAX_SPLIT_DAYS = 7;
+let splitDraft = [];         // [{ name, parts: ['Pecho'] }]
+
+/** Ejercicios de un día según sus partes, con las mismas series que en las otras divisiones. */
+function splitDayItems(day) {
+  const known = new Map(CAT().SPLITS.flatMap((s) => s.routines).flatMap((r) => r.items).map((it) => [it.name, it]));
+  const fits = (n) => {
+    const e = CAT().findExercise(n);
+    return e && e.equipment.every((x) => x === 'corporal' || settings.equipment.includes(x));
+  };
+  const used = new Set();
+  const list = [];
+  SPLIT_PARTS.filter(([n]) => day.parts.includes(n)).forEach(([, counts, slots]) => {
+    const max = counts[Math.min(day.parts.length, 4) - 1];
+    slots.slice(0, max).forEach((slot) => {
+      const name = slot.split('|').find((n) => !used.has(n) && fits(n));
+      if (!name) return;
+      used.add(name);
+      list.push(known.has(name) ? clone(known.get(name)) : sessionItemFor(name));
+    });
+  });
+  return list.sort((a, b) => b.rest - a.rest);
+}
+
+function splitDayName(day, i) {
+  if (day.name.trim()) return day.name.trim();
+  const p = SPLIT_PARTS.map(([n]) => n).filter((n) => day.parts.includes(n));
+  if (!p.length || p.length > 3) return p.length ? `Cuerpo completo ${i + 1}` : `Día ${i + 1}`;
+  const last = p.length > 1 ? p.pop().toLowerCase() : '';
+  return p.map((n, k) => (k ? n.toLowerCase() : n)).join(', ') + (last ? ` y ${last}` : '');
+}
+
+function openMySplit() {
+  splitDraft = [1, 2, 3].map(() => ({ name: '', parts: [] }));
+  document.getElementById('mySplitName').value = '';
+  renderMySplit();
+  closeOverlay('sheetSplit');
+  openOverlay('sheetMySplit');
+}
+
+function renderMySplit() {
+  const box = document.getElementById('mySplitDays');
+  box.innerHTML = splitDraft.map((d, i) => `<section class="ms-day" data-day="${i}">
+      <div class="ms-top field"><b>${i + 1}</b><input type="text" maxlength="40" aria-label="Nombre del día ${i + 1}" value="${escapeHtml(d.name)}" placeholder="${escapeHtml(splitDayName({ ...d, name: '' }, i))}" autocomplete="off" />
+        ${splitDraft.length > 1 ? `<button class="btn-icon ms-del" type="button" aria-label="Quitar el día ${i + 1}">✕</button>` : ''}</div>
+      <div class="ms-parts">${SPLIT_PARTS.map(([n]) => `<button type="button" class="chip-btn${d.parts.includes(n) ? ' active' : ''}" data-part="${n}" aria-pressed="${d.parts.includes(n)}">${n}</button>`).join('')}</div>
+      ${d.parts.length ? `<p>${splitDayItems(d).map((it) => escapeHtml(it.name)).join(', ')}</p>` : ''}
+    </section>`).join('');
+  box.querySelectorAll('.ms-day').forEach((el) => {
+    const i = Number(el.dataset.day);
+    const d = splitDraft[i];
+    el.querySelector('input').addEventListener('input', (e) => { d.name = e.target.value; });
+    el.querySelector('.ms-del')?.addEventListener('click', () => { splitDraft.splice(i, 1); renderMySplit(); });
+    el.querySelectorAll('[data-part]').forEach((b) => b.addEventListener('click', () => {
+      const n = b.dataset.part;
+      d.parts = d.parts.includes(n) ? d.parts.filter((x) => x !== n) : d.parts.concat(n);
+      haptic('tick');
+      renderMySplit();
+    }));
+  });
+  document.getElementById('btnMySplitAdd').classList.toggle('hidden', splitDraft.length >= MAX_SPLIT_DAYS);
+}
+
+function saveMySplit() {
+  const empty = splitDraft.findIndex((d) => !d.parts.length);
+  if (empty !== -1) { showToast(`Elige qué entrenas el día ${empty + 1}`, 'error'); return; }
+  const name = document.getElementById('mySplitName').value.trim() || 'Mi split';
+  chooseSplit({
+    name,
+    goal: splitDraft.length,
+    routines: splitDraft.map((d, i) => ({ id: newId('r'), name: splitDayName(d, i), desc: '', split: name, items: splitDayItems(d) }))
+  });
 }
 
 async function applySplit(s, replace) {
@@ -754,6 +1078,7 @@ async function applySplit(s, replace) {
     await window.WTDB.setSetting('week_goal', weekGoal);
   }
   closeOverlay('sheetSplit');
+  closeOverlay('sheetMySplit');
   haptic('success');
   showToast(fresh.length ? `${s.name} listo` : 'Ya tienes esas rutinas');
   refreshAllViews();
@@ -1147,7 +1472,8 @@ function nextStep(ex, prev) {
   if (kg > 0 && best >= top && Math.min(...reps) >= low) {
     return { up: true, kg: roundClean(kg + settings.weightStep), low };
   }
-  return { up: false, kg, reps: best + 1 };
+  // Con peso, las reps nunca pasan del tope: si ya llegaste, falta emparejar las demás series
+  return { up: false, kg, reps: kg > 0 ? Math.min(best + 1, top) : best + 1, even: kg > 0 && best >= top };
 }
 
 /** El objetivo de un ejercicio: el de su rutina o, si no está en ninguna, el general. */
@@ -1167,6 +1493,7 @@ function stepHint(ex, prev, step) {
   }
   if (!step) return '';
   if (step.up) return `Llegaste a ${top} reps con ${formatKg(Math.max(...prev.map((r) => r.peso)))} kg. Te toca subir.`;
+  if (step.even) return `Ya llegaste a ${top} reps. Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando ninguna serie baje de ${low}.`;
   if (step.kg > 0) return `Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando hagas ${top} reps${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
   return 'Una rep más que la vez pasada.';
 }
@@ -1188,7 +1515,7 @@ function renderProgressNext(name) {
   const step = nextStep(ex, prev);
   el.classList.toggle('hidden', !step);
   if (!step) return;
-  el.classList.toggle('up', step.up);
+  el.classList.toggle('go', step.up);
   el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `Sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}</b><small>${stepHint(ex, prev, step)}</small>`;
 }
 
@@ -2121,10 +2448,9 @@ function initTraining(initSettings) {
   on('btnResetMuscles', 'click', resetMuscleEditor);
 
   on('btnFreeSession', 'click', () => startSession({ name: 'Entrenamiento libre', items: [] }));
-  on('btnNewRoutine', 'click', () => {
-    renderSplitPicker(document.getElementById('splitList'));
-    openOverlay('sheetSplit');
-  });
+  on('btnNewRoutine', 'click', () => openRoutineEditor(null));
+  on('btnMySplitAdd', 'click', () => { splitDraft.push({ name: '', parts: [] }); renderMySplit(); });
+  on('btnMySplitSave', 'click', saveMySplit);
   on('btnStartRoutine', 'click', () => {
     if (!routineSheetTarget) return;
     const saved = routines.some((r) => r.id === routineSheetTarget.id);
@@ -2149,7 +2475,7 @@ function initTraining(initSettings) {
     if (r) confirmDeleteRoutine(r);
   });
 
-  document.getElementById('mpNewEmblem').innerHTML = emblem('mas', TINTS.semana, 40);
+  document.getElementById('mpNewEmblem').innerHTML = emblem('mas', TINTS.entreno, 40);
   on('btnMusclePickNew', 'click', () => openExerciseForm({
     primary: musclePick.ids.length === 1 ? musclePick.ids : [],
     onSaved: (name) => {

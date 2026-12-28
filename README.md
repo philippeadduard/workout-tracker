@@ -13,6 +13,15 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.3.0
+
+- **Cambiar split** a la vista en Entrenar, y **Haz tu split**: eliges los días y qué entrenas en cada uno, y los ejercicios se ponen según tu equipo.
+- **Rutinas que se deslizan:** con el dedo o tocando la franja, en un solo movimiento. Rojo arriba, figura sobre oscuro y ejercicios más grandes.
+- **Más color:** Comida en verde, el ejercicio elegido en rojo en Progreso e íconos con color en Perfil.
+- **Animaciones cortas:** los números suben, las barras se llenan y el gráfico se dibuja. Ninguna si el teléfono pide menos movimiento.
+- La cámara ya no muestra el ícono de reproducir al abrirse.
+- "Próxima vez" ya no pide más reps que el tope.
+
 ## Novedades de la v3.2.0
 
 - **Qué músculo trabajas:** cada ejercicio de la sesión muestra el brazo, la pierna o el torso con el músculo principal en rojo.
