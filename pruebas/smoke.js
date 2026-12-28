@@ -35,6 +35,16 @@ const check = (label, cond, extra = '') => {
   await sleep(300);
   check('init sin errores', errors.length === 0, errors.map(String).join(' | '));
 
+  // Primera vez: Entrenar pregunta cómo entrenas
+  ev("switchTab('entrenar')");
+  check('primera vez ofrece las 4 divisiones y armar la propia', ev('routines.length') === 0 && window.document.querySelectorAll('#trainHero [data-split]').length === 5);
+  check('divisiones con ejercicios del catálogo, al fallo y máximo 3 series', ev("WTCatalog.SPLITS.every((s) => s.routines.every((r) => r && r.failure && r.items.every((it) => WTCatalog.findExercise(it.name) && it.sets <= 3)))"));
+  await ev("applySplit(WTCatalog.SPLITS.find((s) => s.id === 'bro'), true)");
+  check('elegir Bro Split deja 5 rutinas y 5 días', ev('routines.length') === 5 && ev('weekGoal') === 5);
+  await ev("applySplit(WTCatalog.SPLITS.find((s) => s.id === 'upper'), false)");
+  check('agregar otra división no borra las tuyas ni cambia la meta', ev('routines.length') === 9 && ev('weekGoal') === 5);
+  await ev("(async () => { await applySplit(WTCatalog.SPLITS.find((s) => s.id === 'ppl'), true); weekGoal = 3; pickedRoutine = ''; switchTab('comida'); })()");
+
   // 1RM y límite de reps
   check('1RM 20kg×30 ya no se calcula', ev('calcular1RM(20, 30)') === null);
   check('1RM 90kg×3 sigue igual', Math.abs(ev('calcular1RM(90, 3)') - 95.294) < 0.01);
@@ -259,7 +269,7 @@ const check = (label, cond, extra = '') => {
 
   ev("muscleRange = 'rank'; switchTab('musculos')");
   await sleep(80);
-  check('Progreso: rango con escalera, una figura y músculos', window.document.querySelectorAll('#view-musculos .or-ladder li').length === 8 && window.document.querySelectorAll('#view-musculos .bodymap').length === 1 && window.document.querySelectorAll('#bodyMap .bm-muscle').length > 40 && window.document.querySelectorAll('#muscleList .rank-row').length > 12);
+  check('Progreso: rango con escalera, una figura y músculos', window.document.querySelectorAll('#view-musculos .or-ladder li').length === 8 && window.document.querySelectorAll('#view-musculos .bodymap').length === 1 && window.document.querySelectorAll('#bodyMap .bm-muscle').length > 40 && window.document.querySelectorAll('#muscleList .mt-row').length > 12);
   ev("multiSelected.clear(); multiSelected.add('biceps'); multiSelected.add('pectoral'); buildSessionFromMuscles()");
   await sleep(40);
   check('por músculos muestra ejercicios para elegir', window.document.querySelectorAll('#musclePickBody .mp-section').length === 2 && window.document.querySelectorAll('#musclePickBody .mp-item.on').length >= 2);
@@ -314,7 +324,7 @@ const check = (label, cond, extra = '') => {
   check('mancuernas marcan kg c/u', ev("isDumbbellExercise('Remo Con Mancuerna')") === true && ev("isDumbbellExercise('Press Banca')") === false);
   ev("switchTab('entrenar')");
   check('Entrenar con semana y siguiente rutina', Boolean(window.document.querySelector('#trainHero .mission')) && window.document.querySelectorAll('#trainHero .wk-days li').length === 7);
-check('la que toca no se repite en la lista', ev('session') ? true : window.document.querySelectorAll('#routineList .rt-row').length === ev('routines.length') - 1);
+  check('la que toca no se repite en las franjas', ev('session') ? true : window.document.querySelectorAll('#trainHero .slab-side').length === Math.min(3, ev('routines.length') - 1));
   check('rutina del día reconocida', ev("routineForDay(new Set(routines[0].items.map(i => i.name)))") === ev('routines[0].name'));
   ev("switchTab('progreso')");
   await sleep(60);

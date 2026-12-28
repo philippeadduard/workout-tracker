@@ -11,11 +11,11 @@
  */
 (function (global) {
   const GROUPS = [
-    { id: 'empuje', name: 'Empuje', color: '#E0483E' },
-    { id: 'tiron', name: 'Tirón', color: '#3D74E0' },
-    { id: 'pierna', name: 'Pierna', color: '#EDBB2C' },
-    { id: 'core', name: 'Abdominales', color: '#3FA463' },
-    { id: 'espalda', name: 'Espalda baja', color: '#D5DAE3' }
+    { id: 'empuje', name: 'Empuje', color: '#ff4655' },
+    { id: 'tiron', name: 'Tirón', color: '#ff4655' },
+    { id: 'pierna', name: 'Pierna', color: '#ff4655' },
+    { id: 'core', name: 'Abdominales', color: '#ff4655' },
+    { id: 'espalda', name: 'Espalda baja', color: '#ff4655' }
   ];
 
   const MUSCLES = [
@@ -265,6 +265,45 @@
       ]
     }
   ];
+  // Divisiones para elegir al empezar. Mismo criterio: al fallo, máximo 3 series y solo el equipo de la casa.
+  const S = (id, name, what, minutes, items) => ({ id, name, failure: true, desc: `${what}. ${FAILURE}`, minutes, items });
+  const LEGS = ROUTINES[2].items;
+  const SPLIT_ROUTINES = [
+    ...ROUTINES,
+    S('fb-a', 'Full Body A', 'Todo el cuerpo', 55, [
+      R('Sentadilla Con Barra', 3, '6–8', 180), R('Press Banca', 3, '6–8', 180), R('Remo Con Barra', 3, '6–8', 180),
+      R('Elevaciones Laterales', 2, '10–15', 75), R('Curl Con Barra', 2, '8–10', 90), R('Extensión De Tríceps Sobre La Cabeza', 2, '10–12', 75)]),
+    S('fb-b', 'Full Body B', 'Todo el cuerpo', 55, [
+      R('Peso Muerto Rumano', 3, '8–10', 180), R('Press Militar', 3, '6–8', 180), R('Remo Con Mancuerna', 3, '8–10', 120),
+      R('Press Inclinado Con Mancuernas', 2, '8–10', 150), R('Sentadilla Búlgara', 2, '8–10', 120), R('Elevación De Gemelos Con Barra', 2, '10–15', 75)]),
+    S('ul-upper-a', 'Upper A', 'Pecho, espalda, hombro y brazos', 55, [
+      R('Press Banca', 3, '6–8', 180), R('Remo Con Barra', 3, '6–8', 180), R('Press De Hombros Con Mancuernas', 2, '8–10', 120),
+      R('Pullover Con Mancuerna', 2, '10–12', 90), R('Curl Con Barra', 2, '8–10', 90), R('Extensión De Tríceps Sobre La Cabeza', 2, '10–12', 75)]),
+    S('ul-lower-a', 'Lower A', 'Cuádriceps, isquios, glúteos, gemelos y abdomen', 55, LEGS),
+    S('ul-upper-b', 'Upper B', 'Hombro, espalda, pecho y bíceps', 55, [
+      R('Press Militar', 3, '6–8', 180), R('Remo Con Mancuerna', 3, '8–10', 120), R('Press Inclinado Con Mancuernas', 3, '8–10', 150),
+      R('Pájaros Con Mancuernas', 2, '12–15', 75), R('Elevaciones Laterales', 3, '10–15', 75), R('Curl Martillo', 2, '10–12', 75)]),
+    S('ul-lower-b', 'Lower B', 'Glúteos, isquios, cuádriceps, gemelos y abdomen', 55, [
+      R('Peso Muerto', 3, '6–8', 180), R('Hip Thrust', 3, '8–10', 150), R('Zancadas Con Mancuernas', 2, '8–10', 120),
+      R('Sentadilla Goblet', 2, '10–12', 90), R('Elevación De Gemelos', 3, '10–15', 75), R('Crunch Inverso', 2, '10–15', 60)]),
+    S('bro-pecho', 'Pecho', 'Pecho', 45, [
+      R('Press Banca', 3, '6–8', 180), R('Press Inclinado Con Mancuernas', 3, '8–10', 150), R('Aperturas Con Mancuernas', 3, '10–12', 90), R('Flexiones', 2, '10–20', 75)]),
+    S('bro-espalda', 'Espalda', 'Dorsales, trapecio y hombro posterior', 50, [
+      R('Remo Con Barra', 3, '6–8', 180), R('Remo Con Mancuerna', 3, '8–10', 120), R('Pullover Con Mancuerna', 3, '10–12', 90), R('Encogimientos Con Mancuernas', 3, '10–12', 75)]),
+    S('bro-piernas', 'Piernas', 'Cuádriceps, isquios, glúteos, gemelos y abdomen', 55, LEGS),
+    S('bro-hombros', 'Hombros', 'Hombro frontal, lateral y posterior', 45, [
+      R('Press Militar', 3, '6–8', 180), R('Press De Hombros Con Mancuernas', 2, '8–10', 120), R('Elevaciones Laterales', 3, '10–15', 75), R('Pájaros Con Mancuernas', 3, '12–15', 75)]),
+    S('bro-brazos', 'Brazos', 'Bíceps, tríceps y antebrazos', 45, [
+      R('Curl Con Barra', 3, '8–10', 90), R('Press Cerrado', 3, '6–8', 150), R('Curl Martillo', 3, '10–12', 75), R('Extensión De Tríceps Sobre La Cabeza', 3, '10–12', 75), R('Curl De Muñeca Con Mancuernas', 2, '12–15', 60)])
+  ];
+  // goal: días por semana con que parte la racha; days: lo que se lee en la lista
+  const SPLITS = [
+    { id: 'full', name: 'Full Body', days: '2 o 3 días por semana', goal: 3, routines: ['fb-a', 'fb-b'] },
+    { id: 'upper', name: 'Upper Lower', days: '4 días por semana', goal: 4, routines: ['ul-upper-a', 'ul-lower-a', 'ul-upper-b', 'ul-lower-b'] },
+    { id: 'ppl', name: 'Push Pull Legs', days: '3 o 6 días por semana', goal: 3, routines: ['ppl-push', 'ppl-pull', 'ppl-legs'] },
+    { id: 'bro', name: 'Bro Split', days: '5 días por semana', goal: 5, routines: ['bro-pecho', 'bro-espalda', 'bro-piernas', 'bro-hombros', 'bro-brazos'] }
+  ].map((s) => ({ ...s, routines: s.routines.map((id) => SPLIT_ROUTINES.find((r) => r.id === id)) }));
+
   // Rutinas sugeridas de versiones anteriores, que la v1.7 reemplaza por Push / Pull / Legs
   const OLD_ROUTINE_IDS = ['full-a', 'full-b', 'empuje', 'tiron', 'pierna', 'trx'];
 
@@ -285,6 +324,7 @@
     EQUIPMENT,
     EXERCISES,
     ROUTINES,
+    SPLITS,
     OLD_ROUTINE_IDS,
     foldName,
     findExercise: (name) => byFold.get(foldName(name)) || null,

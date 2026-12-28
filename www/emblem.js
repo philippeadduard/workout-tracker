@@ -1,17 +1,11 @@
 'use strict';
 
 /**
- * Emblemas: la misma pieza hexagonal de las insignias de rango, con un icono y un color propio
- * para cada cosa de la app. Las comidas siguen el cielo del día: ámbar al amanecer, naranja a
- * mediodía, rosa al atardecer, y violeta de noche para el ayuno. Los entrenos llevan el color
- * de su grupo muscular.
+ * Emblemas: un hexágono, la pieza de las insignias de rango, con un icono en línea. Desde la v3
+ * van todos del mismo color: en la app solo tienen color propio los rangos.
  */
-const TINTS = {
-  desayuno: '#ffb52e', almuerzo: '#ff7b3a', once: '#ff6fa8', colacion: '#35d49b',
-  comida: '#ff9a3d', ayuno: '#9a8cff', peso: '#38c6ff', escaner: '#35d49b', entreno: '#ff4655',
-  datos: '#c58bff', semana: '#ffb52e', equipo: '#ff4655', rutinas: '#ff7b3a',
-  respaldo: '#35d49b', update: '#38c6ff', pantalla: '#ff6fa8', fuentes: '#93a4c4'
-};
+const TINTS = Object.fromEntries(['desayuno', 'almuerzo', 'once', 'colacion', 'comida', 'ayuno', 'peso', 'escaner', 'entreno',
+  'datos', 'semana', 'equipo', 'rutinas', 'respaldo', 'update', 'pantalla', 'fuentes'].map((k) => [k, 'var(--steel)']));
 
 // Trazos en una caja de 24 × 24
 const EMBLEM_ICONS = {
@@ -35,21 +29,13 @@ const EMBLEM_ICONS = {
 
 const MEAL_ICONS = { desayuno: 'amanecer', almuerzo: 'plato', once: 'taza', colacion: 'manzana' };
 
-// Canto biselado: seis caras entre el hexágono de afuera y el de adentro, con la luz arriba a la izquierda
 const HEX_OUT = [[20, 1.5], [37.5, 11.7], [37.5, 32.3], [20, 42.5], [2.5, 32.3], [2.5, 11.7]];
-const HEX_IN = HEX_OUT.map(([x, y]) => [20 + (x - 20) * 0.77, 22 + (y - 22) * 0.77]);
-const HEX_LIGHT = ['255,255,255,0.3', '0,0,0,0.1', '0,0,0,0.34', '0,0,0,0.24', '255,255,255,0.12', '255,255,255,0.46'];
-const hexPoints = (list) => list.map(([x, y]) => `${+x.toFixed(1)},${+y.toFixed(1)}`).join(' ');
-const HEX_FACES = HEX_LIGHT.map((rgba, i) => {
-  const j = (i + 1) % 6;
-  return `<polygon points="${hexPoints([HEX_OUT[i], HEX_OUT[j], HEX_IN[j], HEX_IN[i]])}" fill="rgba(${rgba})"/>`;
-}).join('');
+const hexPoints = (list) => list.map(([x, y]) => `${x},${y}`).join(' ');
 
 function emblem(icon, color, size = 38) {
   return `<svg class="emblem" width="${size}" height="${Math.round(size * 1.1)}" viewBox="0 0 40 44" aria-hidden="true">
-    <polygon points="${hexPoints(HEX_OUT)}" style="fill:${color}"/>${HEX_FACES}
-    <polygon points="${hexPoints([HEX_IN[5], HEX_IN[0], HEX_IN[1], [20, 22]])}" fill="rgba(255,255,255,0.13)"/>
-    <g transform="translate(9.9 11.9) scale(0.84)" fill="none" stroke="#0a0e18" stroke-opacity="0.9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${EMBLEM_ICONS[icon]}</g>
+    <polygon class="hex" points="${hexPoints(HEX_OUT)}"/>
+    <g transform="translate(9.9 11.9) scale(0.84)" fill="none" style="stroke:${color}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${EMBLEM_ICONS[icon]}</g>
   </svg>`;
 }
 

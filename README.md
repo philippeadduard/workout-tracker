@@ -13,6 +13,15 @@ Versión móvil offline equivalente a tu `app.py` (HTML/CSS/JS + Capacitor), sin
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga la fila de `historial.csv` (`2026-06-16`, `Press Banca`, `60 kg × 8`). En `backups/` se conservan intactos `historial_original.csv` y `entrenamiento_logs.csv` (las filas extraídas de `entrenamiento.db`, con `rpe`).
 
+## Novedades de la v3.0.0
+
+- **Diseño nuevo:** fondo casi negro, franjas inclinadas y casi sin cajas. Rojo para entrenar y las acciones, dorado para los logros, verde para la comida; los rangos conservan sus colores.
+- **Comida y ejercicio por separado:** la pestaña Hoy ahora es Comida (calorías, macros, comidas y ayuno) y todo el ejercicio está en Entrenar. Las rachas también van aparte.
+- **¿Cómo entrenas?:** la primera vez se elige Full Body, Upper Lower, Push Pull Legs, Bro Split o armar la propia, con la figura de lo que entrena cada día. Después está en Nueva rutina.
+- **Entrenar:** la rutina que toca va grande, con su figura y los pesos de hoy; las demás son franjas que se tocan.
+- **Sesión:** solo queda abierto el ejercicio que haces; al terminarlo se abre el siguiente.
+- **Progreso:** tu rango detrás de la figura y tus músculos del más fuerte al más débil.
+
 ## Novedades de la v2.7.2
 
 - **Gemelos:** todas sus variantes suman al rango (mancuernas, a una pierna, sentado, TRX y sin peso).

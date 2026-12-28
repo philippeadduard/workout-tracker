@@ -25,7 +25,7 @@ try:
     back = lambda: (ev('window.wtHandleBack()'), a.wait(150))[0]
     tab = lambda: ev('activeTab')
     abiertas = lambda: ev('overlayStack.join()')
-    a.check('parte en Hoy', tab() == 'comida' and P.inner_text('#headerTitle') == 'Hoy')
+    a.check('parte en Hoy', tab() == 'comida' and P.inner_text('#headerTitle') == 'Comida')
     P.click('[data-today="fast"]'); a.check('Ayuno se abre desde Hoy, con flecha', tab() == 'ayuno' and P.is_visible('#btnHeaderBack') and not P.is_visible('[data-subnav]'))
     P.click('#btnHeaderBack'); a.check('la flecha vuelve a Hoy', tab() == 'comida')
     P.click('.nav-btn[data-tab="ajustes"]'); P.click('#pfAyuno'); a.check('Ayuno desde Perfil', tab() == 'ayuno')
@@ -104,7 +104,7 @@ try:
     for _ in range(40): P.click('[data-goal-kcal="-50"]')
     a.check('no baja de 1.500 kcal', '1.500' in P.inner_text('#goalNow'), P.inner_text('#goalNow').replace('\n', ' '))
     P.click('[data-goal-reset]'); P.click('[data-goal-objective="ganar"]'); P.click('[data-goal-save]'); a.wait()
-    a.check('meta guardada y visible', 'quedan de' in P.inner_text('.fd-meter.kcal') or 'sobre' in P.inner_text('.fd-meter.kcal'), P.inner_text('.fd-meter.kcal').replace('\n', ' '))
+    a.check('meta guardada y visible', 'te quedan' in P.inner_text('.fd-meter.kcal') or 'sobre' in P.inner_text('.fd-meter.kcal'), P.inner_text('.fd-meter.kcal').replace('\n', ' '))
     k0 = ev('currentGoal().kcal'); ev('async () => setTodayWeight(81)'); a.check('la meta sigue al peso', ev('currentGoal().kcal') > k0); ev('async () => setTodayWeight(90)'); a.check('al llegar a la meta pasa a mantener', ev("foodGoal.reached && currentGoal().kcal === suggestGoal(foodGoal).maintenance") and 'Llegaste a' in ev('goalSummaryText()'), ev('goalSummaryText()'))
 
     # --- 6. ayuno
@@ -113,7 +113,7 @@ try:
     P.click('[data-fast-edit]'); a.wait(); P.click('text=Hace 2 h'); P.click('#btnSaveFastStart'); a.wait()
     a.check('cambiar inicio', abs(ev('Date.now() - fasting.active.start') - 7200000) < 5000)
     P.reload(); a.wait(900); a.check('sigue corriendo al reabrir', ev("fastState().mode") == 'fasting' and ev('fastState().elapsed') > 7199000)
-    P.click('.nav-btn[data-tab="comida"]'); a.wait(); a.check('el ayuno se ve en Hoy', 'En ayuno' in P.inner_text('#todayRows') and 'Faltan' in P.inner_text('#fastStripLeft'), P.inner_text('.td-row >> nth=0').replace('\n', ' '))
+    P.click('.nav-btn[data-tab="comida"]'); a.wait(); a.check('el ayuno se ve en Hoy', 'Ayuno hasta' in P.inner_text('#todayRows') and 'Faltan' in P.inner_text('#fastStripLeft'), P.inner_text('.td-row >> nth=0').replace('\n', ' '))
     ev("async () => { fasting.active.start = Date.now() - 20 * 3600000; await saveFasting(); }"); P.reload(); a.wait(900)
     h = ev('fasting.history[0]'); a.check('si se cumplió con la app cerrada queda en 16 h justas', h['done'] and h['end'] - h['start'] == 16 * 3600000 and ev('fasting.active') is None, h)
     ev("switchTab('ayuno')"); a.wait(); a.check('muestra la ventana para comer', 'Puedes comer' in P.inner_text('#fastMain'))
