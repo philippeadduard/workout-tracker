@@ -1792,6 +1792,47 @@ function goToBackup() {
   openPerfilSection('pfRespaldo');
 }
 
+let backupPending = false;
+let updateFound = null;      // { tag, url } si GitHub tiene una versión más nueva que esta
+
+/** Perfil avisa con su propio ícono: encendido en rojo si hay versión nueva, dorado si falta respaldar. */
+function renderPerfilAlert() {
+  const nav = document.querySelector('.nav-btn[data-tab="ajustes"]');
+  const fresh = Boolean(updateFound && compareSemver(updateFound.tag, APP_VERSION) > 0);
+  nav.classList.toggle('has-update', fresh);
+  nav.classList.toggle('has-backup', backupPending && !fresh);
+  if (fresh || backupPending) nav.setAttribute('aria-label', fresh ? 'Perfil, hay una versión nueva' : 'Perfil, respaldo pendiente');
+  else nav.removeAttribute('aria-label');
+  const card = document.getElementById('updateCard');
+  card.classList.toggle('hidden', !fresh);
+  if (fresh) card.innerHTML = `<div><b>Versión nueva</b><span>${escapeHtml(updateFound.tag)}, tienes la v${escapeHtml(APP_VERSION)}</span></div><a href="${escapeHtml(updateFound.url)}" target="_blank" rel="noopener">Descargar</a>`;
+}
+
+const UPDATE_EVERY = 3600000;
+let updateCheckedAt = 0;
+
+/** Al abrir la app y al volver a ella (cada una hora como mucho): mira en silencio si hay versión nueva. */
+async function autoCheckUpdate() {
+  const repo = settings.github_repo || document.getElementById('repoInput').value.trim();
+  if (Date.now() - updateCheckedAt < UPDATE_EVERY || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return;
+  updateCheckedAt = Date.now();
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return;
+    setUpdateFound(await res.json());
+  } catch {
+    updateCheckedAt = 0;     // sin internet: se intenta la próxima vez que abras
+  }
+}
+
+/** Solo cuenta si el APK ya está subido: la versión aparece en GitHub unos minutos antes. */
+function setUpdateFound(data) {
+  const apk = (data.assets || []).find((a) => String(a.name).toLowerCase().endsWith('.apk'));
+  updateFound = apk && compareSemver(data.tag_name, APP_VERSION) > 0 ? { tag: data.tag_name, url: apk.browser_download_url } : null;
+  window.WTDB.setSetting('update_found', updateFound);
+  renderPerfilAlert();
+}
+
 function renderBackupStatus() {
   const due = backupIsDue() && (records.length > 0 || foodLog.length > 0);
   const el = document.getElementById('pfRespaldoSub');
@@ -1802,10 +1843,8 @@ function renderBackupStatus() {
     el.textContent = `Último: ${d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`}`;
   }
   el.classList.toggle('warn', due);
-  const nav = document.querySelector('.nav-btn[data-tab="ajustes"]');
-  nav.classList.toggle('has-dot', due);
-  if (due) nav.setAttribute('aria-label', 'Perfil, respaldo pendiente');
-  else nav.removeAttribute('aria-label');
+  backupPending = due;
+  renderPerfilAlert();
   const btn = document.getElementById('btnRestoreSnapshot');
   if (btn) {
     const snap = settings.autoSnapshot;
@@ -1857,6 +1896,7 @@ async function checkForUpdates() {
       throw new Error(res.status === 404 ? 'No hay releases publicados aún (o el repo es privado).' : `HTTP ${res.status}`);
     }
     const data = await res.json();
+    setUpdateFound(data);
     const latestTag = data.tag_name || '';
     const apkAsset = (data.assets || []).find((a) => String(a.name).toLowerCase().endsWith('.apk'));
 
@@ -1986,6 +2026,13 @@ async function init() {
     checkNewDay();
   });
   setInterval(checkNewDay, 30000);
+
+  // ¿Hay versión nueva? Solo en el teléfono: en el navegador no hay nada que instalar
+  updateFound = initRes.settings.update_found || null;
+  if (window.Capacitor?.isNativePlatform?.()) {
+    autoCheckUpdate();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheckUpdate(); });
+  }
 
   // Recordatorio de respaldo
   renderBackupStatus();
