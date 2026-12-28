@@ -8,10 +8,13 @@
   <meta name="theme-color" content="#0b0c0e" id="themeColorMeta" />
   <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="app-version" content="3.4.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="preload" href="fonts/barlow-semi-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
@@ -378,11 +381,11 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.3.6</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.4.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
-            <div class="field">
+            <div class="field only-app">
               <label for="repoInput">Repositorio en GitHub</label>
               <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
             </div>
@@ -398,7 +401,7 @@
               </div>
               <label class="switch"><input id="toggleKeepAwake" type="checkbox" checked /><span class="slider"></span></label>
             </div>
-            <div class="setting-row">
+            <div class="setting-row vibra-row">
               <div class="setting-text">
                 <span class="setting-title">Vibración</span>
                 <span class="setting-desc">Al guardar, ajustar, borrar y al terminar el descanso</span>
@@ -1002,6 +1005,20 @@
     </div>
   </div>
 
+  <div id="modalInstall" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="modal-card">
+      <h3 id="installTitle">Ponla en tu inicio</h3>
+      <p class="caption">Así se abre como una app, a pantalla completa y sin internet.</p>
+      <ol class="install-steps">
+        <li><span>Toca <b>Compartir</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H5v10h14V11h-2"/></svg> en Safari</span></li>
+        <li><span>Elige <b>Agregar a inicio</b></span></li>
+        <li><span>Ábrela desde el ícono nuevo</span></li>
+      </ol>
+      <p class="caption">Hazlo antes de anotar algo: lo que guardes aquí en Safari no pasa a la app.</p>
+      <button id="btnInstallOk" class="btn btn-secondary btn-full" type="button">Solo mirar por ahora</button>
+    </div>
+  </div>
+
   <div id="modalFastNotice" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fastNoticeTitle">
     <div class="modal-card">
       <h3 id="fastNoticeTitle">Antes de empezar</h3>
@@ -1095,6 +1112,7 @@
   <script src="fasting.js"></script>
   <script src="scan.js"></script>
   <script src="home.js"></script>
+  <script src="web.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

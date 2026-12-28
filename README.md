@@ -13,6 +13,11 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 - **Datos iniciales**: si se abre por primera vez, carga una serie de ejemplo (`2026-06-16`, `Press Banca`, `60 kg × 8`).
 
+## Novedades de la v3.4.0
+
+- **Versión web para iPhone:** el mismo código, publicado en `https://philippeadduard.github.io/workout-tracker/`. Se abre en Safari y se agrega al inicio (Compartir → Agregar a inicio). Funciona sin internet y se actualiza sola.
+- En la web no hay vibración ni avisos de ayuno: iPhone no los permite así. Los datos quedan en cada teléfono; para pasarlos, usa el respaldo de Perfil.
+
 ## Novedades de la v3.3.6
 
 - **Respaldos a prueba de fallas:** uno dañado ya no puede dejar Entrenar ni Historial sin abrir.

@@ -1,0 +1,47 @@
+name: Versión web (iPhone)
+
+# Cada cambio en main (o en una rama web-…) se prueba en el motor de Safari y, si pasa y es main, se publica en GitHub Pages
+on:
+  push:
+    branches: [main, 'web-**']
+    paths: ['www/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Instalar el motor de Safari
+        run: |
+          pip install --break-system-packages playwright
+          python3 -m playwright install --with-deps webkit
+      - name: Probar como iPhone
+        run: python3 pruebas/iphone.py webkit
+      - name: Preparar la web
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+  publicar:
+    needs: probar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.web.outputs.page_url }}
+    steps:
+      - id: web
+        uses: actions/deploy-pages@v4

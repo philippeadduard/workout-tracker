@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.3.6';
+const APP_VERSION = '3.4.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -1953,6 +1953,7 @@ function compareSemver(a, b) {
 }
 
 async function checkForUpdates() {
+  if (isWeb()) return checkWebUpdate();
   const repoInput = document.getElementById('repoInput');
   const statusEl = document.getElementById('updateStatus');
   const repo = repoInput.value
@@ -2630,6 +2631,7 @@ async function init() {
 
   // Actualizaciones APK
   document.getElementById('btnBuscarUpdate').addEventListener('click', checkForUpdates);
+  initWeb();
 }
 
 document.addEventListener('DOMContentLoaded', init);

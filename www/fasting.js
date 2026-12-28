@@ -169,11 +169,11 @@ function renderFast() {
         <div class="field"><label for="fastTo">Vuelves a comer</label><input id="fastTo" type="time" value="${clockPlus(fasting.from, hours)}"></div>
       </div>
       <p class="caption" id="fastPlanText"></p>
-      <div class="setting-row">
+      <div class="setting-row only-app">
         <div class="setting-text"><span class="setting-title">Recordarme empezar</span><span class="setting-desc" id="fastRemindText">Todos los días a las ${fasting.from}</span></div>
         <label class="switch"><input id="fastRemind" type="checkbox"${fasting.remind ? ' checked' : ''} /><span class="slider"></span></label>
       </div>
-      <div class="setting-row">
+      <div class="setting-row only-app">
         <div class="setting-text"><span class="setting-title">Avisarme al terminar</span><span class="setting-desc">Una notificación cuando cumplas la meta</span></div>
         <label class="switch"><input id="fastNotify" type="checkbox"${fasting.notify ? ' checked' : ''} /><span class="slider"></span></label>
       </div>

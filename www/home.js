@@ -165,8 +165,8 @@ function renderPerfil() {
   set('pfEquipoSub', CAT().EQUIPMENT.filter((e) => settings.equipment.includes(e.id)).map((e) => e.name).join(', ') || 'Nada elegido');
   set('pfRutinasSub', `${routines.length} ${routines.length === 1 ? 'rutina' : 'rutinas'}, ${getExerciseStats().size || 0} ejercicios con series`);
   set('pfAyunoSub', `${planName(fastPlan())}${fasting.remind ? `, recordatorio a las ${fasting.from}` : ', sin recordatorio'}`);
-  set('pfUpdateSub', `Versión instalada ${APP_VERSION}`);
-  set('pfPantallaSub', `${settings.keepAwake ? 'Encendida al entrenar' : 'Se apaga sola'}, ${settings.haptics ? 'con' : 'sin'} vibración`);
+  set('pfUpdateSub', isWeb() ? `Versión ${APP_VERSION}, se actualiza sola` : `Versión instalada ${APP_VERSION}`);
+  set('pfPantallaSub', `${settings.keepAwake ? 'Encendida al entrenar' : 'Se apaga sola'}${isWeb() && !navigator.vibrate ? '' : `, ${settings.haptics ? 'con' : 'sin'} vibración`}`);
   syncProfileInputs();
   renderSettingsStats();
   renderEquipmentChips();

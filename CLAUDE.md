@@ -22,7 +22,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, foods, food, fasting, scan, home, app.
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, foods, food, fasting, scan, home, web, app.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -32,6 +32,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
+| `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
 | `styles.css` | estilos; lo más nuevo está al final |
 
@@ -54,12 +55,13 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 
 - `bash pruebas/todo.sh rapido`: para cambios visuales o de texto.
 - `bash pruebas/todo.sh`: completa, unos 2 minutos (varias a la vez). Usa Chrome en `/usr/bin/google-chrome` (cambiable en `pruebas/base.py`).
+- `python3 pruebas/iphone.py`: la versión web como en un iPhone (va incluida en la completa). En GitHub (`web.yml`) corre con el motor de Safari antes de publicar; en local la web se activa con `?web`.
 - `gh workflow run prueba-android.yml`: Android 16 emulado, unos 10 minutos. Solo si cambió algo de Android, el botón atrás, el teclado, la cámara o las notificaciones. Si falla una vez, mira si fue el emulador lento antes de buscar un error.
 
 ## Publicar
 
-1. Subir la versión en `www/app.js` (`APP_VERSION`), `www/index.html`, `package.json` y `package-lock.json`, y agregar las novedades al README.
-2. Un solo commit a `main`.
+1. Subir la versión en `www/app.js` (`APP_VERSION`), `www/sw.js`, `www/index.html` (2 lugares), `package.json` y `package-lock.json`, y agregar las novedades al README.
+2. Un solo commit a `main`. Con eso la web se publica sola (`web.yml`); si agregas un archivo a `www/`, ponlo también en la lista de `sw.js`.
 3. Claude no puede subir tags (GitHub responde 403); no buscarle la vuelta. Darle este enlace con la versión cambiada, y él toca **Publish release**:
    `https://github.com/philippeadduard/workout-tracker/releases/new?tag=vX.Y.Z&target=main&title=Workout%20Tracker%20vX.Y.Z`
 4. En unos 4 minutos sale el APK y se instala en Perfil → Actualizar la app → Buscar actualización.
