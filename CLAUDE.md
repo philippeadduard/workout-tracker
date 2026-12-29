@@ -14,10 +14,11 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 ## Sus gustos
 
 - Estilo gamer tipo Apex, oscuro, cohesivo y fácil de leer. Cada cosa en un solo lugar, ordenada, sin repetir. Nada de personajes con derechos.
-- Las dos figuras, hombre y mujer, ya están aprobadas (v3.7, retocadas músculo por músculo con él): afiladas, angulares y planas, sin metal ni brillo. No cambiar proporciones ni piezas; seis abdominales, tres serratos que van con los oblicuos, sin dedos en los pies, "Abdominales" y "Espalda baja" separados. La app muestra la del sexo del perfil (sin sexo, el hombre). Salen de las mismas piezas (`build` en `bodymap.js`): un cambio en una suele mover la otra, revisar las dos.
+- Las dos figuras, hombre y mujer, ya están aprobadas (v3.7, retocadas músculo por músculo con él): afiladas, angulares y planas, sin metal ni brillo. No cambiar proporciones ni piezas; seis abdominales, tres serratos por lado (músculo propio, igual que los abductores), sin dedos en los pies, "Abdominales" y "Espalda baja" separados. La app muestra la del sexo del perfil (sin sexo, el hombre). Salen de las mismas piezas (`build` en `bodymap.js`): un cambio en una suele mover la otra, revisar las dos.
 - Equipo: barra, mancuernas, press banca, polea, TRX y peso corporal. No proponer ejercicios con otro equipo.
 - Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series. No cambiar sus ejercicios (la polea no entra en ellas).
 - Todo ejercicio del catálogo tiene rango: con tabla propia o, si no hay, aproximado en `LIKE` (`standards.js`).
+- Rangos: Hierro, Bronce, Plata, Oro, Platino, Diamante, Maestro y Leyenda, con sus emblemas en `www/rangos/<id>.svg` (aprobados en la v3.8, los dibuja `rankBadge` en `body.js`). No volver a los nombres ni al estilo de Apex. `sin.svg` es el marco de "Sin rango".
 - Rachas por semana, con los días que él elige.
 
 ## Mapa del código (`www/`)

@@ -12,6 +12,12 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.8.0
+
+- **Emblemas nuevos para los 8 rangos:** cada uno tiene el suyo, con una barra que carga más discos y alas que crecen, desde Hierro hasta Leyenda. Novato ahora se llama **Hierro** y Depredador, **Leyenda**; lo que hay que levantar no cambia.
+- **Serratos y Abductores** son músculos propios: se encienden solos en la figura, tienen su rango y cuentan sus series de la semana (ahora son 19 músculos).
+- **9 ejercicios nuevos** con peso corporal, mancuernas, banco y polea: flexión, plancha y press escapular (mancuernas y polea) para serratos; abducción acostado y con mancuerna, almeja y plancha lateral con pierna arriba para abductores; y plancha Copenhagen para aductores.
+
 ## Novedades de la v3.7.0
 
 - **Personaje redibujado**: el mismo cuerpo afilado de siempre, con más definición. Hombros con contorno propio, trapecio en dos mitades que se une a la cabeza en V, abdomen de seis bloques, serratos, antebrazos, bíceps y gemelos nuevos, y codos y pies con forma.

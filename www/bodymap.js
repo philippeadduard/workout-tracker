@@ -174,10 +174,10 @@
       ...(female ? [] : [['trapecio', [[79.4, 78.8], [89.4, 71.8], [100.8, 65.4], [104, 57.5], [109.6, 71.6], [103.4, 79.6]]]]),
       // El dorsal asoma por el costado
       ['dorsales', [[79.4, 124.6], [87.4, 129.4], [85.4, 150], [90.8, 170], [92, 180], [85.6, 165.4], [77.4, 134.4]]],
-      // Serratos: tres puntas bajo el pectoral que encajan con el oblicuo y se pintan con él
-      ['oblicuos', [[87.4, 129.4], [94, 132.5], [103, 136], [101.6, 143.4], [95, 144.2], [86.3, 139]]],
-      ['oblicuos', [[86.3, 139], [95, 144.2], [101.6, 143.4], [99, 151], [93.6, 152.4], [85.4, 147.6]]],
-      ['oblicuos', [[85.4, 147.6], [93.6, 152.4], [99, 151], [96.4, 158.6], [92.4, 160.4], [86.2, 155.8]]],
+      // Serratos: tres puntas bajo el pectoral que encajan con el oblicuo
+      ['serratos', [[87.4, 129.4], [94, 132.5], [103, 136], [101.6, 143.4], [95, 144.2], [86.3, 139]]],
+      ['serratos', [[86.3, 139], [95, 144.2], [101.6, 143.4], [99, 151], [93.6, 152.4], [85.4, 147.6]]],
+      ['serratos', [[85.4, 147.6], [93.6, 152.4], [99, 151], [96.4, 158.6], [92.4, 160.4], [86.2, 155.8]]],
       // Oblicuos: en diagonal hacia la ingle
       ['oblicuos', [[86.2, 155.8], [92.4, 160.4], [96.4, 158.6], [99, 151], [101.6, 143.4], [103, 136], [103.2, 154], [104, 176.4], [88.8, 168.6]]],
       // Mitad de abajo: un corte en la cintura y una línea recta a la ingle nacen del mismo punto,
@@ -210,7 +210,7 @@
     // Muslo teselado. Los tres vastos y el recto convergen sobre la rótula; el aductor es
     // una franja larga y fina por todo el borde interno, de la ingle a la rodilla.
     const FRONT_LEG = [
-      ['gluteos', [[86.4, 219], [89.4, 221], [84.6, 262], [77.2, 282], [77, 252]]],
+      ['abductores', [[86.4, 219], [89.4, 221], [84.6, 262], [77.2, 282], [77, 252]]],
       ['cuadriceps', [[89.4, 221], [93, 224], [94, 290], [97, 333], [92, 339], [84, 325], [77, 288], [77.2, 282], [84.6, 262]]],
       ['cuadriceps', [[93, 224], [107, 234], [107, 290], [104, 314], [100, 335], [97, 333], [94, 290]]],
       ['cuadriceps', [[107, 290], [112, 305], [115.2, 315], [113, 333], [107, 342], [100, 335], [104, 314]]],
@@ -245,7 +245,7 @@
       // Isquiotibiales teselados como el cuádriceps: bíceps femoral afuera, semitendinoso
       // al centro y semimembranoso como gota baja por dentro; convergen a los lados de la
       // rodilla. Arrancan bajo el pliegue del glúteo, que los tapa arriba.
-      ['gluteos', [[84.4, 231], [92, 234], [91, 256], [86, 268], [77.4, 290], [76.8, 254]]],
+      ['abductores', [[84.4, 231], [92, 234], [91, 256], [86, 268], [77.4, 290], [76.8, 254]]],
       ['isquios', [[91, 240], [93, 236], [95, 290], [96, 330], [91, 338], [84, 326], [77.4, 290], [86, 268]]],
       ['isquios', [[93, 236], [107, 244], [106, 290], [103, 318], [100, 336], [96, 330], [95, 290]]],
       ['isquios', [[106, 290], [111.5, 304], [115.2, 316], [113, 333], [106, 341], [100, 336], [103, 318]]],
@@ -349,7 +349,7 @@
 
   const PART_OF = {
     biceps: 'armFront', antebrazos: 'armFront', triceps: 'armBack',
-    cuadriceps: 'legFront', aductores: 'legFront', isquios: 'legBack', gemelos: 'legBack', gluteos: 'legBack',
+    cuadriceps: 'legFront', aductores: 'legFront', abductores: 'legFront', isquios: 'legBack', gemelos: 'legBack', gluteos: 'legBack',
     deltRear: 'back', dorsales: 'back', trapecio: 'back', lumbares: 'back'
   };
 

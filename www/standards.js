@@ -514,7 +514,9 @@
     'Flexiones Abiertas': ['pushUps', 1], 'Flexiones De Rodillas': ['pushUps', 0.5], 'Flexiones Arquero': ['pushUps', 1], 'Flexiones Profundas Con Mancuernas': ['pushUps', 1], 'Sentadilla Búlgara Sin Peso': ['airSquat', 1], 'Sentadilla Cosaca': ['airSquat', 1], 'Sentadilla Con Salto': ['airSquat', 1], 'Sentadilla En La Pared': ['airSquat', 0.65], 'Zancadas Sin Peso': ['airSquat', 1], 'Zancada Inversa Sin Peso': ['airSquat', 1], 'Puente De Glúteos A Una Pierna': ['gluteBridge', 1], 'Hip Thrust A Una Pierna': ['gluteBridge', 1], 'Curl Nórdico': ['pullUps', 1], 'Dead Bug': ['crunch', 0.6], 'Abdominales En V': ['crunch', 1], 'Toques De Talón': ['twist', 0.6],
     'Jalón A Un Brazo': ['latPull', 2], 'Pullover En Polea': ['latPull', 1], 'Remo A Un Brazo En Polea': ['cableRow', 2], 'Pájaros En Polea': ['cableLat', 1], 'Encogimientos En Polea': ['shrug', 1], 'Remo Al Mentón En Polea': ['upright', 1], 'Cruce De Polea Alta A Baja': ['cableFly', 1], 'Cruce De Polea Baja A Alta': ['cableFly', 1], 'Press De Pecho En Polea': ['cableFly', 1], 'Elevación Frontal En Polea': ['cableLat', 1],
     'Extensión De Tríceps Sobre La Cabeza En Polea': ['pushdown', 1], 'Extensión De Tríceps A Un Brazo En Polea': ['pushdown', 2], 'Patada De Tríceps En Polea': ['pushdown', 2], 'Curl Martillo Con Cuerda': ['cableCurl', 1], 'Curl A Un Brazo En Polea': ['cableCurl', 2], 'Curl Bayesian En Polea': ['cableCurl', 2], 'Curl Inverso En Polea': ['cableCurl', 1],
-    'Leñador En Polea': ['sideBend', 1], 'Press Pallof': ['sideBend', 1], 'Abducción De Cadera En Polea': ['sideBend', 1], 'Aducción De Cadera En Polea': ['sideBend', 1], 'Curl Femoral En Polea': ['sideBend', 1]
+    'Leñador En Polea': ['sideBend', 1], 'Press Pallof': ['sideBend', 1], 'Abducción De Cadera En Polea': ['sideBend', 1], 'Aducción De Cadera En Polea': ['sideBend', 1], 'Curl Femoral En Polea': ['sideBend', 1],
+    'Flexión Escapular': ['pushUps', 0.8], 'Plancha Escapular': ['pushUps', 0.7], 'Press Escapular Con Mancuernas': ['dbBench', 1], 'Press Escapular En Polea': ['cableFly', 1],
+    'Abducción De Cadera Acostado': ['twist', 0.8], 'Almeja': ['twist', 0.7], 'Abducción De Cadera Con Mancuerna': ['sideBend', 2.5], 'Plancha Lateral Con Pierna Arriba': ['twist', 0.9], 'Plancha Copenhagen': ['twist', 1.2]
   };
   const nearId = (name) => `~${name}`;
   for (const [name, [base, f]] of Object.entries(LIKE)) {
@@ -566,16 +568,16 @@
   Object.values(MUSCLE_LIFTS).forEach((l) => l.sort((x, y) => Number(Boolean(T[x].near)) - Number(Boolean(T[y].near))));
 
   // Rangos: el puntaje es un nivel continuo (1 = principiante … 5 = élite)
-  // Nombres y colores al estilo de las ligas de Apex Legends
+  // El emblema de cada uno está en rangos/<id>.svg
   const TIERS = [
-    { id: 'novato', name: 'Novato', min: 0, color: '#8c7f6e' },
+    { id: 'hierro', name: 'Hierro', min: 0, color: '#8c7f6e' },
     { id: 'bronce', name: 'Bronce', min: 1, color: '#b2703f' },
     { id: 'plata', name: 'Plata', min: 2, color: '#c3ccd6' },
     { id: 'oro', name: 'Oro', min: 3, color: '#eec04a' },
     { id: 'platino', name: 'Platino', min: 3.5, color: '#3fc4cc' },
     { id: 'diamante', name: 'Diamante', min: 4, color: '#4f8df5' },
     { id: 'maestro', name: 'Maestro', min: 4.5, color: '#a85cf2' },
-    { id: 'depredador', name: 'Depredador', min: 5, color: '#e5333f' }
+    { id: 'leyenda', name: 'Leyenda', min: 5, color: '#e5333f' }
   ];
 
   // McCulloch hasta los 80. Después no hay valores publicados confiables: se sigue la

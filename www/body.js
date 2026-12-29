@@ -180,8 +180,18 @@ function muscleRank(muscleId, ctx = rankContext(), best = bestByLift()) {
   return { status: 'ok', ...top, tier, tierIndex: idx, next, progress, liftName: STD().LIFTS[top.liftId].name };
 }
 
+/**
+ * Emblema del rango (rangos/<id>.svg), centrado en su hexágono: las alas se salen de la caja a propósito.
+ * Sin rango va el marco vacío, y los niveles de series por semana siguen con la gema.
+ */
 function rankBadge(tier, size = 34) {
-  const c = tier ? tier.color : 'var(--line-strong)';
+  const id = tier ? tier.id : 'sin';
+  if (id) {
+    const w = Math.round(size * (id === 'leyenda' ? 1.78 : 1.45));
+    const off = Math.round((size - w) / 2);
+    return `<span class="rank-badge" style="width:${size}px;height:${size}px" aria-hidden="true"><img src="rangos/${id}.svg" alt="" width="${w}" height="${w}" style="left:${off}px;top:${off}px"></span>`;
+  }
+  const c = tier.color;
   return `<svg class="rank-badge" width="${size}" height="${Math.round(size * 1.1)}" viewBox="0 0 40 44" aria-hidden="true">
     <polygon points="20,2 37,12 37,32 20,42 3,32 3,12" fill="${c}"/>
     <polygon points="20,2 37,12 20,22 3,12" fill="rgba(255,255,255,0.28)"/>
@@ -271,7 +281,7 @@ function rankLadderHtml(muscleId) {
       <span class="lr-kg">${inReps ? `${Math.ceil(kg1)}<small> ${repsText(kg1, liftId).split(' ')[1]}</small>` : `${formatKg(kg)}<small> kg</small>`}</span>
     </li>`;
   }).reverse().join('');
-  // Novato no tiene meta: es donde se parte, todo lo que está bajo Bronce
+  // Hierro no tiene meta: es donde se parte, todo lo que está bajo Bronce
   const [start] = STD().TIERS;
   const kgBronze = STD().kgForScore(liftId, tiers[0].min, ctx.bw, ctx.sex, ctx.age);
   const startRow = `<li class="ladder-row ${myScore !== null && myScore >= tiers[0].min ? 'done' : ''}" style="--tc:${start.color}">

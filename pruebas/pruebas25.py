@@ -190,11 +190,11 @@ nav('ajustes'); a.check('Perfil ofrece descargarla', P.is_visible('#updateCard a
 P.reload(); a.wait(900); a.check('lo recuerda sin internet', luz())
 ev("async()=>{updateCheckedAt=0;const f=window.fetch;window.fetch=async()=>{throw new Error('sin red')};await autoCheckUpdate();window.fetch=f}"); a.check('sin internet no falla', luz() and ev('updateCheckedAt')==0)
 ev(GH('v'+ev('APP_VERSION'),True)); nav('ajustes'); a.check('al día se apaga', not luz() and not P.is_visible('#updateCard'))
-# --- v3.3.3: reps de la meta, Novato y la barra del rango a la vista
+# --- v3.3.3: reps de la meta, Hierro y la barra del rango a la vista
 ev("""async()=>{profile={sex:'male',birthYear:2002,heightCm:183};await saveProfile();bodyLog=[{id:'b',fecha:todayISO(),peso:93.4,grasa:null,musculo:null,cintura:null,createdAt:1}];records=[{id:'q',fecha:todayISO(),ejercicio:'Press Banca',peso:60,reps:6,createdAt:1}];await WTDB.replaceAllRecords(records);ladderLift.pectoral='bench';switchTab('entrenar');switchTab('musculos')}"""); a.wait(300)
 a.check('la barra del rango se ve sin bajar', ev("document.querySelector('.or-bar').getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top"))
 ev("openMuscleSheet('pectoral')"); a.wait(200); L=lambda: P.inner_text('#muscleSheetHead .ladder').replace('\n',' ')
-t=L(); a.check('parte en 8 reps y muestra Novato superado', '8 reps' in t and 'Novato' in t and 'Superado' in t, t)
+t=L(); a.check('parte en 8 reps y muestra Hierro superado', '8 reps' in t and 'Hierro' in t and 'Superado' in t, t)
 P.click('[data-ladder-step="1"]'); P.click('[data-ladder-step="1"]'); a.wait(150); a.check('elegir 10 reps', '10 reps' in L() and ev('settings.rankReps')==10)
 P.reload(); a.wait(900); ev("()=>{selectedExerciseFilter='Press Banca';switchTab('progreso')}"); a.wait(200); a.check('la elección queda guardada y vale en Progreso', '× 10' in P.inner_text('#progressRank'), P.inner_text('#progressRank'))
 ev("async()=>{settings.rankReps=8;await WTDB.setSetting('rankReps',8)}")

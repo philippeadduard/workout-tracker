@@ -252,7 +252,7 @@ const check = (label, cond, extra = '') => {
   check('umbral press banca 80 kg hombre = 56/75/98/124/151', ev(`${S}.thresholds('bench', 80, 'male').map(Math.round).join()`) === '56,75,98,124,151');
   check('interpolación 85 kg ≈ tabla (60/80/104)', ev(`${S}.thresholds('bench', 85, 'male').map(Math.round).slice(0,3).join()`) === '61,80,104', ev(`${S}.thresholds('bench', 85, 'male').map(Math.round).join()`));
   check('98 kg en banca a 80 kg = Oro (intermedio)', ev(`${S}.tierFor(${S}.score('bench', 98, 80, 'male', 25)).name`) === 'Oro');
-  check('151 kg = Depredador', ev(`${S}.tierFor(${S}.score('bench', 151, 80, 'male', 25)).name`) === 'Depredador');
+  check('151 kg = Leyenda', ev(`${S}.tierFor(${S}.score('bench', 151, 80, 'male', 25)).name`) === 'Leyenda');
   check('ajuste por edad 50 años = 1,13', Math.abs(ev(`${S}.ageFactor(50)`) - 1.13) < 1e-9 && ev(`${S}.ageFactor(30)`) === 1);
   check('kg para llegar a Oro = umbral intermedio', Math.round(ev(`${S}.kgForScore('bench', 3, 80, 'male', 25)`)) === 98);
 
@@ -260,11 +260,11 @@ const check = (label, cond, extra = '') => {
   ev("profile.sex = 'male'; bodyLog = [{ id: 'b1', fecha: '2026-12-01', peso: 80 }]; records.push({ id: 'sm1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 })");
   const rk = ev("muscleRank('pectoral')");
   check('con perfil hay rango de pectoral', rk.status === 'ok', JSON.stringify({ s: rk.status, t: rk.tier && rk.tier.name, lift: rk.liftName }));
-  check('los 17 músculos tienen tabla', ev(`WTCatalog.MUSCLES.every((m) => (${S}.MUSCLE_LIFTS[m.id] || []).length > 0 && muscleRank(m.id).status !== 'no-standard')`));
+  check('los 19 músculos tienen tabla', ev(`WTCatalog.MUSCLES.every((m) => (${S}.MUSCLE_LIFTS[m.id] || []).length > 0 && muscleRank(m.id).status !== 'no-standard')`));
   check('guardar cualquier ejercicio mueve el rango de su músculo principal', ev(`(() => { const keep = records; const bad = WTCatalog.EXERCISES.filter((e) => { const id = ${S}.liftIdFor(e.name, foldText); if (!id) return true; const reps = ${S}.LIFTS[id].reps; records = [{ id: 'tx', fecha: '2026-12-01', ejercicio: e.name, peso: reps ? 0 : 20, reps: reps ? 30 : 10 }]; return !Object.keys(${S}.MUSCLE_LIFTS).some((m) => e.primary.includes(m) && muscleRank(m).status === 'ok'); }).map((e) => e.name); records = keep; return bad.join(', '); })()`) === '');
   check('plancha en segundos y marcada como aproximada', ev(`(() => { const keep = records; records = [{ id: 'px', fecha: '2026-12-01', ejercicio: 'Plancha', peso: 0, reps: 90 }]; const r = muscleRank('abdominales'); const h = rankLineHtml(r) + nextTierText(r) + rankLadderHtml('abdominales'); records = keep; return h.includes('90 s') && h.includes('(aprox.)') && h.includes('Meta aproximada') && !h.includes('90 reps'); })()`));
   check('polea: mitad por lado', ev(`${S}.score(${S}.liftIdFor('Jalón A Un Brazo', foldText), 42.5, 80, 'male', 25)`) === ev(`${S}.score('latPull', 85, 80, 'male', 25)`));
-  check('35 ejercicios de polea', ev("WTCatalog.EXERCISES.filter((e) => e.equipment.includes('polea')).length") === 35);
+  check('36 ejercicios de polea', ev("WTCatalog.EXERCISES.filter((e) => e.equipment.includes('polea')).length") === 36);
   check('Push Pull Legs sin cambios', ev("WTCatalog.ROUTINES.map((r) => r.items.map((i) => i.name + i.sets).join()).join('|')") === 'Press Banca3,Press Inclinado Con Mancuernas2,Press De Hombros Con Mancuernas2,Elevaciones Laterales3,Aperturas Con Mancuernas2,Extensión De Tríceps Sobre La Cabeza2|Remo Con Barra3,Remo Con Mancuerna2,Pullover Con Mancuerna2,Pájaros Con Mancuernas2,Curl Con Barra2,Curl Martillo2|Sentadilla Con Barra3,Peso Muerto Rumano3,Sentadilla Búlgara2,Curl Femoral TRX2,Elevación De Gemelos Con Barra3,Rodillas Al Pecho TRX2');
   check('tablas ordenadas y con ejercicio en el catálogo', ev(`Object.entries(${S}.LIFTS).every(([id, l]) => WTCatalog.findExercise(l.name) && Object.values(${S}.MUSCLE_LIFTS).some((x) => x.includes(id)) && ['male', 'female'].every((x) => l[x].every((r) => r.length === 6 && r.every((v, i) => i < 2 || i === 1 || v >= r[i - 1]))))`));
   check('dominadas: 13 reps a 80 kg = Oro', ev(`${S}.score('pullUps', 13, 80, 'male', 25)`) === 3);
@@ -298,8 +298,8 @@ const check = (label, cond, extra = '') => {
   ev("settings.rankReps = 1; openMuscleSheet('pectoral')");
   await sleep(60);
   const rows = [...window.document.querySelectorAll('#muscleSheetHead .ladder-row')];
-  check('escalera con los 7 rangos y Novato abajo', rows.length === 8 && rows[7].textContent.includes('Novato'), String(rows.length));
-  check('escalera ordenada de Depredador a Bronce', rows[0].textContent.includes('Depredador') && rows[6].textContent.includes('Bronce'));
+  check('escalera con los 7 rangos y Hierro abajo', rows.length === 8 && rows[7].textContent.includes('Hierro'), String(rows.length));
+  check('escalera ordenada de Leyenda a Bronce', rows[0].textContent.includes('Leyenda') && rows[6].textContent.includes('Bronce'));
   const platinoKg = rows.find(r => r.textContent.includes('Platino')).querySelector('.lr-kg').textContent;
   check('platino pectoral 80 kg ≈ 115–125 kg', /^1[12]\d/.test(platinoKg), platinoKg);
   for (let i = 0; i < 7; i++) window.document.querySelector('[data-ladder-step="1"]').click();
@@ -319,7 +319,8 @@ const check = (label, cond, extra = '') => {
   ev("exerciseMeta = {}");
   check('hombro posterior con tabla', ev("muscleRank('deltRear').status") === 'no-data');
   check('figura sin hombros viejos', !window.document.querySelector('[data-muscle="hombros"]'));
-  check('serratos dibujados con los oblicuos', !window.document.querySelector('#bodyMap [data-muscle="serratos"]') && window.document.querySelectorAll('#bodyMap [data-muscle="oblicuos"]').length === 14);
+  const piezas = (id) => window.document.querySelectorAll(`#bodyMap [data-muscle="${id}"]`).length;
+  check('serratos, oblicuos y abductores aparte', piezas('serratos') === 6 && piezas('oblicuos') === 8 && piezas('abductores') === 4);
   const partes = () => [...new Set([...window.document.querySelectorAll('#bodyMap .bm-muscle')].map((p) => p.dataset.muscle))].sort().join();
   const deHombre = partes();
   const sexoAntes = ev('profile.sex');
@@ -329,7 +330,7 @@ const check = (label, cond, extra = '') => {
   check('hombre: vuelve su figura', !window.document.querySelector('#bodyMap .bm-hair'));
   ev("exerciseMeta = { 'Flexiones': { primary: ['pectoral'], secondary: ['triceps', 'serratos'] } }");
   ev("migrateExerciseMeta(exerciseMeta)");
-  check('migración quita serratos guardados', JSON.stringify(ev("exerciseMeta['Flexiones'].secondary")) === '["triceps"]');
+  check('los serratos guardados se conservan', JSON.stringify(ev("exerciseMeta['Flexiones'].secondary")) === '["triceps","serratos"]');
   ev("exerciseMeta = {}");
   check('abdomen: 3 pares y uno largo', window.document.querySelectorAll('#bodyMap [data-muscle="abdominales"]').length === 7);
   check('curl martillo tiene su tabla', ev("WTStandards.liftIdFor('Curl Martillo', WTCatalog.foldName)") === 'hammer');
