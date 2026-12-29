@@ -33,7 +33,7 @@ check('la cámara queda apagada', await ev('scan === null'));
 await sleep(600); shot('22-producto');
 if (ok) { await tapEl('#btnFoodSave', 900); check('queda en el diario y guardado', await until("foodLog.at(-1).name.includes('Protein') && customFoods.length > 0"), await ev('JSON.stringify(foodLog.at(-1))')); }
 
-await tapEl('.fm-add[data-add-meal="colacion"]', 900); await tapEl('#foodSearch', 1200); sh('input text "galletas%striton"'); await sleep(1200);
+await tapEl('.mc-btn[data-add-meal="colacion"]', 900); await tapEl('#foodSearch', 1200); sh('input text "galletas%striton"'); await sleep(1200);
 if (sh('dumpsys input_method').includes('mInputShown=true')) await back(900);
 await tapEl('[data-off-search]', 500);
 check('busca productos por nombre', await until("fp.online && fp.online.state !== 'loading'", 30000) && (await ev("fp.online.state === 'done' && fp.online.foods.length > 0")), await ev("fp.online.state + ': ' + fp.online.foods.slice(0, 3).map((f) => f.name + ' ' + f.kcal).join(' | ')"));
@@ -41,7 +41,7 @@ await sleep(500); shot('23-internet');
 await back(); await until(`${n} === 0`);
 
 // Comida rápida precargada, con el teclado abierto y por secciones
-await tapEl('.fm-add[data-add-meal="almuerzo"]', 900); await tapEl('#foodSearch', 1200); sh('input text "burger%sking%sstacker"'); await sleep(1200); shot('24-stacker');
+await tapEl('.mc-btn[data-add-meal="almuerzo"]', 900); await tapEl('#foodSearch', 1200); sh('input text "burger%sking%sstacker"'); await sleep(1200); shot('24-stacker');
 check('burger king stacker', (await ev("[...document.querySelectorAll('#foodPickerList .fp-name')].slice(0, 6).map((x) => x.textContent).join(' | ')")).startsWith('Stacker Doble'), await ev("document.querySelectorAll('#foodPickerList .fp-item').length"));
 if (sh('dumpsys input_method').includes('mInputShown=true')) await back(900);
 await tapEl('#btnClearFoodSearch', 900); if (sh('dumpsys input_method').includes('mInputShown=true')) await back(900);

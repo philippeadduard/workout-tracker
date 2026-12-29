@@ -1765,7 +1765,7 @@ function initFood(initSettings, initLog) {
   const day = document.getElementById('foodDay');
   const syncSticky = () => sticky.classList.toggle('on', activeTab === 'comida' && day.getBoundingClientRect().bottom < head.getBoundingClientRect().bottom);
   addEventListener('scroll', syncSticky, { passive: true });
-  new IntersectionObserver(syncSticky).observe(day);
+  if ('IntersectionObserver' in window) new IntersectionObserver(syncSticky).observe(day);
   on('mealBody', 'click', onMealClick);
   overlayCloseHooks.sheetMeal = () => { mealSheet = ''; };
 

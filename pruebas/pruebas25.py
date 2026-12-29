@@ -130,7 +130,7 @@ a.check('un peso por día, sin pisar el tuyo', ev("JSON.stringify(bodyLog.map((e
 ev("skipHealthWeight(bodyLog[1]); bodyLog=bodyLog.slice(0,1)"); ev(W); a.wait(200); a.check('un peso borrado no vuelve', ev('bodyLog.length')==1)
 ev("switchTab('cuerpo')"); a.wait(200); a.check('pasos en Peso', '5.000' in P.inner_text('#bodySteps') and '7.000' in P.inner_text('#bodySteps'), P.inner_text('#bodySteps'))
 ev("disconnectHealth()"); a.wait(200); a.check('desconectar quita los pasos', P.inner_text('#bodySteps')=='' and ev('bodyLog.length')==1)
-ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); a.wait(200)
+ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); ev("document.getElementById('toast').classList.remove('show')"); a.wait(500)
 
 # --- Bordes: ningún texto pegado a su tarjeta y nada se sale
 CARDS=".mission,.fd-sum,.mc,.pf-goal,.qa-btn,.sp-row"

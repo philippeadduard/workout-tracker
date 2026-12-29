@@ -40,7 +40,7 @@ export async function connect() {
   };
   await send('Runtime.enable');
   for (let i = 0; i < 40; i++) {
-    if (await ev("typeof records !== 'undefined' && document.querySelectorAll('#foodMeals .ml-row, .sx').length > 0")) return;
+    if (await ev("typeof records !== 'undefined' && document.querySelectorAll('#foodMeals .mc, .sx').length > 0")) return;
     await sleep(500);
   }
   throw new Error('La app no terminó de iniciar');
