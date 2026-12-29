@@ -3279,3 +3279,4 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .food-qty .food-qty-box:focus-within::after { display: none; }
 .pb .bh-sub + .bh-mix, .pb .mc-btn.ask { margin-top: 12px; }
 .pb .mc-btn.ask { margin-bottom: 14px; background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+.st-direct { margin-bottom: 18px; }
