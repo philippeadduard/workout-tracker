@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.9.0
+
+- **Comida en bloques:** cada comida muestra sus calorías, sus macros y sus alimentos. Tocar un alimento lo abre; ⋯ tiene lo demás.
+- **Resumen nuevo:** lo que llevas de tu meta, con una zona ideal de 10 % alrededor. Al bajar, queda fijo arriba.
+- **Prote, Carbs y Grasas** tienen su propio color.
+- **Samsung Health:** la app lee tu peso y tus pasos por Health Connect (Perfil, Samsung Health; Android 14 o superior). Los pasos se ven en Progreso, Peso.
+
 ## Novedades de la v3.8.0
 
 - **Emblemas nuevos para los 8 rangos:** cada uno tiene el suyo, con una barra que carga más discos y alas que crecen, desde Hierro hasta Leyenda. Novato ahora se llama **Hierro** y Depredador, **Leyenda**; lo que hay que levantar no cambia.

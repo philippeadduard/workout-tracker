@@ -3219,3 +3219,22 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
   .mc-macros span { padding: 5px 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .food-sticky, .fd-fill { transition: none; } }
+
+/* Pasos y Samsung Health */
+.st-card { margin-top: 14px; }
+.st-src { color: var(--muted); font-size: 0.92rem; }
+.st-top { display: flex; justify-content: space-between; align-items: flex-end; margin: 2px 0 14px; }
+.st-top b { display: block; font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; line-height: 1; }
+.st-top p:first-child b { font-size: 2.9rem; }
+.st-top span { color: var(--text-2); font-size: 0.95rem; }
+.st-top .end { text-align: right; }
+.st-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+.st-bars i { display: flex; align-items: flex-end; height: 74px; margin: 0 5px; background: var(--surface-3); transform: skewX(-8deg); }
+.st-bars em { display: block; width: 100%; background: #7d8794; }
+.st-bars .now em { background: var(--chalk); }
+.st-bars b { display: block; min-height: 1.2em; margin-top: 7px; color: var(--text-2); font-family: var(--font-num); font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
+.st-bars span { color: var(--muted); font-size: 0.88rem; }
+.st-bars .now b, .st-bars .now span { color: var(--text); }
+.st-now { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.st-now span { display: block; color: var(--text-2); font-size: 0.95rem; }
+.st-now b { font-family: var(--font-num); font-weight: 700; font-size: 1.7rem; line-height: 1.1; }

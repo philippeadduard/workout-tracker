@@ -13,7 +13,7 @@ check('el título abre el calendario de Android', calendario()); await back(800)
 const tira = await ev("(() => { const r = document.getElementById('foodWeek').getBoundingClientRect(); return [r.x + r.width * 0.15, r.y + r.height / 2, r.x + r.width * 0.92, devicePixelRatio, document.getElementById('foodWeek').scrollLeft]; })()");
 const org = webviewOrigin(); sh(`input swipe ${Math.round(tira[0] * tira[3] + org[0])} ${Math.round(tira[1] * tira[3] + org[1])} ${Math.round(tira[2] * tira[3] + org[0])} ${Math.round(tira[1] * tira[3] + org[1])} 250`); await sleep(1200);
 check('la tira de días se desliza con el dedo', (await ev("document.getElementById('foodWeek').scrollLeft")) < tira[4] && (await ev('activeTab')) === 'comida', tira[4] + ' → ' + (await ev("document.getElementById('foodWeek').scrollLeft"))); await ev('renderFood()');
-await tapEl('.fm-add[data-add-meal="almuerzo"]'); check('abre el buscador', await until(`${n} === 1`)); await sleep(600);
+await tapEl('.mc-btn[data-add-meal="almuerzo"]'); check('abre el buscador', await until(`${n} === 1`)); await sleep(600);
 await tapEl('#foodSearch'); await untilNative(kb); await sleep(700);
 sh('input text "pechuga"'); await until("document.querySelectorAll('#foodPickerList .fp-item').length > 0 && document.getElementById('foodSearch').value === 'pechuga'"); await sleep(600);
 shot('11-buscador-teclado');

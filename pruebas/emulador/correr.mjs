@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 const apk = process.argv[2];
 let mal = 0;
-for (const f of ['atras.mjs', 'comida.mjs', 'escaner.mjs', 'meta.mjs', 'pantallas.mjs', 'logo.mjs']) {
+for (const f of ['atras.mjs', 'comida.mjs', 'escaner.mjs', 'meta.mjs', 'salud.mjs', 'pantallas.mjs', 'logo.mjs']) {
   console.log(`\n===== ${f} =====`);
   const r = spawnSync('node', [`pruebas/emulador/${f}`, apk], { stdio: 'inherit', timeout: 12 * 60 * 1000 });
   if (r.status !== 0) mal++;

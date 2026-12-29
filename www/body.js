@@ -118,6 +118,7 @@ async function saveBodyEntry() {
 function deleteBodyEntry() {
   const id = editingBodyId;
   openConfirm('Eliminar medición', 'Se borrará esta medición del historial.', 'Eliminar', async () => {
+    skipHealthWeight(bodyLog.find((e) => e.id === id));
     bodyLog = bodyLog.filter((e) => e.id !== id);
     await saveBodyLog();
     closeOverlay('sheetBodyEntry');
@@ -472,6 +473,7 @@ function renderBody() {
   if (bodyChart) bodyChart.setData({ mode: 'body', points: pts, noPr: true, unit: { peso: 'kg', grasa: '%', musculo: 'kg', cintura: 'cm' }[bodyChartMode] });
 
   renderBodyGoal();
+  renderSteps();
 
   // Mediciones: las últimas cinco o todas
   const list = document.getElementById('bodyLogList');
@@ -492,7 +494,7 @@ function renderBody() {
     b.innerHTML = `
       <div class="history-item-left">
         <span class="history-ex">${escapeHtml(formatDateFriendly(e.fecha))}</span>
-        <span class="history-rm">${escapeHtml(parts.join(', ') || 'Solo peso')}</span>
+        <span class="history-rm">${escapeHtml(parts.join(', ') || (e.src === 'hc' ? `Desde ${healthApp(e.app)}` : 'Solo peso'))}</span>
       </div>
       <span class="history-right">${Number.isFinite(e.peso) ? `${formatKg(e.peso)} kg` : '—'}</span>`;
     b.addEventListener('click', () => openBodyEntry(e));

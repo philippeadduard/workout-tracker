@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.8.0" />
+  <meta name="app-version" content="3.9.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -214,6 +214,8 @@
           <div class="canvas-box short"><canvas id="bodyChart" aria-label="Gráfico de peso y composición"></canvas></div>
         </div>
 
+        <div id="bodySteps"></div>
+
         <div class="section-head bl-head">
           <h2>Mediciones</h2>
           <button id="btnAllBodyLog" class="btn-text small hidden" type="button">Ver todas</button>
@@ -362,6 +364,10 @@
             </div>
           </div>
         </details>
+        <details id="pfSalud" class="pf hidden" data-emblem="corazon" data-tint="salud">
+          <summary><span class="pf-t">Samsung Health</span><span id="pfSaludSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <div id="pfSaludBody" class="pf-body"></div>
+        </details>
         <button id="pfAyuno" class="pf pf-link" type="button" data-emblem="luna" data-tint="ayuno"><span class="pf-t">Ayuno</span><span id="pfAyunoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
 
         <h2 class="pf-group">La app</h2>
@@ -385,7 +391,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.8.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.9.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -1124,6 +1130,7 @@
   <script src="emblem.js"></script>
   <script src="training.js"></script>
   <script src="body.js"></script>
+  <script src="health.js"></script>
   <script src="foods.js"></script>
   <script src="food.js"></script>
   <script src="fasting.js"></script>

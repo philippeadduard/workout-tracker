@@ -14,12 +14,15 @@ pant=lambda: ev("document.documentElement.scrollHeight/innerHeight")
 # --- Hoy
 a.check('sin meta ofrece calcularla', P.is_visible('#foodDay [data-food-goal]'))
 ev(SEED); a.wait(250)
-a.check('Comida en menos de 1,15 pantallas', pant()<1.15, f'{pant():.2f}')
-a.check('las 4 comidas y el ayuno, sin ejercicio', P.locator('.ml-row').count()==4 and P.locator('.td-row').count()==1 and P.locator('#view-comida .up, #view-comida [data-today="train"]').count()==0, P.inner_text('#todayRows').replace('\n',' | '))
+a.check('Comida en menos de 2,3 pantallas', pant()<2.3, f'{pant():.2f}')
+a.check('las 4 comidas y el ayuno, sin ejercicio', P.locator('.mc').count()==4 and P.locator('.td-row').count()==1 and P.locator('#view-comida .up, #view-comida [data-today="train"]').count()==0, P.inner_text('#todayRows').replace('\n',' | '))
 n=ev('foodLog.length'); P.click('[data-add-meal="almuerzo"] >> nth=-1'); a.wait(); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(); P.click('#btnFoodPickerDone'); a.wait()
 a.check('almuerzo en 3 toques', ev('foodLog.length')==n+1 and ev("dayEntries(todayISO(),'almuerzo').length")==1 and ev('overlayStack.length')==0)
-q=ev("(() => { const g=currentGoal(), t=sumEntries(dayEntries(todayISO())); return [fmtInt(Math.round(g.kcal)-Math.round(t.kcal)), fmtInt(t.p)]; })()")
-a.check('lo que queda = meta menos lo anotado', [P.inner_text('.fd-meter.kcal b'),P.inner_text('.fd-meter.prot b')]==q, q)
+q=ev("(() => { const g=currentGoal(), t=sumEntries(dayEntries(todayISO())); return [fmtInt(t.kcal), fmtInt(t.p), 'Te quedan '+fmtInt(Math.round(g.kcal)-Math.round(t.kcal))]; })()")
+a.check('lo comido y lo que queda', [P.inner_text('.fd-big b'),P.inner_text('.fd-macro.prot b'),P.inner_text('.fd-foot span >> nth=0')]==q, q)
+a.check('la zona rodea la meta sin bajar del mínimo', ev("(() => { const g=currentGoal(), z=goalZone(g); return z.low<=g.kcal && z.high>g.kcal && z.low>=Math.min(g.kcal,minKcal()); })()"))
+P.click('.mc-food >> nth=0'); a.wait(); a.check('tocar un alimento lo abre', ev("overlayStack.length")==1); ev('wtHandleBack()'); a.wait()
+ev('scrollTo(0,document.documentElement.scrollHeight)'); a.wait(300); a.check('resumen fijo al bajar', ev("document.getElementById('foodSticky').classList.contains('on')")); ev('scrollTo(0,0)'); a.wait(300); a.check('y se va arriba', not ev("document.getElementById('foodSticky').classList.contains('on')"))
 P.click('[data-repeat="once"]'); a.wait(); a.check('repetir la once de ayer', ev("dayEntries(todayISO(),'once').length")==2); P.click('#toastAction'); a.wait(); a.check('y deshacer', ev("dayEntries(todayISO(),'once').length")==0)
 # días
 ayer=ev('yesterdayISO()'); P.click(f'[data-food-day="{ayer}"]'); a.wait(); a.check('elegir ayer', P.inner_text('#headerSubtitle')=='Ayer' and P.inner_text('#headerStreak')=='Ir a hoy' and P.locator('.td-row').count()==0)
@@ -117,8 +120,20 @@ P.reload(); a.wait(900); a.check('con una sesión abierta la app parte ahí', ev
 P.reload(); a.wait(900); a.check('sin sesión parte en Comida', ev('activeTab')=='comida' and P.is_visible('#foodMeals'))
 ev("async()=>{ bodyLog=[{id:'x',fecha:shiftISO(todayISO(),-9),peso:78,grasa:null,musculo:null,cintura:null}]; renderFood(); }"); a.check('recuerda pesarse', 'Toca pesarte' in P.inner_text('#todayRows'))
 
+# --- v3.9: Samsung Health (Android simulado)
+a.check('sin Android no aparece Samsung Health', ev("(() => { switchTab('ajustes'); return document.getElementById('pfSalud').classList.contains('hidden'); })()"))
+ev("""() => { window.guarda=JSON.stringify(bodyLog); bodyLog=[{id:'m1',fecha:todayISO(),peso:80,grasa:null,musculo:null,cintura:null,createdAt:1}]; let st='ask'; window.AndroidNative={haptic(){},setKeepAwake(){},setSystemBars(){},healthStatus:()=>st,healthConnect(){st='ok';wtHealth({permission:'ok'})},healthSettings(){},healthRead(){ window.leyo=(window.leyo||0)+1; }}; renderPerfil(); openPerfilSection('pfSalud'); }"""); a.wait(300)
+P.click('[data-health="on"]'); a.wait(300); a.check('conectar pide los datos', ev('leyo')==1 and ev('health.on'))
+W="(async () => { const t=(d,h)=>new Date(shiftISO(todayISO(),d)+'T'+h+':00').getTime(); await wtHealth({steps:[{d:todayISO(),n:5000},{d:yesterdayISO(),n:7000}],weights:[{id:'a',t:t(0,'00:00'),kg:90},{id:'b',t:t(-3,'08:00'),kg:81.04},{id:'c',t:t(-3,'20:00'),kg:81.46},{id:'d',t:t(-5,'08:00'),kg:900}]}); })()"
+ev(W); ev(W); a.wait(200)
+a.check('un peso por día, sin pisar el tuyo', ev("JSON.stringify(bodyLog.map((e)=>[e.peso,e.src||'']))")=='[[80,""],[81.5,"hc"]]', ev("JSON.stringify(bodyLog)"))
+ev("skipHealthWeight(bodyLog[1]); bodyLog=bodyLog.slice(0,1)"); ev(W); a.wait(200); a.check('un peso borrado no vuelve', ev('bodyLog.length')==1)
+ev("switchTab('cuerpo')"); a.wait(200); a.check('pasos en Peso', '5.000' in P.inner_text('#bodySteps') and '7.000' in P.inner_text('#bodySteps'), P.inner_text('#bodySteps'))
+ev("disconnectHealth()"); a.wait(200); a.check('desconectar quita los pasos', P.inner_text('#bodySteps')=='' and ev('bodyLog.length')==1)
+ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); a.wait(200)
+
 # --- Bordes: ningún texto pegado a su tarjeta y nada se sale
-CARDS=".mission,.fd-hero,.pf-goal,.qa-btn,.sp-row"
+CARDS=".mission,.fd-sum,.mc,.pf-goal,.qa-btn,.sp-row"
 PEGADO=f"""() => {{ const bad=[]; const nx=innerWidth; document.querySelectorAll('.view.active {CARDS.replace(',',', .view.active ')}').forEach((c) => {{ const r=c.getBoundingClientRect(); if(!r.width) return;
   const w=document.createTreeWalker(c,4); let n; while((n=w.nextNode())) {{ if(!n.data.trim()) continue; if(n.parentElement.closest('svg')) continue; const g=document.createRange(); g.selectNodeContents(n); for(const q of g.getClientRects()) {{ if(q.width<2) continue; if(q.left-r.left<7 || r.right-Math.min(q.right,n.parentElement.getBoundingClientRect().right)<3) bad.push(n.data.trim().slice(0,30)+' '+Math.round(q.left-r.left)); }} }} }}); return bad.slice(0,4); }}"""
 for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo','ajustes'):
