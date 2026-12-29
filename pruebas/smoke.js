@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
 
 const vm = require('vm');
 const vmCtx = dom.getInternalVMContext();
-for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'foods.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'home.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
+for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'health.js', 'foods.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'home.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
 
 const $ = (id) => window.document.getElementById(id);
 const ev = (code) => new vm.Script(code).runInContext(vmCtx);
@@ -378,7 +378,7 @@ const check = (label, cond, extra = '') => {
   await ev('saveBodyEntry()');
   await sleep(60);
   check('medición guardada', ev("bodyLog.some(e => e.peso === 78.5 && e.grasa === 15)"));
-  check('cuerpo muestra peso y masa magra', $('bodyHero').textContent.includes('78,5') && $('bodyHero').textContent.includes('66,7'), $('bodyHero').textContent.replace(/\s+/g,' ').slice(0,120));
+  check('cuerpo muestra peso y masa magra', $('bodyHero').textContent.includes('78,5') && $('bodyComp').textContent.includes('66,7'), $('bodyComp').textContent.replace(/\s+/g,' ').slice(0,120));
   check('cuerpo ya no repite los rangos', !window.document.querySelector('#view-cuerpo .bm-muscle'));
   const bk = JSON.parse(ev('buildJsonBackup()')).settings;
   check('respaldo incluye perfil, mediciones y ejercicios propios', bk.profile.sex === 'male' && bk.body_log.length === 2 && bk.custom_exercises.length === 1);

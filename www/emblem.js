@@ -5,7 +5,7 @@
  * van todos del mismo color: en la app solo tienen color propio los rangos.
  */
 const TINTS = Object.fromEntries(['desayuno', 'almuerzo', 'once', 'colacion', 'comida', 'ayuno', 'peso', 'escaner', 'entreno',
-  'datos', 'semana', 'equipo', 'rutinas', 'respaldo', 'update', 'pantalla', 'fuentes'].map((k) => [k, 'var(--steel)']));
+  'datos', 'semana', 'equipo', 'rutinas', 'salud', 'respaldo', 'update', 'pantalla', 'fuentes'].map((k) => [k, 'var(--steel)']));
 // Mismo código de color que el resto: verde comida, rojo entrenar, dorado rachas
 Object.assign(TINTS, Object.fromEntries(['desayuno', 'almuerzo', 'once', 'colacion', 'comida', 'ayuno', 'escaner'].map((k) => [k, 'var(--food)'])),
   Object.fromEntries(['entreno', 'equipo', 'rutinas'].map((k) => [k, 'var(--accent)'])), { semana: 'var(--gold)' });
@@ -27,6 +27,7 @@ const EMBLEM_ICONS = {
   escudo: '<path d="M12 2.8 4.5 5.6v6c0 4.7 3.2 8 7.5 9.6 4.3-1.6 7.5-4.9 7.5-9.6v-6zM8.7 12l2.4 2.4 4.3-4.6"/>',
   descarga: '<path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/>',
   sol: '<path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/>',
+  corazon: '<path d="M12 20.5C6.5 16.700 3 13.400 3 9.300A4.800 4.800 0 0 1 12 7a4.800 4.800 0 0 1 9 2.300c0 4.100-3.500 7.400-9 11.200ZM6.500 12h2.800l1.500-2.800 2.400 5 1.500-2.200h2.800"/>',
   libro: '<path d="M12 6.5C10 5 7.3 4.5 3.5 4.5v14c3.8 0 6.5.5 8.5 2 2-1.5 4.7-2 8.5-2v-14c-3.8 0-6.5.5-8.5 2ZM12 6.5v14"/>'
 };
 

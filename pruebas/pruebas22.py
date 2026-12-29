@@ -49,7 +49,9 @@ try:
     a.check('2 huevos = 155 kcal', P.inner_text('#foodDetailNums .fdn-main b') == '155', P.inner_text('#foodDetailNums'))
     P.click('[data-portion="-1"]'); a.check('de porción a gramos conserva la cantidad', P.input_value('#foodQty') == '100', P.input_value('#foodQty'))
     P.fill('#foodQty', '62,5'); a.check('acepta coma decimal', P.inner_text('#foodDetailNums .fdn-main b') == '97')
-    P.fill('#foodQty', ''); a.check('cantidad vacía no deja guardar', P.is_disabled('#btnFoodSave'))
+    P.fill('#foodQty', ''); a.check('vacía vale el número gris', not P.is_disabled('#btnFoodSave') and P.input_value('#foodQty') == '' and P.get_attribute('#foodQty', 'placeholder') == '100' and P.inner_text('#foodDetailNums .fdn-main b') == '155')
+    P.fill('#foodQty', '0'); a.check('cero no deja guardar', P.is_disabled('#btnFoodSave')); P.fill('#foodQty', '100')
+    P.click('[data-qty-step="5"]'); P.click('#btnFoodQtyPlus'); a.check('+5 y + suman 5 y 1 g', P.input_value('#foodQty') == '106', P.input_value('#foodQty'))
     P.fill('#foodQty', '150'); P.click('#btnFoodSave'); a.wait()
     a.check('queda anotado y el buscador sigue abierto', ev('foodLog.length') == 1 and abiertas() == 'sheetFoodPicker')
     P.click('#btnClearFoodSearch'); a.wait()
@@ -67,7 +69,7 @@ try:
     P.click('[data-meal="desayuno"]'); a.wait(); P.click('[data-meal-save]'); a.wait(400)
     P.fill('#foodFormName', 'Mi desayuno'); P.click('#btnSaveFood'); a.wait()
     a.check('guardar comida como plato', ev("customFoods.length === 1 && customFoods[0].unit === 'u' && customFoods[0].kcal === 480"), ev('customFoods[0]'))
-    back(); a.check('quedan cerradas las hojas', abiertas() == '', abiertas()); P.click(f'[data-food-day="{ev("shiftISO(todayISO(),1)")}"]'); a.wait(); rep = P.inner_text('.ml-row >> nth=0')
+    back(); a.check('quedan cerradas las hojas', abiertas() == '', abiertas()); P.click(f'[data-food-day="{ev("shiftISO(todayISO(),1)")}"]'); a.wait(); rep = P.inner_text('.mc >> nth=0')
     a.check('mañana ofrece repetir', 'Repetir' in rep, rep); P.click('[data-repeat="desayuno"]'); a.wait()
     a.check('repetir copia', ev("dayEntries(shiftISO(todayISO(),1)).length") == 1)
     P.click(f'[data-food-day="{ev("todayISO()")}"]'); a.wait(); a.check('volver a hoy', ev('foodDate') == '')
@@ -81,7 +83,7 @@ try:
     P.click('#btnSaveFood'); a.wait()
     a.check('una porción da justo lo de la etiqueta', P.inner_text('#foodDetailNums .fdn-main b') == '233' and '7,7' in P.inner_text('#foodDetailNums'), P.inner_text('#foodDetailNums').replace('\n', ' '))
     a.check('el nombre no se interpreta como HTML', P.inner_text('#foodDetailTitle') == '<b>Pan "especial"</b>')
-    P.click('#btnFoodSave'); a.wait(); a.check('lista sin HTML inyectado', P.locator('#foodPickerList .fp-name b').count() == 0 and P.locator('#foodMeals .ml-main span b').count() == 0)
+    P.click('#btnFoodSave'); a.wait(); a.check('lista sin HTML inyectado', P.locator('#foodPickerList .fp-name b').count() == 0 and P.locator('#foodMeals .mc-food span b').count() == 0)
     P.click('#btnClearFoodSearch') if P.is_visible('#btnClearFoodSearch') else None
     P.click('[data-food-filter="mios"]'); a.wait(); a.check('Míos muestra los 2', P.locator('#foodPickerList .fp-item').count() == 2)
     P.click('#foodPickerList [data-food] >> nth=0'); a.wait(); P.click('#btnFoodFav'); a.wait(); P.click('#btnFoodEdit'); a.wait(); P.click('#btnDeleteFood'); a.wait()
@@ -104,7 +106,7 @@ try:
     for _ in range(40): P.click('[data-goal-kcal="-50"]')
     a.check('no baja de 1.500 kcal', '1.500' in P.inner_text('#goalNow'), P.inner_text('#goalNow').replace('\n', ' '))
     P.click('[data-goal-reset]'); P.click('[data-goal-objective="ganar"]'); P.click('[data-goal-save]'); a.wait()
-    a.check('meta guardada y visible', 'te quedan' in P.inner_text('.fd-meter.kcal') or 'sobre' in P.inner_text('.fd-meter.kcal'), P.inner_text('.fd-meter.kcal').replace('\n', ' '))
+    a.check('meta guardada y visible', 'Zona ideal' in P.inner_text('.fd-sum'), P.inner_text('.fd-sum').replace('\n', ' '))
     k0 = ev('currentGoal().kcal'); ev('async () => setTodayWeight(81)'); a.check('la meta sigue al peso', ev('currentGoal().kcal') > k0); ev('async () => setTodayWeight(90)'); a.check('al llegar a la meta pasa a mantener', ev("foodGoal.reached && currentGoal().kcal === suggestGoal(foodGoal).maintenance") and 'Llegaste a' in ev('goalRowHtml()'), ev('goalRowHtml()'))
 
     # --- 6. ayuno

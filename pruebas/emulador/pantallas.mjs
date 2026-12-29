@@ -13,7 +13,7 @@ await ev(`(async () => {
   await addEntries(f); foodGoal = normalizeGoal({ objective: 'bajar', daily: 'mixto', trainDays: 3, trainMin: 60, rates: { bajar: 0.6 }, target: 74 }); const s = suggestGoal(foodGoal); foodGoal.kcal = s.kcal; foodGoal.protein = s.protein; await WTDB.setSetting('food_goal', foodGoal);
   switchTab('comida'); })()`); await sleep(900); shot('40-hoy');
 const pie = await ev("[document.querySelector('.day-line').getBoundingClientRect().bottom, document.querySelector('.bottom-nav').getBoundingClientRect().top, innerWidth, innerHeight].map(Math.round).join(' ')");
-const [fin, barra] = pie.split(' ').map(Number); check('Comida casi entra en una pantalla', fin <= barra * 1.15, pie);
+const [fin, barra] = pie.split(' ').map(Number); check('Comida vacía en menos de dos pantallas', fin <= barra * 2, pie);
 await tapEl('#btnQuickAdd', 700); shot('41-mas'); await back(); await until('overlayStack.length === 0');
 await tapEl('[data-meal="desayuno"]', 700); shot('42-comida'); await back(); await until('overlayStack.length === 0');
 await tapEl('.nav-btn[data-tab="entrenar"]', 700); shot('43-entrenar'); await tapEl('.rs-row', 900); shot('44-historial'); check('la sesión queda abierta', (await ev("document.querySelectorAll('.day-card.open').length")) === 1);

@@ -125,6 +125,29 @@ if (fs.existsSync(manifestPath)) {
       }
     }
 
+    // Health Connect: solo leer pasos, peso y % de grasa (scripts/HealthBridge.java). Android exige además una
+    // pantalla que explique el permiso; sin ella, ni siquiera lo pregunta.
+    if (!manifest.includes('health.READ_STEPS')) {
+      manifest = manifest
+        .replace(/<application\b/, `<uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
+
+    <application`)
+        .replace('</application>', `    <activity-alias
+            android:name=".HealthPermissionUsage"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>`);
+      changed = true;
+    }
+
     if (changed) {
       fs.writeFileSync(manifestPath, manifest, 'utf8');
       console.log('AndroidManifest.xml actualizado (permisos + adjustResize).');
@@ -232,6 +255,7 @@ if (mainActivityPath) {
       const patchedJava = `${pkgLine}
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
@@ -249,10 +273,12 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private boolean nativeBridgeAdded = false;
     private boolean keepAwakeEnabled = false;
+    private static final int HEALTH_REQUEST = 7341;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -396,7 +422,52 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /** Respuesta para www/health.js. */
+    private void sendHealth(JSONObject message) {
+        runOnUiThread(() -> {
+            WebView webView = bridge != null ? bridge.getWebView() : null;
+            if (webView != null) webView.evaluateJavascript("window.wtHealth&&window.wtHealth(" + message + ")", null);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != HEALTH_REQUEST) return;
+        try {
+            sendHealth(new JSONObject().put("permission", HealthBridge.status(this)));
+        } catch (org.json.JSONException ignored) {
+        }
+    }
+
     private final class AndroidNativeBridge {
+        @JavascriptInterface
+        public String healthStatus() {
+            return Build.VERSION.SDK_INT < 34 ? "no" : HealthBridge.status(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void healthConnect() {
+            if (Build.VERSION.SDK_INT < 34) return;
+            runOnUiThread(() -> requestPermissions(HealthBridge.ALL, HEALTH_REQUEST));
+        }
+
+        @JavascriptInterface
+        public void healthRead(final int days) {
+            if (Build.VERSION.SDK_INT < 34) return;
+            runOnUiThread(() -> HealthBridge.read(MainActivity.this, days, MainActivity.this::sendHealth));
+        }
+
+        @JavascriptInterface
+        public void healthSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));
+                } catch (RuntimeException ignored) {
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setKeepAwake(final boolean enabled) {
             runOnUiThread(() -> applyKeepAwake(enabled));
@@ -415,6 +486,8 @@ public class MainActivity extends BridgeActivity {
 }
 `;
       fs.writeFileSync(mainActivityPath, patchedJava, 'utf8');
+      const healthJava = fs.readFileSync(path.join('scripts', 'HealthBridge.java'), 'utf8').replace('package __PKG__;', pkgLine);
+      fs.writeFileSync(path.join(path.dirname(mainActivityPath), 'HealthBridge.java'), healthJava, 'utf8');
       console.log(`MainActivity.java parchado con AndroidNative bridge (${mainActivityPath}).`);
     } else {
       console.warn('WARN: MainActivity.java no extiende BridgeActivity; saltando parche nativo.');

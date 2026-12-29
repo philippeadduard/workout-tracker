@@ -94,7 +94,7 @@ function weighRowHtml() {
   const last = latestWith('peso');
   const days = last ? Math.round((parseISODate(todayISO()) - parseISODate(last.fecha)) / 86400000) : null;
   if (days !== null && days < 7) return '';
-  return todayRowHtml({ act: 'weigh', order: 1, icon: 'balanza', tint: TINTS.peso, title: 'Toca pesarte', sub: days === null ? 'Aún no registras tu peso' : `Último peso hace ${days} días`, btn: 'Anotar' });
+  return todayRowHtml({ act: 'weigh', order: 80, icon: 'balanza', tint: TINTS.peso, title: 'Toca pesarte', sub: days === null ? 'Aún no registras tu peso' : `Último peso hace ${days} días`, btn: 'Anotar' });
 }
 
 let todayFast = '';          // estado del ayuno que se está mostrando en Hoy
@@ -175,6 +175,7 @@ function renderPerfil() {
   set('pfAyunoSub', `${planName(fastPlan())}${fasting.remind ? `, recordatorio a las ${fasting.from}` : ', sin recordatorio'}`);
   set('pfUpdateSub', isWeb() ? `Versión ${APP_VERSION}, se actualiza sola` : `Versión instalada ${APP_VERSION}`);
   set('pfPantallaSub', `${settings.keepAwake ? 'Encendida al entrenar' : 'Se apaga sola'}${isWeb() && !navigator.vibrate ? '' : `, ${settings.haptics ? 'con' : 'sin'} vibración`}`);
+  renderHealthRow();
   syncProfileInputs();
   renderSettingsStats();
   renderEquipmentChips();

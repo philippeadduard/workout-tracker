@@ -23,7 +23,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, foods, food, fasting, scan, label, home, web, app.
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, health, foods, food, fasting, scan, label, home, web, app.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -34,12 +34,13 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
+| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
 | `styles.css` | estilos; lo más nuevo está al final |
 
 - Pestañas: Comida (`comida`), Entrenar, +, Progreso, Perfil (`ajustes`). Comida y ejercicio van separados: no mezclarlos. Ayuno e Historial son subpantallas.
-- Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos y el resto va en grises.
+- Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos, los macros también (`--prot` celeste, `--carb` ámbar, `--fat` rosado) y el resto va en grises. Los macros se llaman Prote, Carbs y Grasas.
 - Animaciones: `motion`, `countUp`, `growBar` y `enterMotion` (`app.js`); el cambio de rutina es `slabWheel` (`training.js`): siempre dibujado en `#slabStage`, y al mover solo cambian `transform` y `opacity` (crear o recortar capas ahí deja cuadros negros en el teléfono). Cortas, y ninguna con `prefers-reduced-motion`. Las pruebas corren sin animación; para verlas, `App(..., motion=True)`.
 - Datos en IndexedDB `wt_db_v1`. Nunca romper los datos guardados al actualizar.
 - Logo: sale de la figura del hombre con `python3 scripts/logo.py`, que reescribe `www/icon*` y `logo/res` (imágenes para Android, que copia `patch-android.mjs`).

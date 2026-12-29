@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.9.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -623,7 +623,7 @@ function lightMuscles(root) {
 function enterMotion(view) {
   if (!view || calmMotion()) return;
   motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-hero > b, .fd-macro b, .ml-num b, .pc-stat b, .bh-num').forEach((el) => countUp(el));
+  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-big b, .fd-macro b, .mc-kcal b, .pc-stat b, .bh-num').forEach((el) => countUp(el));
   view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill, .bh-track i, .low-bar i').forEach((el) => growBar(el));
   view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
   lightMuscles(view);
@@ -2152,6 +2152,7 @@ async function init() {
   initFasting(initRes.settings);
   initScan();
   initHome();
+  initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
   renderEntryPanel();
