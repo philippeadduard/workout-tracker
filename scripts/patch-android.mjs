@@ -125,12 +125,13 @@ if (fs.existsSync(manifestPath)) {
       }
     }
 
-    // Health Connect: solo leer pasos y peso (scripts/HealthBridge.java). Android exige además una
+    // Health Connect: solo leer pasos, peso y % de grasa (scripts/HealthBridge.java). Android exige además una
     // pantalla que explique el permiso; sin ella, ni siquiera lo pregunta.
     if (!manifest.includes('health.READ_STEPS')) {
       manifest = manifest
         .replace(/<application\b/, `<uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
 
     <application`)
         .replace('</application>', `    <activity-alias
@@ -448,7 +449,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void healthConnect() {
             if (Build.VERSION.SDK_INT < 34) return;
-            runOnUiThread(() -> requestPermissions(new String[] { HealthBridge.STEPS, HealthBridge.WEIGHT }, HEALTH_REQUEST));
+            runOnUiThread(() -> requestPermissions(HealthBridge.ALL, HEALTH_REQUEST));
         }
 
         @JavascriptInterface

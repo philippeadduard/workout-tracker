@@ -124,10 +124,10 @@ ev("async()=>{ bodyLog=[{id:'x',fecha:shiftISO(todayISO(),-9),peso:78,grasa:null
 a.check('sin Android no aparece Samsung Health', ev("(() => { switchTab('ajustes'); return document.getElementById('pfSalud').classList.contains('hidden'); })()"))
 ev("""() => { window.guarda=JSON.stringify(bodyLog); bodyLog=[{id:'m1',fecha:todayISO(),peso:80,grasa:null,musculo:null,cintura:null,createdAt:1}]; let st='ask'; window.AndroidNative={haptic(){},setKeepAwake(){},setSystemBars(){},healthStatus:()=>st,healthConnect(){st='ok';wtHealth({permission:'ok'})},healthSettings(){},healthRead(){ window.leyo=(window.leyo||0)+1; }}; renderPerfil(); openPerfilSection('pfSalud'); }"""); a.wait(300)
 P.click('[data-health="on"]'); a.wait(300); a.check('conectar pide los datos', ev('leyo')==1 and ev('health.on'))
-W="(async () => { const t=(d,h)=>new Date(shiftISO(todayISO(),d)+'T'+h+':00').getTime(); await wtHealth({steps:[{d:todayISO(),n:5000},{d:yesterdayISO(),n:7000}],weights:[{id:'a',t:t(0,'00:00'),kg:90},{id:'b',t:t(-3,'08:00'),kg:81.04},{id:'c',t:t(-3,'20:00'),kg:81.46},{id:'d',t:t(-5,'08:00'),kg:900}]}); })()"
+W="(async () => { const t=(d,h)=>new Date(shiftISO(todayISO(),d)+'T'+h+':00').getTime(); await wtHealth({steps:[{d:todayISO(),n:5000},{d:yesterdayISO(),n:7000}],weights:[{t:t(0,'00:00'),v:90},{t:t(-3,'08:00'),v:81.04},{t:t(-3,'20:00'),v:81.46},{t:t(-5,'08:00'),v:900}],fats:[{t:t(0,'00:00'),v:21.37},{t:t(-3,'20:00'),v:22},{t:t(-4,'20:00'),v:0}]}); })()"
 ev(W); ev(W); a.wait(200)
-a.check('un peso por día, sin pisar el tuyo', ev("JSON.stringify(bodyLog.map((e)=>[e.peso,e.src||'']))")=='[[80,""],[81.5,"hc"]]', ev("JSON.stringify(bodyLog)"))
-ev("skipHealthWeight(bodyLog[1]); bodyLog=bodyLog.slice(0,1)"); ev(W); a.wait(200); a.check('un peso borrado no vuelve', ev('bodyLog.length')==1)
+a.check('un valor por día, sin pisar lo tuyo', ev("JSON.stringify(bodyLog.map((e)=>[e.peso,e.grasa,(e.hc||[]).join()]))")=='[[80,21.4,"grasa"],[81.5,22,"peso,grasa"]]', ev("JSON.stringify(bodyLog)"))
+ev("skipHealthDay(bodyLog[1]); bodyLog=bodyLog.slice(0,1)"); ev(W); a.wait(200); a.check('lo borrado no vuelve', ev('bodyLog.length')==1)
 ev("switchTab('cuerpo')"); a.wait(200); a.check('pasos en Peso', '5.000' in P.inner_text('#bodySteps') and '7.000' in P.inner_text('#bodySteps'), P.inner_text('#bodySteps'))
 ev("disconnectHealth()"); a.wait(200); a.check('desconectar quita los pasos', P.inner_text('#bodySteps')=='' and ev('bodyLog.length')==1)
 ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); ev("document.getElementById('toast').classList.remove('show')"); a.wait(500)

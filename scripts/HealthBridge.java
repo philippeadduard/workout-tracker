@@ -11,6 +11,8 @@ import android.health.connect.LocalTimeRangeFilter;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
 import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.datatypes.BodyFatRecord;
+import android.health.connect.datatypes.InstantRecord;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.datatypes.WeightRecord;
 import android.os.Build;
@@ -25,7 +27,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Pasos y peso desde Health Connect (parte de Android desde la versión 14). Samsung Health los
+ * Pasos, peso y % de grasa desde Health Connect (parte de Android desde la versión 14). Samsung Health los
  * comparte ahí. Solo lee: la app no pide permiso para escribir ni para ningún otro dato.
  * Lo copia scripts/patch-android.mjs al proyecto; lo usa www/health.js por AndroidNative.
  */
@@ -33,6 +35,8 @@ import org.json.JSONObject;
 final class HealthBridge {
     static final String STEPS = "android.permission.health.READ_STEPS";
     static final String WEIGHT = "android.permission.health.READ_WEIGHT";
+    static final String FAT = "android.permission.health.READ_BODY_FAT";
+    static final String[] ALL = { STEPS, WEIGHT, FAT };
 
     interface Out {
         void send(JSONObject message);
@@ -45,19 +49,22 @@ final class HealthBridge {
         return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** "no": este teléfono no lo tiene; "ask": sin permiso; "part": uno de los dos; "ok": ambos. */
+    /** "no": este teléfono no lo tiene; "ask": sin permiso; "part": solo algunos; "ok": todos. */
     static String status(Context c) {
         if (Build.VERSION.SDK_INT < 34 || c.getSystemService(HealthConnectManager.class) == null) return "no";
-        boolean steps = has(c, STEPS);
-        boolean weight = has(c, WEIGHT);
-        return steps && weight ? "ok" : steps || weight ? "part" : "ask";
+        int given = 0;
+        for (String p : ALL) if (has(c, p)) given++;
+        return given == ALL.length ? "ok" : given > 0 ? "part" : "ask";
     }
 
-    /** Pasos por día y pesos de los últimos días. Lo que no tenga permiso o falle va en null. */
+    /** Pasos por día, pesos y % de grasa de los últimos días. Lo que no tenga permiso o falle va en null. */
     static void read(Context c, int days, Out out) {
         JSONObject msg = new JSONObject();
         HealthConnectManager health = c.getSystemService(HealthConnectManager.class);
-        readSteps(c, health, days, msg, () -> readWeights(c, health, days, msg, () -> out.send(msg)));
+        readSteps(c, health, days, msg, () ->
+            readList(c, health, days, msg, WEIGHT, WeightRecord.class, "weights", (r) -> r.getWeight().getInGrams() / 1000.0, () ->
+                readList(c, health, days, msg, FAT, BodyFatRecord.class, "fats", (r) -> r.getPercentage().getValue(), () ->
+                    out.send(msg))));
     }
 
     private static void put(JSONObject msg, String key, Object value) {
@@ -101,53 +108,58 @@ final class HealthBridge {
 
                     @Override
                     public void onError(HealthConnectException e) {
-                        put(msg, "error", "pasos: " + e.getMessage());
+                        put(msg, "error", "steps: " + e.getMessage());
                         next.run();
                     }
                 });
         } catch (RuntimeException e) {
-            put(msg, "error", "pasos: " + e.getMessage());
+            put(msg, "error", "steps: " + e.getMessage());
             next.run();
         }
     }
 
-    private static void readWeights(Context c, HealthConnectManager health, int days, JSONObject msg, Runnable next) {
-        if (!has(c, WEIGHT)) {
+    private interface Value<T> {
+        double of(T record);
+    }
+
+    /** Mediciones sueltas (peso o grasa): id, hora, valor y la app que la anotó. */
+    private static <T extends InstantRecord> void readList(Context c, HealthConnectManager health, int days, JSONObject msg,
+                                                           String permission, Class<T> type, String key, Value<T> value, Runnable next) {
+        if (!has(c, permission)) {
             next.run();
             return;
         }
         try {
-            ReadRecordsRequestUsingFilters<WeightRecord> request = new ReadRecordsRequestUsingFilters.Builder<>(WeightRecord.class)
+            ReadRecordsRequestUsingFilters<T> request = new ReadRecordsRequestUsingFilters.Builder<>(type)
                 .setTimeRangeFilter(new TimeInstantRangeFilter.Builder()
                     .setStartTime(Instant.now().minus(days, ChronoUnit.DAYS))
                     .setEndTime(Instant.now())
                     .build())
                 .build();
             health.readRecords(request, c.getMainExecutor(),
-                new OutcomeReceiver<ReadRecordsResponse<WeightRecord>, HealthConnectException>() {
+                new OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>() {
                     @Override
-                    public void onResult(ReadRecordsResponse<WeightRecord> result) {
+                    public void onResult(ReadRecordsResponse<T> result) {
                         JSONArray list = new JSONArray();
-                        for (WeightRecord w : result.getRecords()) {
+                        for (T r : result.getRecords()) {
                             JSONObject o = new JSONObject();
-                            put(o, "id", w.getMetadata().getId());
-                            put(o, "t", w.getTime().toEpochMilli());
-                            put(o, "kg", w.getWeight().getInGrams() / 1000.0);
-                            put(o, "app", w.getMetadata().getDataOrigin().getPackageName());
+                            put(o, "t", r.getTime().toEpochMilli());
+                            put(o, "v", value.of(r));
+                            put(o, "app", r.getMetadata().getDataOrigin().getPackageName());
                             list.put(o);
                         }
-                        put(msg, "weights", list);
+                        put(msg, key, list);
                         next.run();
                     }
 
                     @Override
                     public void onError(HealthConnectException e) {
-                        put(msg, "error", "peso: " + e.getMessage());
+                        put(msg, "error", key + ": " + e.getMessage());
                         next.run();
                     }
                 });
         } catch (RuntimeException e) {
-            put(msg, "error", "peso: " + e.getMessage());
+            put(msg, "error", key + ": " + e.getMessage());
             next.run();
         }
     }

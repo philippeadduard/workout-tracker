@@ -34,7 +34,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
-| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos y peso. Lo anotado a mano manda; los pasos no cambian las calorías |
+| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
 | `styles.css` | estilos; lo más nuevo está al final |

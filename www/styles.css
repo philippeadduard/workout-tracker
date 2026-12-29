@@ -3235,6 +3235,6 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .st-bars b { display: block; min-height: 1.2em; margin-top: 7px; color: var(--text-2); font-family: var(--font-num); font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
 .st-bars span { color: var(--muted); font-size: 0.88rem; }
 .st-bars .now b, .st-bars .now span { color: var(--text); }
-.st-now { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.st-now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; }
 .st-now span { display: block; color: var(--text-2); font-size: 0.95rem; }
 .st-now b { font-family: var(--font-num); font-weight: 700; font-size: 1.7rem; line-height: 1.1; }

@@ -118,7 +118,7 @@ async function saveBodyEntry() {
 function deleteBodyEntry() {
   const id = editingBodyId;
   openConfirm('Eliminar medición', 'Se borrará esta medición del historial.', 'Eliminar', async () => {
-    skipHealthWeight(bodyLog.find((e) => e.id === id));
+    skipHealthDay(bodyLog.find((e) => e.id === id));
     bodyLog = bodyLog.filter((e) => e.id !== id);
     await saveBodyLog();
     closeOverlay('sheetBodyEntry');
@@ -491,10 +491,11 @@ function renderBody() {
     if (Number.isFinite(e.grasa)) parts.push(`${fmt1(e.grasa)} % grasa`);
     if (Number.isFinite(e.musculo)) parts.push(`${fmt1(e.musculo)} kg músculo`);
     if (Number.isFinite(e.cintura)) parts.push(`cintura ${fmt1(e.cintura)} cm`);
+    if (e.hc?.length) parts.push(parts.length ? healthApp(e.app) : `Desde ${healthApp(e.app)}`);
     b.innerHTML = `
       <div class="history-item-left">
         <span class="history-ex">${escapeHtml(formatDateFriendly(e.fecha))}</span>
-        <span class="history-rm">${escapeHtml(parts.join(', ') || (e.src === 'hc' ? `Desde ${healthApp(e.app)}` : 'Solo peso'))}</span>
+        <span class="history-rm">${escapeHtml(parts.join(', ') || 'Solo peso')}</span>
       </div>
       <span class="history-right">${Number.isFinite(e.peso) ? `${formatKg(e.peso)} kg` : '—'}</span>`;
     b.addEventListener('click', () => openBodyEntry(e));

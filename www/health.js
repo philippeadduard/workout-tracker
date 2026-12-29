@@ -1,9 +1,9 @@
 'use strict';
 
 /**
- * Pasos y peso desde Samsung Health, por Health Connect (Android 14 o superior). La app solo lee.
+ * Pasos, peso y % de grasa desde Samsung Health, por Health Connect (Android 14 o superior). La app solo lee.
  * El lado de Android está en scripts/HealthBridge.java y responde en window.wtHealth.
- * El peso entra a tus mediciones (body_log) marcado con src: 'hc'; lo que anotas a mano siempre manda.
+ * El peso y la grasa entran a tus mediciones (body_log), marcados en `hc`; lo que anotas a mano siempre manda.
  */
 
 const HEALTH_DAYS = 30;      // Health Connect no deja leer más atrás de 30 días antes de conectarte
@@ -32,7 +32,7 @@ async function turnHealthOn() {
   syncHealth(true);
 }
 
-/** Dejar de leer. Los pesos que ya entraron se quedan: son tu historial. */
+/** Dejar de leer. Las mediciones que ya entraron se quedan: son tu historial. */
 async function disconnectHealth() {
   health = { ...health, on: false, at: 0, steps: {} };
   await saveHealth();
@@ -69,47 +69,55 @@ window.wtHealth = async (msg) => {
   if (Array.isArray(msg.steps)) {
     health.steps = Object.fromEntries(msg.steps.filter((s) => normalizeDate(s.d) && s.n > 0).map((s) => [s.d, Math.round(s.n)]));
   }
-  const fresh = Array.isArray(msg.weights) ? await takeWeights(msg.weights) : null;
+  const fresh = await takeBody(msg);
   health.error = msg.error || '';
-  if (msg.steps || msg.weights) health.at = Date.now();
+  if (msg.steps || msg.weights || msg.fats) health.at = Date.now();
   await saveHealth();
-  if (fresh) showToast(`Peso actualizado: ${formatKg(fresh)} kg`);
+  if (fresh) showToast(`Samsung Health: ${fresh}`);
   // Con una ventana abierta no se redibuja lo de atrás: se verá al cerrarla
   if (activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
 };
 
-/** Un peso por día, el último. No pisa lo que anotaste a mano ni trae de vuelta lo que borraste. Devuelve el peso si cambió el actual. */
-async function takeWeights(list) {
-  const before = currentBodyweight();
-  const days = new Map();
-  for (const w of list) {
-    const kg = Math.round(w.kg * 10) / 10;
-    if (!(kg >= 25 && kg <= 350) || !Number.isFinite(w.t)) continue;
-    const fecha = localISOFromTs(w.t);
-    if (health.skip.includes(fecha) || (days.has(fecha) && days.get(fecha).t >= w.t)) continue;
-    days.set(fecha, { ...w, kg });
-  }
+const HEALTH_FIELDS = { peso: [25, 350], grasa: [3, 70] };
+const lastFrom = (field) => bodyLog.filter((e) => (e.hc || []).includes(field) && Number.isFinite(e[field])).sort(newestFirst)[0] || null;
+
+/**
+ * Un valor por día, el último. No pisa lo que anotaste a mano ni trae de vuelta lo que borraste.
+ * `e.hc` dice qué datos de esa medición llegaron solos. Devuelve lo que cambió de tus datos actuales.
+ */
+async function takeBody(msg) {
+  const before = { peso: currentBodyweight(), grasa: latestWith('grasa')?.grasa };
   let changed = false;
-  for (const [fecha, w] of days) {
-    const same = bodyLog.filter((e) => e.fecha === fecha);
-    const mine = same.find((e) => e.src === 'hc');
-    if (mine) {
-      if (mine.peso === w.kg) continue;
-      mine.peso = w.kg;
-      mine.createdAt = w.t;
-    } else if (same.some((e) => Number.isFinite(e.peso))) continue;
-    else bodyLog.push({ id: uid(), fecha, peso: w.kg, grasa: null, musculo: null, cintura: null, createdAt: w.t, src: 'hc', app: w.app || '' });
-    changed = true;
+  for (const [field, list] of [['peso', msg.weights], ['grasa', msg.fats]]) {
+    const [min, max] = HEALTH_FIELDS[field];
+    const days = new Map();
+    for (const r of Array.isArray(list) ? list : []) {
+      const v = Math.round(r.v * 10) / 10;
+      if (!(v >= min && v <= max) || !Number.isFinite(r.t)) continue;
+      const fecha = localISOFromTs(r.t);
+      if (health.skip.includes(fecha) || (days.has(fecha) && days.get(fecha).t >= r.t)) continue;
+      days.set(fecha, { ...r, v });
+    }
+    for (const [fecha, r] of days) {
+      const same = bodyLog.filter((e) => e.fecha === fecha).sort(newestFirst);
+      const mine = same.find((e) => (e.hc || []).includes(field));
+      if (mine ? mine[field] === r.v : same.some((e) => Number.isFinite(e[field]))) continue;
+      if (mine) mine[field] = r.v;
+      else if (same.length) { same[0][field] = r.v; same[0].hc = [...(same[0].hc || []), field]; }
+      else bodyLog.push({ id: uid(), fecha, peso: null, grasa: null, musculo: null, cintura: null, createdAt: r.t, [field]: r.v, hc: [field], app: r.app || '' });
+      changed = true;
+    }
   }
-  if (!changed) return null;
+  if (!changed) return '';
   await saveBodyLog();
-  const now = currentBodyweight();
-  return now !== before ? now : null;
+  const peso = currentBodyweight();
+  const fat = latestWith('grasa')?.grasa;
+  return [peso !== before.peso && `${formatKg(peso)} kg`, fat !== before.grasa && `${fmt1(fat)} % de grasa`].filter(Boolean).join(', ');
 }
 
-/** Si borras un peso que vino de Samsung Health, ese día no vuelve a entrar. */
-function skipHealthWeight(entry) {
-  if (!entry || entry.src !== 'hc' || health.skip.includes(entry.fecha)) return;
+/** Si borras una medición que vino de Samsung Health, ese día no vuelve a entrar. */
+function skipHealthDay(entry) {
+  if (!entry || !(entry.hc || []).length || health.skip.includes(entry.fecha)) return;
   health.skip = [...health.skip, entry.fecha].slice(-60);
   saveHealth();
 }
@@ -147,20 +155,21 @@ function renderHealthRow() {
   if (!healthBridge()) return;
   const st = healthStatus();
   const on = healthReady();
-  document.getElementById('pfSaludSub').textContent = on ? `Conectado, ${healthAgo()}` : st === 'no' ? 'Necesita Android 14' : health.on ? 'Falta el permiso' : 'Trae tu peso y tus pasos';
-  const lastW = bodyLog.filter((e) => e.src === 'hc').sort(newestFirst)[0];
-  const missing = on && health.at ? [!Object.keys(health.steps).length && 'pasos', !lastW && 'pesos'].filter(Boolean) : [];
+  document.getElementById('pfSaludSub').textContent = on ? `Conectado, ${healthAgo()}` : st === 'no' ? 'Necesita Android 14' : health.on ? 'Falta el permiso' : 'Trae tu peso, grasa y pasos';
+  const lastW = lastFrom('peso');
+  const lastF = lastFrom('grasa');
+  const missing = on && health.at ? [!Object.keys(health.steps).length && 'pasos', !lastW && 'peso', !lastF && '% de grasa'].filter(Boolean) : [];
   document.getElementById('pfSaludBody').innerHTML = st === 'no'
     ? '<p class="caption">Tu versión de Android no tiene Health Connect, que es por donde Samsung Health comparte los datos.</p>'
     : on ? `
-      <p class="caption">Al abrir la app se leen tu peso y tus pasos. El peso que anotas a mano siempre manda sobre el que llega ese día. Tus datos no salen del teléfono.</p>
-      <div class="st-now"><p><span>Peso</span><b>${lastW ? `${formatKg(lastW.peso)} kg` : 'Sin datos'}</b></p><p><span>Pasos hoy</span><b>${fmtInt(health.steps[todayISO()] || 0)}</b></p></div>
-      ${missing.length ? `<p class="caption">No llegan ${missing.join(' ni ')}. En Samsung Health entra a Ajustes, Health Connect, y deja activado que comparta ${missing.length === 2 ? 'los dos' : missing[0]}.</p>` : ''}
+      <p class="caption">Al abrir la app se leen tu peso, tu % de grasa y tus pasos. Lo que anotas a mano siempre manda sobre lo que llega ese día. Tus datos no salen del teléfono.</p>
+      <div class="st-now"><p><span>Peso</span><b>${lastW ? `${formatKg(lastW.peso)} kg` : 'Sin datos'}</b></p><p><span>Grasa</span><b>${lastF ? `${fmt1(lastF.grasa)} %` : 'Sin datos'}</b></p><p><span>Pasos hoy</span><b>${fmtInt(health.steps[todayISO()] || 0)}</b></p></div>
+      ${missing.length ? `<p class="caption">Aún no llega: ${missing.join(', ')}. En Samsung Health entra a Ajustes, Health Connect, y deja activado que lo comparta. Trae hasta 30 días atrás.</p>` : ''}
       <div class="stack">
         <button type="button" class="btn btn-primary btn-full" data-health="sync">Actualizar ahora</button>
         <div class="grid-2"><button type="button" class="btn btn-secondary" data-health="settings">Permisos</button><button type="button" class="btn btn-secondary" data-health="off">Desconectar</button></div>
       </div>` : `
-      <p class="caption">La app lee tu peso y tus pasos desde Health Connect, donde Samsung Health los comparte. Solo lee, no escribe nada, y tus datos no salen del teléfono.</p>
+      <p class="caption">La app lee tu peso, tu % de grasa y tus pasos desde Health Connect, donde Samsung Health los comparte. Solo lee, no escribe nada, y tus datos no salen del teléfono.</p>
       <div class="stack">
         <button type="button" class="btn btn-primary btn-full" data-health="on">Conectar</button>
         ${health.denied ? '<button type="button" class="btn btn-secondary btn-full" data-health="settings">Dar el permiso en los ajustes</button>' : ''}
