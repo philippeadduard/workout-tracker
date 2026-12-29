@@ -622,7 +622,7 @@ function renderFoodWeek() {
   el.scrollLeft = weeks.indexOf(monday) * el.clientWidth;
 }
 
-const MACROS = [['prot', 'Prote', 'p', 'protein'], ['carb', 'Carb', 'c', 'carb'], ['fat', 'Grasas', 'f', 'fat']];
+const MACROS = [['prot', 'Prote', 'p', 'protein'], ['carb', 'Carbs', 'c', 'carb'], ['fat', 'Grasas', 'f', 'fat']];
 
 /** Zona ideal: 10 % alrededor de la meta, sin bajar nunca del gasto en reposo ni del mínimo de calorías. */
 function goalZone(goal) {
@@ -711,7 +711,7 @@ function renderFoodAverage() {
   const days = new Set(list.map((e) => e.fecha)).size;
   const t = sumEntries(list);
   document.getElementById('foodAvg').textContent = days
-    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal al día, con ${fmtInt(t.p / days)} g de prote, ${fmtInt(t.c / days)} de carb y ${fmtInt(t.f / days)} de grasas.` : '';
+    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal al día, con ${fmtInt(t.p / days)} g de prote, ${fmtInt(t.c / days)} de carbs y ${fmtInt(t.f / days)} de grasas.` : '';
 }
 
 function renderFood() {
@@ -764,7 +764,7 @@ function renderMealSheet() {
   const again = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
   const what = !list.length && prev ? `<p class="caption">${escapeHtml(prev.list.map((e) => e.name).join(', '))}</p>` : '';
   document.getElementById('mealBody').innerHTML = list.length ? `
-    <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de prote, ${fmtInt(t.c)} de carb y ${fmtInt(t.f)} de grasas${mealTime(list, iso)}</p>
+    <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de prote, ${fmtInt(t.c)} de carbs y ${fmtInt(t.f)} de grasas${mealTime(list, iso)}</p>
     <div class="fm-list">${rows}</div>
     <div class="stack">
       <button type="button" class="btn btn-primary btn-full" data-add-meal="${meal}">Agregar alimento</button>
@@ -1094,7 +1094,7 @@ function syncFoodDetail() {
   document.getElementById('foodDetailNums').innerHTML = `
     <div class="fdn-main"><b>${fmtInt(n.kcal)}</b><span>kcal</span></div>
     <div><b>${fmt1(n.p)}</b><span>prote</span></div>
-    <div><b>${fmt1(n.c)}</b><span>carb</span></div>
+    <div><b>${fmt1(n.c)}</b><span>carbs</span></div>
     <div><b>${fmt1(n.f)}</b><span>grasas</span></div>`;
   document.querySelectorAll('[data-detail-meal]').forEach((b) => b.classList.toggle('active', b.dataset.detailMeal === fd.meal));
   const save = document.getElementById('btnFoodSave');
