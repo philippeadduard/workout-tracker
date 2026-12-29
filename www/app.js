@@ -623,7 +623,7 @@ function lightMuscles(root) {
 function enterMotion(view) {
   if (!view || calmMotion()) return;
   motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-hero > b, .fd-macro b, .ml-num b, .pc-stat b, .bh-num').forEach((el) => countUp(el));
+  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-big b, .fd-macro b, .mc-kcal b, .pc-stat b, .bh-num').forEach((el) => countUp(el));
   view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill, .bh-track i, .low-bar i').forEach((el) => growBar(el));
   view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
   lightMuscles(view);

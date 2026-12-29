@@ -94,7 +94,7 @@ function weighRowHtml() {
   const last = latestWith('peso');
   const days = last ? Math.round((parseISODate(todayISO()) - parseISODate(last.fecha)) / 86400000) : null;
   if (days !== null && days < 7) return '';
-  return todayRowHtml({ act: 'weigh', order: 1, icon: 'balanza', tint: TINTS.peso, title: 'Toca pesarte', sub: days === null ? 'Aún no registras tu peso' : `Último peso hace ${days} días`, btn: 'Anotar' });
+  return todayRowHtml({ act: 'weigh', order: 80, icon: 'balanza', tint: TINTS.peso, title: 'Toca pesarte', sub: days === null ? 'Aún no registras tu peso' : `Último peso hace ${days} días`, btn: 'Anotar' });
 }
 
 let todayFast = '';          // estado del ayuno que se está mostrando en Hoy
