@@ -73,7 +73,9 @@ window.wtHealth = async (msg) => {
   health.error = msg.error || '';
   if (msg.steps || msg.weights || msg.fats) health.at = Date.now();
   await saveHealth();
-  if (fresh) showToast(`Samsung Health: ${fresh}`);
+  // El músculo no viene por Health Connect: se pide al llegar una medición nueva con grasa
+  const noMuscle = fresh.includes('grasa') && !Number.isFinite(latestBody()?.musculo);
+  if (fresh) showToast(`Samsung Health: ${fresh}`, 'success', noMuscle ? { label: 'Anotar músculo', fn: openMuscleEntry } : null);
   // Con una ventana abierta no se redibuja lo de atrás: se verá al cerrarla
   if (activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
 };

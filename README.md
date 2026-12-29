@@ -17,6 +17,8 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Comida en bloques:** cada comida muestra sus calorías, sus macros y sus alimentos. Tocar un alimento lo abre; ⋯ tiene lo demás.
 - **Resumen nuevo:** lo que llevas de tu meta, con una zona ideal de 10 % alrededor. Al bajar, queda fijo arriba.
 - **Prote, Carbs y Grasas** tienen su propio color.
+- **Peso en bloques:** tu % de músculo al frente, con grasa, masa magra y FFMI, tu meta y tus pasos.
+- **Cantidad de un alimento:** el número propuesto va en gris, se puede escribir encima, y hay botones para sumar de a 1 y de a 5.
 - **Samsung Health:** la app lee tu peso, tu % de grasa y tus pasos por Health Connect (Perfil, Samsung Health; Android 14 o superior). Los pasos se ven en Progreso, Peso.
 
 ## Novedades de la v3.8.0

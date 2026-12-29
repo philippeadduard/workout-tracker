@@ -417,19 +417,24 @@ function renderBodyComp() {
   const moved = (field, unit) => { const d = changeOf(field); return d ? ` <i>${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}${unit}</i>` : ''; };
   const latest = latestBody();
   const old = m && latest.fecha > m.fecha;
+  // % de músculo: con el peso de ese mismo día si lo hay
+  const share = (e) => { const p = bodyLog.filter((x) => x.fecha <= e.fecha && Number.isFinite(x.peso)).sort(newestFirst)[0] || w; return (e.musculo / p.peso) * 100; };
+  const [m1, m0] = bodyLog.filter((e) => Number.isFinite(e.musculo)).sort(newestFirst);
+  const pct = m1 ? share(m1) : null;
+  const up = m0 ? round1(pct - share(m0)) : 0;
   const boxes = [
     m ? numBox(`${fmt1(m.musculo)} kg`, `Músculo${old ? `, ${formatDateShort(m.fecha)}` : moved('musculo', '')}`, 'main', 'data-muscle') : numBox('+ Anotar', 'Músculo', 'main add', 'data-muscle'),
     f ? numBox(`${fmt1(f.grasa)} %`, `Grasa${moved('grasa', '')}`) : numBox('+ Anotar', '% de grasa', 'add', 'data-muscle'),
     fat ? numBox(`${fmt1(fat)} kg`, 'Masa grasa') : '',
     lean ? numBox(`${fmt1(lean)} kg`, 'Masa magra') : '',
-    imc ? numBox(fmt1(imc), 'IMC') : '',
-    ffmi ? numBox(fmt1(ffmi), 'FFMI') : ''
+    ffmi ? numBox(fmt1(ffmi), 'FFMI') : '',
+    imc ? numBox(fmt1(imc), 'IMC') : ''
   ].filter(Boolean);
   // Barra: músculo, resto sin grasa (huesos, agua, órganos) y grasa
   const muscle = lean && m && m.musculo < lean ? m.musculo : 0;
   const mix = lean ? `<div class="bh-mix" role="img" aria-label="${muscle ? `${fmt1(muscle)} kg de músculo, ` : ''}${fmt1(lean - muscle)} kg ${muscle ? 'del resto' : 'de masa magra'} y ${fmt1(fat)} kg de grasa">${muscle ? `<i class="m" style="flex:${muscle}"></i>` : ''}<i class="l" style="flex:${lean - muscle}"></i><i class="f" style="flex:${fat}"></i></div>
     <p class="bh-key">${muscle ? '<span class="m">Músculo</span>' : ''}<span class="l">${muscle ? 'Resto sin grasa' : 'Masa magra'}</span><span class="f">Grasa</span></p>` : '';
-  el.innerHTML = `<section class="pb" aria-label="Composición">${blockHead('Cuerpo', f ? `<b>${fmt1(f.grasa)}</b> % grasa` : '')}${mix}<div class="pb-grid">${boxes.join('')}</div></section>`;
+  el.innerHTML = `<section class="pb" aria-label="Composición">${blockHead('Músculo', pct ? `<b>${fmt1(pct)}</b> %` : '')}${up ? `<p class="bh-sub"><span class="diff ${up > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(up))} %</b></span>desde la medición anterior</p>` : ''}${old && Number.isFinite(latest.grasa) ? `<button type="button" class="mc-btn ask" data-muscle>Anota tu músculo del ${formatDateShort(latest.fecha)}</button>` : ''}${mix}<div class="pb-grid">${boxes.join('')}</div></section>`;
 }
 
 /** Abre la última medición con el cursor en el dato que falta. */

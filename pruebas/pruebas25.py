@@ -86,7 +86,7 @@ h1=ev("document.getElementById('bodyMap').innerHTML"); rango('7'); a.check('7 d�
 a.check('meta de 4 series por semana', ev("[0,1.5,2,3.5,4,9].map((n)=>workLevel(n).name).join()")=='Nada,Poco,Casi,Casi,Bien,Bien' and '4 series o más' in P.inner_text('.or-pts'), P.inner_text('.or-pts'))
 rango('30'); a.check('30 días va por semana', 'por semana' in P.inner_text('.or-pts') and ev(vista)); rango('rank')
 P.click('#muscleList .mt-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==8); back()
-P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and 'Hacia 74 kg' in P.inner_text('#bodyGoal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
+P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and '74' in P.inner_text('#bodyGoal .mc-kcal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
 P.click('#bodyLogList .history-item >> nth=0'); a.wait(); a.check('editar una medición', P.is_visible('#btnDeleteBodyEntry')); back()
 
 # --- Meta
@@ -129,6 +129,7 @@ ev(W); ev(W); a.wait(200)
 a.check('un valor por día, sin pisar lo tuyo', ev("JSON.stringify(bodyLog.map((e)=>[e.peso,e.grasa,(e.hc||[]).join()]))")=='[[80,21.4,"grasa"],[81.5,22,"peso,grasa"]]', ev("JSON.stringify(bodyLog)"))
 ev("skipHealthDay(bodyLog[1]); bodyLog=bodyLog.slice(0,1)"); ev(W); a.wait(200); a.check('lo borrado no vuelve', ev('bodyLog.length')==1)
 ev("switchTab('cuerpo')"); a.wait(200); a.check('pasos en Peso', '5.000' in P.inner_text('#bodySteps') and '7.000' in P.inner_text('#bodySteps'), P.inner_text('#bodySteps'))
+a.check('pide el músculo de la medición nueva', ev("(() => { bodyLog.push({id:'mu',fecha:shiftISO(todayISO(),-9),peso:80,grasa:22,musculo:36,cintura:null,createdAt:1}); renderBody(); return document.getElementById('bodyComp').innerText; })()").count('Anota tu músculo')==1 and '45' in P.inner_text('#bodyComp .mc-kcal'), P.inner_text('#bodyComp')); ev("bodyLog.pop()")
 ev("disconnectHealth()"); a.wait(200); a.check('desconectar quita los pasos', P.inner_text('#bodySteps')=='' and ev('bodyLog.length')==1)
 ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); ev("document.getElementById('toast').classList.remove('show')"); a.wait(500)
 

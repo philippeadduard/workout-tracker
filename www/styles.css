@@ -3277,3 +3277,5 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .food-qty .food-qty-box { position: relative; }
 .food-qty .food-qty-box::after { content: ''; position: absolute; left: 12%; right: 12%; top: 48px; height: 2px; background: var(--food); transform: skewX(-30deg); pointer-events: none; }
 .food-qty .food-qty-box:focus-within::after { display: none; }
+.pb .bh-sub + .bh-mix, .pb .mc-btn.ask { margin-top: 12px; }
+.pb .mc-btn.ask { margin-bottom: 14px; background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
