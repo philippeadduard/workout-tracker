@@ -3276,3 +3276,4 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 #foodQty.ghost, #foodQty::placeholder { color: var(--muted); opacity: 1; }
 .food-qty .food-qty-box { position: relative; }
 .food-qty .food-qty-box::after { content: ''; position: absolute; left: 12%; right: 12%; top: 48px; height: 2px; background: var(--food); transform: skewX(-30deg); pointer-events: none; }
+.food-qty .food-qty-box:focus-within::after { display: none; }
