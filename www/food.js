@@ -1055,7 +1055,7 @@ function openFoodDetail(food, entry = null) {
   const fav = document.getElementById('btnFoodFav');
   fav.classList.toggle('hidden', Boolean(food.orphan) || !food.id);
   syncFavButton();
-  document.getElementById('foodQty').value = formatKg(fd.qty);
+  showFoodQty(Boolean(entry));
   document.getElementById('foodDetailMeals').innerHTML = MEALS.map((m) => `<button type="button" class="chip-btn" data-detail-meal="${m.id}">${m.name}</button>`).join('');
   document.getElementById('btnFoodRemove').classList.toggle('hidden', !entry);
   const edit = document.getElementById('btnFoodEdit');
@@ -1080,6 +1080,7 @@ function renderFoodPortions() {
   const chips = fd.portions.map((p, i) => `<button type="button" class="chip-btn${i === fd.idx ? ' active' : ''}" data-portion="${i}">${escapeHtml(p.label)}${fd.food.unit === 'u' ? '' : ` <small>${formatKg(p.g)} ${fd.food.unit}</small>`}</button>`);
   if (fd.food.unit !== 'u') chips.push(`<button type="button" class="chip-btn${fd.idx === -1 ? ' active' : ''}" data-portion="-1">${fd.food.unit === 'ml' ? 'Mililitros' : 'Gramos'}</button>`);
   wrap.innerHTML = chips.join('');
+  document.querySelectorAll('.by5').forEach((b) => b.classList.toggle('hidden', fd.idx !== -1 || fd.food.unit === 'u'));
   document.getElementById('foodQtyUnit').textContent = fd.idx === -1 ? (fd.food.unit === 'u' ? 'unidades' : fd.food.unit) : fd.portions[fd.idx].label;
 }
 
@@ -1093,22 +1094,34 @@ function syncFoodDetail() {
   const n = ok ? nutrientsFor(fd.food, amount) : { kcal: 0, p: 0, c: 0, f: 0 };
   document.getElementById('foodDetailNums').innerHTML = `
     <div class="fdn-main"><b>${fmtInt(n.kcal)}</b><span>kcal</span></div>
-    <div><b>${fmt1(n.p)}</b><span>prote</span></div>
-    <div><b>${fmt1(n.c)}</b><span>carbs</span></div>
-    <div><b>${fmt1(n.f)}</b><span>grasas</span></div>`;
+    <p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmt1(n[k])}</b> ${name.toLowerCase()}</i></span>`).join('')}</p>`;
   document.querySelectorAll('[data-detail-meal]').forEach((b) => b.classList.toggle('active', b.dataset.detailMeal === fd.meal));
   const save = document.getElementById('btnFoodSave');
   save.disabled = !ok;
   save.textContent = fd.entry ? 'Guardar cambios' : `Agregar a ${mealName(fd.meal)}`;
 }
 
-function stepFoodQty(dir) {
-  const step = fd.idx === -1 ? (fd.food.unit === 'u' ? 0.5 : 10) : 0.5;
-  const cur = Number.isFinite(fd.qty) ? fd.qty : 0;
-  // Se mueve a múltiplos del paso: 158 g + → 160 g
-  const next = dir > 0 ? Math.floor(cur / step + 1e-9) * step + step : Math.ceil(cur / step - 1e-9) * step - step;
-  fd.qty = Math.max(step, roundClean(next));
-  document.getElementById('foodQty').value = formatKg(fd.qty);
+/**
+ * La cantidad propuesta va en gris: se puede escribir encima, cambiarla con los botones o aceptarla tal cual.
+ * Al tocarla queda de fondo (placeholder) y, si no escribes nada, sigue valiendo.
+ */
+function showFoodQty(own) {
+  const el = document.getElementById('foodQty');
+  const text = formatKg(fd.qty);
+  fd.base = fd.qty;
+  fd.own = own;
+  el.placeholder = text;
+  el.value = document.activeElement === el && !own ? '' : text;
+  el.classList.toggle('ghost', !own);
+}
+
+/** Gramos y mililitros: de a 1 o de a 5. Porciones y unidades: de a media. */
+function stepFoodQty(delta) {
+  const byGram = fd.idx === -1 && fd.food.unit !== 'u';
+  const cur = Number.isFinite(fd.qty) ? fd.qty : fd.base || 0;
+  const step = byGram ? delta : Math.sign(delta) * 0.5;
+  fd.qty = Math.max(byGram ? 1 : 0.5, roundClean(cur + step));
+  showFoodQty(true);
   haptic('tick');
   syncFoodDetail();
 }
@@ -1118,7 +1131,7 @@ function pickPortion(i) {
   // De porción a gramos se conserva la cantidad; de gramos a porción se parte de 1
   fd.qty = i === -1 ? round1(Number.isFinite(detailAmount()) ? detailAmount() : 100) : 1;
   fd.idx = i;
-  document.getElementById('foodQty').value = formatKg(fd.qty);
+  showFoodQty(false);
   haptic('tick');
   renderFoodPortions();
   syncFoodDetail();
@@ -1817,10 +1830,21 @@ function initFood(initSettings, initLog) {
     const b = e.target.closest('[data-portion]');
     if (b) pickPortion(Number(b.dataset.portion));
   });
+  on('foodQty', 'focus', (e) => {
+    if (!fd) return;
+    if (Number.isFinite(fd.qty)) fd.base = fd.qty;
+    e.target.placeholder = formatKg(fd.base);
+    e.target.value = '';
+  });
   on('foodQty', 'input', (e) => {
-    fd.qty = parseNumberFlexible(e.target.value);
+    const raw = e.target.value.trim();
+    fd.own = fd.own || Boolean(raw);
+    fd.qty = raw ? parseNumberFlexible(raw) : fd.base;
+    e.target.classList.toggle('ghost', !raw);
     syncFoodDetail();
   });
+  on('foodQty', 'blur', (e) => { if (fd && !e.target.value.trim()) showFoodQty(fd.own); });
+  document.querySelectorAll('[data-qty-step]').forEach((b) => b.addEventListener('click', () => stepFoodQty(Number(b.dataset.qtyStep))));
   on('btnFoodQtyMinus', 'click', () => stepFoodQty(-1));
   on('btnFoodQtyPlus', 'click', () => stepFoodQty(1));
   on('foodDetailMeals', 'click', (e) => {

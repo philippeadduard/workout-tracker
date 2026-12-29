@@ -197,10 +197,11 @@
 
       <!-- ==================== PESO (dentro de Progreso) ==================== -->
       <section id="view-cuerpo" class="view" aria-label="Peso">
-        <div class="body-hero">
+        <div class="body-hero pb">
           <div id="bodyHero"></div>
-          <button id="btnAddBodyEntry" class="btn btn-primary btn-sm" type="button">Registrar</button>
+          <button id="btnAddBodyEntry" class="mc-btn add" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
         </div>
+        <div id="bodyComp"></div>
         <div id="bodyGoal"></div>
 
         <div id="bodyChartCard" class="chart-card body-chart hidden">
@@ -762,12 +763,14 @@
       <p class="form-label">Cantidad</p>
       <div id="foodPortions" class="chip-grid"></div>
       <div class="stepper-row food-qty">
+        <button class="stepper-btn small by5" type="button" data-qty-step="-5" aria-label="5 menos">−5</button>
         <button id="btnFoodQtyMinus" class="stepper-btn" type="button" aria-label="Menos">−</button>
         <div class="food-qty-box">
           <input id="foodQty" class="hero-input" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Cantidad" />
           <span id="foodQtyUnit"></span>
         </div>
         <button id="btnFoodQtyPlus" class="stepper-btn" type="button" aria-label="Más">+</button>
+        <button class="stepper-btn small by5" type="button" data-qty-step="5" aria-label="5 más">+5</button>
       </div>
       <p class="form-label">Comida</p>
       <div id="foodDetailMeals" class="chip-grid"></div>

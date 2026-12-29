@@ -106,6 +106,10 @@ async function saveBodyEntry() {
 
   const entry = { id: editingBodyId || uid(), fecha, peso, grasa, musculo, cintura, createdAt: Date.now() };
   const idx = bodyLog.findIndex((e) => e.id === entry.id);
+  // Lo que llegó de Samsung Health y no tocaste sigue marcado como suyo
+  const was = bodyLog[idx];
+  const hc = was && was.fecha === fecha ? (was.hc || []).filter((f) => was[f] === entry[f]) : [];
+  if (hc.length) Object.assign(entry, { hc, app: was.app });
   if (idx === -1) bodyLog.push(entry);
   else bodyLog[idx] = entry;
   await saveBodyLog();
@@ -388,12 +392,58 @@ function bmi(peso, cm) {
 
 let bodyLogAll = false;      // true con la lista de mediciones completa
 
+/** Título de un bloque, con la misma franja que las comidas. */
+const blockHead = (name, value) => `<div class="mc-head"><b class="mc-name">${name}</b><span class="mc-kcal">${value}</span></div>`;
+/** Un número en su casilla. */
+const numBox = (value, label, cls = '', attr = '') => `<${attr ? 'button type="button"' : 'div'} class="nb ${cls}" ${attr}><b>${value}</b><span>${label}</span></${attr ? 'button' : 'div'}>`;
+
+/** Cuánto cambió un dato desde la medición anterior. */
+function changeOf(field) {
+  const [now, prev] = bodyLog.filter((e) => Number.isFinite(e[field])).sort(newestFirst);
+  return prev ? round1(now[field] - prev[field]) : null;
+}
+
+/** De qué está hecho tu peso. El músculo se anota a mano: Samsung Health lo muestra, pero no lo comparte. */
+function renderBodyComp() {
+  const el = document.getElementById('bodyComp');
+  const w = latestWith('peso');
+  const f = latestWith('grasa');
+  const m = latestWith('musculo');
+  if (!w) { el.innerHTML = ''; return; }
+  const fat = f ? w.peso * (f.grasa / 100) : null;
+  const lean = f ? w.peso - fat : null;
+  const imc = bmi(w.peso, profile.heightCm);
+  const ffmi = lean && profile.heightCm ? lean / Math.pow(profile.heightCm / 100, 2) : null;
+  const moved = (field, unit) => { const d = changeOf(field); return d ? ` <i>${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}${unit}</i>` : ''; };
+  const latest = latestBody();
+  const old = m && latest.fecha > m.fecha;
+  const boxes = [
+    m ? numBox(`${fmt1(m.musculo)} kg`, `Músculo${old ? `, ${formatDateShort(m.fecha)}` : moved('musculo', '')}`, 'main', 'data-muscle') : numBox('+ Anotar', 'Músculo', 'main add', 'data-muscle'),
+    f ? numBox(`${fmt1(f.grasa)} %`, `Grasa${moved('grasa', '')}`) : numBox('+ Anotar', '% de grasa', 'add', 'data-muscle'),
+    fat ? numBox(`${fmt1(fat)} kg`, 'Masa grasa') : '',
+    lean ? numBox(`${fmt1(lean)} kg`, 'Masa magra') : '',
+    imc ? numBox(fmt1(imc), 'IMC') : '',
+    ffmi ? numBox(fmt1(ffmi), 'FFMI') : ''
+  ].filter(Boolean);
+  // Barra: músculo, resto sin grasa (huesos, agua, órganos) y grasa
+  const muscle = lean && m && m.musculo < lean ? m.musculo : 0;
+  const mix = lean ? `<div class="bh-mix" role="img" aria-label="${muscle ? `${fmt1(muscle)} kg de músculo, ` : ''}${fmt1(lean - muscle)} kg ${muscle ? 'del resto' : 'de masa magra'} y ${fmt1(fat)} kg de grasa">${muscle ? `<i class="m" style="flex:${muscle}"></i>` : ''}<i class="l" style="flex:${lean - muscle}"></i><i class="f" style="flex:${fat}"></i></div>
+    <p class="bh-key">${muscle ? '<span class="m">Músculo</span>' : ''}<span class="l">${muscle ? 'Resto sin grasa' : 'Masa magra'}</span><span class="f">Grasa</span></p>` : '';
+  el.innerHTML = `<section class="pb" aria-label="Composición">${blockHead('Cuerpo', f ? `<b>${fmt1(f.grasa)}</b> % grasa` : '')}${mix}<div class="pb-grid">${boxes.join('')}</div></section>`;
+}
+
+/** Abre la última medición con el cursor en el dato que falta. */
+function openMuscleEntry() {
+  openBodyEntry(latestBody());
+  setTimeout(() => document.getElementById(latestWith('grasa') ? 'bodyMusculo' : 'bodyGrasa').focus(), 320);
+}
+
 /** Hacia dónde va tu peso según la meta guardada. */
 function renderBodyGoal() {
   const el = document.getElementById('bodyGoal');
   const p = foodGoal && !foodGoal.reached ? projectWeight(foodGoal) : null;
   if (!foodGoal && currentBodyweight()) {
-    el.innerHTML = `<section class="chart-card bg-card"><p class="caption">Con una meta de peso verás aquí hacia dónde vas, semana a semana.</p>
+    el.innerHTML = `<section class="pb">${blockHead('Tu meta', '')}<p class="caption">Con una meta de peso verás aquí hacia dónde vas, semana a semana.</p>
       <button type="button" class="btn btn-secondary btn-full" data-food-goal>Calcular mi meta</button></section>`;
     return;
   }
@@ -401,9 +451,8 @@ function renderBodyGoal() {
   const text = p.reached
     ? `A este ritmo llegas hacia el <b>${weeksAheadText(p.weeks)}</b>, en ${p.weeks < 1.5 ? 'una semana' : `unas ${Math.round(p.weeks)} semanas`}.`
     : p.stuck ? `Con ${fmtInt(currentGoal().kcal)} kcal te estabilizas cerca de los <b>${formatKg(round1(p.kg))} kg</b>.` : 'A este ritmo tomaría más de 3 años.';
-  el.innerHTML = `<section class="chart-card bg-card">
-    <div class="section-head"><h2>Hacia ${formatKg(p.target)} kg</h2><button type="button" class="btn-text small" data-food-goal>Cambiar meta</button></div>
-    <p class="bg-text">${text}</p>${projectionSvg(p)}</section>`;
+  el.innerHTML = `<section class="pb">${blockHead('Tu meta', `<b>${formatKg(p.target)}</b> kg`)}
+    <p class="bg-text">${text}</p>${projectionSvg(p)}<button type="button" class="mc-btn" data-food-goal>Cambiar meta</button></section>`;
 }
 
 /** Perfil > Mis datos. */
@@ -416,22 +465,13 @@ function syncProfileInputs() {
 function renderBody() {
   const last = latestBody();
   const lastW = latestWith('peso');
-  const lastF = latestWith('grasa');
   const hero = document.getElementById('bodyHero');
 
+  const kg = (v) => formatKg(round1(v));
   if (!lastW) {
-    hero.innerHTML = `<div class="body-empty">
-      <p class="empty-title">Registra tu peso</p>
-      <p class="caption">Con tu peso se calculan tu meta de calorías y el rango de cada músculo.</p>
-    </div>`;
+    hero.innerHTML = `${blockHead('Peso', '')}<p class="caption">Con tu peso se calculan tu meta de calorías y el rango de cada músculo.</p>`;
   } else {
-    const prevW = bodyLog.filter((e) => Number.isFinite(e.peso) && e.id !== lastW.id && e.fecha <= lastW.fecha)
-      .sort(newestFirst)[0];
-    const diff = prevW ? lastW.peso - prevW.peso : null;
-    const imc = bmi(lastW.peso, profile.heightCm);
-    const lean = lastF && lastF.grasa ? lastW.peso * (1 - lastF.grasa / 100) : null;
-    const ffmi = lean && profile.heightCm ? lean / Math.pow(profile.heightCm / 100, 2) : null;
-    const kg = (v) => formatKg(round1(v));
+    const diff = changeOf('peso');
     // Tu camino: desde donde partiste (el registro más lejano a la meta) hasta la meta
     const target = foodGoal && !foodGoal.reached && foodGoal.objective !== 'mantener' ? foodGoal.target : 0;
     let track = '';
@@ -442,24 +482,14 @@ function renderBody() {
       const left = Math.abs(lastW.peso - target);
       track = `<div class="bh-track" aria-label="Camino a tu meta">
         <div class="bh-bar"><i style="width:${Math.max(3, Math.round((done / (done + left)) * 100))}%"></i></div>
-        <p><b>${done >= 0.1 ? `${kg(done)} kg` : 'Partiendo'}</b><span>${done >= 0.1 ? 'avanzados' : ''}</span><span class="end">faltan</span><b>${kg(left)} kg</b></p>
+        <div class="pb-grid two">${numBox(`${kg(done)} kg`, 'avanzados')}${numBox(`${kg(left)} kg`, `faltan para ${kg(target)}`)}</div>
       </div>`;
     }
-    hero.innerHTML = `
-      <div class="bh-main">
-        <span class="bh-value"><span class="bh-num">${formatKg(lastW.peso)}</span><small> kg</small></span>
-        <span class="bh-sub">${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}${formatDateFriendly(lastW.fecha)}</span>
-      </div>
-      ${track}
-      ${lean ? `<div class="bh-comp">
-        <div class="bh-mix" aria-hidden="true"><i style="flex:${round1(100 - lastF.grasa)}"></i><i style="flex:${round1(lastF.grasa)}"></i></div>
-        <p><b>${fmt1(lean)} kg</b><span>masa magra</span></p><p class="end"><b>${fmt1(lastF.grasa)} %</b><span>grasa</span></p>
-      </div>` : ''}
-      ${imc || ffmi ? `<div class="bh-pair">
-        ${imc ? `<div><b>${fmt1(imc)}</b><span>IMC</span></div>` : ''}
-        ${ffmi ? `<div><b>${fmt1(ffmi)}</b><span>FFMI</span></div>` : '<p class="caption">Anota tu % de grasa para ver tu masa magra y tu FFMI.</p>'}
-      </div>` : ''}`;
+    hero.innerHTML = `${blockHead('Peso', `<b class="bh-num">${formatKg(lastW.peso)}</b> kg`)}
+      <p class="bh-sub">${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}${formatDateFriendly(lastW.fecha)}</p>
+      ${track}`;
   }
+  renderBodyComp();
 
   // Gráfico
   document.querySelectorAll('[data-body-chart]').forEach((b) => b.classList.toggle('active', b.dataset.bodyChart === bodyChartMode));
@@ -586,6 +616,7 @@ function initBody(initSettings) {
 
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('btnAddBodyEntry', 'click', () => openBodyEntry(null));
+  on('bodyComp', 'click', (e) => { if (e.target.closest('[data-muscle]')) { haptic('tick'); openMuscleEntry(); } });
   on('btnAllBodyLog', 'click', () => { bodyLogAll = !bodyLogAll; haptic('tick'); renderBody(); });
   on('btnSaveBodyEntry', 'click', saveBodyEntry);
   on('btnDeleteBodyEntry', 'click', deleteBodyEntry);
