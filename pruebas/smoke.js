@@ -319,7 +319,14 @@ const check = (label, cond, extra = '') => {
   ev("exerciseMeta = {}");
   check('hombro posterior con tabla', ev("muscleRank('deltRear').status") === 'no-data');
   check('figura sin hombros viejos', !window.document.querySelector('[data-muscle="hombros"]'));
-  check('figura sin serratos', !window.document.querySelector('#bodyMap [data-muscle="serratos"]') && window.document.querySelectorAll('#bodyMap [data-muscle="oblicuos"]').length === 6);
+  check('serratos dibujados con los oblicuos', !window.document.querySelector('#bodyMap [data-muscle="serratos"]') && window.document.querySelectorAll('#bodyMap [data-muscle="oblicuos"]').length === 14);
+  const partes = () => [...new Set([...window.document.querySelectorAll('#bodyMap .bm-muscle')].map((p) => p.dataset.muscle))].sort().join();
+  const deHombre = partes();
+  const sexoAntes = ev('profile.sex');
+  ev("profile.sex = 'female'; renderMuscles()");
+  check('mujer: figura propia con los mismos músculos', Boolean(window.document.querySelector('#bodyMap .bm-hair')) && partes() === deHombre);
+  ev(`profile.sex = '${sexoAntes}'; renderMuscles()`);
+  check('hombre: vuelve su figura', !window.document.querySelector('#bodyMap .bm-hair'));
   ev("exerciseMeta = { 'Flexiones': { primary: ['pectoral'], secondary: ['triceps', 'serratos'] } }");
   ev("migrateExerciseMeta(exerciseMeta)");
   check('migración quita serratos guardados', JSON.stringify(ev("exerciseMeta['Flexiones'].secondary")) === '["triceps"]');
@@ -335,7 +342,7 @@ const check = (label, cond, extra = '') => {
   ev("switchTab('progreso')");
   await sleep(60);
   check('progreso ya no repite el rango general', !window.document.querySelector('#view-progreso .or-ladder'));
-  check('gemelos en 2 cabezas por pierna', window.document.querySelectorAll('#bodyMap [data-muscle="gemelos"]').length === 4);
+  check('gemelos por los dos lados (2 piezas de frente, 3 de espalda)', window.document.querySelectorAll('#bodyMap [data-muscle="gemelos"]').length === 10);
   check('tríceps en 3 cabezas', window.document.querySelectorAll('#bodyMap [data-muscle="triceps"]').length === 6);
   check('isquios en 3 piezas', window.document.querySelectorAll('#bodyMap [data-muscle="isquios"]').length === 6);
   ev("weekGoal = 2; openStreaks()");

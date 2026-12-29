@@ -862,7 +862,7 @@ function keepWheel(slabs, r, o) {
   }
   const html = routines.map((x) => slabMainHtml(x, o.next));
   const room = slabRoom(slabs);
-  const key = JSON.stringify([room, routines.map((x) => [x.id, x.name, x.items.map((it) => it.name)]), html, width, o.vis, o.rest]);
+  const key = JSON.stringify([room, profile.sex, routines.map((x) => [x.id, x.name, x.items.map((it) => it.name)]), html, width, o.vis, o.rest]);
   if (!slabRow || slabRow.key !== key || slabRow.current() !== r.id) {
     slabRow = slabWheel(stage, routines.slice(routines.indexOf(r)).concat(routines.slice(0, routines.indexOf(r))), { ...o, width, room });
     slabRow.key = key;

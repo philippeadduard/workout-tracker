@@ -14,7 +14,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 ## Sus gustos
 
 - Estilo gamer tipo Apex, oscuro, cohesivo y fácil de leer. Cada cosa en un solo lugar, ordenada, sin repetir. Nada de personajes con derechos.
-- La figura humana ya está aprobada: no cambiar proporciones, sin serratos, sin dedos en los pies, "Abdominales" y "Espalda baja" separados.
+- Las dos figuras, hombre y mujer, ya están aprobadas (v3.7, retocadas músculo por músculo con él): afiladas, angulares y planas, sin metal ni brillo. No cambiar proporciones ni piezas; seis abdominales, tres serratos que van con los oblicuos, sin dedos en los pies, "Abdominales" y "Espalda baja" separados. La app muestra la del sexo del perfil (sin sexo, el hombre). Salen de las mismas piezas (`build` en `bodymap.js`): un cambio en una suele mover la otra, revisar las dos.
 - Equipo: barra, mancuernas, press banca, polea, TRX y peso corporal. No proponer ejercicios con otro equipo.
 - Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series. No cambiar sus ejercicios (la polea no entra en ellas).
 - Todo ejercicio del catálogo tiene rango: con tabla propia o, si no hay, aproximado en `LIKE` (`standards.js`).
@@ -41,7 +41,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos y el resto va en grises.
 - Animaciones: `motion`, `countUp`, `growBar` y `enterMotion` (`app.js`); el cambio de rutina es `slabWheel` (`training.js`): siempre dibujado en `#slabStage`, y al mover solo cambian `transform` y `opacity` (crear o recortar capas ahí deja cuadros negros en el teléfono). Cortas, y ninguna con `prefers-reduced-motion`. Las pruebas corren sin animación; para verlas, `App(..., motion=True)`.
 - Datos en IndexedDB `wt_db_v1`. Nunca romper los datos guardados al actualizar.
-- Logo: `www/icon.svg` es el original; `logo/res` tiene las imágenes para Android y `patch-android.mjs` las copia.
+- Logo: sale de la figura del hombre con `python3 scripts/logo.py`, que reescribe `www/icon*` y `logo/res` (imágenes para Android, que copia `patch-android.mjs`).
 - `android/` no está en el repo: lo genera Capacitor y lo ajusta `scripts/patch-android.mjs`.
 
 ## No tocar sin hablarlo

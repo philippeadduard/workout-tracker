@@ -546,6 +546,7 @@ body.keyboard-open .views-container { padding-bottom: 24px; }
 .bm-outline * { fill: var(--map-body); stroke: var(--map-edge); stroke-width: 3.2; stroke-linejoin: round; }
 .bm-silhouette { pointer-events: none; }
 .bm-facet * { fill: color-mix(in srgb, var(--map-idle) 40%, var(--map-body)); stroke: var(--bg); stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
+.bm-hair * { fill: color-mix(in srgb, var(--map-edge) 42%, var(--map-body)); stroke: var(--bg); stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
 .bm-label { fill: var(--muted); font: 500 17px var(--font-ui); }
 .bm-muscle {
   fill: var(--map-idle);

@@ -354,6 +354,7 @@ function bindRankProfilePrompt(root, onDone) {
     if (!sex) return showToast('Elige hombre o mujer', 'error');
     if (peso === null || peso < 25 || peso > 350) return showToast('Anota tu peso en kg', 'error');
     profile.sex = sex;
+    quickSex = '';   // si después lo cambia en Mis datos, este no debe volver
     await saveProfile();
     await setTodayWeight(peso);
     haptic('success');

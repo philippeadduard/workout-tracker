@@ -12,6 +12,15 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.7.0
+
+- **Personaje redibujado**: el mismo cuerpo afilado de siempre, con más definición. Hombros con contorno propio, trapecio en dos mitades que se une a la cabeza en V, abdomen de seis bloques, serratos, antebrazos, bíceps y gemelos nuevos, y codos y pies con forma.
+- **Más músculos a la vista**: de frente ahora también se ven los gemelos, el dorsal y el costado de la cadera (glúteo medio).
+- **Personaje mujer**: mismo estilo y mismos músculos, con cuerpo propio. La app muestra el hombre o la mujer según el sexo del perfil.
+- **Logo actualizado** con el personaje nuevo.
+- El formulario corto de los rangos ya no puede devolver el sexo anterior si lo cambias después en Mis datos.
+- Los dibujos chicos de cada músculo usan la figura nueva; los del torso incluyen los hombros.
+
 ## Novedades de la v3.6.0
 
 - **Gráficos nuevos:** kilos a la izquierda, el día de cada sesión abajo y el valor sobre los puntos. Muestran la meta del próximo rango.
