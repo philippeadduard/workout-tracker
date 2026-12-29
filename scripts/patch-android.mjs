@@ -127,6 +127,16 @@ if (fs.existsSync(manifestPath)) {
 
     // Health Connect: solo leer pasos, peso y % de grasa (scripts/HealthBridge.java). Android exige además una
     // pantalla que explique el permiso; sin ella, ni siquiera lo pregunta.
+    if (!manifest.includes('cl.adduard.workoutsamsung')) {
+      // Para saber si está la app acompañante (scripts/BodyBridge.java)
+      manifest = manifest.replace(/<application\b/, `<queries>
+        <package android:name="cl.adduard.workoutsamsung" />
+    </queries>
+
+    <application`);
+      changed = true;
+    }
+
     if (!manifest.includes('health.READ_STEPS')) {
       manifest = manifest
         .replace(/<application\b/, `<uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -447,6 +457,21 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public boolean bodyApp() {
+            return BodyBridge.installed(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void bodyRead() {
+            BodyBridge.read(MainActivity.this, MainActivity.this::sendHealth);
+        }
+
+        @JavascriptInterface
+        public void bodyOpen() {
+            runOnUiThread(() -> BodyBridge.open(MainActivity.this));
+        }
+
+        @JavascriptInterface
         public void healthConnect() {
             if (Build.VERSION.SDK_INT < 34) return;
             runOnUiThread(() -> requestPermissions(HealthBridge.ALL, HEALTH_REQUEST));
@@ -486,8 +511,10 @@ public class MainActivity extends BridgeActivity {
 }
 `;
       fs.writeFileSync(mainActivityPath, patchedJava, 'utf8');
-      const healthJava = fs.readFileSync(path.join('scripts', 'HealthBridge.java'), 'utf8').replace('package __PKG__;', pkgLine);
-      fs.writeFileSync(path.join(path.dirname(mainActivityPath), 'HealthBridge.java'), healthJava, 'utf8');
+      for (const file of ['HealthBridge.java', 'BodyBridge.java']) {
+        const java = fs.readFileSync(path.join('scripts', file), 'utf8').replace('package __PKG__;', pkgLine);
+        fs.writeFileSync(path.join(path.dirname(mainActivityPath), file), java, 'utf8');
+      }
       console.log(`MainActivity.java parchado con AndroidNative bridge (${mainActivityPath}).`);
     } else {
       console.warn('WARN: MainActivity.java no extiende BridgeActivity; saltando parche nativo.');

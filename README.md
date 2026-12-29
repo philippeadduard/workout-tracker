@@ -12,6 +12,10 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.10.0
+
+- **Músculo directo de Samsung Health**, junto con el peso y la grasa, si está instalada la app acompañante. Sin ella todo sigue igual: Health Connect y el músculo a mano.
+
 ## Novedades de la v3.9.0
 
 - **Comida en bloques:** cada comida muestra sus calorías, sus macros y sus alimentos. Tocar un alimento lo abre; ⋯ tiene lo demás.

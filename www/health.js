@@ -1,19 +1,24 @@
 'use strict';
 
 /**
- * Pasos, peso y % de grasa desde Samsung Health, por Health Connect (Android 14 o superior). La app solo lee.
+ * Dos caminos hacia Samsung Health, y la app solo lee:
+ * - Health Connect (Android 14 o superior): pasos, peso y % de grasa.
+ * - La app acompañante privada (scripts/BodyBridge.java), si está instalada: peso, grasa y músculo directo.
+ *   Mientras responda, el peso y la grasa de Health Connect no se usan; los pasos sí.
  * El lado de Android está en scripts/HealthBridge.java y responde en window.wtHealth.
  * El peso y la grasa entran a tus mediciones (body_log), marcados en `hc`; lo que anotas a mano siempre manda.
  */
 
 const HEALTH_DAYS = 30;      // Health Connect no deja leer más atrás de 30 días antes de conectarte
-let health = { on: false, at: 0, steps: {}, skip: [] };
+let health = { on: false, at: 0, steps: {}, skip: [], direct: '', directAt: 0, directError: '' };   // direct: último estado de la app acompañante
 let healthTried = 0;
 let healthAsked = false;     // true mientras respondes la pregunta de Android
 
 const healthBridge = () => (window.AndroidNative && typeof window.AndroidNative.healthStatus === 'function' ? window.AndroidNative : null);
 const healthStatus = () => { try { return healthBridge() ? healthBridge().healthStatus() : 'no'; } catch { return 'no'; } };
 const healthReady = () => health.on && ['ok', 'part'].includes(healthStatus());
+const bodyApp = () => { try { return Boolean(healthBridge()?.bodyApp?.()); } catch { return false; } };
+const directOn = () => health.direct === 'ok' && bodyApp();
 const saveHealth = () => window.WTDB.setSetting('health', health);
 const healthApp = (pkg) => (!pkg || pkg === 'com.sec.android.app.shealth' ? 'Samsung Health' : 'Health Connect');
 
@@ -43,9 +48,11 @@ async function disconnectHealth() {
 
 /** Pide los datos. Solo, a lo más una vez por minuto. */
 function syncHealth(force = false) {
-  if (!healthReady() || (!force && Date.now() - healthTried < 60000)) return;
+  const app = bodyApp();
+  if (!(app || healthReady()) || (!force && Date.now() - healthTried < 60000)) return;
   healthTried = Date.now();
-  healthBridge().healthRead(HEALTH_DAYS);
+  if (app) healthBridge().bodyRead();
+  if (healthReady()) healthBridge().healthRead(HEALTH_DAYS);
 }
 
 /** Lo que responde Android: el permiso, o los datos. */
@@ -65,7 +72,9 @@ window.wtHealth = async (msg) => {
     await turnHealthOn();
     return;
   }
+  if (msg.body) { await takeDirect(msg.body); return; }
   if (!health.on) return;
+  if (directOn()) msg = { ...msg, weights: undefined, fats: undefined };
   if (Array.isArray(msg.steps)) {
     health.steps = Object.fromEntries(msg.steps.filter((s) => normalizeDate(s.d) && s.n > 0).map((s) => [s.d, Math.round(s.n)]));
   }
@@ -80,7 +89,21 @@ window.wtHealth = async (msg) => {
   if (activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
 };
 
-const HEALTH_FIELDS = { peso: [25, 350], grasa: [3, 70] };
+/** Lo que responde la app acompañante. */
+async function takeDirect({ state, data }) {
+  let list = [];
+  if (state === 'ok') { try { list = JSON.parse(data); } catch { state = 'error'; data = 'Respuesta ilegible'; } }
+  health.direct = state;
+  health.directError = state === 'error' ? String(data || '') : '';
+  if (state === 'ok') health.directAt = Date.now();
+  await saveHealth();
+  const pick = (field) => list.filter((r) => Number.isFinite(r[field])).map((r) => ({ t: r.t, v: r[field], app: 'com.sec.android.app.shealth' }));
+  const fresh = state === 'ok' ? await takeBody({ weights: pick('peso'), fats: pick('grasa'), muscles: pick('musculo') }) : '';
+  if (fresh) showToast(`Samsung Health: ${fresh}`);
+  if (activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
+}
+
+const HEALTH_FIELDS = { peso: [25, 350], grasa: [3, 70], musculo: [8, 120] };
 const lastFrom = (field) => bodyLog.filter((e) => (e.hc || []).includes(field) && Number.isFinite(e[field])).sort(newestFirst)[0] || null;
 
 /**
@@ -88,9 +111,9 @@ const lastFrom = (field) => bodyLog.filter((e) => (e.hc || []).includes(field) &
  * `e.hc` dice qué datos de esa medición llegaron solos. Devuelve lo que cambió de tus datos actuales.
  */
 async function takeBody(msg) {
-  const before = { peso: currentBodyweight(), grasa: latestWith('grasa')?.grasa };
+  const before = { peso: currentBodyweight(), grasa: latestWith('grasa')?.grasa, musculo: latestWith('musculo')?.musculo };
   let changed = false;
-  for (const [field, list] of [['peso', msg.weights], ['grasa', msg.fats]]) {
+  for (const [field, list] of [['peso', msg.weights], ['grasa', msg.fats], ['musculo', msg.muscles]]) {
     const [min, max] = HEALTH_FIELDS[field];
     const days = new Map();
     for (const r of Array.isArray(list) ? list : []) {
@@ -114,7 +137,8 @@ async function takeBody(msg) {
   await saveBodyLog();
   const peso = currentBodyweight();
   const fat = latestWith('grasa')?.grasa;
-  return [peso !== before.peso && `${formatKg(peso)} kg`, fat !== before.grasa && `${fmt1(fat)} % de grasa`].filter(Boolean).join(', ');
+  const muscle = latestWith('musculo')?.musculo;
+  return [peso !== before.peso && `${formatKg(peso)} kg`, muscle !== before.musculo && `${fmt1(muscle)} kg de músculo`, fat !== before.grasa && `${fmt1(fat)} % de grasa`].filter(Boolean).join(', ');
 }
 
 /** Si borras una medición que vino de Samsung Health, ese día no vuelve a entrar. */
@@ -157,11 +181,18 @@ function renderHealthRow() {
   if (!healthBridge()) return;
   const st = healthStatus();
   const on = healthReady();
-  document.getElementById('pfSaludSub').textContent = on ? `Conectado, ${healthAgo()}` : st === 'no' ? 'Necesita Android 14' : health.on ? 'Falta el permiso' : 'Trae tu peso, grasa y pasos';
+  const app = bodyApp();
+  document.getElementById('pfSaludSub').textContent = app && health.direct === 'ok' ? 'Conectado directo' : app && health.direct ? 'Falta conectar el músculo' : on ? `Conectado, ${healthAgo()}` : st === 'no' ? 'Necesita Android 14' : health.on ? 'Falta el permiso' : 'Trae tu peso, grasa y pasos';
   const lastW = lastFrom('peso');
   const lastF = lastFrom('grasa');
   const missing = on && health.at ? [!Object.keys(health.steps).length && 'pasos', !lastW && 'peso', !lastF && '% de grasa'].filter(Boolean) : [];
-  document.getElementById('pfSaludBody').innerHTML = st === 'no'
+  const lastM = lastFrom('musculo');
+  const direct = !app ? '' : `<div class="st-direct"><p class="form-label">Directo de Samsung Health</p>
+    ${health.direct === 'ok' ? `<div class="st-now"><p><span>Músculo</span><b>${lastM ? `${fmt1(lastM.musculo)} kg` : 'Sin datos'}</b></p><p><span>Grasa</span><b>${lastF ? `${fmt1(lastF.grasa)} %` : 'Sin datos'}</b></p><p><span>Peso</span><b>${lastW ? `${formatKg(lastW.peso)} kg` : 'Sin datos'}</b></p></div>`
+    : `<p class="caption">${health.direct === 'error' ? escapeHtml(health.directError || 'No respondió') : 'Abre la app acompañante y toca Conectar.'}</p>`}
+    <div class="grid-2"><button type="button" class="btn btn-secondary" data-health="app">Abrir Workout Samsung</button><button type="button" class="btn btn-secondary" data-health="sync">Actualizar</button></div></div>
+    <p class="form-label">Health Connect</p>`;
+  document.getElementById('pfSaludBody').innerHTML = direct + (st === 'no'
     ? '<p class="caption">Tu versión de Android no tiene Health Connect, que es por donde Samsung Health comparte los datos.</p>'
     : on ? `
       <p class="caption">Al abrir la app se leen tu peso, tu % de grasa y tus pasos. Lo que anotas a mano siempre manda sobre lo que llega ese día. Tus datos no salen del teléfono.</p>
@@ -175,7 +206,7 @@ function renderHealthRow() {
       <div class="stack">
         <button type="button" class="btn btn-primary btn-full" data-health="on">Conectar</button>
         ${health.denied ? '<button type="button" class="btn btn-secondary btn-full" data-health="settings">Dar el permiso en los ajustes</button>' : ''}
-      </div>`;
+      </div>`);
 }
 
 function initHealth(initSettings) {
@@ -190,6 +221,7 @@ function initHealth(initSettings) {
     if (act === 'on') connectHealth();
     else if (act === 'off') disconnectHealth();
     else if (act === 'settings') healthBridge().healthSettings();
+    else if (act === 'app') healthBridge().bodyOpen();
     else { haptic('tick'); syncHealth(true); }
   });
   if (!healthBridge()) return;

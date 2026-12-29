@@ -5,6 +5,7 @@ import { PKG, sh, sleep, connect, ev, back, until, untilNative, tapEl, foregroun
 for (const p of ['READ_STEPS', 'READ_WEIGHT', 'READ_BODY_FAT']) sh(`pm revoke ${PKG} android.permission.health.${p}`);
 sh(`am force-stop ${PKG}`); await sleep(1000); await launch(); await connect(); await sleep(3000);
 check('Android ofrece Health Connect', (await ev('AndroidNative.healthStatus()')) === 'ask', await ev('AndroidNative.healthStatus()'));
+check('sin app acompañante no la ofrece', (await ev('AndroidNative.bodyApp()')) === false);
 await ev("openPerfilSection('pfSalud')"); await sleep(900); shot('40-salud');
 await tapEl('[data-health="on"]', 4000); shot('41-permiso');
 const top = sh('dumpsys activity activities').split('\n').filter((l) => /ResumedActivity|mFocusedApp/.test(l)).join(' ');

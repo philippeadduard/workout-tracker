@@ -130,8 +130,14 @@ a.check('un valor por día, sin pisar lo tuyo', ev("JSON.stringify(bodyLog.map((
 ev("skipHealthDay(bodyLog[1]); bodyLog=bodyLog.slice(0,1)"); ev(W); a.wait(200); a.check('lo borrado no vuelve', ev('bodyLog.length')==1)
 ev("switchTab('cuerpo')"); a.wait(200); a.check('pasos en Peso', '5.000' in P.inner_text('#bodySteps') and '7.000' in P.inner_text('#bodySteps'), P.inner_text('#bodySteps'))
 a.check('pide el músculo de la medición nueva', ev("(() => { bodyLog.push({id:'mu',fecha:shiftISO(todayISO(),-9),peso:80,grasa:22,musculo:36,cintura:null,createdAt:1}); renderBody(); return document.getElementById('bodyComp').innerText; })()").count('Anota tu músculo')==1 and '45' in P.inner_text('#bodyComp .mc-kcal'), P.inner_text('#bodyComp')); ev("bodyLog.pop()")
+ev("() => { AndroidNative.bodyApp=()=>true; AndroidNative.bodyRead=()=>{window.directo=(window.directo||0)+1}; AndroidNative.bodyOpen=()=>{}; syncHealth(true); renderHealthRow(); }"); a.check('pregunta a la app acompañante', ev('directo')==1 and 'Workout Samsung' in P.text_content('#pfSaludBody'))
+D="(async () => { const t=(d)=>new Date(shiftISO(todayISO(),d)+'T00:00:00').getTime(); await wtHealth({body:{state:'ok',data:JSON.stringify([{t:t(0),peso:79,grasa:21,musculo:35.2},{t:t(-2),peso:80.5,musculo:34.96},{t:t(-60),grasa:23}])}}); })()"
+ev(D); ev(D); a.wait(200); a.check('llega el músculo directo, sin pisar lo tuyo', ev("JSON.stringify([bodyLog.length,bodyLog[0].peso,bodyLog[0].musculo,latestWith('musculo').musculo,bodyLog.filter((e)=>e.musculo===35).length])")=='[3,80,35.2,35.2,1]', ev("JSON.stringify(bodyLog)"))
+ev("(async () => { await wtHealth({steps:[{d:todayISO(),n:5100}],weights:[],fats:[{t:new Date(shiftISO(todayISO(),-1)+'T08:00:00').getTime(),v:30}]}); })()"); a.wait(150); a.check('con lo directo, de Health Connect solo los pasos', ev("bodyLog.length===3 && health.steps[todayISO()]===5100"))
+ev("(async () => { await wtHealth({body:{state:'error',data:'<b>x</b>'}}); renderHealthRow(); })()"); a.wait(150); a.check('error a la vista y sin HTML', '<b>x</b>' in P.text_content('#pfSaludBody') and not ev('directOn()'))
+ev("bodyLog=bodyLog.slice(0,1); switchTab('cuerpo')"); a.wait(200)
 ev("disconnectHealth()"); a.wait(200); a.check('desconectar quita los pasos', P.inner_text('#bodySteps')=='' and ev('bodyLog.length')==1)
-ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); ev("document.getElementById('toast').classList.remove('show')"); a.wait(500)
+ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); health.skip=[]; health.direct=''; await saveHealth(); await saveBodyLog(); switchTab('comida'); })()"); ev("document.getElementById('toast').classList.remove('show')"); a.wait(500)
 
 # --- Bordes: ningún texto pegado a su tarjeta y nada se sale
 CARDS=".mission,.fd-sum,.mc,.pf-goal,.qa-btn,.sp-row"

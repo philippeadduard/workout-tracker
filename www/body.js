@@ -403,7 +403,7 @@ function changeOf(field) {
   return prev ? round1(now[field] - prev[field]) : null;
 }
 
-/** De qué está hecho tu peso. El músculo se anota a mano: Samsung Health lo muestra, pero no lo comparte. */
+/** De qué está hecho tu peso. El músculo se anota a mano, o llega con la app acompañante: por Health Connect no viene. */
 function renderBodyComp() {
   const el = document.getElementById('bodyComp');
   const w = latestWith('peso');
