@@ -1,6 +1,8 @@
 import { PKG, sh, sleep, connect, ev, back, until, untilNative, tapEl, foreground, launch, shot, check, fallas, consola } from './lib.mjs';
 
 // Samsung Health por Health Connect, con el Health Connect de verdad de Android
+// El emulador instala con los permisos dados: se quitan para ver la pregunta
+for (const p of ['READ_STEPS', 'READ_WEIGHT']) sh(`pm revoke ${PKG} android.permission.health.${p}`);
 sh(`am force-stop ${PKG}`); await sleep(1000); await launch(); await connect(); await sleep(3000);
 check('Android ofrece Health Connect', (await ev('AndroidNative.healthStatus()')) === 'ask', await ev('AndroidNative.healthStatus()'));
 await ev("openPerfilSection('pfSalud')"); await sleep(900); shot('40-salud');
