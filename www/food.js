@@ -1197,6 +1197,7 @@ function openFoodForm({ food = null, name = '', brand = '', basis = 'g', values 
   set('foodFormGrams', grams);
   document.getElementById('btnDeleteFood').classList.toggle('hidden', !food || !customFoods.some((x) => x.id === food.id));
   document.getElementById('btnSaveFood').textContent = food ? 'Guardar cambios' : fp || barcode ? 'Crear y elegir cantidad' : 'Crear alimento';
+  resetLabel();
   syncFoodForm();
   openOverlay('sheetFoodForm');
 }
@@ -1780,7 +1781,7 @@ function initFood(initSettings, initLog) {
   on('btnFoodEdit', 'click', () => openFoodForm({ food: fd.food }));
 
   // Crear o editar alimento
-  overlayCloseHooks.sheetFoodForm = () => { ff = null; };
+  overlayCloseHooks.sheetFoodForm = () => { ff = null; resetLabel(); };
   document.querySelectorAll('[data-food-basis]').forEach((b) => b.addEventListener('click', () => {
     ff.basis = b.dataset.foodBasis;
     haptic('tick');

@@ -281,11 +281,108 @@ function openScanner() {
 function stopCamera() {
   if (!scan) return;
   clearTimeout(scan.timer);
+  clearTimeout(scan.refocus);
   if (scan.stream) scan.stream.getTracks().forEach((t) => t.stop());
   scan = null;
   const video = document.getElementById('scanVideo');
   video.srcObject = null;
   document.getElementById('scanScreen').classList.remove('live');
+}
+
+// --- ENFOQUE ---
+
+const REAR = /back|rear|trasera|posterior|environment/i;
+const trackCaps = (track) => { try { return track.getCapabilities ? track.getCapabilities() : {}; } catch { return {}; } };
+const canFocus = (track) => (trackCaps(track).focusMode || []).includes('continuous');
+let goodCamera = '';           // la cámara trasera que sí enfoca, para abrirla directo la próxima vez
+
+const openStream = (video) => navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1920 }, height: { ideal: 1080 }, ...video } });
+
+/** Algunos celulares abren el gran angular, que no enfoca: en ese caso se busca otra cámara trasera que sí. */
+async function openRearCamera() {
+  let stream = null;
+  if (goodCamera) stream = await openStream({ deviceId: { exact: goodCamera } }).catch(() => null);
+  if (stream) return stream;
+  stream = await openStream({ facingMode: { ideal: 'environment' } });
+  const [first] = stream.getVideoTracks();
+  const firstId = first.getSettings ? first.getSettings().deviceId : '';
+  if (canFocus(first) || !(trackCaps(first).focusMode || []).length || !navigator.mediaDevices.enumerateDevices) return stream;
+  const others = (await navigator.mediaDevices.enumerateDevices().catch(() => []))
+    .filter((d) => d.kind === 'videoinput' && d.deviceId && d.deviceId !== firstId && REAR.test(d.label));
+  if (!others.length) return stream;
+  stream.getTracks().forEach((t) => t.stop());          // Android no deja dos cámaras abiertas a la vez
+  for (const d of others) {
+    const next = await openStream({ deviceId: { exact: d.deviceId } }).catch(() => null);
+    if (next && canFocus(next.getVideoTracks()[0])) {
+      goodCamera = d.deviceId;
+      return next;
+    }
+    if (next) next.getTracks().forEach((t) => t.stop());
+  }
+  return openStream({ facingMode: { ideal: 'environment' } });
+}
+
+/** Enfoca en un punto de la imagen (0 a 1) y después vuelve al enfoque continuo. */
+async function focusAt(x = 0.5, y = 0.42) {
+  const mine = scan;
+  if (!mine || !mine.track) return;
+  const modes = trackCaps(mine.track).focusMode || [];
+  if (!modes.length) return;
+  const set = (c) => mine.track.applyConstraints({ advanced: [c] }).catch(() => {});
+  clearTimeout(mine.refocus);
+  if (modes.includes('single-shot')) await set({ focusMode: 'single-shot', pointsOfInterest: [{ x, y }] });
+  else if (modes.includes('continuous')) await set({ focusMode: 'continuous', pointsOfInterest: [{ x, y }] });
+  if (scan === mine && modes.includes('continuous') && modes.includes('single-shot')) {
+    mine.refocus = setTimeout(() => { if (scan === mine) set({ focusMode: 'continuous' }); }, 1800);
+  }
+}
+
+function tapToFocus(e) {
+  const video = document.getElementById('scanVideo');
+  if (!scan || !video.videoWidth) return;
+  scan.nudged = Date.now() + 3000;       // el enfoque automático espera: manda el toque
+  // La imagen llena la pantalla recortada: se pasa el toque a su lugar en la imagen completa
+  const box = video.getBoundingClientRect();
+  const k = Math.max(box.width / video.videoWidth, box.height / video.videoHeight);
+  const part = (at, size, full) => Math.max(0, Math.min(1, 0.5 + (at - size / 2) / (full * k)));
+  focusAt(part(e.clientX - box.left, box.width, video.videoWidth), part(e.clientY - box.top, box.height, video.videoHeight));
+  const ring = document.getElementById('scanRing');
+  ring.style.left = `${e.clientX}px`;
+  ring.style.top = `${e.clientY}px`;
+  motion(ring, [{ opacity: 1, transform: 'translate(-50%, -50%) scale(1.35)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.3 }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1)' }], { duration: 900, easing: 'ease-out' });
+  haptic('light');
+}
+
+/** Plan B: una foto con la cámara del teléfono, que enfoca mejor que cualquier vista en vivo. */
+async function scanFromPhoto(file) {
+  stopCamera();
+  const screen = document.getElementById('scanScreen');
+  screen.classList.add('no-camera');
+  setScanStatus('Leyendo la foto…');
+  const url = URL.createObjectURL(file);
+  let code = '';
+  try {
+    const img = new Image();
+    img.src = url;
+    await Promise.all([img.decode(), loadZXing()]);
+    for (const side of [1600, 2600, 900]) {
+      const px = photoPixels(img, side);
+      code = await readFrame(px);
+      if (code) break;
+    }
+  } catch (err) {
+    console.warn('Foto del código:', err);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  if (screen.classList.contains('hidden')) return;
+  if (code) {
+    haptic('success');
+    resolveBarcode(code);
+    return;
+  }
+  haptic('error');
+  setScanStatus('No encontré el código en la foto. Prueba otra vez de frente, o escribe el número.', 'warn');
 }
 
 async function startCamera() {
@@ -305,10 +402,7 @@ async function startCamera() {
 
   const reader = loadZXing();
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-    });
+    const stream = await openRearCamera();
     // Si se cerró la pantalla mientras Android pedía el permiso, no dejar la cámara prendida
     if (scan !== mine) {
       stream.getTracks().forEach((t) => t.stop());
@@ -332,8 +426,8 @@ async function startCamera() {
     torch.classList.toggle('hidden', !caps.torch);
     const adv = [];
     if (caps.focusMode && caps.focusMode.includes('continuous')) adv.push({ focusMode: 'continuous' });
-    // Un poco de acercamiento: el código se lee desde más lejos, donde los celulares sí enfocan
-    if (caps.zoom && caps.zoom.max >= 1.6) adv.push({ zoom: 1.6 });
+    // Con acercamiento el código se lee desde más lejos, que es donde los celulares sí enfocan
+    if (caps.zoom && caps.zoom.max >= 1.6) adv.push({ zoom: Math.min(2, caps.zoom.max) });
     if (adv.length) await mine.track.applyConstraints({ advanced: adv });
   } catch {}
 
@@ -345,12 +439,20 @@ async function startCamera() {
     return;
   }
   if (scan !== mine) return;
-  setScanStatus('Apunta al código de barras');
+  setScanStatus('Apunta al código, a unos 20 cm');
+  const started = Date.now();
+  mine.nudged = started;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   const tick = async () => {
     if (scan !== mine) return;
+    // Si no lee, vuelve a enfocar el centro cada 3 segundos y explica qué hacer
+    if (Date.now() - mine.nudged > 3000 && !mine.count) {
+      mine.nudged = Date.now();
+      focusAt();
+      if (mine.nudged - started > 5000) setScanStatus('¿Se ve borroso? Aléjalo un poco y toca la pantalla para enfocar');
+    }
     const vw = video.videoWidth;
     const vh = video.videoHeight;
     if (vw && vh && video.readyState >= 2) {
@@ -432,8 +534,8 @@ async function resolveBarcode(code) {
     note: internal
       ? 'Ese código es interno del supermercado (cecinas, carnes y pan por peso) y cambia con cada paquete. Búscalo por nombre o créalo con la etiqueta.'
       : res.status === 'incomplete'
-        ? 'Open Food Facts conoce este producto, pero sin su tabla nutricional. Cópiala de la etiqueta y la próxima vez se reconoce solo.'
-        : `El código ${code} no está en Open Food Facts. Créalo una vez con la etiqueta y la próxima vez se reconoce solo.`
+        ? 'Open Food Facts conoce este producto, pero sin su tabla nutricional. Sácale una foto a la tabla y la próxima vez se reconoce solo.'
+        : `El código ${code} no está en Open Food Facts. Sácale una foto a la tabla y la próxima vez se reconoce solo.`
   });
 }
 
@@ -449,11 +551,23 @@ function submitManualCode() {
 }
 
 function initScan() {
+  initLabel();
   overlayCloseHooks.scanScreen = stopCamera;
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('btnScanPicker', 'click', openScanner);
   on('btnScanClose', 'click', () => closeOverlay('scanScreen'));
   on('btnScanTorch', 'click', toggleTorch);
+  on('scanVideo', 'click', tapToFocus);
+  on('btnScanPhoto', 'click', () => {
+    stopCamera();                        // la cámara del teléfono no abre si esta la tiene tomada
+    document.getElementById('inputScan').click();
+  });
+  on('inputScan', 'cancel', () => { if (!scan && overlayStack.at(-1) === 'scanScreen') startCamera(); });
+  on('inputScan', 'change', (e) => {
+    const [file] = e.target.files;
+    e.target.value = '';
+    if (file) scanFromPhoto(file);
+  });
   on('btnScanCode', 'click', submitManualCode);
   on('scanCode', 'keydown', (e) => { if (e.key === 'Enter') submitManualCode(); });
   // Con la app en segundo plano la cámara se suelta y al volver se abre de nuevo

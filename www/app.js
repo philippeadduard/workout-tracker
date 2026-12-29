@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.4.0';
+const APP_VERSION = '3.5.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -14,9 +14,7 @@ const STALE_DATE_MS = 3 * 60 * 60 * 1000;
 // Días sin respaldo antes de mostrar un recordatorio.
 const BACKUP_REMINDER_DAYS = 14;
 
-const INITIAL_SEED = [
-  { id: 'seed-1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 }
-];
+const INITIAL_SEED = [];        // quien instala parte de cero
 
 // Cuatro pestañas abajo y el botón + al centro. Hoy (id `comida`) es el inicio: lo del día de un
 // vistazo. `parent` es la pestaña a la que pertenece una pantalla: Progreso reparte las suyas con

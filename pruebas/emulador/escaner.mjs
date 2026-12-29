@@ -17,7 +17,7 @@ check('Android pregunta por la cámara', Boolean(m), m ? m[1] : x.slice(0, 200))
 if (m) sh(`input tap ${(+m[2] + +m[4]) >> 1} ${(+m[3] + +m[5]) >> 1}`);
 check('se ve la cámara', await until("Boolean(scan && scan.stream) && document.getElementById('scanVideo').videoWidth > 0", 20000), await ev("(() => { const v = document.getElementById('scanVideo'); return v.videoWidth + 'x' + v.videoHeight + ' ' + document.getElementById('scanStatus').textContent; })()"));
 await sleep(2500); shot('21-camara');
-check('el lector queda buscando', (await ev("document.getElementById('scanStatus').textContent")) === 'Apunta al código de barras' && (await ev('Boolean(scan)')));
+check('el lector queda buscando', /Apunta al código|borroso/.test(await ev("document.getElementById('scanStatus').textContent")) && (await ev('Boolean(scan)')));
 
 // El lector dentro del WebView de Android
 const jpg = fs.readFileSync(new URL('./codigo.b64', import.meta.url), 'utf8').trim();

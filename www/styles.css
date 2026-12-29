@@ -3078,3 +3078,18 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .install-steps li::before { content: counter(paso); flex: none; font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; line-height: 1; color: var(--accent); }
 .install-steps svg { vertical-align: -4px; }
 #btnInstallOk { margin-top: 14px; }
+
+/* Foto de la tabla nutricional */
+.label-btn { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.label-btn svg { color: var(--food); flex: none; }
+.label-shot { margin: 10px 0 0; height: 170px; overflow: hidden; background: #000; }
+.label-shot.big { height: auto; }
+.label-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.label-status { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--line-strong); background: var(--surface-2); color: var(--text); font-size: 0.95rem; }
+.label-status.ok { border-color: var(--food); }
+.label-status.warn { border-color: var(--gold); }
+
+/* Enfoque del escáner */
+.scan-frame, .scan-ring { pointer-events: none; }
+.scan-ring { position: absolute; left: 50%; top: 42%; width: 76px; height: 76px; border: 2px solid var(--gold); opacity: 0; transform: translate(-50%, -50%); }
+.scan-bottom .label-btn { margin-top: 0; }

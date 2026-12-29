@@ -45,6 +45,16 @@ function downloaded(reg) {
   }));
 }
 
+/** Después del primer uso, el lector de etiquetas queda en el teléfono (mismo nombre que en sw.js). */
+async function keepReader() {
+  if (!isWeb() || !window.caches) return;
+  const box = await caches.open('lector-1');
+  for (const f of ['lector.js', 'ort-wasm.wasm', 'zonas.onnx', 'letras.onnx']) {
+    const url = new URL(`vendor/ocr/${f}`, document.baseURI).href;
+    if (!(await box.match(url))) await box.add(url);
+  }
+}
+
 async function checkWebUpdate() {
   const el = document.getElementById('updateStatus');
   el.classList.remove('hidden');

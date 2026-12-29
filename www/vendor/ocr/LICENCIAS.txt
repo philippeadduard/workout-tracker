@@ -1,0 +1,6 @@
+zonas.onnx, letras.onnx: modelos PP-OCRv6 (det small, rec small) de PaddleOCR, Copyright (c) PaddlePaddle Authors,
+convertidos a ONNX por RapidOCR, Copyright (c) RapidAI. Licencia Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Cambio: letras.onnx solo conserva las letras, números y signos del español.
+
+ort-wasm.wasm y parte de lector.js: ONNX Runtime Web 1.31.1, Copyright (c) Microsoft Corporation.
+Licencia MIT: https://github.com/microsoft/onnxruntime/blob/main/LICENSE

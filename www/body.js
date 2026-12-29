@@ -295,7 +295,7 @@ function rankLadderHtml(muscleId) {
     ${lifts.length > 1 ? `<div class="chip-grid ladder-lifts">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : `<p class="ladder-lift-one">${escapeHtml(STD().LIFTS[liftId].name)}</p>`}
     ${STD().LIFTS[liftId].near ? '<p class="caption ladder-db">Meta aproximada: no hay tabla de este ejercicio, se calcula con la de uno parecido.</p>' : ''}
     ${STD().LIFTS[liftId].dumbbell ? '<p class="caption ladder-db">Kilos de una mancuerna, no la suma de las dos. Anótalo igual en tus series.</p>' : ''}
-    ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="rep-pick" role="group" aria-label="Repeticiones de la meta">
+    ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang || STD().LIFTS[liftId].load ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="rep-pick" role="group" aria-label="Repeticiones de la meta">
       <span>Peso para hacer</span>
       <button type="button" data-ladder-step="-1" aria-label="Una rep menos"${goalReps() <= 1 ? ' disabled' : ''}>−</button>
       <b aria-live="polite">${goalReps()} ${goalReps() === 1 ? 'rep' : 'reps'}</b>

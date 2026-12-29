@@ -148,6 +148,7 @@
 
     // v2.7.1. Con reps: true la tabla es de repeticiones sin peso, no de kilos ("menos de 1" va como 0.5).
     // hang: el cuerpo entero es la carga, así que el lastre se convierte a repeticiones.
+    // load: en las flexiones las manos cargan solo esa parte del cuerpo; el lastre se convierte igual.
     pullUps: {
       name: 'Dominadas',
       reps: true, hang: true,
@@ -168,13 +169,13 @@
     },
     pushUps: {
       name: 'Flexiones',
-      reps: true,
+      reps: true, load: 0.64,
       male: M([[50, 1, 18, 42, 70, 102], [60, 4, 19, 41, 67, 95], [70, 5, 20, 40, 64, 89], [80, 6, 20, 38, 60, 84], [90, 6, 19, 37, 57, 79], [100, 6, 19, 35, 54, 74], [110, 6, 18, 34, 51, 70], [120, 6, 17, 32, 49, 67], [140, 6, 16, 29, 44, 60]]),
       female: M([[40, 0.5, 5, 19, 36, 55], [50, 0.5, 7, 19, 34, 51], [60, 0.5, 7, 18, 32, 47], [70, 0.5, 7, 17, 30, 43], [80, 0.5, 7, 16, 28, 40], [90, 0.5, 6, 15, 26, 37], [100, 0.5, 6, 14, 24, 34], [110, 0.5, 5, 12, 22, 32], [120, 0.5, 4, 11, 20, 30]])
     },
     diamond: {
       name: 'Flexiones Diamante',
-      reps: true,
+      reps: true, load: 0.64,
       male: M([[50, 0.5, 8, 22, 40, 59], [60, 0.5, 10, 24, 40, 57], [70, 1, 11, 24, 39, 55], [80, 2, 11, 24, 37, 52], [90, 3, 12, 23, 36, 50], [100, 4, 11, 22, 34, 47], [110, 4, 11, 21, 33, 45], [120, 4, 11, 21, 31, 43], [140, 3, 10, 19, 29, 39]]),
       female: M([[40, 0.5, 0.5, 9, 20, 33], [50, 0.5, 4, 12, 22, 33], [60, 0.5, 5, 13, 23, 33], [70, 0.5, 6, 13, 22, 32], [80, 0.5, 7, 13, 22, 30], [90, 0.5, 7, 13, 21, 29], [100, 0.5, 7, 12, 20, 27], [110, 0.5, 6, 12, 19, 26], [120, 0.5, 6, 11, 18, 25]])
     },
@@ -445,13 +446,13 @@
     },
     inclinePush: {
       name: 'Flexiones Inclinadas',
-      reps: true,
+      reps: true, load: 0.5,
       male: M([[50, 0.5, 8, 29, 57, 87], [60, 0.5, 10, 31, 56, 83], [70, 0.5, 12, 31, 54, 80], [80, 0.5, 13, 31, 52, 76], [90, 1, 13, 31, 50, 72], [100, 2, 14, 30, 48, 69], [110, 2, 13, 29, 46, 65], [120, 2, 13, 28, 44, 62], [140, 3, 12, 26, 41, 57]]),
       female: M([[40, 0.5, 0.5, 14, 31, 50], [50, 0.5, 4, 16, 32, 49], [60, 0.5, 6, 17, 32, 47], [70, 0.5, 7, 17, 31, 45], [80, 0.5, 7, 17, 29, 42], [90, 0.5, 7, 17, 28, 40], [100, 0.5, 7, 16, 27, 38], [110, 0.5, 7, 15, 25, 36], [120, 0.5, 7, 14, 24, 34]])
     },
     declinePush: {
       name: 'Flexiones Declinadas',
-      reps: true,
+      reps: true, load: 0.72,
       male: M([[50, 0.5, 9, 25, 44, 65], [60, 0.5, 11, 27, 45, 65], [70, 3, 13, 28, 45, 63], [80, 4, 15, 28, 44, 61], [90, 6, 15, 28, 43, 59], [100, 6, 15, 28, 42, 56], [110, 7, 15, 27, 40, 54], [120, 7, 15, 26, 39, 52], [140, 7, 15, 25, 36, 48]]),
       female: M([[40, 0.5, 4, 15, 29, 44], [50, 0.5, 6, 17, 30, 43], [60, 0.5, 8, 17, 29, 41], [70, 0.5, 8, 17, 28, 39], [80, 0.5, 8, 16, 26, 37], [90, 1, 8, 16, 25, 35], [100, 1, 8, 15, 24, 33], [110, 1, 7, 14, 22, 31], [120, 0.5, 7, 13, 21, 29]])
     },
@@ -521,6 +522,8 @@
     const ex = global.WTCatalog.findExercise(name);
     const scale = (rows) => rows.map(([bw, ...v]) => [bw, ...v.map((x) => x / f)]);
     T[nearId(name)] = {
+      // Con mancuernas de apoyo o TRX los kilos no son lastre
+      load: ex.equipment.length === 1 && ex.equipment[0] === 'corporal' ? b.load : undefined,
       name, near: true, reps: b.reps, unit: ex.unit === 's' && b.reps ? 's' : undefined,
       dumbbell: ex.equipment.includes('mancuernas') && !b.reps,
       male: scale(b.male), female: scale(b.female)
@@ -636,6 +639,11 @@
     if (T[liftId].hang && kg > 0 && bw) {
       const rm = oneRm(bw + kg, reps);
       if (rm !== null) return Math.max(reps, Math.floor(37 - (36 * bw) / rm));
+    }
+    if (T[liftId].load && kg > 0 && bw) {
+      // La misma cuenta de Brzycki, despejada: 20 con 10 kg encima equivalen a más de 20 sin nada
+      const own = T[liftId].load * bw;
+      return Math.floor(reps + Math.max(1, 37 - reps) * (kg / (own + kg)));
     }
     return reps;
   }

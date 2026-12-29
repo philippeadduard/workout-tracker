@@ -1,4 +1,5 @@
 import { PKG, sh, sleep, connect, ev, back, until, tapEl, webviewOrigin, launch, shot, check, fallas, consola } from './lib.mjs';
+import { readFileSync } from 'node:fs';
 // v2.5: las pantallas nuevas en el WebView de Android, con datos de ejemplo
 sh(`am force-stop ${PKG}`); await sleep(800); await launch(); await connect(); await sleep(3000); webviewOrigin();
 await ev(`(async () => {
@@ -25,5 +26,10 @@ const kb = () => sh('dumpsys input_method').includes('mInputShown=true'); const 
 await tapEl('#sessionExercises input', 1800); check('escribiendo una serie, la barra de abajo se esconde', kb() && !(await ev(barra2)), await ev("innerHeight + ' ' + document.body.className")); shot('52b-sesion-teclado');
 await back(1200); check('al bajar el teclado vuelve', !kb() && (await ev(barra2)) && (await ev('activeTab')) === 'entrenar');
 await tapEl('.nav-btn[data-tab="comida"]', 700); shot('53-hoy-sesion'); await ev('closeSession()');
+// Foto de la tabla nutricional: el lector entero corriendo en el WebView
+const foto = readFileSync(new URL('../etiqueta.jpg', import.meta.url)).toString('base64');
+await ev(`(() => { window.__et = null; const b = Uint8Array.from(atob('${foto}'), (c) => c.charCodeAt(0)); readLabel(new Blob([b], { type: 'image/jpeg' })).then((r) => { window.__et = r.result ? [r.result.kcal, r.result.p, r.result.c, r.result.f, r.result.basis].join() : 'nada'; }, (e) => { window.__et = 'error ' + e.message; }); })()`);
+for (let i = 0; i < 90 && !(await ev('window.__et')); i++) await sleep(2000);
+const et = await ev('window.__et'); check('lee la foto de la tabla nutricional', et === '367,13.5,58,7.2,g', et);
 const malos = consola.filter((c) => !c.includes('Error injecting safe area CSS')); check('sin errores en la consola', malos.length === 0, malos.slice(0, 5).join(' | '));
 console.log(fallas() ? `\n${fallas()} fallas` : '\nTodo OK'); process.exit(fallas() ? 1 : 0);

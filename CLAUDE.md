@@ -22,7 +22,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, foods, food, fasting, scan, home, web, app.
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, foods, food, fasting, scan, label, home, web, app.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -31,6 +31,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `training.js`, `catalog.js` | rutinas, sesión, ejercicios |
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
+| `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |

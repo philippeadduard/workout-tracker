@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
 
 const vm = require('vm');
 const vmCtx = dom.getInternalVMContext();
-for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'foods.js', 'food.js', 'fasting.js', 'scan.js', 'home.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
+for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'foods.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'home.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
 
 const $ = (id) => window.document.getElementById(id);
 const ev = (code) => new vm.Script(code).runInContext(vmCtx);
@@ -257,7 +257,7 @@ const check = (label, cond, extra = '') => {
   check('kg para llegar a Oro = umbral intermedio', Math.round(ev(`${S}.kgForScore('bench', 3, 80, 'male', 25)`)) === 98);
 
   check('sin perfil no hay rango', ev("muscleRank('pectoral').status") === 'no-profile');
-  ev("profile.sex = 'male'; bodyLog = [{ id: 'b1', fecha: '2026-12-01', peso: 80 }]");
+  ev("profile.sex = 'male'; bodyLog = [{ id: 'b1', fecha: '2026-12-01', peso: 80 }]; records.push({ id: 'sm1', fecha: '2026-06-16', ejercicio: 'Press Banca', peso: 60, reps: 8 })");
   const rk = ev("muscleRank('pectoral')");
   check('con perfil hay rango de pectoral', rk.status === 'ok', JSON.stringify({ s: rk.status, t: rk.tier && rk.tier.name, lift: rk.liftName }));
   check('los 17 músculos tienen tabla', ev(`WTCatalog.MUSCLES.every((m) => (${S}.MUSCLE_LIFTS[m.id] || []).length > 0 && muscleRank(m.id).status !== 'no-standard')`));

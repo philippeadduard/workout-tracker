@@ -5,12 +5,13 @@
  * internet. Cada versión se descarga entera antes de reemplazar a la anterior, así nunca se
  * mezclan archivos de dos versiones. Los datos del usuario no pasan por aquí (están en IndexedDB).
  */
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
 const CACHE = `wt-${VERSION}`;
+const READER = 'lector-1';       // lector de etiquetas (36 MB): se guarda la primera vez que se usa y no se baja en cada versión
 const FILES = [
   'index.html', 'styles.css', 'manifest.json',
   'db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js',
-  'foods.js', 'food.js', 'fasting.js', 'scan.js', 'home.js', 'web.js', 'app.js',
+  'foods.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'home.js', 'web.js', 'app.js',
   'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
   'fonts/barlow-semi-condensed-latin-400-normal.woff2', 'fonts/barlow-semi-condensed-latin-500-normal.woff2',
@@ -24,7 +25,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('wt-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('wt-') && k !== CACHE) || (k.startsWith('lector-') && k !== READER)).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -34,6 +35,14 @@ self.addEventListener('message', (e) => { if (e.data === 'activar') self.skipWai
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.url.includes('/vendor/ocr/')) {
+    e.respondWith(caches.open(READER).then((c) => c.match(request, { ignoreSearch: true }).then((hit) => hit || fetch(request).then((res) => {
+      if (!res.ok) return res;
+      const copy = res.clone();
+      return c.put(request, copy).then(() => res, () => res);
+    }))));
+    return;
+  }
   e.respondWith(caches.open(CACHE)
     .then((c) => c.match(request.mode === 'navigate' ? 'index.html' : request, { ignoreSearch: true }))
     .then((hit) => hit || fetch(request)));

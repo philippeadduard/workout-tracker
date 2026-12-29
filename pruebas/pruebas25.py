@@ -206,6 +206,10 @@ a.check('Empezar cambia de rutina sin parpadear', ev("window.__go===document.que
 ev("scrollTo(0,0)"); a.wait(200)
 m=ev("(()=>{const q=(s)=>document.querySelector(s).getBoundingClientRect(),g=q('#trainHero .slab-go');return [q('.sw-panel.now .slab-list').bottom,q('#trainHero .slab-list').bottom,g.top,g.bottom,q('.bottom-nav').top]})()")
 a.check('la lista termina antes de Empezar', m[0]<=m[2], m); a.check('Empezar pegado a la barra', abs(m[3]-m[4])<=1, m); a.check('los botones calzan con el dibujo', abs(m[0]-m[1])<=1, m)
+# --- v3.5.0: lastre en flexiones y quien instala parte de cero
+m=ev("(()=>{const f=(n,kg,r)=>{const l=WTStandards.liftForSet(n,kg,foldText);return WTStandards.mark(l.id,l.kg,r,80,calcular1RM)};return [f('Flexiones',0,20),f('Flexiones',10,20),f('Flexiones',20,8),f('Flexiones',0,50),f('Flexiones',10,50),f('Flexiones Profundas Con Mancuernas',10,20),f('Flexiones Diamante',10,10)]})()")
+a.check('el lastre suma en flexiones', m[0]==20 and 20<m[1]<26 and 8<m[2]<20 and m[3]==50<=m[4] and m[5]==20 and m[6]>10, m)
+a.check('sin serie de ejemplo', ev('INITIAL_SEED.length')==0)
 # --- v3.3.6: respaldo dañado, copia automática completa, pantalla encendida y seguridad
 import json, tempfile
 def importar(aj):

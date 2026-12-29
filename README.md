@@ -11,7 +11,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Importar CSV/JSON**: acepta `;` o `,`, decimales con punto o coma y fechas `AAAA-MM-DD`, `DD/MM/AAAA`, `DD-MM-AA` o ISO con hora. Avisa cuántas filas no se importarán y por qué. Al "Agregar" un respaldo JSON, las series que ya existen (mismo id) no se duplican.
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
-- **Datos iniciales**: si se abre por primera vez, carga una serie de ejemplo (`2026-06-16`, `Press Banca`, `60 kg × 8`).
+
+## Novedades de la v3.5.0
+
+- **Foto de la tabla nutricional:** en "Crear alimento", una foto llena calorías, proteínas, carbohidratos, grasas y porción. Se lee dentro del teléfono y solo se llena lo que se confirma.
+- **El escáner enfoca mejor:** toca para enfocar, enfoque automático cada 3 segundos, más acercamiento y, si no hay caso, una foto del código.
+- **El lastre cuenta en las flexiones** para el rango.
+- Quien instala por primera vez parte sin la serie de ejemplo.
 
 ## Novedades de la v3.4.0
 
