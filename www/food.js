@@ -497,17 +497,6 @@ function currentGoal() {
   return { kcal: base.kcal, protein: base.protein, ...(x ? macrosFor(base.kcal, base.protein, x) : {}) };
 }
 
-/** La meta guardada en una frase: de dónde a dónde vas, cuándo llegarías y si se mueve sola. */
-function goalSummaryText() {
-  const follow = foodGoal.manual ? 'La fijaste a mano: no cambia con tu peso.' : 'Se ajusta sola con tu peso.';
-  if (foodGoal.reached) return `Llegaste a ${formatKg(foodGoal.target)} kg. ${foodGoal.manual ? 'Tus calorías siguen fijas: elige una meta nueva.' : 'Ahora son las calorías para mantenerte.'}`;
-  const p = projectWeight(foodGoal);
-  if (!p) return foodGoal.objective === 'mantener' ? `Para mantener tu peso. ${follow}` : follow;
-  const now = formatKg(round1(p.points[0].kg));
-  if (p.reached) return `De ${now} a ${formatKg(p.target)} kg, hacia el ${weeksAheadText(p.weeks)}. ${follow}`;
-  return `De ${now} a ${formatKg(p.target)} kg. ${p.stuck ? 'Con estas calorías te estabilizas antes de llegar.' : 'A este ritmo tomaría más de 3 años.'}`;
-}
-
 /** "12 de abril", con año solo si no es este. */
 function weeksAheadText(weeks) {
   const d = new Date();
@@ -1522,8 +1511,9 @@ function renderGoalLive() {
 /** Peso real de las últimas 8 semanas y, desde hoy, la proyección con su margen. */
 function projectionSvg(p) {
   const W = 320;
-  const H = 186;
-  const today = parseISODate(todayISO()).getTime();
+  const H = 214;
+  const now = parseISODate(todayISO());
+  const today = now.getTime();
   const real = bodyLog.filter((e) => Number.isFinite(e.peso)).map((e) => ({ week: (parseISODate(e.fecha).getTime() - today) / 604800000, kg: e.peso }))
     .filter((e) => e.week < 0 && e.week >= -8).sort((a, b) => a.week - b.week);
   const last = p.points.at(-1);
@@ -1534,28 +1524,63 @@ function projectionSvg(p) {
   const all = [...real.map((q) => q.kg), start, last.kg, quick(last)];
   const lo = Math.min(...all);
   const hi = Math.max(...all);
-  const pad = Math.max(0.4, (hi - lo) * 0.12);
-  const X = (w) => round1(42 + ((w - x0) / (last.week - x0)) * (W - 54));
-  const Y = (kg) => round1(10 + ((hi + pad - kg) / (hi - lo + pad * 2)) * (H - 56));
+  const pad = Math.max(0.4, (hi - lo) * 0.06);
+  const base = H - 28;
+  const X = (w) => round1(38 + ((w - x0) / (last.week - x0)) * (W - 60));
+  const Y = (kg) => round1(38 + ((hi + pad - kg) / (hi - lo + pad * 2)) * (base - 44));
   const line = (pts) => pts.map((q, i) => `${i ? 'L' : 'M'}${X(q.week)} ${Y(q.kg)}`).join('');
   const band = `M${p.points.map((q) => `${X(q.week)} ${Y(slow(q))}`).join('L')}L${p.points.slice().reverse().map((q) => `${X(q.week)} ${Y(quick(q))}`).join('L')}Z`;
-  const step = hi - lo > 12 ? 5 : hi - lo > 5 ? 2 : 1;
-  const ticks = [];
-  for (let k = Math.ceil(lo / step) * step; k <= hi; k += step) ticks.push(k);
-  // Eje x en semanas desde hoy
-  const every = [1, 2, 4, 8, 13, 26].find((n) => last.week / n <= 7) || 52;
-  const weeks = [];
-  for (let w = 0; w <= last.week + 0.01; w += every) weeks.push(w);
-  const base = H - 38;
-  const dots = last.week <= 26 ? p.points.slice(1, -1).map((q) => `<circle class="pj-dot" cx="${X(q.week)}" cy="${Y(q.kg)}" r="2.6"/>`).join('') : '';
+  const area = `${line(p.points)}L${X(last.week)} ${base}L${X(0)} ${base}Z`;
+  // Eje: meses si es largo, fechas si son pocas semanas
+  const marks = [];
+  if (last.week > 9) {
+    const every = [1, 2, 3, 6, 12].find((n) => last.week / (n * 4.35) <= 5.5) || 12;
+    for (let i = 1; i < 60; i += 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      const w = (d.getTime() - today) / 604800000;
+      if (w > last.week) break;
+      if (i % every === 0) marks.push({ w, t: MONTHS_SHORT[d.getMonth()] });
+    }
+  } else {
+    const every = Math.max(1, Math.ceil(last.week / 4));
+    for (let w = every; w <= last.week + 0.01; w += every) {
+      const d = new Date(today + w * 604800000);
+      marks.push({ w, t: `${d.getDate()}/${d.getMonth() + 1}` });
+    }
+  }
+  const down = last.kg < start;
+  const shown = marks.filter((m) => X(m.w) - X(0) > 34 && X(last.week) - X(m.w) > 32);
+  // Cuánto pesarías en cada fecha del eje
+  const kgAt = (w) => {
+    const i = Math.max(1, p.points.findIndex((q) => q.week >= w));
+    const [q0, q1] = [p.points[i - 1], p.points[i]];
+    return q0.kg + ((q1.kg - q0.kg) * (w - q0.week)) / (q1.week - q0.week);
+  };
+  const stepKg = [0.5, 1, 2, 5, 10].find((n) => (hi - lo) / n <= 5) || 20;
+  const lines = [];
+  for (let k = Math.ceil(lo / stepKg) * stepKg; k <= hi + pad; k += stepKg) lines.push(k);
+  const hex = (x, y, r, cls) => `<polygon class="${cls}" points="${Array.from({ length: 6 }, (_, i) => `${round1(x + r * Math.sin((Math.PI / 3) * i))},${round1(y - r * Math.cos((Math.PI / 3) * i))}`).join(' ')}"/>`;
+  // El número sobre su punto, en una placa inclinada
+  const tag = (x, y, text, cls) => {
+    const w = text.length * 8.2 + 16;
+    const left = round1(Math.max(2, Math.min(W - w - 2, x - w / 2)));
+    const top = round1(Math.max(1, y - 38));
+    return `<path class="${cls}" d="M${left + 6} ${top}h${w - 6}l-6 24h-${w - 6}Z"/><text class="pj-tag" x="${left + w / 2}" y="${top + 18}" text-anchor="middle">${text}</text>`;
+  };
   return `<svg class="proj" viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso proyectado: de ${formatKg(start)} a ${formatKg(round1(last.kg))} kilos">
-    ${ticks.map((k) => `<path class="pj-grid" d="M38 ${Y(k)}H${W - 10}"/><text x="34" y="${Y(k) + 4}" text-anchor="end">${k}${k === ticks.at(-1) ? ' kg' : ''}</text>`).join('')}
-    ${weeks.map((w) => `<path class="pj-tick" d="M${X(w)} ${w ? base : 10}V${base + 5}"/><text class="pj-x" x="${X(w)}" y="${H - 20}" text-anchor="middle">${w || 'Hoy'}</text>`).join('')}
-    <path class="pj-axis" d="M38 ${base}H${W - 10}"/><text x="${(X(0) + W - 10) / 2}" y="${H - 4}" text-anchor="middle">Semanas desde hoy</text>
+    <defs><linearGradient id="pjFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb938" stop-opacity="0.34"/><stop offset="1" stop-color="#ffb938" stop-opacity="0.02"/></linearGradient>
+    <pattern id="pjCut" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="skewX(-24)"><path d="M0 0V13" stroke="#fff" stroke-opacity="0.07" stroke-width="8"/></pattern></defs>
+    <path d="${area}" fill="url(#pjFill)"/><path d="${area}" fill="url(#pjCut)"/>
     <path class="pj-band" d="${band}"/>
+    ${lines.map((k) => `<path class="pj-grid" d="M32 ${Y(k)}H${W - 4}"/><text class="pj-y" x="27" y="${Y(k) + 5}" text-anchor="end">${formatKg(k)}</text>`).join('')}
+    <path class="pj-axis" d="M32 ${base}H${W - 4}"/>
+    ${shown.map((m) => `<path class="pj-tick" d="M${X(m.w)} ${base}v5"/><text class="pj-x" x="${X(m.w)}" y="${H - 8}" text-anchor="middle">${m.t}</text>`).join('')}
+    <text class="pj-x" x="${X(0)}" y="${H - 8}" text-anchor="middle">Hoy</text>
     <path class="pj-line" d="${line(p.points)}"/>
-    ${dots}${real.length ? `<path class="pj-real" d="${line(real.concat({ week: 0, kg: start }))}"/>` : ''}
-    <circle class="pj-now" cx="${X(0)}" cy="${Y(start)}" r="4"/><circle class="pj-end" cx="${X(last.week)}" cy="${Y(last.kg)}" r="5"/>
+    ${real.length && X(0) - X(real[0].week) > 14 ? `<path class="pj-real" d="${line(real.concat({ week: 0, kg: start }))}"/>` : ''}
+    ${shown.map((m) => `${hex(X(m.w), Y(kgAt(m.w)), 5, 'pj-end')}<text class="pj-v" x="${X(m.w) + 2}" y="${Y(kgAt(m.w)) + (down ? -11 : 21)}">${formatKg(round1(kgAt(m.w)))}</text>`).join('')}
+    ${hex(X(0), Y(start), 7, 'pj-now')}${hex(X(last.week), Y(last.kg), 9, 'pj-end')}
+    ${tag(X(0), Y(start) + (down ? 0 : -2), `${formatKg(round1(start))} kg`, 'pj-plate')}${tag(X(last.week), Y(last.kg), `${formatKg(round1(last.kg))} kg`, 'pj-plate end')}
   </svg>`;
 }
 

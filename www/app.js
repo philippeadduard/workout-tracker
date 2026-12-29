@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.6.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -623,8 +623,8 @@ function lightMuscles(root) {
 function enterMotion(view) {
   if (!view || calmMotion()) return;
   motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-hero > b, .fd-macro b, .ml-num b, .pf-goal b').forEach((el) => countUp(el));
-  view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill').forEach((el) => growBar(el));
+  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-hero > b, .fd-macro b, .ml-num b, .pc-stat b, .bh-num').forEach((el) => countUp(el));
+  view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill, .bh-track i, .low-bar i').forEach((el) => growBar(el));
   view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
   lightMuscles(view);
 }
@@ -849,36 +849,29 @@ function renderProgress() {
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
   document.getElementById('kpiMaxPeso').textContent = maxPesoRow ? `${formatKg(maxPesoRow.peso)} kg` : '—';
-  document.getElementById('kpiMaxPesoSub').textContent = maxPesoRow ? `${maxPesoRow.reps} reps` : 'PR histórico';
+  document.getElementById('kpiMaxPesoSub').textContent = maxPesoRow ? `× ${maxPesoRow.reps} reps` : 'PR histórico';
   document.getElementById('kpiTotalSets').textContent = String(filtered.length);
+  const sessions = new Set(filtered.map((r) => r.fecha)).size;
+  document.getElementById('kpiDeltaSub').textContent = `en ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'}`;
 
-  // Delta vs sesión anterior (por 1RM máx./día)
-  const dayBestRM = new Map();
-  for (const r of filtered) {
-    if (r.rm === null) continue;
-    const prev = dayBestRM.get(r.fecha);
-    if (!prev || r.rm > prev) dayBestRM.set(r.fecha, r.rm);
-  }
-  const dayEntries = Array.from(dayBestRM.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  const deltaInfoEl = document.getElementById('deltaInfo');
-  const kpiDeltaSub = document.getElementById('kpiDeltaSub');
+  // Cuánto cambió el peso más alto respecto de la sesión anterior
+  const dayBest = new Map();
+  for (const r of filtered) if (!(dayBest.get(r.fecha) >= r.peso)) dayBest.set(r.fecha, r.peso);
+  const dayEntries = Array.from(dayBest.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  const delta = document.getElementById('kpiDelta');
+  delta.classList.toggle('hidden', dayEntries.length < 2);
   if (dayEntries.length >= 2) {
     const last = dayEntries[dayEntries.length - 1];
     const prev = dayEntries[dayEntries.length - 2];
     const diff = last[1] - prev[1];
-    const sign = diff > 0 ? '+' : '';
-    kpiDeltaSub.textContent = `${sign}${fmt1(diff)} kg 1RM`;
-    deltaInfoEl.innerHTML = `Última sesión (${formatDateDMY(last[0])}) vs anterior (${formatDateDMY(prev[0])}): <strong>${sign}${fmt1(diff)} kg</strong> en 1RM estimado.`;
-    deltaInfoEl.classList.remove('hidden');
-  } else {
-    kpiDeltaSub.textContent = `${dayEntries.length || 1} sesión`;
-    deltaInfoEl.classList.add('hidden');
+    const flat = Math.abs(diff) < 0.05;
+    delta.className = `diff ${flat ? '' : diff > 0 ? 'up' : 'down'}`;
+    delta.innerHTML = `<b>${flat ? 'Igual' : `${fmt1(Math.abs(diff))} kg`}</b><span>vs anterior</span>`;
   }
 
   const rmInfoEl = document.getElementById('rmInfo');
-  if (bestRM) {
-    rmInfoEl.innerHTML = `<strong>Mejor 1RM estimado: ${fmt1(bestRM.rm)} kg</strong> (${formatKg(bestRM.peso)} kg × ${bestRM.reps} reps el ${formatDateDMY(bestRM.fecha)}). Solo cuentan series de hasta ${MAX_REPS_1RM} reps.`;
-  } else {
+  rmInfoEl.classList.toggle('hidden', Boolean(bestRM));
+  if (!bestRM) {
     rmInfoEl.innerHTML = `<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y una serie de 1 a ${MAX_REPS_1RM} reps).`;
   }
 
@@ -936,12 +929,21 @@ function renderProgress() {
   }
 
   if (progressChart) {
-    progressChart.setData({ mode: chartMode, points });
+    // La línea de meta: el próximo rango de este ejercicio, en la misma medida que se está mirando
+    const goal = progressGoal && chartMode !== 'volumen_dia' ? {
+      y: chartMode === 'rm_dia' ? progressGoal.rm : progressGoal.kg,
+      label: `${progressGoal.name.toUpperCase()} ${formatKg(chartMode === 'rm_dia' ? round1(progressGoal.rm) : progressGoal.kg)} kg`,
+      color: progressGoal.color
+    } : null;
+    progressChart.setData({ mode: chartMode, points, goal, unit: 'kg', bySession: true, fromZero: chartMode === 'volumen_dia' });
   }
 }
 
 /** Rango del ejercicio elegido (si tiene tabla) y cuánto falta para el siguiente. */
+let progressGoal = null;       // próximo rango del ejercicio a la vista: { name, color, rm, kg }
+
 function renderProgressRank(exName) {
+  progressGoal = null;
   const el = document.getElementById('progressRank');
   const S = window.WTStandards;
   let liftId = S ? S.liftIdFor(exName, foldText) : null;
@@ -963,13 +965,14 @@ function renderProgressRank(exName) {
   const nextKg = next ? S.kgForScore(liftId, next.min, ctx.bw, ctx.sex, ctx.age) : null;
   const span = next ? next.min - tier.min : 1;
   const pct = next ? Math.max(4, Math.min(100, Math.round(((sc - tier.min) / span) * 100))) : 100;
+  if (next && !S.LIFTS[liftId].reps) progressGoal = { name: next.name, color: next.color, rm: nextKg, kg: roundPlate(forGoal(nextKg)) };
   el.style.setProperty('--tc', tier.color);
   el.innerHTML = `
-    ${rankBadge(tier, 46)}
+    ${rankBadge(tier, 72)}
     <div class="pr-body">
       <p class="pr-tier">${tier.name}</p>
-      <div class="xp-bar tier"><i style="width:${pct}%;--b1:${tier.color};--b2:${tier.color}"></i></div>
-      <p class="caption">${next ? `${next.name} con ${goalText(liftId, nextKg)} (te faltan ${missingText(liftId, nextKg - mark)})` : 'Rango máximo. Eres Depredador en este ejercicio.'}</p>
+      <div class="pr-line"><div class="xp-bar tier"><i style="width:${pct}%;--b1:${tier.color};--b2:${tier.color}"></i></div>${next ? rankBadge(next, 26) : ''}</div>
+      <p class="pr-next">${next ? `<b>+${missingText(liftId, nextKg - mark)}</b><span>para ${next.name}: ${goalText(liftId, nextKg)}</span>` : '<span>Rango máximo en este ejercicio</span>'}</p>
     </div>`;
   el.classList.remove('hidden');
 }
@@ -2087,7 +2090,7 @@ async function init() {
   progressChart = window.WTChart.createProgressChart(
     document.getElementById('progressChart'),
     updateChartReadout,
-    { line: '#ff4655', fillTop: 'rgba(255, 70, 85, 0.3)', fillBot: 'rgba(255, 70, 85, 0)' }
+    { line: '#ff4655', fillTop: 'rgba(255, 70, 85, 0.42)', fillBot: 'rgba(255, 70, 85, 0.03)' }
   );
   window.addEventListener('resize', () => {
     if (activeTab === 'progreso' && progressChart) progressChart.redraw();

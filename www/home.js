@@ -140,26 +140,34 @@ function profileText() {
   return parts.length === 3 ? parts.join(', ') : `${parts.length ? `${parts.join(', ')}. ` : ''}Faltan datos`;
 }
 
-function goalCardHtml() {
+/** Tu meta, como una fila más de Perfil. */
+function goalRowHtml() {
   const goal = currentGoal();
-  if (!goal) {
-    return `<section class="pf-goal">
-      <h2>Tu meta</h2>
-      <p class="caption">Calcula cuántas calorías y proteína te tocan según tu cuerpo, tu actividad y tu objetivo.</p>
-      <button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>
-    </section>`;
-  }
-  const num = (v, name) => `<p><b>${fmtInt(v)}</b><span>${name}</span></p>`;
-  return `<section class="pf-goal">
-    <div class="pf-goal-head"><h2>Tu meta</h2><button type="button" class="btn-text small" data-food-goal>Cambiar</button></div>
-    <div class="pf-goal-num">${num(goal.kcal, 'kcal')}${num(goal.protein, 'g proteína')}${goal.carb ? `${num(goal.carb, 'g carbos')}${num(goal.fat, 'g grasas')}` : ''}</div>
-    <p class="caption">${goalSummaryText()}</p>
-  </section>`;
+  const p = goal && !foodGoal.reached ? projectWeight(foodGoal) : null;
+  const text = goal && foodGoal.reached ? `Llegaste a ${formatKg(foodGoal.target)} kg. Ahora ${fmtInt(goal.kcal)} kcal` : goal ? `${fmtInt(goal.kcal)} kcal, ${fmtInt(goal.protein)} g de proteína${p ? `, hacia ${formatKg(p.target)} kg` : ''}` : 'Calcula tus calorías y tu proteína';
+  return `<button type="button" class="pf pf-link" data-food-goal>${emblem('plato', 'var(--food)', 38)}<span class="pf-t">${goal ? 'Mi meta' : 'Calcular mi meta'}</span><span class="pf-s">${text}</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>`;
+}
+
+/** Tu carta de jugador: rango, puntos y lo que llevas. */
+function playerCardHtml() {
+  const o = overallRank();
+  const tier = o && o.tier;
+  const w = weekStats();
+  const total = records.reduce((acc, r) => acc + r.peso * r.reps, 0);
+  const stat = (value, unit, label) => `<div class="pc-stat"><p><b>${value}</b>${unit ? `<small>${unit}</small>` : ''}</p><span>${label}</span></div>`;
+  const tons = total >= 10000;
+  return `<div class="pc-top">${rankBadge(tier || null, 92)}
+      <div class="pc-name"><h2>${tier ? tier.name : 'Sin rango'}</h2>
+      <p>${tier ? `<b>${rankPoints(o.avg).toLocaleString('es-CL')}</b> puntos` : o ? 'Anota series y aparece tu rango' : 'Completa Mis datos para verlo'}</p></div></div>
+    <div class="pc-stats">${stat(w.streak, w.streak === 1 ? 'semana' : 'semanas', 'de racha')}${stat(w.trainedDays.size, '', w.trainedDays.size === 1 ? 'entreno' : 'entrenos')}${stat(tons ? fmt1(total / 1000) : fmtInt(total), tons ? 't' : 'kg', 'levantados')}</div>`;
 }
 
 function renderPerfil() {
   const set = (id, text) => { document.getElementById(id).textContent = text; };
-  document.getElementById('pfGoal').innerHTML = goalCardHtml();
+  document.getElementById('pfGoal').innerHTML = goalRowHtml();
+  const card = document.getElementById('pfCard');
+  card.innerHTML = playerCardHtml();
+  card.style.setProperty('--tc', overallRank()?.tier?.color || '');
   set('pfDatosSub', profileText());
   set('pfSemanaSub', `${weekGoal} ${weekGoal === 1 ? 'entreno' : 'entrenos'}, ${foodDays} ${foodDays === 1 ? 'día' : 'días'} de registro`);
   set('pfEquipoSub', CAT().EQUIPMENT.filter((e) => settings.equipment.includes(e.id)).map((e) => e.name).join(', ') || 'Nada elegido');

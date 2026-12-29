@@ -12,6 +12,14 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.6.0
+
+- **Gráficos nuevos:** kilos a la izquierda, el día de cada sesión abajo y el valor sobre los puntos. Muestran la meta del próximo rango.
+- **Ejercicios reordenado:** peso máximo y próxima vez juntos arriba, después el rango y el gráfico; el 1RM y las series, al final.
+- **Peso:** avance hacia la meta, masa magra y grasa en barras, y la proyección por meses.
+- **Rango:** "Lo que te frena" muestra el músculo, el rango que sigue y cuánto falta.
+- **Perfil** parte con tu carta: rango, puntos, racha, entrenos y kilos levantados. La meta de calorías pasó a la lista.
+
 ## Novedades de la v3.5.0
 
 - **Foto de la tabla nutricional:** en "Crear alimento", una foto llena calorías, proteínas, carbohidratos, grasas y porción. Se lee dentro del teléfono y solo se llena lo que se confirma.

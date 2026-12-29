@@ -2193,25 +2193,28 @@ function syncMuscleControls() {
     : 'Toca en la figura o en la lista los músculos que quieres entrenar hoy.';
 }
 
+/** Un músculo que te frena: se ve cuál es, de qué rango a cuál va y cuánto le falta. */
+function lowRow(id, r) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'rank-row low-row';
+  b.style.setProperty('--tc', r.tier.color);
+  const miss = r.next ? missingText(r.liftId, r.next.kgMissing) : '';
+  b.setAttribute('aria-label', `${CAT().muscle(id).name}: ${nextTierText(r)}`);
+  b.innerHTML = `<span class="low-fig"></span>
+    <span class="low-text"><b>${escapeHtml(CAT().muscle(id).name)}</b><small>${escapeHtml(r.liftName)}</small></span>
+    ${r.next ? `<span class="low-miss"><b>+${miss.split(' ')[0]}</b><small>${escapeHtml(miss.split(' ').slice(1).join(' '))}</small></span>
+    <span class="low-path">${rankBadge(r.tier, 24)}<span class="low-bar"><i style="width:${Math.max(4, Math.round(r.progress * 100))}%"></i></span>${rankBadge(r.next.tier, 24)}</span>` : ''}`;
+  window.WTBodyMap.renderPart(b.querySelector('.low-fig'), [id], r.tier.color);
+  b.addEventListener('click', () => onMuscleTap(id));
+  return b;
+}
+
 function renderMusclesRank() {
   const ctx = rankContext();
   const o = overallRank(ctx);
   const best = bestByLift();
   const ranks = new Map(CAT().MUSCLES.map((m) => [m.id, (o && o.byId.get(m.id)) || muscleRank(m.id, ctx, best)]));
-  const row = (id, { next = false } = {}) => {
-    const r = ranks.get(id);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'rank-row';
-    b.style.setProperty('--mc', CAT().muscleColor(id));
-    b.innerHTML = `
-      ${rankBadge(r.status === 'ok' ? r.tier : null, 30)}
-      <span class="rr-text"><span class="mr-name">${escapeHtml(CAT().muscle(id).name)}</span>${next ? `<span class="caption">${escapeHtml(nextTierText(r))}</span>` : rankLineHtml(r, { compact: true })}</span>
-      ${r.status === 'ok' ? `<span class="rr-pts">${rankPoints(r.score).toLocaleString('es-CL')}<small> pts</small></span><span class="mr-bar tier"><span style="width:${Math.round(r.progress * 100)}%;background:${r.tier.color}"></span></span>` : ''}`;
-    b.addEventListener('click', () => onMuscleTap(id));
-    return b;
-  };
-
   const head = document.getElementById('rankHead');
   head.innerHTML = o ? rankHeadHtml(o) : '';
   document.getElementById('rankPts').innerHTML = o ? rankPointsHtml(o) : '';
@@ -2244,7 +2247,7 @@ function renderMusclesRank() {
   if (o && o.ok.length > 3 && o.next) {
     low.innerHTML = `<div class="section-head"><h2>Lo que te frena</h2></div>
       <p class="caption">Subir estos es lo más rápido para llegar a ${o.next.name}.</p>`;
-    o.ok.slice().sort((a, b) => a.r.score - b.r.score).slice(0, 3).forEach((x) => low.appendChild(row(x.id, { next: true })));
+    o.ok.slice().sort((a, b) => a.r.score - b.r.score).slice(0, 3).forEach((x) => low.appendChild(lowRow(x.id, x.r)));
   }
 
   // Todos, del más fuerte al más débil; al final los que todavía no tienen rango
@@ -2255,9 +2258,9 @@ function renderMusclesRank() {
   order.forEach(({ m, r }) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'mt-row';
+    b.className = 'mt-row ranked';
     const ok = r.status === 'ok';
-    b.innerHTML = `<b>${escapeHtml(m.name)}</b><span class="mt-bar"><i style="width:${ok ? Math.max(3, Math.min(100, (r.score / 5) * 100)) : 0}%;background:${ok ? r.tier.color : 'none'}"></i></span><span class="mt-tier"${ok ? ` style="color:${r.tier.color}"` : ''}>${ok ? r.tier.name : 'Sin rango'}</span>`;
+    b.innerHTML = `${rankBadge(ok ? r.tier : null, 26)}<b>${escapeHtml(m.name)}</b><span class="mt-bar"><i style="width:${ok ? Math.max(3, Math.min(100, (r.score / 5) * 100)) : 0}%;background:${ok ? r.tier.color : 'none'}"></i></span><span class="mt-tier"${ok ? ` style="color:${r.tier.color}"` : ''}>${ok ? r.tier.name : 'Sin rango'}</span>`;
     b.addEventListener('click', () => onMuscleTap(m.id));
     list.appendChild(b);
   });

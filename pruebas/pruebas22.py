@@ -105,7 +105,7 @@ try:
     a.check('no baja de 1.500 kcal', '1.500' in P.inner_text('#goalNow'), P.inner_text('#goalNow').replace('\n', ' '))
     P.click('[data-goal-reset]'); P.click('[data-goal-objective="ganar"]'); P.click('[data-goal-save]'); a.wait()
     a.check('meta guardada y visible', 'te quedan' in P.inner_text('.fd-meter.kcal') or 'sobre' in P.inner_text('.fd-meter.kcal'), P.inner_text('.fd-meter.kcal').replace('\n', ' '))
-    k0 = ev('currentGoal().kcal'); ev('async () => setTodayWeight(81)'); a.check('la meta sigue al peso', ev('currentGoal().kcal') > k0); ev('async () => setTodayWeight(90)'); a.check('al llegar a la meta pasa a mantener', ev("foodGoal.reached && currentGoal().kcal === suggestGoal(foodGoal).maintenance") and 'Llegaste a' in ev('goalSummaryText()'), ev('goalSummaryText()'))
+    k0 = ev('currentGoal().kcal'); ev('async () => setTodayWeight(81)'); a.check('la meta sigue al peso', ev('currentGoal().kcal') > k0); ev('async () => setTodayWeight(90)'); a.check('al llegar a la meta pasa a mantener', ev("foodGoal.reached && currentGoal().kcal === suggestGoal(foodGoal).maintenance") and 'Llegaste a' in ev('goalRowHtml()'), ev('goalRowHtml()'))
 
     # --- 6. ayuno
     ev("switchTab('ayuno')"); P.click('[data-fast-plan="16"]'); P.click('[data-fast-start]'); a.wait(); a.check('muestra el aviso la primera vez', abiertas() == 'modalFastNotice')

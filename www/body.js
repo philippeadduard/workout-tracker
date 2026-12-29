@@ -419,17 +419,33 @@ function renderBody() {
     const imc = bmi(lastW.peso, profile.heightCm);
     const lean = lastF && lastF.grasa ? lastW.peso * (1 - lastF.grasa / 100) : null;
     const ffmi = lean && profile.heightCm ? lean / Math.pow(profile.heightCm / 100, 2) : null;
+    const kg = (v) => formatKg(round1(v));
+    // Tu camino: desde donde partiste (el registro más lejano a la meta) hasta la meta
+    const target = foodGoal && !foodGoal.reached && foodGoal.objective !== 'mantener' ? foodGoal.target : 0;
+    let track = '';
+    if (target && Math.abs(lastW.peso - target) >= 0.1) {
+      const all = bodyLog.filter((e) => Number.isFinite(e.peso)).map((e) => e.peso);
+      const from = target < lastW.peso ? Math.max(...all) : Math.min(...all);
+      const done = Math.abs(from - lastW.peso);
+      const left = Math.abs(lastW.peso - target);
+      track = `<div class="bh-track" aria-label="Camino a tu meta">
+        <div class="bh-bar"><i style="width:${Math.max(3, Math.round((done / (done + left)) * 100))}%"></i></div>
+        <p><b>${done >= 0.1 ? `${kg(done)} kg` : 'Partiendo'}</b><span>${done >= 0.1 ? 'avanzados' : ''}</span><span class="end">faltan</span><b>${kg(left)} kg</b></p>
+      </div>`;
+    }
     hero.innerHTML = `
       <div class="bh-main">
-        <span class="bh-value">${formatKg(lastW.peso)}<small> kg</small></span>
-        <span class="bh-sub">${formatDateFriendly(lastW.fecha)}${diff !== null ? `, ${diff > 0 ? '+' : ''}${fmt1(diff)} kg desde la anterior` : ''}</span>
+        <span class="bh-value"><span class="bh-num">${formatKg(lastW.peso)}</span><small> kg</small></span>
+        <span class="bh-sub">${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}${formatDateFriendly(lastW.fecha)}</span>
       </div>
-      ${lastF || imc ? `<div class="bh-grid">
-        ${lastF ? `<div><span>Grasa</span><b>${fmt1(lastF.grasa)} %</b></div>` : ''}
-        ${lean ? `<div><span>Masa magra</span><b>${fmt1(lean)} kg</b></div>` : ''}
-        ${imc ? `<div><span>IMC</span><b>${fmt1(imc)}</b></div>` : ''}
-        ${ffmi ? `<div><span>FFMI</span><b>${fmt1(ffmi)}</b></div>` : ''}
-        ${lastF ? '' : '<p class="caption">Anota tu porcentaje de grasa para ver tu masa magra y tu FFMI.</p>'}
+      ${track}
+      ${lean ? `<div class="bh-comp">
+        <div class="bh-mix" aria-hidden="true"><i style="flex:${round1(100 - lastF.grasa)}"></i><i style="flex:${round1(lastF.grasa)}"></i></div>
+        <p><b>${fmt1(lean)} kg</b><span>masa magra</span></p><p class="end"><b>${fmt1(lastF.grasa)} %</b><span>grasa</span></p>
+      </div>` : ''}
+      ${imc || ffmi ? `<div class="bh-pair">
+        ${imc ? `<div><b>${fmt1(imc)}</b><span>IMC</span></div>` : ''}
+        ${ffmi ? `<div><b>${fmt1(ffmi)}</b><span>FFMI</span></div>` : '<p class="caption">Anota tu % de grasa para ver tu masa magra y tu FFMI.</p>'}
       </div>` : ''}`;
   }
 
@@ -439,8 +455,10 @@ function renderBody() {
   const pts = bodyLog.filter((e) => Number.isFinite(e[field]))
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
     .map((e) => ({ ts: parseISODate(e.fecha).getTime(), fecha: e.fecha, shortDate: formatDateShort(e.fecha), y: e[field], entry: e }));
-  document.getElementById('bodyChartCard').classList.toggle('hidden', pts.length < 1);
-  if (bodyChart && pts.length) bodyChart.setData({ mode: 'body', points: pts, zoom: true, noPr: true });
+  // Con un solo peso no hay nada que comparar: el gráfico aparece desde el segundo
+  document.getElementById('bodyChartCard').classList.toggle('hidden', bodyLog.filter((e) => Number.isFinite(e.peso)).length < 2);
+  if (!pts.length) document.getElementById('bodyChartReadout').innerHTML = '<span class="readout-muted">Todavía no anotas este dato</span>';
+  if (bodyChart) bodyChart.setData({ mode: 'body', points: pts, noPr: true, unit: { peso: 'kg', grasa: '%', musculo: 'kg', cintura: 'cm' }[bodyChartMode] });
 
   renderBodyGoal();
 
@@ -506,7 +524,7 @@ function rankPointsHtml(o) {
   const span = o.next ? o.next.min - o.tier.min : 1;
   const pct = o.next ? Math.max(3, Math.min(100, Math.round(((o.avg - o.tier.min) / span) * 100))) : 100;
   return `<section class="or-hero" style="--tc:${o.tier.color}" aria-label="Puntos de rango">
-    <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b><span>${o.next ? `faltan ${(rankPoints(o.next.min) - pts).toLocaleString('es-CL')} para ${o.next.name}` : 'el rango máximo'}</span></p>
+    <p class="or-pts"><b>${pts.toLocaleString('es-CL')}</b><span>${o.next ? `faltan <strong>${(rankPoints(o.next.min) - pts).toLocaleString('es-CL')}</strong> para ${o.next.name}` : 'el rango máximo'}</span></p>
     <div class="or-bar"><i style="width:${pct}%"></i></div>
   </section>`;
 }
