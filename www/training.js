@@ -751,9 +751,8 @@ function renderTrainHero(moved = false) {
   const w = weekStats();
   const next = nextRoutine();
   if (!next) {
-    el.innerHTML = `<h2 class="sp-title">¿Cómo entrenas?</h2><p class="sp-sub">Elige una división. Después la cambias como quieras.</p><div class="sp-list"></div><button id="btnNewRoutine" type="button">Nueva rutina</button>`;
+    el.innerHTML = `<h2 class="sp-title">¿Cómo entrenas?</h2><p class="sp-sub">Elige una división. Después la cambias como quieras.</p><div class="sp-list"></div>`;
     renderSplitPicker(el.querySelector('.sp-list'));
-    el.querySelector('#btnNewRoutine').addEventListener('click', () => openRoutineEditor(null));
     return;
   }
   const r = routines.find((x) => x.id === pickedRoutine) || next.routine;
@@ -763,10 +762,7 @@ function renderTrainHero(moved = false) {
   const rest = others.length - side.length;
   const left = Math.max(0, weekGoal - w.trained);
   const html = `
-    <div class="sp-bar">
-      <button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
-      <button id="btnNewRoutine" type="button">Nueva rutina</button>
-    </div>
+    <button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
     <section class="slabs n${side.length + (rest ? 1 : 0)}" aria-label="Tus rutinas">
       <div class="slab-main mission">${slabMainHtml(r, next)}</div>
       ${side.map((x, i) => `<button class="slab-side s${i}" type="button" data-slab="${escapeHtml(x.id)}" aria-label="Elegir ${escapeHtml(x.name)}"><i aria-hidden="true">‹</i><b>${escapeHtml(x.name)}</b></button>`).join('')}
@@ -786,7 +782,6 @@ function renderTrainHero(moved = false) {
   } else {
     el.innerHTML = html;
     el.querySelector('.sp-switch').addEventListener('click', openSplitSheet);
-    el.querySelector('#btnNewRoutine').addEventListener('click', () => openRoutineEditor(null));
     el.querySelector('.mission-start').addEventListener('click', () => {
       const chosen = heroRoutine;
       pickedRoutine = '';
@@ -2739,6 +2734,7 @@ function initTraining(initSettings) {
   on('btnResetMuscles', 'click', resetMuscleEditor);
 
   on('btnFreeSession', 'click', () => startSession({ name: 'Entrenamiento libre', items: [] }));
+  on('btnNewRoutine', 'click', () => openRoutineEditor(null));
   on('btnMySplitAdd', 'click', () => { splitDraft.push({ name: '', parts: [] }); renderMySplit(); });
   on('btnMySplitSave', 'click', saveMySplit);
   on('btnStartRoutine', 'click', () => {
