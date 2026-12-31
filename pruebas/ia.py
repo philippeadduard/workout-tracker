@@ -48,6 +48,7 @@ a.check('muestra solo los cambios posibles', P.locator('.cc').count() == 2, P.lo
 a.shot('ia-coach')
 q = json.dumps(sent[-1][1], ensure_ascii=False)
 a.check('manda rutinas y series, no datos personales', 'Press Banca' in q and '2003' not in q and '178' not in q and '79.' not in q and 'male' not in q)
+a.check('con todo el equipo, el catálogo entero cabe en lo que se manda', ev("(()=>{const q=settings.equipment;settings.equipment=ALL_EQUIPMENT.slice();const t=coachContext();settings.equipment=q;return CAT().EXERCISES.every(e=>t.includes(e.name))&&t.length<20000})()"))
 P.locator('[data-coach-yes]').first.click(); a.wait(400); a.check('aplicar cambia ese ejercicio', ev(f"routines.find(x=>x.id==='{r['id']}').items[1].name") == r['libre'][0])
 P.click('#toastAction'); a.wait(400); a.check('deshacer lo devuelve igual', ev("JSON.stringify(routines)") == antes)
 P.locator('[data-coach-yes]').nth(1).click(); a.wait(400); it = ev(f"routines.find(x=>x.id==='{r['id']}').items[2]"); a.check('nunca más de 3 series, con reps y descanso válidos', it['sets'] == 3 and it['reps'] == '10–12' and it['rest'] in (90, 120), it)

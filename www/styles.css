@@ -3657,3 +3657,8 @@ body.keyboard-open .coach-foot { bottom: 0; }
 .pl-row .btn-icon { width: 36px; height: 40px; }
 .pl-row input { width: 42px; padding: 0; border: 0; background: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; text-align: right; }
 .pl-row .mini-stepper i { margin-left: 3px; color: var(--muted); font-style: normal; font-size: 0.9rem; }
+
+/* El equipo, por grupos */
+.chip-grid .eq-h { flex-basis: 100%; margin: 6px 0 -2px; color: var(--muted); font-size: .92rem; font-weight: 700; }
+.chip-grid .eq-h:first-child { margin-top: 0; }
+.wl-eqs + .wl-eqh { margin-top: 14px; }

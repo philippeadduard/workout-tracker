@@ -477,7 +477,8 @@
     const tarm = (v) => [arm(), wrap(BONES.upper, upper).concat(wrap(BONES.fore, fore)), turn(TENDONS[v].upper, upper).concat(turn(TENDONS[v].fore, fore), TENDONS[v].torso)];
     const HIP_CORDS = ['psoas', 'gluteo'];
     const tleg = (v, foot) => [LEG_BASE.concat(foot).map(leg), wrap(BONES[v].leg, leg), turn(TENDONS[v].leg, leg).concat(Object.values(TENDONS[v]).flat().filter(([id]) => HIP_CORDS.includes(id)))];
-    const TPARTS = { armFront: tarm('front'), armBack: tarm('back'), legFront: tleg('front', FOOT_FRONT), legBack: tleg('back', FOOT_BACK) };
+    const TPARTS = { armFront: tarm('front'), armBack: tarm('back'), legFront: tleg('front', FOOT_FRONT), legBack: tleg('back', FOOT_BACK),
+      back: [bust(TORSO_BACK), BONES.back.torso.flatMap((p) => [p, mx(p)]).concat(BONES.back.core), both(TENDONS.back.torso)] };
     return { figure, PARTS, TPARTS };
   }
 
