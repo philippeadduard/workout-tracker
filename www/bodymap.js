@@ -31,7 +31,7 @@
   const poly = (p, cls = '', muscle = '') =>
     `<polygon${cls ? ` class="${cls}"` : ''}${muscle ? ` data-muscle="${muscle}"` : ''} points="${pts(p)}"/>`;
   const bodyPolys = (list, f, cls = 'bm-body') => `<g class="${cls}">${list.map((p) => poly(f(p))).join('')}</g>`;
-  const musclePolys = (list, f) => list.map(([id, p]) => poly(f(p), 'bm-muscle', id)).join('');
+  const allPolys = (list, f) => list.map(([id, p]) => poly(f(p), 'bm-muscle', id)).join('');
 
   // ------------------------------------------------------------------
   // Mujer: las mismas piezas del hombre con otras proporciones. Cada tabla dice, por altura,
@@ -381,6 +381,10 @@
       return `<g transform="rotate(${a} ${cx} ${pivot[1]})">${inner(mirror ? mx : (p) => p)}</g>`;
     }
 
+    // Con `bare` van solo las piezas del cuerpo: es el fondo de la figura de los tendones
+    let bare = false;
+    const musclePolys = (list, f) => (bare ? '' : allPolys(list, f));
+
     function legs(front, outline = false) {
       const base = LEG_BASE.concat(front ? FOOT_FRONT : FOOT_BACK);
       const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) => outline ? bodyPolys(base, f, 'bm-outline') :
@@ -422,7 +426,8 @@
       <ellipse class="bm-ring" cx="${CX}" cy="${FLOOR}" rx="94" ry="15"/>
       <ellipse class="bm-ring in" cx="${CX}" cy="${FLOOR}" rx="70" ry="10"/>`;
 
-    function figure(view, offsetX, staged, withTendons) {
+    function figure(view, offsetX, staged, onlyTendons) {
+      bare = Boolean(onlyTendons);
       const front = view === 'front';
       let out = `<g transform="translate(${offsetX + PAD} 0)">${staged ? stage() : ''}`;
       // Contorno de la silueta: la misma figura con un trazo ancho, debajo de todo; las
@@ -433,12 +438,12 @@
       out += legs(front);
       out += arms(front);
       out += `<g class="bm-body">${poly(NECK)}${poly(front ? TORSO : TORSO_BACK)}${poly(HEAD)}</g>`;
-      for (const [id, p, central] of front ? FRONT_TORSO : BACK_TORSO) {
+      for (const [id, p, central] of bare ? [] : front ? FRONT_TORSO : BACK_TORSO) {
         out += poly(p, 'bm-muscle', id);
         // Las piezas centrales (el trapecio de espalda) ya son simétricas
         if (!central) out += poly(mx(p), 'bm-muscle', id);
       }
-      if (withTendons) out += tendons(front);
+      if (bare) out += tendons(front);
       if (female) out += `<g class="bm-hair">${(front ? F.faceFront : F.hairBack.concat(F.hairLines)).map((p) => poly(p)).join('')}</g>`;
       return out + '</g>';
     }
@@ -501,19 +506,24 @@
     const labels = opts.labels === false ? '' :
       `<text class="bm-label" x="${PAD + CX}" y="${H - 8}" text-anchor="middle">Frente</text>
        <text class="bm-label" x="${FW + 2 * PAD + CX}" y="${H - 8}" text-anchor="middle">Espalda</text>`;
-    container.innerHTML = `<svg class="bodymap-svg" viewBox="0 0 ${FW * 2 + 3 * PAD} ${H}" role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
-      ${opts.stage ? BEAM : ''}${figure('front', 0, opts.stage, opts.tendons)}${figure('back', FW + PAD, opts.stage, opts.tendons)}${labels}
-      ${opts.tendons ? `<polygon class="bm-scan" points="0,14 ${FW * 2 + 3 * PAD},-14 ${FW * 2 + 3 * PAD},-8 0,20"/>` : ''}
-    </svg>`;
-    const el = container.firstElementChild;
-    paint(el, opts);
-    el.addEventListener('click', (e) => {
+    const view = `viewBox="0 0 ${FW * 2 + 3 * PAD} ${H}"`;
+    const both = (staged, tendons) => figure('front', 0, staged, tendons) + figure('back', FW + PAD, staged, tendons);
+    const over = opts.tendons ? `<svg class="bodymap-svg" ${view} aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${both(false, true)}</svg>` : '';
+    container.classList.toggle('bm-duo', opts.tendons === true);
+    container.classList.remove('bm-on', 'bm-arm');
+    // Solo tendones: una figura. `tendons: true`: la de los músculos y, encima, la de los tendones, para pasar de una a otra
+    container.innerHTML = opts.tendons === 'only' ? over
+      : `<svg class="bodymap-svg" ${view} role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
+      ${opts.stage ? BEAM : ''}${both(opts.stage)}${labels}
+    </svg>${over ? `<div class="bm-wipe"><div class="bm-in">${over}</div></div><i class="bm-line"></i>` : ''}`;
+    paint(container, opts);
+    container.onclick = opts.onSelect || opts.onTendon ? (e) => {
       const p = e.target.closest('.bm-muscle');
       if (p && opts.onSelect) opts.onSelect(p.dataset.muscle);
       const t = e.target.closest('.bm-tendon');
       if (t && opts.onTendon) opts.onTendon(t.dataset.tendon);
-    });
-    return el;
+    } : null;
+    return container.firstElementChild;
   }
 
   /** Solo la parte del cuerpo del músculo principal, sin ningún otro músculo. */
@@ -526,7 +536,7 @@
     const x = Math.min(...xs) - 3;
     const y = Math.min(...ys) - 3;
     container.innerHTML = `<svg class="bodymap-svg" viewBox="${x} ${y} ${Math.max(...xs) + 3 - x} ${Math.max(...ys) + 3 - y}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${
-      bodyPolys(base, (p) => p, 'bm-outline')}${bodyPolys(base, (p) => p)}${musclePolys(lit, (p) => p)}</svg>`;
+      bodyPolys(base, (p) => p, 'bm-outline')}${bodyPolys(base, (p) => p)}${allPolys(lit, (p) => p)}</svg>`;
     paint(container.firstElementChild, { fill: () => ({ color, opacity: 1 }) });
   }
 
@@ -554,10 +564,10 @@
 
   function paint(el, opts) {
     if (opts.lit) {
-      el.classList.add('picked');
       el.querySelectorAll('.bm-tendon').forEach((p) => p.classList.toggle('lit', opts.lit.includes(p.dataset.tendon)));
+      el.querySelector('.bm-tendons')?.closest('svg').classList.add('picked');
     }
-    el.querySelectorAll('.bm-muscle').forEach((p) => {
+    if (opts.fill) el.querySelectorAll('.bm-muscle').forEach((p) => {
       const id = p.dataset.muscle;
       const f = opts.fill(id);
       p.style.setProperty('--bm-color', f.color);
@@ -568,30 +578,57 @@
     });
   }
 
-  const SCAN_MS = 900;     // lo que tarda la franja en bajar de la cabeza a los pies
+  const WIPE = { duration: 720, easing: 'cubic-bezier(0.45, 0.05, 0.35, 1)' };
+  const EDGE = 14;                  // lo que la franja sobra arriba y abajo de la figura, por su inclinación
+  const TILT = 'skewY(-3.2deg)';
+  const BACK = 'skewY(3.2deg)';
+  const wipes = new WeakMap();
 
   /**
-   * Cambia la figura entre músculos y tendones. Una franja baja por el cuerpo y cada pieza
-   * cambia cuando pasa por ella. Hace falta haberla dibujado con `opts.tendons`.
+   * Pasa la figura entre músculos y tendones. Hace falta haberla dibujado con `tendons: true`.
+   *
+   * La figura de los tendones ya está pintada encima de la otra. Una ventana inclinada baja y la
+   * deja ver; lo de adentro sube lo mismo, así que se ve quieto. Solo se mueven capas ya pintadas
+   * (`transform`): el teléfono no vuelve a dibujar ninguna pieza. No animar las piezas del SVG, que
+   * son cientos y se pintan todas en cada cuadro.
    */
   function showTendons(el, on, animate = true) {
-    const box = el.getBoundingClientRect();
-    el.classList.toggle('still', !animate);
-    if (animate && box.height) {
-      // Primero se mide todo y después se escribe, para no recalcular la figura en cada pieza
-      [...el.querySelectorAll('.bm-muscle, .bm-facet *, .bm-tendon, .bm-bone')].map((p) => {
-        const b = p.getBoundingClientRect();
-        return [p, Math.max(0, (b.top + b.height / 2 - box.top) / box.height)];
-      }).forEach(([p, at]) => p.style.setProperty('--d', `${Math.round(at * SCAN_MS)}ms`));
-      const scan = el.querySelector('.bm-scan');
-      if (scan && scan.animate) {
-        scan.animate([
-          { transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.86 },
-          { transform: `translateY(${H - 20}px)`, opacity: 0 }
-        ], { duration: SCAN_MS });
-      }
-    }
-    el.classList.toggle('tendons', on);
+    wipes.get(el)?.();
+    const [, win, line] = el.children;
+    const inner = win.firstElementChild;
+    const h = win.offsetHeight;
+    if (!animate || !win.animate || !h) { el.classList.toggle('bm-on', on); return; }
+    let anims = [];
+    let live = true;
+    const end = () => {
+      if (!live) return;
+      live = false;
+      wipes.delete(el);
+      el.classList.toggle('bm-on', on);
+      el.classList.remove('bm-arm');
+      anims.forEach((a) => a.cancel());
+    };
+    wipes.set(el, end);
+    // Para entrar, la ventana parte arriba; para irse, sigue de largo hacia abajo
+    const [from, to] = on ? [-h, 0] : [0, h];
+    const move = (y) => `translateY(${y}px) ${TILT}`;
+    const still = (y) => `${BACK} translateY(${-y}px)`;
+    win.style.transform = move(from);
+    inner.style.transform = still(from);
+    el.classList.add('bm-arm');
+    // Dos cuadros para que las capas queden pintadas antes de moverlas
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      win.style.transform = '';
+      inner.style.transform = '';
+      if (!live) return;
+      const run = (x, frames) => x.animate(frames, { ...WIPE, fill: 'both' });
+      anims = [
+        run(win, [{ transform: move(from) }, { transform: move(to) }]),
+        run(inner, [{ transform: still(from) }, { transform: still(to) }]),
+        run(line, [{ transform: `translateY(0px) ${TILT}` }, { transform: `translateY(${h}px) ${TILT}` }])
+      ];
+      anims[0].onfinish = end;
+    }));
   }
 
   global.WTBodyMap = { showTendons, renderTendonPart, render, renderPart, renderFront, paint };

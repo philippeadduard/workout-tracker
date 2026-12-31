@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.17.1
+
+- **La animación entre músculos y tendones ahora va fluida**, en Progreso y en Entrenar.
+- **Al cambiar no se mueve nada:** solo cambian la figura y los textos.
+- **Progreso, Tendones:** muestra tu rango, tus puntos y la escalera como en Músculos. Sin datos dice "Sin rango" y parte en 0.
+- Tocar un tendón en la figura abre su ficha.
+
 ## Novedades de la v3.17.0
 
 - **Tendones:** un personaje nuevo, en hombre y mujer. El botón "Tendones" de Progreso y Entrenar cambia los músculos por los tendones con una animación.
