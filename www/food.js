@@ -1080,7 +1080,6 @@ function renderFoodPortions() {
   const chips = fd.portions.map((p, i) => `<button type="button" class="chip-btn${i === fd.idx ? ' active' : ''}" data-portion="${i}">${escapeHtml(p.label)}${fd.food.unit === 'u' ? '' : ` <small>${formatKg(p.g)} ${fd.food.unit}</small>`}</button>`);
   if (fd.food.unit !== 'u') chips.push(`<button type="button" class="chip-btn${fd.idx === -1 ? ' active' : ''}" data-portion="-1">${fd.food.unit === 'ml' ? 'Mililitros' : 'Gramos'}</button>`);
   wrap.innerHTML = chips.join('');
-  document.querySelectorAll('.by5').forEach((b) => b.classList.toggle('hidden', fd.idx !== -1 || fd.food.unit === 'u'));
   document.getElementById('foodQtyUnit').textContent = fd.idx === -1 ? (fd.food.unit === 'u' ? 'unidades' : fd.food.unit) : fd.portions[fd.idx].label;
 }
 
@@ -1115,12 +1114,21 @@ function showFoodQty(own) {
   el.classList.toggle('ghost', !own);
 }
 
-/** Gramos y mililitros: de a 1 o de a 5. Porciones y unidades: de a media. */
+/**
+ * Gramos y mililitros: de a 1 o de a 5. Porciones: de a media, y con ±5 pasa a gramos y sigue desde ahí.
+ * Lo que solo se cuenta por porción (sin gramos) va de a media o de a 5.
+ */
 function stepFoodQty(delta) {
-  const byGram = fd.idx === -1 && fd.food.unit !== 'u';
-  const cur = Number.isFinite(fd.qty) ? fd.qty : fd.base || 0;
-  const step = byGram ? delta : Math.sign(delta) * 0.5;
-  fd.qty = Math.max(byGram ? 1 : 0.5, roundClean(cur + step));
+  let cur = Number.isFinite(fd.qty) ? fd.qty : fd.base || 0;
+  const units = fd.food.unit === 'u';
+  const by5 = Math.abs(delta) === 5;
+  if (by5 && !units && fd.idx !== -1) {
+    cur = Math.round(cur * fd.portions[fd.idx].g);
+    fd.idx = -1;
+    renderFoodPortions();
+  }
+  const fine = !by5 && (units || fd.idx !== -1);
+  fd.qty = Math.max(units || fine ? 0.5 : 1, roundClean(cur + (fine ? delta * 0.5 : delta)));
   showFoodQty(true);
   haptic('tick');
   syncFoodDetail();

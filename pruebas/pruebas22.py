@@ -47,6 +47,8 @@ try:
     P.fill('#foodSearch', 'huevo'); P.click('#foodPickerList [data-food] >> nth=0'); a.wait()
     P.click('#btnFoodQtyPlus'); P.click('#btnFoodQtyPlus')
     a.check('2 huevos = 155 kcal', P.inner_text('#foodDetailNums .fdn-main b') == '155', P.inner_text('#foodDetailNums'))
+    P.click('[data-qty-step="5"]'); a.check('+5 con porción pasa a gramos y suma desde ahí', (P.input_value('#foodQty'), P.inner_text('#foodQtyUnit')) == ('105', 'g'), P.input_value('#foodQty'))
+    P.click('[data-portion="0"]'); P.fill('#foodQty', '2')
     P.click('[data-portion="-1"]'); a.check('de porción a gramos conserva la cantidad', P.input_value('#foodQty') == '100', P.input_value('#foodQty'))
     P.fill('#foodQty', '62,5'); a.check('acepta coma decimal', P.inner_text('#foodDetailNums .fdn-main b') == '97')
     P.fill('#foodQty', ''); a.check('vacía vale el número gris', not P.is_disabled('#btnFoodSave') and P.input_value('#foodQty') == '' and P.get_attribute('#foodQty', 'placeholder') == '100' and P.inner_text('#foodDetailNums .fdn-main b') == '155')
