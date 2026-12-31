@@ -3741,3 +3741,37 @@ html[data-zone="salud"] { --zone: var(--chalk); --zone-2: var(--chalk); backgrou
 .chip-grid .eq-h { flex-basis: 100%; margin: 6px 0 -2px; color: var(--muted); font-size: .92rem; font-weight: 700; }
 .chip-grid .eq-h:first-child { margin-top: 0; }
 .wl-eqs + .wl-eqh { margin-top: 14px; }
+
+/* Celebraciones (celebrate.js). Todo se mueve con transform y opacity, sin recortes ni capas nuevas */
+.toast.cheer { background: var(--surface-3); color: var(--text); box-shadow: inset 3px 0 0 var(--tc), 0 10px 30px rgba(0, 0, 0, 0.5); }
+.toast.cheer, body.has-overlay .toast.cheer.show { pointer-events: none; }
+#toastIcon { flex: none; display: grid; }
+#toastIcon:empty { display: none; }
+.cheer-star { color: var(--gold); font-style: normal; font-size: 1.5rem; line-height: 1; }
+
+.rank-up { position: fixed; z-index: 95 !important; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 24px var(--pad) calc(40px + var(--safe-bottom)); background: #07080a; text-align: center; touch-action: manipulation; }
+.rank-up.hidden { display: none; }
+.rank-up > * { position: relative; flex: none; }
+.rank-up .ru-slab { position: absolute; left: -20%; width: 140%; top: 24%; height: 34%; background: color-mix(in srgb, var(--tc) 26%, #0b0c0f); transform: rotate(-9deg); }
+.rank-up .ru-slab.two { top: 21%; height: 7px; background: var(--tc); }
+.ru-stage { width: 280px; height: 280px; flex: none; }
+.ru-stage > * { position: absolute; inset: -30px; margin: auto; }
+.ru-stage img { width: 232px; height: 232px; }
+.ru-stage img.big { width: 286px; height: 286px; }
+@media (max-height: 700px) { .ru-stage { height: 230px; } .rank-up { padding-block: 8px calc(16px + var(--safe-bottom)); } }
+#ruOld { opacity: 0; }
+#ruRing { width: 170px; height: 170px; opacity: 0; }
+#ruRing path { fill: none; stroke: var(--tc); stroke-width: 3; }
+#ruShards { width: 280px; height: 280px; opacity: 0; }
+#ruShards path { fill: var(--tc); }
+#ruWhat { margin: 0; color: var(--text); font-size: 1.3rem; font-weight: 600; }
+#ruTier { margin: 0 0 14px; color: var(--tc); font-family: var(--font-num); font-size: clamp(4rem, 23vw, 6.4rem); font-weight: 700; line-height: 0.95; text-transform: uppercase; }
+#ruMore { width: min(320px, 100%); min-height: 40px; }
+.ru-tap { margin: 14px 0 0; color: var(--muted); font-size: 0.95rem; }
+.rise-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.rise-row b { color: var(--tc); font-family: var(--font-num); font-size: 1.2rem; font-weight: 700; }
+.rise-rest { margin: 8px 0 0; color: var(--text-2); }
+.week-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 12px 0 6px; }
+.week-done > span:last-child { color: var(--text-2); }
+.week-cells { display: flex; gap: 4px; }
+.week-cells i { width: 13px; height: 18px; background: var(--gold); transform: skewX(-14deg); }

@@ -609,9 +609,8 @@ function rankFill(r) {
 }
 
 /** Rango general: promedio de los puntajes de todos los músculos que tienen rango. */
-function overallRank(ctx = rankContext()) {
+function overallRank(ctx = rankContext(), best = bestByLift()) {
   if (!ctx) return null;
-  const best = bestByLift();
   const ranks = Object.keys(STD().MUSCLE_LIFTS).map((id) => ({ id, r: muscleRank(id, ctx, best) }));
   const byId = new Map(ranks.map((x) => [x.id, x.r]));
   const ok = ranks.filter((x) => x.r.status === 'ok');

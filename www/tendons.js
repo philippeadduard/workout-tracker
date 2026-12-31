@@ -337,6 +337,7 @@ function openTendonSheet(id) {
 
 /** Al terminar un día con tendones, cuánto molestó. */
 function askTendonPain(fecha, recs) {
+  let cheered = false;
   const box = document.getElementById('summaryPain');
   const show = recs.some((r) => CAT().tendonsOf(r.ejercicio).length);
   box.classList.toggle('hidden', !show);
@@ -352,6 +353,12 @@ function askTendonPain(fecha, recs) {
       paint();
       await window.WTDB.setSetting('tendon_pain', tendonPain);
       if (activeTab === 'musculos') renderMuscles();
+      // Recién con la respuesta se sabe si el día suma: antes no se celebra
+      if (cheered || tendonPain[fecha] > WTTendons.PAIN_MAX) return;
+      const ids = new Set(recs.map((r) => r.id));
+      const ups = tendonRises(records.filter((r) => !ids.has(r.id)), records);
+      cheered = ups.length > 0;
+      showRankUp(ups);
     }));
   };
   paint();

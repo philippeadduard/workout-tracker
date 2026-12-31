@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.20.0
+
+- **Subir de rango se celebra:** al terminar el entrenamiento, tu emblema se rompe y cae el nuevo. Dura unos 3 segundos y se salta con un toque.
+- **Al marcar una serie,** el visto salta; si es récord o un músculo sube de rango, sale un aviso corto que no tapa los botones.
+- **El resumen** dice qué subió de rango y si completaste tu semana.
+- Con "reducir movimiento" activado en el teléfono no hay animaciones.
+
 ## Novedades de la v3.19.1
 
 - **Todas las máquinas de un gimnasio comercial:** 26 ejercicios más (419 en total), comparados con las líneas de Life Fitness, Hammer Strength, Technogym y parte de Matrix. Entre ellos, dominadas y fondos asistidos, press declinado, remo bajo, prensa horizontal y más de Smith y polea.
