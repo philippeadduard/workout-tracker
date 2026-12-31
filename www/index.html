@@ -367,8 +367,18 @@
           </div>
         </details>
         <details id="pfSalud" class="pf hidden" data-emblem="corazon" data-tint="salud">
-          <summary><span class="pf-t">Samsung Health</span><span id="pfSaludSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
-          <div id="pfSaludBody" class="pf-body"></div>
+          <summary><span class="pf-t">Conectar salud</span><span id="pfSaludSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <div class="pf-body">
+            <div class="setting-row">
+              <span class="setting-title">Health Connect</span>
+              <label class="switch"><input id="toggleHealth" type="checkbox" aria-label="Health Connect" /><span class="slider"></span></label>
+            </div>
+            <div class="setting-row" id="rowSamsung">
+              <span class="setting-title">Samsung Health</span>
+              <label class="switch"><input id="toggleSamsung" type="checkbox" aria-label="Samsung Health" /><span class="slider"></span></label>
+            </div>
+            <p id="healthNote" class="caption hidden"></p>
+          </div>
         </details>
         <details id="pfFitia" class="pf" data-emblem="descarga" data-tint="comida">
           <summary><span class="pf-t">Fitia</span><span id="pfFitiaSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
