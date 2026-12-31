@@ -27,5 +27,5 @@ if __name__=='__main__':
     P.click('#headerMenu'); P.click('[data-range="7"]'); a.shot('04-semana')
     P.click('[data-subtab="progreso"]'); a.shot('05-ejercicios')
     P.click('[data-subtab="cuerpo"]'); a.shot('06-peso',full=True)
-    P.click('.nav-btn[data-tab="ajustes"]'); a.shot('07-perfil',full=True)
+    P.click('#btnPerfil'); a.shot('07-perfil',full=True)
     a.end()

@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.18.1" />
+  <meta name="app-version" content="3.19.1" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -30,6 +30,7 @@
         <button id="headerMenu" class="hd-menu hidden" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="headerMenuList"></button>
       </div>
       <button id="headerStreak" class="hd-chip hidden" type="button"></button>
+      <button id="btnPerfil" class="hd-user" type="button" data-tab="ajustes" aria-label="Perfil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="nv-user"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g><path class="nv-down" d="M12 3v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
       <div id="foodSticky" class="food-sticky" aria-hidden="true"></div>
     </header>
 
@@ -39,10 +40,16 @@
       <button type="button" data-range="30"><b>30 días</b><span>Cuánto trabajaste cada músculo</span></button>
     </div>
 
-    <div class="subnav hidden" role="tablist" aria-label="Secciones de Progreso" data-subnav="progreso">
-      <button class="subnav-btn" type="button" role="tab" data-subtab="musculos">Músculos</button>
-      <button class="subnav-btn" type="button" role="tab" data-subtab="progreso">Ejercicios</button>
-      <button class="subnav-btn" type="button" role="tab" data-subtab="cuerpo">Peso</button>
+    <div class="subnavs hidden" data-subnav="progreso">
+      <div class="subnav" role="tablist" aria-label="Secciones de Progreso">
+        <button class="subnav-btn" type="button" role="tab" data-subtab="entreno">Entrenamiento</button>
+        <button class="subnav-btn" type="button" role="tab" data-subtab="nutricion">Comida</button>
+        <button class="subnav-btn" type="button" role="tab" data-subtab="cuerpo">Salud</button>
+      </div>
+      <div id="trainSubnav" class="subnav-in" role="tablist" aria-label="Entrenamiento">
+        <button type="button" role="tab" data-subtab="musculos">Músculos</button>
+        <button type="button" role="tab" data-subtab="progreso">Ejercicios</button>
+      </div>
     </div>
 
     <main class="views-container">
@@ -54,6 +61,7 @@
           <div id="foodMeals"></div>
           <div id="todayRows" class="td-rows"></div>
         </div>
+        <div id="foodLow"></div>
         <p id="foodAvg" class="caption fd-avg"></p>
       </section>
 
@@ -78,9 +86,6 @@
           </div>
 
           <div id="paneSuelta" class="pane hidden">
-            <button class="btn-back" type="button" data-train-mode="rutinas">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Volver a rutinas
-            </button>
             <p class="caption pane-intro">Para anotar una serie sin rutina.</p>
             <form id="formRegistro" autocomplete="off" novalidate>
               <button id="btnOpenExercisePicker" class="exercise-head" type="button">
@@ -197,7 +202,7 @@
       </section>
 
       <!-- ==================== PESO (dentro de Progreso) ==================== -->
-      <section id="view-cuerpo" class="view" aria-label="Peso">
+      <section id="view-cuerpo" class="view" aria-label="Salud">
         <div class="body-hero pb hero">
           <div id="bodyHero"></div>
           <button id="btnAddBodyEntry" class="mc-btn add" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
@@ -216,6 +221,7 @@
           <div class="canvas-box short"><canvas id="bodyChart" aria-label="Gráfico de peso y composición"></canvas></div>
         </div>
 
+        <div id="bodySleep"></div>
         <div id="bodySteps"></div>
 
         <div class="section-head bl-head">
@@ -223,6 +229,11 @@
           <button id="btnAllBodyLog" class="btn-text small hidden" type="button">Ver todas</button>
         </div>
         <div id="bodyLogList" class="sheet-list"></div>
+      </section>
+
+      <!-- ==================== COMIDA (dentro de Progreso) ==================== -->
+      <section id="view-nutricion" class="view" aria-label="Comida">
+        <div id="foodTrend"></div>
       </section>
 
       <!-- ==================== EJERCICIOS (dentro de Progreso) ==================== -->
@@ -241,7 +252,7 @@
 
           <div class="px-top">
             <div class="kpi-card main">
-              <span class="kpi-label">Peso máximo</span>
+              <span id="kpiMaxPesoLabel" class="kpi-label">Peso máximo</span>
               <span id="kpiMaxPeso" class="kpi-value">—</span>
               <span id="kpiMaxPesoSub" class="kpi-sub">Récord</span>
               <span id="kpiDelta" class="diff hidden"></span>
@@ -319,6 +330,10 @@
       </section>
 
       <!-- ==================== PERFIL ==================== -->
+      <section id="view-salud" class="view" aria-label="Salud">
+        <div id="saludMain"></div>
+      </section>
+
       <section id="view-coach" class="view" aria-label="Coach">
         <div id="coachLog" class="coach-log" aria-live="polite"></div>
         <div id="coachChips" class="chip-grid"></div>
@@ -343,7 +358,7 @@
         <details id="pfDatos" class="pf" data-emblem="persona" data-tint="datos">
           <summary><span class="pf-t">Mis datos</span><span id="pfDatosSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
-            <p class="caption">Con esto se calculan tu meta y tus rangos. El peso y la grasa se anotan en Progreso, Peso.</p>
+            <p class="caption">Con esto se calculan tu meta y tus rangos. El peso y la grasa se anotan en Salud.</p>
             <div class="setting-row stacked">
               <span class="setting-title">Sexo</span>
               <div class="segmented slim" role="group" aria-label="Sexo">
@@ -447,7 +462,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.18.1</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.19.1</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -491,6 +506,7 @@
           <div class="pf-body">
             <p class="caption"><b>Alimentos.</b> Los básicos vienen de la tabla de composición del USDA; McDonald's, de lo que publica en Chile; los productos envasados, de Open Food Facts (licencia ODbL). Los que dicen «aprox.» cambian según la receta o el local.</p>
             <p class="caption"><b>Proteínas, carbohidratos y grasas.</b> Rangos orientativos según estudios de entrenamiento con pesas (Morton 2018, Iraki 2019) y las referencias de las Academias Nacionales de EE. UU. No reemplazan a un nutricionista.</p>
+            <p class="caption"><b>Sueño.</b> Horas recomendadas por edad de los CDC de EE. UU. y, de 18 a 64 años, de la National Sleep Foundation.</p>
             <p class="caption"><b>Rangos.</b> Tablas de Strength Level por peso corporal y sexo. La edad se ajusta con la curva de fuerza para menores de 21 y con los coeficientes McCulloch desde los 40.</p>
             <p class="caption"><b>Meta.</b> Gasto en reposo con Mifflin-St Jeor, o con Katch-McArdle si anotas tu porcentaje de grasa. Es una estimación: tu peso real es el que manda.</p>
           </div>
@@ -524,6 +540,9 @@
       <button id="toastAction" class="toast-action hidden" type="button">Deshacer</button>
     </div>
 
+    <!-- Solo en las otras pestañas, mientras hay un entrenamiento abierto -->
+    <button id="sessionBar" class="session-bar hidden" type="button"><b id="sessionBarName"></b><span id="sessionBarClock"></span><span id="sessionBarSets"></span><i>Volver ›</i></button>
+
     <nav class="bottom-nav" aria-label="Navegación principal">
       <button class="nav-btn active" type="button" data-tab="comida" aria-current="page">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18"/><path d="M19 21V3c-3 1.5-4.5 5-4.5 9.5H19"/></svg>
@@ -541,9 +560,9 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Progreso</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="ajustes">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="nv-user"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g><path class="nv-down" d="M12 3v11m-5-5 5 5 5-5M5 20h14"/></svg>
-        <span>Perfil</span>
+      <button class="nav-btn" type="button" data-tab="salud">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C6.5 16.7 3 13.4 3 9.3A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.3c0 4.1-3.5 7.4-9 11.2Z"/><path d="M6.5 12h2.8l1.5-2.8 2.4 5 1.5-2.2h2.8"/></svg>
+        <span>Salud</span>
       </button>
     </nav>
   </div>
@@ -758,7 +777,36 @@
     </div>
   </div>
 
-  <!-- ============ SHEET: BOTÓN + ============ -->
+  <!-- ============ SHEET: UNA NOCHE DE SUEÑO ============ -->
+  <div id="sheetSleep" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sleepEntryTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="sleepEntryTitle">Anotar sueño</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetSleep" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="stack">
+        <div class="sl-total"><p id="sleepFormTotal" class="fd-big sl-big"></p><p id="sleepFormNote" class="caption"></p></div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="sleepFrom">Te dormiste</label>
+            <input id="sleepFrom" type="time" />
+          </div>
+          <div class="field">
+            <label for="sleepTo">Despertaste</label>
+            <input id="sleepTo" type="time" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="sleepFecha">Día en que despertaste</label>
+          <input id="sleepFecha" type="date" />
+        </div>
+        <button id="btnSaveSleep" class="btn btn-primary btn-full" type="button">Guardar</button>
+        <button id="btnDeleteSleep" class="btn btn-danger-soft btn-full hidden" type="button">Eliminar noche</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ SHEET: UNA COMIDA DEL DÍA ============ -->
   <div id="sheetMeal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mealTitle">
     <div class="sheet-panel">
@@ -1174,12 +1222,12 @@
 
   <div id="modalMoved" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="movedTitle">
     <div class="modal-card">
-      <h3 id="movedTitle">Coach en vez del botón +</h3>
-      <p class="caption">El coach ahora es una pestaña. Lo que hacía el + sigue en su lugar:</p>
+      <h3 id="movedTitle">Salud, una pestaña nueva</h3>
+      <p class="caption">Reúne tu sueño, tus pasos y tu peso de hoy. Esto cambió de lugar:</p>
       <dl class="moved">
-        <div><dt>Comida y escáner</dt><dd>Comida, en Agregar</dd></div>
-        <div><dt>Peso</dt><dd>Progreso, en Peso</dd></div>
-        <div><dt>Serie suelta</dt><dd>Entrenar, al bajar</dd></div>
+        <div><dt>Perfil</dt><dd>Arriba a la derecha</dd></div>
+        <div><dt>Músculos y Ejercicios</dt><dd>Progreso, Entrenamiento</dd></div>
+        <div><dt>Historial de peso</dt><dd>Progreso, Salud</dd></div>
       </dl>
       <button class="btn btn-primary btn-full" type="button" data-close-sheet="modalMoved">Entendido</button>
     </div>
@@ -1245,6 +1293,7 @@
   <script src="body.js"></script>
   <script src="tendons.js"></script>
   <script src="health.js"></script>
+  <script src="sleep.js"></script>
   <script src="foods.js"></script>
   <script src="productos.js"></script>
   <script src="food.js"></script>

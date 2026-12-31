@@ -87,7 +87,8 @@ html[data-theme="oled"] {
   --r-sheet: 3px;
   --r-card: 14px;
   --r-ctl: 10px;
-  --nav-h: 62px;
+  --tabs-h: 62px;
+  --nav-h: var(--tabs-h);   /* lo que ocupa abajo; con la franja de sesión crece */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -907,7 +908,7 @@ body.keyboard-open .bottom-nav { display: none; }
   display: grid;
   justify-items: center;
   gap: 3px;
-  min-height: var(--nav-h);
+  min-height: var(--tabs-h);
   padding: 8px 0 4px;
   border: 0;
   background: none;
@@ -1901,13 +1902,6 @@ body { background: none; }
 /* Entrenar: otras formas de entrenar, en una fila de tres */
 
 .train-hero + .section-head { margin-top: 6px; }
-
-.btn-back {
-  display: inline-flex; align-items: center; gap: 4px;
-  min-height: 40px; margin: 0 0 8px -6px; padding: 0 8px;
-  background: none; border: 0; color: var(--text-2);
-  font-family: var(--font-num); font-weight: 700; font-size: 1.05rem;
-}
 
 /* Rangos */
 
@@ -3657,9 +3651,93 @@ body.keyboard-open .coach-foot { bottom: 0; }
 .pl-row .btn-icon { width: 36px; height: 40px; }
 .pl-row input { width: 42px; padding: 0; border: 0; background: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; text-align: right; }
 .pl-row .mini-stepper i { margin-left: 3px; color: var(--muted); font-style: normal; font-size: 0.9rem; }
+
+/* Comida deja ver las comidas al entrar */
+.fd-macros.plates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fd-macro.plate { min-height: 0; padding: 9px 11px 11px; }
+.fd-macro.plate > span { padding: 0; font-size: 0.95rem; }
+.fd-macro.plate > p b { font-size: 2.3rem; }
+.fd-macro.plate > small { font-size: 0.86rem; }
+.fd-sum.hero { padding-block: 10px 12px; }
+.fd-big b { font-size: 4.6rem; }
+#foodLow .fd-low { margin: 14px 0 0; }
+
+/* entrenamiento abierto, visto desde las otras pestañas */
+body.session-away { --nav-h: calc(var(--tabs-h) + 54px); }
+.session-bar { position: fixed; z-index: 49; left: 0; right: 0; bottom: calc(var(--tabs-h) + var(--safe-bottom) + 12px); display: flex; align-items: center; gap: 12px; max-width: 640px; min-height: 52px; margin: 0 auto; padding: 7px max(18px, var(--safe-right)) 0 max(18px, var(--safe-left)); border: 0; background: var(--accent-deep); color: #fff; font-size: 1rem; font-weight: 600; text-align: left; clip-path: polygon(0 8px, 100% 0, 100% 100%, 0 100%); }
+.session-bar.hidden, body.keyboard-open .session-bar { display: none; }
+.session-bar b { min-width: 0; overflow: hidden; font-family: var(--font-num); font-size: 1.5rem; line-height: 1.1; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.session-bar span { flex: none; font-variant-numeric: tabular-nums; }
+.session-bar i { flex: none; margin-left: auto; font-style: normal; font-weight: 700; }
+.session-bar:active { filter: brightness(1.15); }
+@media (max-width: 370px) {
+  .fd-macro.plate { padding-inline: 9px 6px; }
+  .fd-macro.plate > span { font-size: 0.9rem; }
+  .fd-macro.plate > small { font-size: 0.8rem; }
+}
+
+/* v3.19: Salud, Progreso en tres y Perfil arriba */
+html[data-zone="salud"] { --zone: var(--chalk); --zone-2: var(--chalk); background: var(--pit); }
+.hd-user { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -6px; padding: 0; border: 0; background: none; color: var(--text-2); }
+.hd-user::before { content: ''; position: absolute; inset: -4px; }
+.hd-user svg { width: 25px; height: 25px; }
+.hd-user:active { color: var(--text); }
+.hd-user.has-update { background: var(--accent); color: #fff; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.hd-user.has-update .nv-user { display: none; }
+.hd-user.has-update .nv-down { display: inline; }
+.subnav-in { display: flex; gap: 6px; margin: 0 max(var(--pad), calc(var(--safe-right) + 12px)) 6px max(var(--pad), calc(var(--safe-left) + 12px)); }
+.subnav-in button { flex: 1; min-height: 40px; padding: 0; border: 0; background: var(--surface); color: var(--muted); font-family: var(--font-num); font-weight: 700; font-size: 1.08rem; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.subnav-in button.active { background: var(--surface-3); color: var(--text); }
+
+#view-salud { padding-top: 0; }
+#view-salud .plate > span .go { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sl-hero { margin-top: 0; }
+.sl-big { font-size: 1.75rem; white-space: nowrap; }
+.sl-total { text-align: center; }
+.sl-total .caption { margin: 4px 0 0; }
+#sleepFormTotal b { font-size: 3.6rem; }
+.sl-none { margin: 10px 0 0; color: var(--text-2); font-family: var(--font-num); font-weight: 700; font-size: 2.6rem; line-height: 1.1; }
+.sl-hero .cells .mz { position: absolute; inset: 0 0 0 auto; height: auto; background: color-mix(in srgb, var(--chalk) 26%, var(--surface-3)) !important; }
+.sl-hero .cells .sl-fill { position: absolute; inset: 0 auto 0 0; }
+.hero-foot .z { color: var(--text-2); }
+.sl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.sl-acts .mc-btn { color: var(--text); }
+.sl-hint { flex: 1 0 100%; margin: 4px 0 0; }
+.sl-stages .nb { padding: 0; background: none; clip-path: none; }
+.sl-stages .nb::before { content: ''; display: block; width: 18px; height: 5px; margin: 4px 0 7px; background: #7d8794; transform: skewX(-14deg); }
+.sl-stages .nb.l::before { background: var(--chalk); }
+.sl-stages .nb.m::before, .sl-stages .bh-mix i.m { background: #aeb4bd; }
+.sl-stages .bh-mix i { background-image: none; }
+.sl-stages .bh-mix i.f, .sl-stages .nb.f::before { background: #565d67; }
+.sl-stages .caption { margin: 10px 0 0; }
+.st-bars button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.st-bars.eight { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.st-bars.eight span { white-space: nowrap; font-size: 0.84rem; }
+#view-salud .pb .mc-btn, #bodySleep .caption { margin-top: 12px; }
+#bodySleep .caption { margin-bottom: 0; }
+
+#view-nutricion { --zone: var(--food); }
+#view-nutricion .segmented { margin: 4px 0 8px; }
+.ft-bars { position: relative; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 2px; height: 132px; margin: 4px 4px 0; border-bottom: 2px solid var(--line-strong); }
+.ft-bars.few { gap: 12px; }
+.ft-bars u { position: absolute; left: -4px; right: -4px; background: color-mix(in srgb, var(--food) 22%, transparent); }
+.ft-bars i { position: relative; display: flex; align-items: flex-end; }
+.ft-bars em { display: block; width: 100%; background: var(--food); }
+.ft-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; text-align: center; }
+.ft-days span { color: var(--muted); font-size: 0.9rem; }
+.ft-days b { display: block; min-height: 1.2em; color: var(--text); font-family: var(--font-num); font-weight: 600; font-size: 1rem; line-height: 1.2; }
+.ft-ends { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--text-2); font-size: 0.95rem; }
+#foodTrend .pb .caption { margin: 8px 0 0; }
+@media (max-width: 370px) { .header-titles h1 { font-size: 1.9rem; } .header-titles { gap: 6px; } .hd-chip { padding: 0 9px; } }
+@media (max-height: 760px) { .subnav-btn { min-height: 40px; } .subnav-in button { min-height: 38px; } }
 .ai-left { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; color: var(--text-2); font-size: 1rem; }
 .ai-left b { color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; }
 .ai-left i { display: flex; gap: 3px; }
 .ai-left u { width: 9px; height: 12px; background: var(--surface-3); transform: skewX(-14deg); }
 .ai-left u.on { background: var(--zone); }
 #sheetPlate .ai-left { margin: 12px 0 0; }
+
+/* El equipo, por grupos */
+.chip-grid .eq-h { flex-basis: 100%; margin: 6px 0 -2px; color: var(--muted); font-size: .92rem; font-weight: 700; }
+.chip-grid .eq-h:first-child { margin-top: 0; }
+.wl-eqs + .wl-eqh { margin-top: 14px; }

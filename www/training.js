@@ -8,7 +8,9 @@
  * app.js llama a initTraining() al iniciar.
  */
 
-const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas', 'pesarusa', 'banda'];
+// Con lo que parte quien no ha elegido. Lo demás (máquinas, calistenia, CrossFit) solo entra si lo marcas
+const FIRST_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas', 'pesarusa', 'banda'];
+const ALL_EQUIPMENT = FIRST_EQUIPMENT.concat(window.WTCatalog.EQUIPMENT.map((e) => e.id).filter((id) => !FIRST_EQUIPMENT.includes(id)));
 const DEFAULT_REST = 90;
 const REST_BETWEEN = 180;     // entre un ejercicio y otro
 const WARM_REST = 60;         // después de calentar
@@ -382,7 +384,8 @@ function renderEquipmentChips() {
   const wrap = document.getElementById('equipmentChips');
   if (!wrap) return;
   wrap.innerHTML = '';
-  CAT().EQUIPMENT.forEach((e) => {
+  CAT().EQUIPMENT.forEach((e, i, all) => {
+    if (e.group !== all[i - 1]?.group) wrap.insertAdjacentHTML('beforeend', `<p class="eq-h">${e.group}</p>`);
     const on = settings.equipment.includes(e.id);
     const b = document.createElement('button');
     b.type = 'button';
@@ -453,11 +456,42 @@ function matchesSearch(e, qFold) {
   if (name.includes(qFold)) return true;
   const text = `${name} ${e.equipment.map((id) => foldText(CAT().EQUIPMENT.find((x) => x.id === id)?.name || '')).join(' ')}`;
   const words = qFold.split(/\s+/).filter((w) => w && !['con', 'de', 'en', 'a', 'la', 'el'].includes(w));
-  return words.length > 0 && words.every((w) => text.includes(w.length > 3 ? w.replace(/s$/, '') : w));
+  const all = (t) => words.length > 0 && words.every((w) => t.includes(w.length > 3 ? w.replace(/s$/, '') : w));
+  // También por su nombre en inglés y como le dicen en el gimnasio: fly, pec deck, lat pulldown
+  return all(text) || (qFold.length > 2 && all(foldText(`${CAT().ENGLISH[e.name] || ''} ${CAT().GYM_NAMES[e.name] || ''}`)));
 }
 
 /** Si se está eligiendo para un día de tendones. */
 const pickingTendons = () => Boolean(pickerMode === 'entry' ? trainKind === 'tendon' : pickerMode === 'routine-add' ? routineDraft?.tendon : ['session-add', 'session-swap'].includes(pickerMode) && (session?.tendon || allRoutines().find((r) => r.id === session?.routineId)?.tendon));
+
+/** Lo que calza con la búsqueda pero pide un equipo sin marcar: se ofrece marcarlo ahí mismo. */
+function appendMissingEquipment(listEl, qFold) {
+  if (pickingTendons()) return 0;
+  const count = new Map();
+  CAT().EXERCISES.forEach((e) => {
+    const need = e.equipment.filter((x) => !settings.equipment.includes(x));
+    if (need.length === 1 && matchesSearch(e, qFold) && exerciseMatchesGroup(e.name)) count.set(need[0], (count.get(need[0]) || 0) + 1);
+  });
+  const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (top.length) listEl.insertAdjacentHTML('beforeend', '<p class="list-heading picker-group">Con equipo que no has marcado</p>');
+  top.forEach(([id, n]) => {
+    const { name } = CAT().EQUIPMENT.find((x) => x.id === id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'picker-item';
+    b.dataset.addEquipment = id;
+    b.innerHTML = `<div class="picker-item-left"><span class="picker-item-name">${escapeHtml(name)}</span><span class="picker-item-sub">${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}. Toca para sumarlo a tu equipo</span></div><span class="picker-add" aria-hidden="true">+</span>`;
+    b.addEventListener('click', async () => {
+      settings.equipment = settings.equipment.concat(id);
+      await window.WTDB.setSetting('equipment', settings.equipment);
+      renderEquipmentChips();
+      renderExercisePickerList(document.getElementById('pickerSearch').value);
+      showToast(`${name} quedó en tu equipo`);
+    });
+    listEl.appendChild(b);
+  });
+  return top.length;
+}
 
 function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
   const shown = new Set(shownNames.map((n) => foldText(n)));
@@ -1222,28 +1256,28 @@ function chooseSplit(s) {
 // ejercicios en orden. En cada uno se usa el primero que calce con tu equipo.
 const SPLIT_PARTS = [
   ['Pecho', [4, 3, 2, 1], [
-    'Press Banca|Press Banca Con Mancuernas|Press En El Suelo Con Mancuernas|Press En El Suelo Con Pesa Rusa|Press De Pecho En Polea|Flexiones TRX|Flexiones',
-    'Press Inclinado Con Mancuernas|Press Banca Inclinado|Cruce De Polea Baja A Alta|Press De Pecho TRX|Flexiones Abiertas',
-    'Aperturas Con Mancuernas|Cruce De Poleas|Aperturas TRX|Flexiones Arquero', 'Flexiones']],
+    'Press Banca|Press Banca Con Mancuernas|Press En El Suelo Con Mancuernas|Press En El Suelo Con Pesa Rusa|Press De Pecho En Polea|Press De Pecho En Máquina|Flexiones TRX|Flexiones',
+    'Press Inclinado Con Mancuernas|Press Banca Inclinado|Cruce De Polea Baja A Alta|Press Inclinado En Máquina|Press De Pecho TRX|Flexiones Abiertas',
+    'Aperturas Con Mancuernas|Cruce De Poleas|Aperturas En Máquina|Aperturas TRX|Flexiones Arquero', 'Flexiones']],
   ['Espalda', [4, 3, 2, 1], [
-    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo Con Pesa Rusa|Remo TRX|Dominadas|Superman',
-    'Remo Con Mancuerna|Jalón Al Pecho|Remo A Un Brazo TRX|Dominadas Neutras|Bird Dog',
+    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo Con Pesa Rusa|Remo En Máquina|Remo TRX|Dominadas|Superman',
+    'Remo Con Mancuerna|Jalón Al Pecho|Jalón En Máquina|Remo A Un Brazo TRX|Dominadas Neutras|Bird Dog',
     'Pullover Con Mancuerna|Pullover En Polea|Pullover TRX|Dominadas Supinas', 'Encogimientos Con Mancuernas|Face Pull En Polea|Face Pull TRX']],
   ['Hombros', [4, 3, 2, 1], [
-    'Press Militar|Press De Hombros Con Mancuernas|Press De Hombros Con Pesa Rusa|Flexiones Pike',
-    'Elevaciones Laterales|Elevación Lateral En Polea|Halo Con Pesa Rusa|Remo Al Mentón',
-    'Pájaros Con Mancuernas|Pájaros En Polea|Face Pull TRX', 'Press De Hombros Con Mancuernas']],
+    'Press Militar|Press De Hombros Con Mancuernas|Press De Hombros Con Pesa Rusa|Press De Hombros En Máquina|Flexiones Pike',
+    'Elevaciones Laterales|Elevación Lateral En Polea|Elevación Lateral En Máquina|Halo Con Pesa Rusa|Remo Al Mentón',
+    'Pájaros Con Mancuernas|Pájaros En Polea|Pájaros En Máquina|Face Pull TRX', 'Press De Hombros Con Mancuernas']],
   ['Bíceps', [3, 2, 2, 1], [
-    'Curl Con Barra|Curl Con Mancuernas|Curl En Polea|Curl Con Pesa Rusa|Curl De Bíceps TRX|Dominadas Supinas',
+    'Curl Con Barra|Curl Con Mancuernas|Curl En Polea|Curl Con Pesa Rusa|Curl De Bíceps En Máquina|Curl De Bíceps TRX|Dominadas Supinas',
     'Curl Martillo|Curl Martillo Con Cuerda', 'Curl Inclinado Con Mancuernas|Curl Bayesian En Polea']],
   ['Tríceps', [3, 2, 2, 1], [
     'Extensión De Tríceps Sobre La Cabeza|Extensión De Tríceps Sobre La Cabeza En Polea|Extensión De Tríceps TRX|Extensión De Tríceps Con Pesa Rusa|Press Francés|Flexiones Diamante',
-    'Press Cerrado|Extensión De Tríceps Con Cuerda|Fondos En Banco|Patada De Tríceps', 'Press Francés|Extensión De Tríceps En Polea']],
+    'Press Cerrado|Extensión De Tríceps Con Cuerda|Fondos En Banco|Patada De Tríceps', 'Press Francés|Extensión De Tríceps En Polea|Extensión De Tríceps En Máquina']],
   ['Piernas', [5, 4, 3, 2], [
-    'Sentadilla Con Barra|Sentadilla Goblet|Sentadilla Goblet Con Pesa Rusa|Sentadilla TRX|Sentadilla Libre',
+    'Sentadilla Con Barra|Sentadilla Goblet|Sentadilla Goblet Con Pesa Rusa|Prensa De Piernas|Sentadilla TRX|Sentadilla Libre',
     'Peso Muerto Rumano|Peso Muerto Rumano Con Mancuernas|Pull Through En Polea|Peso Muerto Con Pesa Rusa|Peso Muerto A Una Pierna TRX|Curl Nórdico',
     'Sentadilla Búlgara|Zancadas Con Mancuernas|Zancadas Con Barra|Zancada Inversa Con Pesa Rusa|Zancadas Sin Peso', 'Elevación De Gemelos Con Barra|Elevación De Gemelos|Elevación De Gemelos TRX|Elevación De Gemelos Con Pesa Rusa|Elevación De Gemelos Sin Peso',
-    'Curl Femoral TRX|Curl Femoral En Polea']],
+    'Curl Femoral TRX|Curl Femoral En Polea|Curl Femoral Sentado En Máquina']],
   ['Abdominales', [3, 2, 1, 1], ['Rodillas Al Pecho TRX|Crunch En Polea|Crunch Inverso', 'Crunch|Crunch Con Mancuerna', 'Plancha']]
 ];
 const MAX_SPLIT_DAYS = 7;
@@ -1708,7 +1742,9 @@ function startClock() {
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
-    document.getElementById('sessionClock').textContent = h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+    const text = h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+    document.getElementById('sessionClock').textContent = text;
+    document.getElementById('sessionBarClock').textContent = text;
   };
   tick();
   clearInterval(clockTimer);
@@ -1720,11 +1756,23 @@ function stopClock() {
   clockTimer = null;
 }
 
+/** Con un entrenamiento abierto, las otras pestañas llevan una franja para volver a él. */
+function renderSessionBar() {
+  const show = Boolean(session) && activeTab !== 'entrenar';
+  document.getElementById('sessionBar').classList.toggle('hidden', !show);
+  document.body.classList.toggle('session-away', show);
+  if (!show) return;
+  const total = session.exercises.reduce((a, ex) => a + ex.sets.length, 0);
+  document.getElementById('sessionBarName').textContent = session.name;
+  document.getElementById('sessionBarSets').textContent = `${sessionSetCount()} de ${total} series`;
+  if (!clockTimer) startClock();
+}
+
 function renderSessionStats() {
   const n = sessionSetCount();
   const vol = session.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => {
     const rec = s.done ? records.find((r) => r.id === s.recordId) : null;
-    return b + (rec ? rec.peso * rec.reps : 0);
+    return b + (rec ? setVolume(rec) : 0);
   }, 0), 0);
   const total = session.exercises.reduce((a, ex) => a + ex.sets.length, 0);
   document.getElementById('sessionStats').textContent =
@@ -1764,9 +1812,10 @@ const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">$
 
 /** Con el propio cuerpo: los kilos son solo el lastre. */
 const isBodyweightExercise = (name) => {
+  if (CAT().findExercise(name)?.body) return true;
   const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
-  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea'].includes(x));
-  return eq.length === 1 && (eq[0] === 'corporal' || eq[0] === 'dominadas');
+  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea', 'maquinas', 'saco'].includes(x));
+  return eq.length > 0 && eq.every((x) => CAT().BODYWEIGHT.includes(x));
 };
 
 function isDumbbellExercise(name) {
@@ -1775,6 +1824,11 @@ function isDumbbellExercise(name) {
   const eq = cat ? cat.equipment : custom && Array.isArray(custom.equipment) ? custom.equipment : [];
   return eq.includes('mancuernas');
 }
+
+/** El peso más duro de esas series: con ayuda de la máquina, el menor. */
+const hardestKg = (name, list) => list.reduce((m, r) => (harderKg(name, r.peso, m) ? r.peso : m), list[0].peso);
+/** Un paso más difícil: más kilos o, con ayuda de la máquina, menos. */
+const stepKg = (name, kg) => roundClean(isAssisted(name) ? Math.max(0, kg - settings.weightStep) : kg + settings.weightStep);
 
 /**
  * Doble progresión: con el peso más alto de la vez pasada, si la mejor serie llegó al
@@ -1786,13 +1840,13 @@ function nextStep(ex, prev) {
   if (!range) return null;
   const low = Number(range[0]);
   const top = Number(range[range.length - 1]);
-  const kg = Math.max(...prev.map((r) => r.peso));
+  const kg = hardestKg(ex.name, prev);
   const reps = prev.filter((r) => r.peso === kg).map((r) => r.reps);
   const best = Math.max(...reps);
   const hurt = CAT().tendonsOf(ex.name).length && tendonPain[prev[0].fecha] > WTTendons.PAIN_MAX;   // molestó: se repite lo mismo
   if (hurt) return { up: false, kg, reps: Math.min(best, top), even: false };
   if (kg > 0 && best >= top && Math.min(...reps) >= low) {
-    return { up: true, kg: roundClean(kg + settings.weightStep), low };
+    return { up: true, kg: stepKg(ex.name, kg), low };
   }
   const harder = kg > 0 ? null : CAT().HARDER[ex.name];
   if (harder && best >= top && Math.min(...reps) >= low && hasEquipment({ ...CAT().findExercise(harder), equipment: CAT().findExercise(harder).equipment.filter((q) => q !== 'corporal') })) {
@@ -1818,14 +1872,16 @@ function stepHint(ex, prev, step) {
   const top = Number(nums[nums.length - 1]);
   const range = low === top ? `${top}` : `${low} a ${top}`;
   if (!prev.length) {
-    return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} ${u}.` : `Primera vez. Elige un peso que te deje justo en ${range} ${u}.`;
+    return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} ${u}.` : `Primera vez. Elige ${isAssisted(ex.name) ? 'una ayuda' : 'un peso'} que te deje justo en ${range} ${u}.`;
   }
   if (!step) return '';
+  const help = isAssisted(ex.name);
+  const goUp = `${help ? 'Bajas la ayuda' : 'Subes'} a ${formatKg(stepKg(ex.name, step.kg))} kg`;
   if (step.banda) return `Llegaste a ${top} ${u}. Usa una banda más dura.`;
   if (step.harder) return `Llegaste a ${top} ${u}. Ya puedes pasar a ${step.harder}.`;
-  if (step.up) return `Llegaste a ${top} ${u} con ${formatKg(Math.max(...prev.map((r) => r.peso)))} kg. Te toca subir.`;
-  if (step.even) return `Ya llegaste a ${top} ${u}. Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando ninguna serie baje de ${low}.`;
-  if (step.kg > 0) return `Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando hagas ${top} ${u}${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
+  if (step.up) return `Llegaste a ${top} ${u} con ${formatKg(hardestKg(ex.name, prev))} kg${help ? ' de ayuda. Te toca bajarla' : '. Te toca subir'}.`;
+  if (step.even) return `Ya llegaste a ${top} ${u}. ${goUp} cuando ninguna serie baje de ${low}.`;
+  if (step.kg > 0) return `${goUp} cuando hagas ${top} ${u}${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
   return timed ? 'Un segundo más que la vez pasada.' : 'Una rep más que la vez pasada.';
 }
 
@@ -1835,7 +1891,7 @@ function nextTimeText(ex) {
   const step = nextStep(ex, today);
   if (!step) return '';
   if (step.harder) return `<b>La próxima: ${step.harder}</b>`;
-  if (step.up) return `<b>La próxima: sube a ${formatKg(step.kg)} kg</b>`;
+  if (step.up) return `<b>La próxima: ${isAssisted(ex.name) ? 'baja la ayuda' : 'sube'} a ${formatKg(step.kg)} kg</b>`;
   return `La próxima: ${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}`;
 }
 
@@ -1848,14 +1904,14 @@ function renderProgressNext(name) {
   el.classList.toggle('hidden', !step);
   if (!step) return;
   el.classList.toggle('go', step.up);
-  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `Sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(name) ? 's' : 'reps'}`}</b><small>${stepHint(ex, prev, step)}</small>`;
+  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `${isAssisted(name) ? 'Baja' : 'Sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(name) ? 's' : 'reps'}`}</b><small>${stepHint(ex, prev, step)}</small>`;
 }
 
 /** Franja del ejercicio: qué toca hoy, la meta y el descanso, a todo el ancho. */
 function planHtml(ex, step) {
   const cells = [];
   if (step) {
-    cells.push(`<div class="sx-go${step.up ? ' raise' : ''}"><span>${step.up ? 'Sube a' : 'Busca'}</span><b>${step.kg > 0 ? `${formatKg(step.kg)} kg` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}${step.kg > 0 && !step.up ? ` × ${step.reps}` : ''}</b></div>`);
+    cells.push(`<div class="sx-go${step.up ? ' raise' : ''}"><span>${step.up ? (isAssisted(ex.name) ? 'Baja a' : 'Sube a') : 'Busca'}</span><b>${step.kg > 0 || step.up ? `${formatKg(step.kg)} kg` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}${step.kg > 0 && !step.up ? ` × ${step.reps}` : ''}</b></div>`);
   }
   if (ex.target) {
     cells.push(`<div><span${ex.target.failure ? ' class="fail"' : ''}>${ex.target.failure ? `${FAIL_ICON}Al fallo` : 'Meta'}</span><b>${ex.target.sets} × ${escapeHtml(ex.target.reps)}${isTimed(ex.name) ? ' s' : ''}</b></div>`);
@@ -1889,7 +1945,7 @@ function renderSessionExercise(ex, exIdx) {
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
         <h3 class="sx-name"><button class="sx-toggle" type="button">${escapeHtml(ex.name)}</button></h3>
-        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => `${formatKg(r.peso)} × ${r.reps}`).join(', ') : (ex.target ? `${ex.target.sets} × ${escapeHtml(ex.target.reps)}` : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
+        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => `${formatKg(r.peso)} × ${r.reps}`).join(', ') : (ex.target ? `${ex.target.sets} × ${escapeHtml(ex.target.reps)}` : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `${isAssisted(ex.name) ? 'baja' : 'sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
@@ -1905,7 +1961,7 @@ function renderSessionExercise(ex, exIdx) {
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
         <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
-        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">${isTimed(ex.name) ? 'Seg.' : 'Reps'}</span><span></span>
+        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : isAssisted(ex.name) ? 'kg ayuda' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">${isTimed(ex.name) ? 'Seg.' : 'Reps'}</span><span></span>
       </div>
     </div>
     <div class="sx-foot">
@@ -2001,8 +2057,8 @@ function videoLink(name) {
 }
 
 /** Lo sugerido para calentar: la mitad del peso de hoy, y un poco más en cada serie siguiente. */
-function warmupHint(i, prev, step) {
-  const work = step && step.kg > 0 ? step.kg : prev.length ? Math.max(...prev.map((r) => r.peso)) : 0;
+function warmupHint(i, prev, step, assisted = false) {
+  const work = assisted ? 0 : step && step.kg > 0 ? step.kg : prev.length ? Math.max(...prev.map((r) => r.peso)) : 0;
   const share = Math.min(0.85, 0.5 + i * 0.2);
   return { kg: work > 0 ? formatKg(Math.round((work * share) / 2.5) * 2.5) : '', reps: String([10, 6, 4][Math.min(i, 2)]) };
 }
@@ -2013,7 +2069,7 @@ function renderWarmup(card, ex, prev, step) {
   const list = ex.warm && ex.warm.length ? ex.warm : [{ kg: '', reps: '', done: false }];
   box.innerHTML = '';
   list.forEach((w, i) => {
-    const hint = warmupHint(i, prev, step);
+    const hint = warmupHint(i, prev, step, isAssisted(ex.name));
     const row = document.createElement('div');
     row.className = `sx-row warm${w.done ? ' done' : ''}`;
     row.innerHTML = `
@@ -2067,7 +2123,7 @@ function bestRmBefore(name) {
   let best = null;
   for (const r of records) {
     if (r.ejercicio !== name) continue;
-    const rm = calcular1RM(r.peso, r.reps);
+    const rm = setRm(r);
     if (rm !== null && (best === null || rm > best)) best = rm;
   }
   return best;
@@ -2104,7 +2160,7 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   await saveSession();
   haptic('success');
 
-  const rm = isTimed(ex.name) ? null : calcular1RM(rec.peso, rec.reps);   // los segundos no son repeticiones
+  const rm = isTimed(ex.name) ? null : setRm(rec);   // los segundos no son repeticiones
   if (rm !== null && prevBest !== null && rm > prevBest + 0.01) {
     showToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
   }
@@ -2203,7 +2259,7 @@ async function finishSession() {
   const ids = new Set();
   session.exercises.forEach((ex) => ex.sets.forEach((s) => { if (s.done) ids.add(s.recordId); }));
   const recs = records.filter((r) => ids.has(r.id));
-  const vol = recs.reduce((a, r) => a + r.peso * r.reps, 0);
+  const vol = recs.reduce((a, r) => a + setVolume(r), 0);
   const prIds = buildPrIdSet();
   const prs = recs.filter((r) => prIds.has(r.id));
 
@@ -2765,19 +2821,23 @@ const EQUIPMENT_SECTIONS = [
   { id: 'barra', name: 'Con barra' },
   { id: 'mancuernas', name: 'Con mancuernas' },
   { id: 'pesarusa', name: 'Con pesa rusa' },
+  { id: 'maquinas', name: 'En máquina' },
   { id: 'polea', name: 'Con polea' },
   { id: 'trx', name: 'Con TRX' },
   { id: 'banda', name: 'Con banda elástica' },
+  { id: 'funcional', name: 'CrossFit y Hyrox' },
   { id: 'corporal', name: 'Peso corporal y banco' }
 ];
 
 function equipmentSection(eq) {
-  if (eq.includes('barra')) return 'barra';
+  if (['barra', 'barraz', 'hexagonal'].some((x) => eq.includes(x))) return 'barra';
   if (eq.includes('mancuernas')) return 'mancuernas';
   if (eq.includes('pesarusa')) return 'pesarusa';
+  if (eq.includes('maquinas') || eq.includes('smith')) return 'maquinas';
   if (eq.includes('polea')) return 'polea';
   if (eq.includes('trx')) return 'trx';
   if (eq.includes('banda')) return 'banda';
+  if (eq.some((x) => CAT().EQUIPMENT.find((e) => e.id === x)?.group === 'CrossFit y Hyrox')) return 'funcional';
   return 'corporal';
 }
 
@@ -2785,7 +2845,7 @@ function bestRmFor(name) {
   let best = null;
   for (const r of records) {
     if (r.ejercicio !== name) continue;
-    const rm = calcular1RM(r.peso, r.reps);
+    const rm = setRm(r);
     if (rm !== null && (best === null || rm > best)) best = rm;
   }
   return best;
@@ -3063,7 +3123,7 @@ function createSessionFromMusclePick() {
 function initTraining(initSettings) {
   exerciseMeta = readExerciseMeta(initSettings.exercise_meta);
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
-  settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
+  settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : FIRST_EQUIPMENT.slice();
   // v3.1: la polea llega activada una vez; si después la apagas en Mi equipo, se respeta
   if (!(initSettings.equipment_version >= 2)) {
     if (!settings.equipment.includes('polea')) settings.equipment = settings.equipment.concat('polea');

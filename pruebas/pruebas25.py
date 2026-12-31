@@ -5,7 +5,7 @@ from base import App
 from v25a import SEED
 W=int(sys.argv[1]) if len(sys.argv)>1 else 384; H=int(sys.argv[2]) if len(sys.argv)>2 else 832
 a=App('http://localhost:8765/index.html','/tmp/wt-fotos',w=W,h=H); P,ev=a.page,a.ev
-nav=lambda t: (P.click(f'.nav-btn[data-tab="{t}"]'), a.wait(150))
+nav=lambda t: (P.click('#btnPerfil' if t=='ajustes' else f'.nav-btn[data-tab="{t}"]'), a.wait(150))
 back=lambda: (ev('window.wtHandleBack()'), a.wait(120))[0]
 bottom=lambda sel: ev(f"document.querySelector('{sel}').getBoundingClientRect().bottom")
 navtop=ev("document.querySelector('.bottom-nav').getBoundingClientRect().top")
@@ -38,6 +38,11 @@ P.fill('#headerDate', ev("shiftISO(todayISO(),-40)")); a.wait(); a.check('calend
 P.click('[data-add-meal="once"] >> nth=0'); a.wait(); a.check('escáner desde Agregar', P.is_visible('#btnScanPicker') and P.is_visible('#foodSearch')); back()
 nav('progreso'); P.click('[data-subtab="cuerpo"]'); a.wait(); P.click('#btnAddBodyEntry'); a.wait(); P.fill('#bodyPeso','78,2'); P.click('#btnSaveBodyEntry'); a.wait(); a.check('peso desde Progreso', ev('currentBodyweight()')==78.2)
 nav('entrenar'); P.click('.alt-row [data-train-mode]'); a.wait(); a.check('serie suelta desde Entrenar', P.is_visible('#formRegistro')); back(); a.check('atrás vuelve a las rutinas', P.is_visible('#paneRutinas'))
+P.click('.alt-row [data-train-mode]'); nav('comida'); nav('entrenar'); a.check('al salir, Entrenar vuelve a la rutina', P.is_visible('#paneRutinas'))
+nav('comida'); a.check('la primera comida se ve al entrar', bottom('.mc-head')<=navtop, f"{bottom('.mc-head'):.0f} de {navtop:.0f}")
+a.check('sin sesión no hay franja', not P.is_visible('#sessionBar')); nav('entrenar'); P.click('.slab-go'); a.wait(); nav('comida')
+a.check('sesión abierta: franja en las otras pestañas', P.is_visible('#sessionBar') and ' series' in P.inner_text('#sessionBarSets')); P.click('#sessionBar'); a.wait()
+a.check('la franja vuelve a la sesión', P.is_visible('#sessionView') and not P.is_visible('#sessionBar')); P.click('#btnDiscardSession'); P.click('#btnConfirmYes'); a.wait(500)
 
 # --- Entrenar
 nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...document.querySelectorAll('.slab-side b')].map((e)=>e.textContent)")
@@ -146,7 +151,7 @@ ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); heal
 CARDS=".mission,.fd-sum,.mc,.pf-goal,.qa-btn,.sp-row"
 PEGADO=f"""() => {{ const bad=[]; const nx=innerWidth; document.querySelectorAll('.view.active {CARDS.replace(',',', .view.active ')}').forEach((c) => {{ const r=c.getBoundingClientRect(); if(!r.width) return;
   const w=document.createTreeWalker(c,4); let n; while((n=w.nextNode())) {{ if(!n.data.trim()) continue; if(n.parentElement.closest('svg')) continue; const g=document.createRange(); g.selectNodeContents(n); for(const q of g.getClientRects()) {{ if(q.width<2) continue; if(q.left-r.left<7 || r.right-Math.min(q.right,n.parentElement.getBoundingClientRect().right)<3) bad.push(n.data.trim().slice(0,30)+' '+Math.round(q.left-r.left)); }} }} }}); return bad.slice(0,4); }}"""
-for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo','ajustes'):
+for t in ('comida','ayuno','entrenar','historial','musculos','progreso','nutricion','cuerpo','salud','ajustes'):
     ev(f"switchTab('{t}')"); a.wait(200)
     if t=='ajustes': ev("document.querySelectorAll('details.pf').forEach((d)=>d.open=true)"); a.wait(100)
     if t=='historial': ev("document.querySelector('.hw-days .on').click()")
@@ -208,7 +213,7 @@ P.fill(KG%1,'20'); P.keyboard.press('Enter'); P.fill(KG%2,'20'); P.keyboard.pres
 P.reload(); a.wait(900); a.check('la corrección queda guardada', ev("records.map(r=>r.peso).join()")=='20,20,20', ev("records.map(r=>r.peso).join()"))
 # --- v3.3.2: aviso de versión nueva
 GH=lambda tag,apk: """async()=>{const f=window.fetch;let n=0;window.fetch=async()=>{n++;return{ok:true,json:async()=>({tag_name:'%s',assets:%s})}};updateCheckedAt=0;await autoCheckUpdate();await autoCheckUpdate();window.fetch=f;return n}"""%(tag,"[{name:'app.apk',browser_download_url:'https://example.com/a.apk'}]" if apk else '[]')
-luz=lambda: ev("document.querySelector('.nav-btn[data-tab=ajustes]').classList.contains('has-update')")
+luz=lambda: ev("document.querySelector('#btnPerfil').classList.contains('has-update')")
 ev(GH('v99.0.0',False)); a.check('sin el APK subido no avisa', not luz())
 n=ev(GH('v99.0.0',True)); a.check('con versión nueva enciende Perfil y no repite la consulta', luz() and n==1, n)
 nav('ajustes'); a.check('Perfil ofrece descargarla', P.is_visible('#updateCard a') and P.get_attribute('#updateCard a','href')=='https://example.com/a.apk' and ev('document.documentElement.scrollWidth-innerWidth')<=0)
@@ -245,7 +250,7 @@ R0=ev("JSON.stringify([routines,bodyLog.map((e)=>e.peso),records.length])")
 MAL='<img src=x onerror="window.__xss=1">'
 importar({'routines':[{},None,{'id':'q','name':MAL,'items':[None,{},{'name':'Press Banca','sets':'x'}]}],'custom_exercises':[None,{},{'name':MAL}],'body_log':[None,{},{'fecha':ev('todayISO()'),'peso':MAL}],'exercise_meta':{'Press Banca':None},'profile':{'birthYear':'x'},'train_notes':{'x':{}}})
 P.reload(); a.wait(900); roto=[]
-for t in ('comida','entrenar','musculos','progreso','cuerpo','historial','ajustes','ayuno'):
+for t in ('comida','entrenar','musculos','progreso','nutricion','cuerpo','salud','historial','ajustes','ayuno'):
     try: ev(f"switchTab('{t}')"); a.wait(80)
     except Exception as e: roto.append(t)
 a.check('un respaldo dañado no deja pantallas sin abrir', not roto and ev('routines.length')==1 and ev('routines[0].items.length')==1 and ev('bodyLog.length')==0, roto)
