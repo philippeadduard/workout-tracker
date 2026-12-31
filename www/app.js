@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.16.0';
+const APP_VERSION = '3.17.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -694,7 +694,10 @@ function switchTab(tabName, { back = false } = {}) {
 function syncLiveRmPreview() {
   const peso = parseNumberFlexible(document.getElementById('pesoInput').value);
   const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value));
-  const rm = calcular1RM(peso, reps);
+  const timed = isTimed(selectedExerciseEntry);
+  const rm = timed ? null : calcular1RM(peso, reps);
+  document.querySelector('label[for="repsInput"]').textContent = timed ? 'Segundos' : 'Repeticiones';
+  document.getElementById('liveRmPreview').classList.toggle('hidden', timed);
   let txt = '1RM est.: —';
   if (rm !== null) txt = `1RM est.: ${fmt1(rm)} kg`;
   else if (reps > MAX_REPS_1RM) txt = `1RM est.: — (más de ${MAX_REPS_1RM} reps)`;
@@ -745,7 +748,7 @@ function renderEntryPanel() {
     const st = stats.get(selectedExerciseEntry);
     if (st) {
       const rmTxt = st.bestRM ? `, mejor 1RM ${fmt1(st.bestRM.rm)} kg` : '';
-      metaEl.textContent = `Última vez ${formatKg(st.last.peso)} kg × ${st.last.reps}${rmTxt}`;
+      metaEl.textContent = `Última vez ${formatKg(st.last.peso)} kg × ${st.last.reps}${isTimed(selectedExerciseEntry) ? ' s' : rmTxt}`;
     } else {
       metaEl.textContent = 'Primera vez con este ejercicio';
     }
@@ -755,6 +758,7 @@ function renderEntryPanel() {
   }
 
   renderSelectedExerciseMuscles();
+  document.getElementById('btnEditMuscles').classList.toggle('hidden', window.WTCatalog.tendonsOf(selectedExerciseEntry).length > 0);
   updateFechaChipLabel();
   syncLiveRmPreview();
   renderTodaySets();
@@ -780,14 +784,15 @@ function renderTodaySets() {
 
   container.innerHTML = '';
   daySets.forEach((r) => {
-    const rm = calcular1RM(r.peso, r.reps);
+    const timed = isTimed(r.ejercicio);
+    const rm = timed ? null : calcular1RM(r.peso, r.reps);
     const prBadge = prIds.has(r.id) ? '<span class="pr-badge">★ PR</span>' : '';
     const div = document.createElement('div');
     div.className = 'set-row';
     div.innerHTML = `
       <div class="set-row-main">
         <div class="set-row-title">${escapeHtml(r.ejercicio)}${prBadge}</div>
-        <div class="set-row-metrics">${formatKg(r.peso)} kg × ${r.reps}${rm !== null ? `<span class="set-row-rm">1RM ${fmt1(rm)}</span>` : ''}</div>
+        <div class="set-row-metrics">${formatKg(r.peso)} kg × ${r.reps}${timed ? ' s' : ''}${rm !== null ? `<span class="set-row-rm">1RM ${fmt1(rm)}</span>` : ''}</div>
       </div>
       <div class="set-row-actions">
         <button class="btn-icon btn-dup" type="button" title="Duplicar serie" aria-label="Duplicar serie">＋</button>
@@ -1300,6 +1305,7 @@ function renderExercisePickerList(rawQuery) {
     createBtn.classList.add('hidden');
   }
 
+  if (pickingTendons()) filtered = filtered.filter((st) => CAT().tendonsOf(st.name).length);
   listEl.innerHTML = '';
 
   const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : pickerMode === 'entry' ? selectedExerciseEntry : '';
@@ -1596,6 +1602,8 @@ function settingsBackup() {
     equipment_version: 3,
     exercise_meta: exerciseMeta,
     routines,
+    tendon_routines: tendonRoutines,
+    tendon_pain: tendonPain,
     custom_exercises: customExercises,
     week_goal: weekGoal,
     train_notes: trainNotes,
@@ -1841,7 +1849,12 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   }
   if (Array.isArray(s.routines)) {
     routines = readRoutines(s.routines);
+    if (Array.isArray(s.tendon_routines) && s.tendon_routines.length) tendonRoutines = readRoutines(s.tendon_routines);
     await saveRoutines();
+  }
+  if (s.tendon_pain) {
+    tendonPain = readTendonPain(s.tendon_pain);
+    await window.WTDB.setSetting('tendon_pain', tendonPain);
   }
   if (Array.isArray(s.equipment)) {
     settings.equipment = s.equipment.filter((id) => ALL_EQUIPMENT.includes(id));
@@ -2336,7 +2349,7 @@ async function init() {
     void card.offsetWidth;
     card.classList.add('pulse-saved');
 
-    showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}`);
+    showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}${isTimed(selectedExerciseEntry) ? ' s' : ''}`);
     refreshAllViews();
     afterSetSaved(rec.ejercicio);
   });

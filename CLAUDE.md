@@ -17,7 +17,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 - Estilo gamer tipo Apex, oscuro, cohesivo y fácil de leer. Cada cosa en un solo lugar, ordenada, sin repetir. Nada de personajes con derechos.
 - Las dos figuras, hombre y mujer, ya están aprobadas (v3.7, retocadas músculo por músculo con él): afiladas, angulares y planas, sin metal ni brillo. No cambiar proporciones ni piezas; seis abdominales, tres serratos por lado (músculo propio, igual que los abductores), sin dedos en los pies, "Abdominales" y "Espalda baja" separados. La app muestra la del sexo del perfil (sin sexo, el hombre). Salen de las mismas piezas (`build` en `bodymap.js`): un cambio en una suele mover la otra, revisar las dos.
-- Equipo: barra, mancuernas, pesa rusa, press banca, barra de dominadas, polea, TRX y peso corporal. No proponer ejercicios con otro equipo.
+- Equipo: barra, mancuernas, pesa rusa, press banca, barra de dominadas, polea, TRX y peso corporal. No proponer ejercicios con otro equipo. La banda elástica es un equipo más para elegir (solo tiene ejercicios de tendones); no asumir que él la tiene.
 - Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series. No cambiar sus ejercicios (la polea no entra en ellas).
 - Todo ejercicio del catálogo tiene rango: con tabla propia o, si no hay, aproximado en `LIKE` (`standards.js`).
 - Rangos: Hierro, Bronce, Plata, Oro, Platino, Diamante, Maestro y Leyenda, con sus emblemas en `www/rangos/<id>.svg` (aprobados en la v3.8, los dibuja `rankBadge` en `body.js`). No volver a los nombres ni al estilo de Apex. `sin.svg` es el marco de "Sin rango".
@@ -25,7 +25,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, health, foods, food, fasting, scan, label, fitia, home, welcome, web, app (`productos` va después de `foods`).
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, tendons, health, foods, food, fasting, scan, label, fitia, home, welcome, web, app (`productos` va después de `foods`).
 
 | Archivo | Qué tiene |
 |---|---|
@@ -34,6 +34,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `welcome.js` | bienvenida (v3.15): 7 pantallas para quien instala; a quien ya la usaba, solo el equipo, una vez (`welcome` en ajustes). No guarda nada hasta "Empezar", salvo el equipo. `fitRoutine` (`training.js`) cambia lo que no calza con el equipo |
 | `training.js`, `catalog.js` | rutinas, sesión, ejercicios |
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
+| `tendons.js` | rango de tendones, aparte del de músculos (mixto, elegido por él): `METHODS` tiene los promedios con su fuente y marca (estudio, conversión, estimado); sin datos, avance propio. Molestia sobre 4 de 10: el día no suma (`tendon_pain`). Los ejercicios están en `TENDON_SLOTS` (`catalog.js`; `TENDON_PLAN` arma los splits (`tendonSplits`: Por zonas, Todo en un día, Corto, Lento y pesado), sacados de rutinas de tendones para gente sana, y `HARDER` dice qué versión sigue al llegar al tope sin peso), fuera de `EXERCISES` y sin rango de músculo; los días, en `tendon_routines`. En Entrenar, Tendones usa los mismos controles que Músculos (`trainKind`: Cambiar split, Haz tu split, Otro entrenamiento); lo pidió así, no inventarle botones propios |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
 | `productos.js` | productos envasados de Chile, de Open Food Facts (licencia ODbL: nombrar la fuente y compartir la lista). No se edita a mano: la arman `scripts/productos.py` y `scripts/productos-lista.py`, y se refresca con el workflow `productos.yml`. `WTFoods.products()` la lee la primera vez que se usa |
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
@@ -65,8 +66,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - **Repartir el APK:** Google está sumando un registro de desarrolladores para apps fuera de Play. Falta ver desde cuándo aplica en Chile.
 - **Más equipo, después de la bienvenida (3.15):** máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026. Ese mismo día insistió en que al catálogo le faltan ejercicios de este tipo: máquinas y voltear un neumático, entre otros.
 - **Animación al subir de rango:** ofrecida, sin respuesta.
-- **Quitar el + y crear la categoría Salud:** nada de lo que hace el + puede perderse. Hoy abre Comida, Escanear, Peso y Serie suelta (`openQuickAdd`), y las cuatro ya tienen otra entrada: cada comida del diario, el buscador de alimentos, Peso y Entrenar. Se perdería solo el atajo desde cualquier pestaña. Salud es un apartado propio, pero lo de salud que ya está en Progreso no se quita: Progreso se separa en Entrenamiento, Comida y Salud. Agregar sueño a Salud (hoy la app no lo lee ni lo guarda). Por definir: qué más va en Salud y si ocupa el lugar del +.
-- **Tendones:** crear el personaje de tendones (no existe) y un botón que, con una animación, haga desaparecer los músculos y aparecer los tendones, en Progreso y en Entrenar. En Progreso él sugiere ponerlo en lugar de "Armar sesión", que no debería estar ahí; no se pierde nada, porque hace lo mismo que "Por músculos" de Entrenar. Sumar también un día de tendones. Por definir: si va dentro de la rutina o como rutina aparte.
+- **Quitar el + y crear la categoría Salud:** nada de lo que hace el + puede perderse. Hoy abre Comida, Escanear, Peso y Serie suelta (`openQuickAdd`), y las cuatro ya tienen otra entrada: cada comida del diario, el buscador de alimentos, Peso y Entrenar. Se perdería solo el atajo desde cualquier pestaña. Por definir: qué va en Salud y si ocupa el lugar del +.
 - **Músculos de cada ejercicio:** en Progreso, Ejercicios, al elegir uno, mostrar qué músculos usa (hoy solo salen sus series, `openExerciseSets`). El catálogo ya trae principales y secundarios. Por definir: texto, imagen o ambos.
 - **IA, dos usos:** estimar gramos y porciones con una foto del plato, para cuando no hay báscula, y ser coach de ejercicios y optimizar rutinas.
 

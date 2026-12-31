@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.16.0" />
+  <meta name="app-version" content="3.17.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -81,7 +81,7 @@
             <button class="btn-back" type="button" data-train-mode="rutinas">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Volver a rutinas
             </button>
-            <p class="caption pane-intro">Para anotar una serie sin rutina: un ejercicio, peso y repeticiones.</p>
+            <p class="caption pane-intro">Para anotar una serie sin rutina.</p>
             <form id="formRegistro" autocomplete="off" novalidate>
               <button id="btnOpenExercisePicker" class="exercise-head" type="button">
                 <span id="selectedExerciseLabel" class="exercise-name">Elegir ejercicio</span>
@@ -416,7 +416,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.16.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.17.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -475,6 +475,16 @@
         <button id="btnRestMinus" class="chip-btn" type="button">−15 s</button>
         <button id="btnRestPlus" class="chip-btn" type="button">+15 s</button>
         <button id="btnRestSkip" class="chip-btn" type="button">Saltar</button>
+      </div>
+    </div>
+
+    <div id="holdTimer" class="hold-timer hidden" role="timer" aria-live="off">
+      <p id="holdLabel"></p>
+      <b id="holdTime">0</b>
+      <div class="hold-bar"><i id="holdFill"></i><u id="holdLow"></u></div>
+      <div class="hold-btns">
+        <button id="btnHoldCancel" class="btn btn-secondary" type="button">Cancelar</button>
+        <button id="btnHoldDone" class="btn btn-primary" type="button">Listo</button>
       </div>
     </div>
 
@@ -1161,6 +1171,7 @@
       <h3 id="summaryTitle">Entrenamiento terminado</h3>
       <div id="summaryStats" class="summary-stats"></div>
       <div id="summaryRecords" class="summary-records"></div>
+      <div id="summaryPain" class="summary-pain hidden"></div>
       <div class="stack">
         <button id="btnSummaryUpdateRoutine" class="btn btn-secondary btn-full hidden" type="button">Actualizar la rutina con estos cambios</button>
         <button id="btnSummaryClose" class="btn btn-primary btn-full" type="button">Listo</button>
@@ -1190,6 +1201,7 @@
   <script src="emblem.js"></script>
   <script src="training.js"></script>
   <script src="body.js"></script>
+  <script src="tendons.js"></script>
   <script src="health.js"></script>
   <script src="foods.js"></script>
   <script src="productos.js"></script>

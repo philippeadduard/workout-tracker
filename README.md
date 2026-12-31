@@ -12,6 +12,15 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.17.0
+
+- **Tendones:** un personaje nuevo, en hombre y mujer. El botón "Tendones" de Progreso y Entrenar cambia los músculos por los tendones con una animación.
+- **Tres días de tendones** (Piernas, Brazos y Tobillos), según tu equipo. Con "Cambiar split" eliges entre cuatro ya hechos (Por zonas, Todo en un día, Corto, y Lento y pesado) o haces el tuyo, sin mover el turno de tus rutinas.
+- **Otro entrenamiento** también sirve para tendones: Por tendones, Libre, Serie suelta y Nueva rutina.
+- **144 ejercicios para 18 tendones,** con cómo se hacen y para qué sirven. Un cronómetro cuenta y anota los segundos.
+- **Rango por tendón:** se compara con estudios donde hay datos y, donde no, sube con tu avance. Cada rango dice de dónde sale. Mide fuerza y aguante, no la salud del tendón.
+- **Banda elástica** como un equipo más.
+
 ## Novedades de la v3.16.0
 
 - **Entrenar, debajo del carrusel:** "Por músculos", "Libre", "Serie suelta" y "Nueva rutina" ahora son franjas grandes, con el mismo estilo de tus rutinas.

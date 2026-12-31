@@ -48,6 +48,7 @@
     { id: 'dominadas', name: 'Barra de dominadas' },
     { id: 'polea', name: 'Polea' },
     { id: 'trx', name: 'TRX' },
+    { id: 'banda', name: 'Banda elástica' },
     { id: 'corporal', name: 'Peso corporal' }
   ];
 
@@ -301,6 +302,367 @@
     E('Plancha Copenhagen', ['aductores'], ['oblicuos', 'abductores'], ['banco'], { unit: 's' })
   ];
 
+  // ------------------------------------------------------------------
+  // Tendones. Van aparte de los ejercicios de músculo: no dan rango ni suman series por músculo.
+  // Lo que más pesa es la carga, no el tipo de contracción (Bohm 2015): por eso aguantar pesado
+  // es la base y cada día cierra con uno lento. Tiempos y descansos: 30 a 45 s con pausas de
+  // hasta 2 min, unas 3 veces por semana y nunca a diario. Fuentes:
+  // sportsmedicine-open.springeropen.com 10.1186/s40798-015-0009-9 (carga), nature.com s41598-024-56840-6 (Aquiles),
+  // bjsm.bmj.com 57/20/1327 (frecuencia), ijspt.scholasticahq.com 138308 (isquios), healthonline.washington.edu
+  // Isometric-Exercises-Patellar-Tendinopathy (rodilla). Brazos y aductores: adaptado de lo mismo.
+  // figs: los tendones que se encienden en la figura (`TENDONS` en bodymap.js)
+  // ------------------------------------------------------------------
+  const TENDONS = [
+    { id: 'aquiles', name: 'Aquiles', figs: ['aquiles'], part: 'legBack', what: 'Une el gemelo con el talón. Te impulsa al caminar, correr y saltar.' },
+    { id: 'rodilla', name: 'Cuádriceps y rotuliano', figs: ['cuadriceps', 'rotuliano'], part: 'legFront', what: 'Unen el muslo con la tibia pasando por la rótula. Te frenan al bajar y al caer de un salto.' },
+    { id: 'isquios', name: 'Isquiotibiales', figs: ['isquios'], part: 'legBack', what: 'Van del hueso donde te sientas a la rodilla. Aguantan la carga al correr y en el peso muerto.' },
+    { id: 'aductor', name: 'Aductores', figs: ['aductor'], part: 'legFront', what: 'Unen el pubis con el muslo. Sostienen la cadera en los cambios de dirección.' },
+    { id: 'manguito', name: 'Manguito rotador', figs: ['manguito'], part: 'armBack', what: 'Mantiene el brazo centrado en el hombro cuando empujas, tiras o lanzas.' },
+    { id: 'codoFuera', name: 'Codo, por fuera', figs: ['codoFuera', 'muneca'], part: 'armBack', what: 'Une el codo con los músculos que levantan la mano. Trabaja en todo agarre fuerte.' },
+    { id: 'codoDentro', name: 'Codo, por dentro', figs: ['codoDentro', 'muneca'], part: 'armFront', what: 'Une el codo con los músculos que cierran la mano. Aguanta dominadas, remos y barras pesadas.' },
+    { id: 'biceps', name: 'Bíceps', figs: ['biceps'], part: 'armFront', what: 'Une el bíceps con el antebrazo. Recibe la carga en curls, remos y dominadas.' },
+    { id: 'triceps', name: 'Tríceps', figs: ['triceps'], part: 'armBack', what: 'Une el tríceps con la punta del codo. Recibe la carga en todos los empujes.' },
+    { id: 'gluteo', name: 'Glúteo medio', figs: ['gluteo'], part: 'legBack', what: 'Une la cadera con el fémur por el costado. Evita que la pelvis se caiga cuando te apoyas en un pie.' },
+    { id: 'psoas', name: 'Psoas', figs: ['psoas'], part: 'legFront', what: 'Une la columna con el fémur por delante. Levanta la rodilla al correr, subir y patear.' },
+    { id: 'tibial', name: 'Tibial anterior', figs: ['tibial'], part: 'legFront', what: 'Une la canilla con el pie. Levanta la punta y frena el pie en cada paso.' },
+    { id: 'pecho', name: 'Pectoral', figs: ['pecho'], part: 'armFront', what: 'Une el pecho con el brazo. Recibe mucha carga en press banca y aperturas, sobre todo abajo.' },
+    { id: 'deltoides', name: 'Deltoides', figs: ['deltoides'], part: 'armFront', what: 'Une el hombro con la mitad del brazo. Recibe la carga en presses y elevaciones.' },
+    { id: 'dorsal', name: 'Dorsal ancho', figs: ['dorsal'], part: 'armBack', what: 'Une la espalda con la parte de arriba del brazo. Recibe la carga en dominadas, jalones y remos.' },
+    { id: 'peroneos', name: 'Peroneos', figs: ['peroneos'], part: 'legFront', what: 'Bajan por fuera del tobillo hasta el pie. Frenan el pie cuando se tuerce hacia adentro, que es el esguince más común.' },
+    { id: 'tibialPost', name: 'Tibial posterior', figs: ['tibialPost'], part: 'legBack', what: 'Baja por dentro del tobillo hasta el pie. Sostiene el arco al caminar y correr.' },
+    { id: 'planta', name: 'Planta del pie', figs: ['planta'], part: 'legBack', what: 'Une el talón con los dedos por debajo. Sostiene el arco y te ayuda a impulsarte.' }
+  ];
+  const HOLD = { unit: 's', reps: '30–45', sets: 4, rest: 120 };
+  const HOLD_BW = { unit: 's', reps: '20–40', sets: 4, rest: 90 };   // sin peso, o más difícil de graduar
+  const SLOW = { reps: '6–8', sets: 3, rest: 150, slow: true };
+  const SLOW_BW = { reps: '10–15', sets: 3, rest: 90, slow: true };
+  const HOLD_HIP = { unit: 's', reps: '30–45', sets: 4, rest: 60 };   // glúteo medio: 30 s y 60 de pausa (Clifford 2019, PMC6797310)
+  // Cada casilla: tendones, músculos, cómo se hace y sus versiones [nombre, equipo, dosis, inglés, cómo propio]
+  const TENDON_SLOTS = [
+    [['aquiles'], ['gemelos'], 'De pie, rodillas estiradas. Sube los talones a media altura y quédate ahí.', [
+      ['Talones Arriba Con Barra', ['barra'], HOLD, 'isometric standing calf raise barbell'],
+      ['Talones Arriba Con Mancuernas', ['mancuernas'], HOLD, 'isometric standing calf raise dumbbell'],
+      ['Talones Arriba Con Pesa Rusa', ['pesarusa'], HOLD, 'isometric standing calf raise kettlebell'],
+      ['Talón Arriba A Una Pierna', ['corporal'], HOLD_BW, 'isometric single leg calf raise hold', 'Apóyate en la pared, en un solo pie y con la rodilla estirada. Sube el talón a media altura y quédate ahí. Las dos piernas son una serie.']]],
+    [['rodilla'], ['cuadriceps'], 'Espalda en la pared y rodillas dobladas entre 60 y 90 grados. El peso, sobre los muslos o a los lados.', [
+      ['Pared Sostenida Con Mancuernas', ['mancuernas'], HOLD, 'dumbbell wall sit'],
+      ['Pared Sostenida Con Pesa Rusa', ['pesarusa'], HOLD, 'kettlebell wall sit'],
+      ['Pared Sostenida A Una Pierna', ['corporal'], HOLD_BW, 'single leg wall sit', 'Espalda en la pared, rodilla doblada entre 60 y 90 grados y el otro pie en el aire. Las dos piernas son una serie.'],
+      ['Pared Sostenida Sin Peso', ['corporal'], HOLD_BW, 'wall sit', 'Espalda en la pared y rodillas en 90 grados, con los dos pies en el suelo. Aguanta.']]],
+    [['isquios'], ['isquios'], 'Acostado, con el peso en la cadera y los talones lejos de los glúteos. Sube la cadera y aguanta.', [
+      ['Puente Largo Con Barra', ['barra'], HOLD, 'long lever glute bridge hold'],
+      ['Puente Largo Con Mancuerna', ['mancuernas'], HOLD, 'long lever glute bridge hold'],
+      ['Puente Largo Con Pesa Rusa', ['pesarusa'], HOLD, 'long lever glute bridge hold'],
+      ['Puente Largo A Una Pierna', ['corporal'], HOLD_BW, 'single leg long lever bridge hold', 'Acostado, con el talón lejos del glúteo y la otra pierna en el aire. Sube la cadera y aguanta. Las dos piernas son una serie.']]],
+    [['aductor'], ['aductores'], '', [
+      ['Copenhagen Sostenida', ['banco'], { unit: 's', reps: '15–30', sets: 3, rest: 90 }, 'copenhagen plank', 'De lado, con la rodilla de arriba apoyada en el banco. Sube la cadera y aguanta. Los dos lados son una serie.'],
+      ['Apretón De Aductores', ['corporal'], HOLD_BW, 'isometric adductor squeeze', 'Acostado, rodillas dobladas y un cojín entre ellas. Apriétalo fuerte sin soltar.']]],
+    [['rodilla', 'aquiles'], ['cuadriceps', 'gluteos'], 'Baja en 3 segundos y sube en 3, sin rebotar abajo.', [
+      ['Sentadilla Lenta Con Barra', ['barra'], SLOW, 'tempo barbell squat'],
+      ['Sentadilla Lenta Con Mancuerna', ['mancuernas'], SLOW, 'tempo goblet squat'],
+      ['Sentadilla Lenta Con Pesa Rusa', ['pesarusa'], SLOW, 'tempo kettlebell goblet squat'],
+      ['Sentadilla Dividida Lenta', ['corporal'], SLOW, 'tempo split squat', 'Un pie adelante y otro atrás. Baja en 3 segundos y sube en 3. Las dos piernas son una serie.']]],
+    [['manguito'], ['deltRear'], 'Codo doblado y pegado al cuerpo. Gira la mano hacia afuera y quédate ahí.', [
+      ['Rotación Externa Sostenida En Polea', ['polea'], HOLD, 'isometric cable external rotation'],
+      ['Rotación Externa Sostenida Con Mancuerna', ['mancuernas'], HOLD, 'side lying external rotation hold', 'Acostado de lado, codo doblado y pegado al cuerpo. Levanta la mancuerna hasta la horizontal y aguanta. Los dos lados son una serie.'],
+      ['Rotación Externa Contra La Pared', ['corporal'], HOLD_BW, 'isometric shoulder external rotation wall', 'Codo doblado y pegado al cuerpo. Empuja la pared con el dorso de la mano, sin moverte. Los dos lados son una serie.']]],
+    [['codoFuera'], ['antebrazos'], 'Antebrazo apoyado y palma hacia abajo. Levanta la mano con el peso y aguanta.', [
+      ['Muñeca Arriba Con Mancuerna', ['mancuernas'], HOLD, 'isometric wrist extension dumbbell'],
+      ['Muñeca Arriba Con Barra', ['barra'], HOLD, 'isometric wrist extension barbell'],
+      ['Muñeca Arriba Con Pesa Rusa', ['pesarusa'], HOLD, 'isometric wrist extension kettlebell'],
+      ['Muñeca Arriba Sin Peso', ['corporal'], HOLD_BW, 'isometric wrist extension', 'Antebrazo apoyado y palma hacia abajo. Empuja la mano hacia arriba mientras la otra la frena. Los dos lados son una serie.']]],
+    [['codoDentro'], ['antebrazos'], 'Antebrazo apoyado y palma hacia arriba. Sube la mano con el peso y aguanta.', [
+      ['Colgado Sostenido', ['dominadas'], HOLD_BW, 'dead hang', 'Cuélgate de la barra con los hombros activos, sin dejarte caer. Si es mucho, apoya los pies.'],
+      ['Agarre Sostenido Con Mancuerna', ['mancuernas'], HOLD, 'isometric wrist flexion dumbbell'],
+      ['Agarre Sostenido Con Barra', ['barra'], HOLD, 'isometric wrist flexion barbell'],
+      ['Agarre Sostenido Con Pesa Rusa', ['pesarusa'], HOLD, 'isometric wrist flexion kettlebell'],
+      ['Agarre Sostenido Sin Peso', ['corporal'], HOLD_BW, 'isometric wrist flexion', 'Antebrazo apoyado y palma hacia arriba. Empuja la mano hacia arriba mientras la otra la frena. Los dos lados son una serie.']]],
+    [['biceps'], ['biceps'], 'Codos doblados en 90 grados, pegados al cuerpo. Quédate ahí sin balancearte.', [
+      ['Curl Sostenido Con Barra', ['barra'], HOLD, 'isometric barbell curl hold'],
+      ['Curl Sostenido Con Mancuernas', ['mancuernas'], HOLD, 'isometric dumbbell curl hold'],
+      ['Curl Sostenido En Polea', ['polea'], HOLD, 'isometric cable curl hold'],
+      ['Curl Sostenido Con Pesa Rusa', ['pesarusa'], HOLD, 'isometric kettlebell curl hold'],
+      ['Curl Sostenido TRX', ['trx'], HOLD_BW, 'TRX biceps curl hold'],
+      ['Curl Sostenido Con Toalla', ['corporal'], HOLD_BW, 'isometric towel curl', 'Pisa una toalla por el medio, tómala de las puntas y tira hacia arriba con los codos en 90 grados.']]],
+    [['triceps'], ['triceps'], 'Baja en 3 segundos y sube en 3, con los codos quietos.', [
+      ['Extensión De Tríceps Lenta En Polea', ['polea'], SLOW, 'tempo cable triceps pushdown'],
+      ['Extensión De Tríceps Lenta Con Mancuerna', ['mancuernas'], SLOW, 'tempo dumbbell overhead triceps extension'],
+      ['Extensión De Tríceps Lenta Con Pesa Rusa', ['pesarusa'], SLOW, 'tempo kettlebell overhead triceps extension'],
+      ['Extensión De Tríceps Lenta TRX', ['trx'], SLOW, 'tempo TRX triceps extension'],
+      ['Flexiones Diamante Lentas', ['corporal'], SLOW, 'tempo diamond push up', 'Manos juntas bajo el pecho. Baja en 3 segundos y sube en 3. Si es mucho, apoya las rodillas.']]],
+    [['aquiles'], ['gemelos'], 'Sentado, con el peso sobre las rodillas y dobladas en 90 grados. Sube los talones a media altura y quédate ahí.', [
+      ['Sóleo Sostenido Con Barra', ['barra'], HOLD, 'isometric seated calf raise barbell'],
+      ['Sóleo Sostenido Con Mancuernas', ['mancuernas'], HOLD, 'isometric seated calf raise dumbbell'],
+      ['Sóleo Sostenido Con Pesa Rusa', ['pesarusa'], HOLD, 'isometric seated calf raise kettlebell']]],
+    [['aquiles'], ['gemelos'], 'Rodillas estiradas. Sube los talones en 3 segundos y baja en 3, hasta abajo.', [
+      ['Talones Lentos Con Barra', ['barra'], SLOW, 'tempo standing calf raise barbell'],
+      ['Talones Lentos Con Mancuernas', ['mancuernas'], SLOW, 'tempo standing calf raise dumbbell'],
+      ['Talón Lento A Una Pierna', ['corporal'], SLOW_BW, 'tempo single leg calf raise', 'Apóyate en la pared, en un solo pie. Sube en 3 segundos y baja en 3. Las dos piernas son una serie.']]],
+    [['rodilla'], ['cuadriceps'], 'Baja hasta la mitad de la sentadilla y quédate ahí, con la espalda firme.', [
+      ['Media Sentadilla Sostenida Con Barra', ['barra'], HOLD, 'isometric barbell half squat hold'],
+      ['Zancada Sostenida Con Mancuernas', ['mancuernas'], HOLD, 'isometric dumbbell split squat hold', 'Un pie adelante y otro atrás. Baja a la mitad y quédate ahí. Las dos piernas son una serie.'],
+      ['Zancada Sostenida', ['corporal'], HOLD_BW, 'isometric split squat hold', 'Un pie adelante y otro atrás. Baja a la mitad y quédate ahí. Las dos piernas son una serie.']]],
+    [['rodilla'], ['cuadriceps', 'gluteos'], 'El pie de atrás en el banco. Baja en 3 segundos y sube en 3. Las dos piernas son una serie.', [
+      ['Sentadilla Búlgara Lenta', ['mancuernas', 'banco'], SLOW, 'tempo bulgarian split squat'],
+      ['Sentadilla Lenta A Una Pierna Al Banco', ['banco'], SLOW, 'tempo single leg squat to bench', 'De espaldas al banco y en un solo pie. Siéntate en 3 segundos y párate en 3. Las dos piernas son una serie.']]],
+    [['isquios'], ['isquios', 'gluteos'], 'Rodillas casi estiradas y espalda recta. Lleva la cadera atrás en 3 segundos y vuelve en 3.', [
+      ['Peso Muerto Rumano Lento Con Barra', ['barra'], SLOW, 'tempo barbell romanian deadlift'],
+      ['Peso Muerto Rumano Lento Con Mancuernas', ['mancuernas'], SLOW, 'tempo dumbbell romanian deadlift'],
+      ['Peso Muerto Rumano Lento Con Pesa Rusa', ['pesarusa'], SLOW, 'tempo kettlebell romanian deadlift'],
+      ['Peso Muerto Rumano Sostenido Con Barra', ['barra'], HOLD, 'isometric romanian deadlift hold', 'Rodillas casi estiradas y espalda recta. Baja la barra hasta las rodillas y quédate ahí.']]],
+    [['isquios'], ['isquios'], '', [
+      ['Curl Femoral Sostenido TRX', ['trx'], HOLD_BW, 'TRX hamstring curl isometric hold', 'Acostado, con los talones en el TRX y la cadera arriba. Dobla las rodillas a la mitad y quédate ahí.'],
+      ['Deslizamiento De Talones Lento', ['corporal'], SLOW, 'hamstring slider eccentric', 'Acostado, con la cadera arriba y los talones sobre un paño. Estira las piernas en 3 segundos y vuelve en 3.']]],
+    [['isquios'], ['isquios'], '', [
+      ['Nórdico Sostenido', ['corporal'], { unit: 's', reps: '10–20', sets: 3, rest: 90 }, 'nordic hamstring isometric hold', 'De rodillas, con los talones sujetos bajo algo firme. Inclínate hacia adelante sin doblar la cadera y aguanta antes de caer.']]],
+    [['aductor'], ['aductores'], '', [
+      ['Copenhagen Larga Sostenida', ['banco'], { unit: 's', reps: '15–30', sets: 3, rest: 90 }, 'copenhagen plank long lever', 'De lado, con el tobillo de arriba en el banco y la pierna estirada. Sube la cadera y aguanta. Los dos lados son una serie.'],
+      ['Aducción Lenta En Polea', ['polea'], SLOW, 'tempo cable hip adduction', 'De pie, con la polea en el tobillo. Cruza la pierna por delante en 3 segundos y vuelve en 3. Las dos piernas son una serie.'],
+      ['Sentadilla Cosaca Lenta', ['corporal'], SLOW, 'tempo cossack squat', 'Piernas bien abiertas. Baja hacia un lado en 3 segundos y sube en 3. Los dos lados son una serie.']]],
+    [['gluteo'], ['abductores'], '', [
+      ['Pierna Arriba De Lado', ['corporal'], HOLD_HIP, 'side lying hip abduction hold', 'Acostado de lado, con la pierna de arriba estirada. Súbela unos 30 grados y aguanta. Los dos lados son una serie.'],
+      ['Plancha Lateral Sostenida Con Pierna Arriba', ['corporal'], HOLD_BW, 'side plank with leg raise hold', 'En plancha lateral, levanta la pierna de arriba y aguanta. Los dos lados son una serie.'],
+      ['Abducción Sostenida En Polea', ['polea'], HOLD_HIP, 'isometric cable hip abduction', 'De pie, con la polea en el tobillo de afuera. Abre la pierna un poco y aguanta. Las dos piernas son una serie.'],
+      ['Bajada De Cadera Lenta', ['corporal'], SLOW_BW, 'pelvic drop hip hike', 'De pie sobre un escalón, en un solo pie. Deja caer la cadera del otro lado en 3 segundos y súbela en 3. Las dos piernas son una serie.']]],
+    [['psoas'], ['cuadriceps'], '', [
+      ['Rodilla Arriba De Pie', ['corporal'], HOLD_BW, 'standing isometric hip flexion', 'De pie, sube una rodilla sobre la cadera. Empújala hacia abajo con las manos sin que se mueva. Las dos piernas son una serie.'],
+      ['Rodilla Arriba Con Pesa Rusa', ['pesarusa'], HOLD, 'standing kettlebell hip flexion hold', 'De pie, con la pesa colgando del pie. Sube la rodilla a la altura de la cadera y aguanta. Las dos piernas son una serie.'],
+      ['Rodilla Arriba En Polea', ['polea'], HOLD, 'standing cable hip flexion hold', 'De pie, con la polea en el tobillo. Sube la rodilla a la altura de la cadera y aguanta. Las dos piernas son una serie.'],
+      ['Rodillas Arriba Sostenidas Colgado', ['dominadas'], HOLD_BW, 'hanging knee raise hold', 'Colgado de la barra, sube las rodillas sobre la cadera y aguanta.']]],
+    [['tibial'], ['gemelos'], '', [
+      ['Puntas Arriba Contra La Pared', ['corporal'], HOLD_BW, 'tibialis raise wall hold', 'Espalda en la pared y pies un paso adelante. Levanta las puntas de los pies y aguanta.'],
+      ['Puntas Arriba Lentas', ['corporal'], SLOW_BW, 'tempo tibialis raise wall', 'Espalda en la pared y pies un paso adelante. Levanta las puntas en 3 segundos y baja en 3.'],
+      ['Punta Arriba Con Pesa Rusa', ['pesarusa'], HOLD, 'seated kettlebell tibialis raise hold', 'Sentado en alto, con la pesa colgando de la punta del pie. Levanta la punta y aguanta. Los dos pies son una serie.'],
+      ['Punta Arriba En Polea', ['polea'], HOLD, 'cable tibialis raise hold', 'Sentado frente a la polea, con el agarre en la punta del pie. Llévala hacia ti y aguanta. Los dos pies son una serie.']]],
+    [['pecho'], ['pectoral'], '', [
+      ['Flexión Sostenida De Rodillas', ['corporal'], HOLD_BW, 'isometric knee push up hold', 'En flexión con las rodillas apoyadas. Baja hasta doblar los codos en 90 grados y aguanta.'],
+      ['Flexión Sostenida', ['corporal'], HOLD_BW, 'isometric push up hold', 'Baja hasta doblar los codos en 90 grados y aguanta, con el cuerpo recto.'],
+      ['Aperturas Sostenidas Con Mancuernas', ['mancuernas'], HOLD, 'isometric dumbbell chest fly hold', 'Acostado, con los codos un poco doblados. Abre los brazos hasta la altura del pecho y aguanta.'],
+      ['Cruce Sostenido En Polea', ['polea'], HOLD, 'isometric cable fly hold', 'De pie, con los codos un poco doblados. Junta las manos al frente y aguanta.'],
+      ['Press Banca Lento Con Barra', ['barra', 'banco'], SLOW, 'tempo barbell bench press', 'Baja en 3 segundos y sube en 3, sin rebotar en el pecho.'],
+      ['Press Banca Lento Con Mancuernas', ['mancuernas', 'banco'], SLOW, 'tempo dumbbell bench press', 'Baja en 3 segundos y sube en 3, sin rebotar abajo.']]],
+    [['manguito'], ['deltRear'], 'Codo doblado y pegado al cuerpo. Gira la mano hacia afuera en 3 segundos y vuelve en 3. Los dos lados son una serie.', [
+      ['Rotación Externa Lenta En Polea', ['polea'], SLOW_BW, 'tempo cable external rotation'],
+      ['Rotación Externa Lenta Con Mancuerna', ['mancuernas'], SLOW_BW, 'tempo side lying external rotation'],
+      ['Rotación Interna Sostenida En Polea', ['polea'], HOLD, 'isometric cable internal rotation', 'Codo doblado y pegado al cuerpo. Gira la mano hacia el ombligo y aguanta. Los dos lados son una serie.'],
+      ['Elevación Diagonal Sostenida', ['mancuernas'], HOLD, 'isometric scaption hold', 'Sube los brazos en diagonal, entre el frente y el lado, hasta la altura del hombro. Aguanta con los pulgares arriba.']]],
+    [['codoFuera'], ['antebrazos'], 'Antebrazo apoyado y palma hacia abajo. Sube la mano en 3 segundos y baja en 3.', [
+      ['Muñeca Arriba Lenta Con Mancuerna', ['mancuernas'], SLOW_BW, 'tempo dumbbell wrist extension'],
+      ['Muñeca Arriba Lenta Con Barra', ['barra'], SLOW_BW, 'tempo barbell wrist extension'],
+      ['Muñeca Arriba Lenta Con Pesa Rusa', ['pesarusa'], SLOW_BW, 'tempo kettlebell wrist extension']]],
+    [['codoDentro'], ['antebrazos'], 'Antebrazo apoyado y palma hacia arriba. Sube la mano en 3 segundos y baja en 3.', [
+      ['Muñeca Lenta Con Barra', ['barra'], SLOW_BW, 'tempo barbell wrist curl'],
+      ['Muñeca Lenta Con Mancuerna', ['mancuernas'], SLOW_BW, 'tempo dumbbell wrist curl'],
+      ['Colgado Con Toalla Sostenido', ['dominadas'], HOLD_BW, 'towel hang', 'Pasa una toalla por la barra, tómala de las puntas y cuélgate con los hombros activos.'],
+      ['Colgado A Un Brazo Asistido', ['dominadas'], HOLD_BW, 'assisted one arm dead hang', 'Cuélgate de un brazo, con los pies apoyados o la otra mano ayudando. Los dos brazos son una serie.']]],
+    [['biceps'], ['biceps'], 'Codos pegados al cuerpo. Sube en 3 segundos y baja en 3, hasta estirar.', [
+      ['Curl Lento Con Barra', ['barra'], SLOW, 'tempo barbell curl'],
+      ['Curl Lento Con Mancuernas', ['mancuernas'], SLOW, 'tempo dumbbell curl'],
+      ['Curl Lento En Polea', ['polea'], SLOW, 'tempo cable curl'],
+      ['Dominada Supina Sostenida', ['dominadas'], HOLD_BW, 'chin up isometric hold', 'Palmas hacia ti. Sube hasta doblar los codos en 90 grados y aguanta. Si es mucho, apoya los pies.'],
+      ['Brazo Recto Contra La Pared', ['corporal'], HOLD_BW, 'straight arm wall press isometric biceps', 'De pie frente a la pared, brazo estirado al frente y palma hacia arriba. Empuja la pared hacia arriba sin doblar el codo. Los dos brazos son una serie.'],
+      ['Giro De Palma Sostenido', ['mancuernas'], HOLD, 'isometric dumbbell supination hold', 'Antebrazo apoyado. Toma la mancuerna de un extremo, con el pulgar arriba, y aguanta sin que gire. Los dos brazos son una serie.']]],
+    [['triceps'], ['triceps'], 'Codos quietos y a medio estirar. Aguanta sin que el peso los doble.', [
+      ['Tríceps Sostenido En Polea', ['polea'], HOLD, 'isometric triceps pushdown hold'],
+      ['Tríceps Sostenido Con Mancuerna', ['mancuernas'], HOLD, 'isometric overhead triceps extension hold'],
+      ['Tríceps Sostenido Con Pesa Rusa', ['pesarusa'], HOLD, 'isometric overhead kettlebell triceps extension hold'],
+      ['Flexión Diamante Sostenida', ['corporal'], HOLD_BW, 'isometric diamond push up hold', 'Manos juntas bajo el pecho. Baja a la mitad y aguanta.'],
+      ['Fondo Sostenido En Banco', ['banco'], HOLD_BW, 'isometric bench dip hold', 'Manos en el banco, detrás de ti. Dobla los codos sin pasar de 90 grados y aguanta.']]],
+    // Tobillo y pie. La planta es una fascia, no un tendón, pero se entrena igual (toalla bajo los dedos: Riel 2018, vbn.aau.dk 287166711)
+    [['planta', 'aquiles'], ['gemelos'], 'En un escalón, con una toalla enrollada bajo los dedos. Sube en 3 segundos, aguanta 2 y baja en 3. Las dos piernas son una serie.', [
+      ['Talón Lento Con Toalla Y Mancuerna', ['mancuernas'], SLOW, 'towel heel raise plantar fascia dumbbell'],
+      ['Talón Lento Con Toalla', ['corporal'], SLOW_BW, 'towel heel raise plantar fascia'],
+      ['Pie Corto Sostenido', ['corporal'], HOLD_BW, 'short foot exercise', 'De pie y descalzo. Acerca la base del dedo gordo al talón para subir el arco, sin doblar los dedos. Los dos pies son una serie.']]],
+    [['peroneos'], ['gemelos'], 'Sentado, con la pierna quieta. Gira la planta del pie hacia afuera y aguanta. Los dos pies son una serie.', [
+      ['Pie Hacia Afuera Con Banda', ['banda'], HOLD, 'banded ankle eversion hold'],
+      ['Pie Hacia Afuera En Polea', ['polea'], HOLD, 'cable ankle eversion hold'],
+      ['Pie Hacia Afuera Contra La Pared', ['corporal'], HOLD_BW, 'isometric ankle eversion wall', 'Sentado, con el borde de afuera del pie contra la pared. Empújala sin mover la pierna. Los dos pies son una serie.'],
+      ['Equilibrio En Un Pie', ['corporal'], HOLD_BW, 'single leg balance', 'Descalzo y en un pie, con la rodilla un poco doblada. Para hacerlo más difícil, cierra los ojos. Los dos pies son una serie.']]],
+    [['tibialPost'], ['gemelos'], 'Sentado, con la pierna quieta. Gira la planta del pie hacia adentro y aguanta. Los dos pies son una serie.', [
+      ['Pie Hacia Adentro Con Banda', ['banda'], HOLD, 'banded ankle inversion hold'],
+      ['Pie Hacia Adentro En Polea', ['polea'], HOLD, 'cable ankle inversion hold'],
+      ['Pies Uno Contra Otro', ['corporal'], HOLD_BW, 'isometric ankle inversion', 'Sentado, junta los bordes de adentro de los pies. Empuja uno contra el otro y aguanta.'],
+      ['Talones Arriba Apretando Una Pelota', ['corporal'], HOLD_BW, 'calf raise ball squeeze tibialis posterior', 'De pie, con una pelota o un cojín entre los talones. Sube a media altura, aprieta y aguanta.']]],
+    [['dorsal'], ['dorsales'], '', [
+      ['Brazo Recto Sostenido En Polea', ['polea'], HOLD, 'isometric straight arm pulldown hold', 'De pie, con los brazos estirados. Baja la barra hasta la cadera y aguanta.'],
+      ['Brazo Recto Sostenido Con Banda', ['banda'], HOLD, 'banded straight arm pulldown hold', 'De pie, con la banda amarrada arriba y los brazos estirados. Bájala hasta la cadera y aguanta.'],
+      ['Dominada Sostenida Arriba', ['dominadas'], HOLD_BW, 'pull up top isometric hold', 'Sube hasta pasar la barbilla y aguanta. Si es mucho, apoya los pies.'],
+      ['Pullover Sostenido Con Mancuerna', ['mancuernas'], HOLD, 'isometric dumbbell pullover hold', 'Acostado, con la mancuerna sobre el pecho. Llévala hacia atrás de la cabeza hasta donde no se arquee la espalda y aguanta.'],
+      ['Remo Sostenido TRX', ['trx'], HOLD_BW, 'TRX row isometric hold', 'Inclinado hacia atrás, lleva el pecho a las manos y aguanta con el cuerpo recto.'],
+      ['Brazos Contra El Piso', ['corporal'], HOLD_BW, 'isometric shoulder extension floor', 'Acostado boca arriba, con los brazos estirados junto al cuerpo. Empuja el piso con las manos y aguanta.'],
+      ['Jalón Lento En Polea', ['polea'], SLOW, 'tempo lat pulldown', 'Baja la barra al pecho en 3 segundos y sube en 3.'],
+      ['Remo Lento Con Barra', ['barra'], SLOW, 'tempo barbell row', 'Espalda recta e inclinada. Lleva la barra al ombligo en 3 segundos y baja en 3.']]],
+    [['deltoides'], ['deltLateral'], 'Sube los brazos por el lado hasta un poco antes de la altura del hombro y aguanta.', [
+      ['Elevación Lateral Sostenida Con Mancuernas', ['mancuernas'], HOLD, 'isometric dumbbell lateral raise hold'],
+      ['Elevación Lateral Sostenida Con Banda', ['banda'], HOLD, 'banded lateral raise hold'],
+      ['Elevación Lateral Sostenida En Polea', ['polea'], HOLD, 'isometric cable lateral raise hold', 'De lado a la polea. Sube el brazo hasta un poco antes de la altura del hombro y aguanta. Los dos brazos son una serie.'],
+      ['Brazo Contra La Pared', ['corporal'], HOLD_BW, 'isometric shoulder abduction wall', 'De lado a la pared, brazo pegado al cuerpo. Empuja la pared con el dorso de la mano. Los dos brazos son una serie.'],
+      ['Pike Sostenido', ['corporal'], HOLD_BW, 'pike push up hold', 'Cadera arriba, en forma de V invertida. Dobla los codos a la mitad y aguanta.'],
+      ['Press Militar Lento Con Barra', ['barra'], SLOW, 'tempo barbell overhead press', 'De pie. Sube la barra en 3 segundos y baja en 3.'],
+      ['Press De Hombros Lento Con Mancuernas', ['mancuernas'], SLOW, 'tempo dumbbell overhead press', 'Sube en 3 segundos y baja en 3, sin arquear la espalda.']]],
+    // Con banda, para quien la tiene
+    [['rodilla'], ['cuadriceps'], '', [
+      ['Sentadilla Española Sostenida', ['banda'], HOLD, 'spanish squat isometric hold', 'Banda gruesa amarrada a algo firme y detrás de las rodillas. Siéntate hacia atrás con la canilla vertical y aguanta.']]],
+    [['isquios'], ['isquios'], '', [
+      ['Curl Femoral Sostenido Con Banda', ['banda'], HOLD, 'banded hamstring curl isometric hold', 'Boca abajo, con la banda en el tobillo. Dobla la rodilla a la mitad y aguanta. Las dos piernas son una serie.']]],
+    [['aductor'], ['aductores'], '', [
+      ['Aducción Sostenida Con Banda', ['banda'], HOLD, 'banded hip adduction hold', 'De pie, con la banda en el tobillo. Cruza la pierna un poco por delante y aguanta. Las dos piernas son una serie.']]],
+    [['gluteo'], ['abductores'], '', [
+      ['Abducción Sostenida Con Banda', ['banda'], HOLD_HIP, 'banded standing hip abduction hold', 'De pie, con la banda en los tobillos. Abre una pierna y aguanta. Las dos piernas son una serie.']]],
+    [['psoas'], ['cuadriceps'], '', [
+      ['Rodilla Arriba Con Banda', ['banda'], HOLD, 'banded hip flexion hold', 'De pie, con la banda en los pies. Sube una rodilla a la altura de la cadera y aguanta. Las dos piernas son una serie.'],
+      ['Piernas Arriba Sostenidas Sentado', ['corporal'], HOLD_BW, 'seated straight leg raise hold', 'Sentado en el piso, piernas estiradas y manos a los lados. Levanta los talones y aguanta.']]],
+    [['tibial'], ['gemelos'], '', [
+      ['Punta Arriba Con Banda', ['banda'], HOLD, 'banded ankle dorsiflexion hold', 'Sentado, con la banda en la punta del pie y amarrada al frente. Lleva la punta hacia ti y aguanta. Los dos pies son una serie.']]],
+    [['pecho'], ['pectoral'], '', [
+      ['Cruce Sostenido Con Banda', ['banda'], HOLD, 'banded chest fly hold', 'Banda amarrada atrás y codos un poco doblados. Junta las manos al frente y aguanta.']]],
+    [['manguito'], ['deltRear'], '', [
+      ['Rotación Externa Sostenida Con Banda', ['banda'], HOLD, 'banded external rotation hold', 'Codos doblados y pegados al cuerpo. Abre la banda con las manos hacia afuera y aguanta.'],
+      ['Rotación Interna Contra La Pared', ['corporal'], HOLD_BW, 'isometric shoulder internal rotation wall', 'En el marco de una puerta, codo doblado y pegado al cuerpo. Empuja con la palma hacia adentro. Los dos brazos son una serie.']]],
+    [['codoFuera'], ['antebrazos'], '', [
+      ['Muñeca Arriba Con Banda', ['banda'], HOLD, 'banded wrist extension hold', 'Banda pisada, antebrazo apoyado y palma hacia abajo. Levanta la mano y aguanta. Los dos lados son una serie.'],
+      ['Apoyo Sobre El Dorso De La Mano', ['corporal'], HOLD_BW, 'back of hand weight shift', 'De rodillas, con el dorso de las manos en el piso y los codos estirados. Carga poco peso y aguanta.']]],
+    [['codoDentro'], ['antebrazos'], '', [
+      ['Agarre Sostenido Con Banda', ['banda'], HOLD, 'banded wrist flexion hold', 'Banda pisada, antebrazo apoyado y palma hacia arriba. Sube la mano y aguanta. Los dos lados son una serie.'],
+      ['Apretón De Toalla', ['corporal'], HOLD_BW, 'towel squeeze grip isometric', 'Enrolla una toalla, apriétala con fuerza y aguanta. Las dos manos son una serie.']]],
+    [['biceps'], ['biceps'], '', [
+      ['Curl Sostenido Con Banda', ['banda'], HOLD, 'banded biceps curl hold', 'Pisa la banda. Dobla los codos en 90 grados y aguanta sin balancearte.']]],
+    [['triceps'], ['triceps'], '', [
+      ['Tríceps Sostenido Con Banda', ['banda'], HOLD, 'banded triceps pushdown hold', 'Banda amarrada arriba y codos pegados al cuerpo. Estira a la mitad y aguanta.']]]
+  ].map(([tendons, muscles, how, list]) => ({ list: list.map(([name, eq, dose, en, own]) => ({ name, equipment: eq, primary: muscles, secondary: [], tendons, how: own || how, sides: (own || how).includes('son una serie'), dose, english: en, ...(dose.unit ? { unit: dose.unit } : {}) })) }));
+  const TENDON_EXERCISES = TENDON_SLOTS.flatMap((s) => s.list);
+  // Los que cargan bien otro tendón además del suyo. El primero es el principal: solo ese da rango por comparación
+  const ALSO = {
+    'Colgado Sostenido': ['dorsal'], 'Colgado Con Toalla Sostenido': ['dorsal'], 'Colgado A Un Brazo Asistido': ['dorsal'], 'Dominada Supina Sostenida': ['dorsal'], 'Dominada Sostenida Arriba': ['biceps'], 'Remo Sostenido TRX': ['biceps'],
+    'Elevación Diagonal Sostenida': ['deltoides'], 'Flexión Sostenida': ['triceps'], 'Press Banca Lento Con Barra': ['triceps'], 'Press Banca Lento Con Mancuernas': ['triceps'], 'Press Militar Lento Con Barra': ['triceps'], 'Pike Sostenido': ['triceps'],
+    'Talón Arriba A Una Pierna': ['tibialPost'], 'Talón Lento A Una Pierna': ['tibialPost'], 'Equilibrio En Un Pie': ['tibialPost'], 'Talones Arriba Apretando Una Pelota': ['aquiles'],
+    'Rodillas Arriba Sostenidas Colgado': ['codoDentro'], 'Plancha Lateral Sostenida Con Pierna Arriba': ['aductor']
+  };
+  TENDON_EXERCISES.forEach((e) => { if (ALSO[e.name]) e.tendons = e.tendons.concat(ALSO[e.name]); });
+  // Sin peso no se puede cargar más: al llegar al tope se pasa a la versión que sigue
+  const HARDER = {
+    'Pared Sostenida Sin Peso': 'Pared Sostenida A Una Pierna', 'Zancada Sostenida': 'Pared Sostenida A Una Pierna', 'Sentadilla Dividida Lenta': 'Sentadilla Lenta A Una Pierna Al Banco',
+    'Apretón De Aductores': 'Copenhagen Sostenida', 'Copenhagen Sostenida': 'Copenhagen Larga Sostenida', 'Pierna Arriba De Lado': 'Plancha Lateral Sostenida Con Pierna Arriba',
+    'Pies Uno Contra Otro': 'Talones Arriba Apretando Una Pelota', 'Pie Hacia Afuera Contra La Pared': 'Equilibrio En Un Pie',
+    'Rodilla Arriba De Pie': 'Rodillas Arriba Sostenidas Colgado', 'Flexión Sostenida De Rodillas': 'Flexión Sostenida',
+    'Colgado Sostenido': 'Colgado Con Toalla Sostenido', 'Colgado Con Toalla Sostenido': 'Colgado A Un Brazo Asistido', 'Curl Sostenido Con Toalla': 'Dominada Supina Sostenida'
+  };
+
+  /*
+   * Días sugeridos: qué lleva cada uno, en orden, con [versiones, series, descanso].
+   * Los ejercicios salen de rutinas de tendones para gente sana: la de cuerpo completo de BoxLife
+   * (boxlifemagazine.com/total-body-isometric-tendon-strengthening: 20 a 45 s, 3 a 5 series, 2 a 5 días por semana)
+   * y la de Built With Science (how-to-strengthen-weak-tendons: aguantar 30 s, 3 series). El último de cada día es lento
+   * y pesado, como en los programas HSR (6 a 8 s por repetición, PMC9124646; hasta 6 RM, physiotutors.com hsr-for-lateral-elbow-tendinopathy). Lo principal lleva 3 series y lo chico 2, para no pasar de una hora.
+   * No se copiaron las dosis diarias de rehabilitación (Alfredson: 180 repeticiones diarias por pierna).
+   */
+  const versions = (name) => TENDON_SLOTS.find((s) => s.list.some((e) => e.name === name)).list.map((e) => e.name);
+  const TENDON_PLAN = {
+    piernas: [
+      [versions('Talones Arriba Con Barra'), 3, 120],
+      [versions('Pared Sostenida Con Mancuernas'), 3, 120],
+      [versions('Puente Largo Con Barra'), 3, 90],
+      [versions('Copenhagen Sostenida').slice(0, 2), 2, 60],
+      [['Pierna Arriba De Lado'], 2, 60],
+      [['Rodilla Arriba Con Pesa Rusa', 'Rodilla Arriba En Polea', 'Rodilla Arriba De Pie'], 2, 60],
+      [versions('Sentadilla Lenta Con Barra'), 3, 150]
+    ],
+    tobillos: [
+      [['Talón Lento Con Toalla Y Mancuerna', 'Talón Lento Con Toalla'], 3, 90],
+      [['Pie Hacia Afuera Con Banda', 'Pie Hacia Afuera En Polea', 'Pie Hacia Afuera Contra La Pared'], 3, 60],
+      [['Pie Hacia Adentro Con Banda', 'Pie Hacia Adentro En Polea', 'Pies Uno Contra Otro'], 3, 60],
+      [['Puntas Arriba Contra La Pared'], 3, 60]
+    ],
+    brazos: [
+      [['Flexión Sostenida'], 3, 90],
+      [versions('Rotación Externa Sostenida En Polea'), 3, 60],
+      [['Elevación Diagonal Sostenida'], 2, 60],
+      [versions('Muñeca Arriba Con Mancuerna'), 3, 60],
+      [versions('Colgado Sostenido'), 3, 90],
+      [versions('Curl Sostenido Con Barra'), 3, 90],
+      [versions('Extensión De Tríceps Lenta En Polea'), 3, 150]
+    ],
+    // Un solo día, con las zonas de la rutina de BoxLife
+    completo: [
+      [versions('Talones Arriba Con Barra'), 3, 60],
+      [versions('Pared Sostenida Con Mancuernas'), 3, 60],
+      [versions('Puente Largo Con Barra'), 3, 60],
+      [['Pierna Arriba De Lado'], 2, 60],
+      [['Flexión Sostenida'], 3, 60],
+      [versions('Rotación Externa Sostenida En Polea'), 2, 60],
+      [versions('Curl Sostenido Con Barra'), 3, 60],
+      [versions('Muñeca Arriba Con Mancuerna'), 2, 60]
+    ],
+    // Pocos minutos al terminar de entrenar, como el mantenimiento de Built With Science (30 s, 3 series)
+    'corto-arriba': [
+      [['Flexión Sostenida'], 3, 45],
+      [versions('Curl Sostenido Con Barra'), 3, 45],
+      [versions('Tríceps Sostenido En Polea').slice(0, 4), 3, 45]
+    ],
+    'corto-piernas': [
+      [versions('Pared Sostenida Con Mancuernas').concat('Pared Sostenida Sin Peso'), 3, 45],
+      [versions('Puente Largo Con Barra'), 3, 45],
+      [versions('Talones Arriba Con Barra'), 3, 45]
+    ],
+    // Todo lento y con peso, como los programas HSR: 3 series y 2 minutos de descanso
+    'lento-piernas': [
+      [versions('Sentadilla Lenta Con Barra'), 3, 120],
+      [versions('Peso Muerto Rumano Lento Con Barra').slice(0, 3).concat('Deslizamiento De Talones Lento'), 3, 120],
+      [versions('Talones Lentos Con Barra'), 3, 120]
+    ],
+    'lento-brazos': [
+      [['Press Banca Lento Con Barra', 'Press Banca Lento Con Mancuernas', 'Flexión Sostenida'], 3, 120],
+      [['Remo Lento Con Barra', 'Jalón Lento En Polea', 'Remo Sostenido TRX', 'Brazos Contra El Piso'], 3, 120],
+      [['Curl Lento Con Barra', 'Curl Lento Con Mancuernas', 'Curl Lento En Polea', 'Curl Sostenido Con Toalla'], 3, 120],
+      [versions('Extensión De Tríceps Lenta En Polea'), 3, 120],
+      [versions('Muñeca Arriba Lenta Con Mancuerna').concat('Muñeca Arriba Sin Peso'), 3, 120]
+    ]
+  };
+
+  // Zonas para elegir tendones: agrupan la lista de "Por tendones" y son las partes de "Haz tu split"
+  const TENDON_ZONES = [
+    { name: 'Pecho y hombro', ids: ['pecho', 'deltoides', 'manguito', 'dorsal'], sets: [4, 3, 2, 1], slots: [
+      ['Flexión Sostenida'], versions('Rotación Externa Sostenida En Polea'),
+      ['Colgado Sostenido', 'Brazo Recto Sostenido En Polea', 'Remo Sostenido TRX', 'Pullover Sostenido Con Mancuerna', 'Brazos Contra El Piso'],
+      versions('Elevación Lateral Sostenida Con Mancuernas')] },
+    { name: 'Codo y brazo', ids: ['biceps', 'triceps', 'codoFuera', 'codoDentro'], sets: [4, 3, 2, 2], slots: [
+      versions('Curl Sostenido Con Barra'), versions('Extensión De Tríceps Lenta En Polea'),
+      versions('Muñeca Arriba Con Mancuerna'), versions('Agarre Sostenido Con Mancuerna')] },
+    { name: 'Cadera', ids: ['gluteo', 'psoas', 'aductor'], sets: [3, 3, 2, 1], slots: [
+      ['Pierna Arriba De Lado'], versions('Copenhagen Sostenida').slice(0, 2),
+      ['Rodilla Arriba Con Pesa Rusa', 'Rodilla Arriba En Polea', 'Rodilla Arriba De Pie']] },
+    { name: 'Rodilla', ids: ['rodilla', 'isquios'], sets: [3, 3, 2, 2], slots: [
+      versions('Pared Sostenida Con Mancuernas'), versions('Puente Largo Con Barra'), versions('Sentadilla Lenta Con Barra')] },
+    { name: 'Tobillo y pie', ids: ['aquiles', 'planta', 'peroneos', 'tibialPost', 'tibial'], sets: [5, 4, 2, 1], slots: [
+      versions('Talones Arriba Con Barra'), ['Talón Lento Con Toalla Y Mancuerna', 'Talón Lento Con Toalla'],
+      TENDON_PLAN.tobillos[1][0], TENDON_PLAN.tobillos[2][0], ['Puntas Arriba Contra La Pared']] }
+  ];
+
+  const WEEKLY = 'Hazlo 2 o 3 veces por semana, con al menos un día de por medio.';
+
+  /** Los splits de tendones con lo que se puede hacer con ese equipo: la primera versión que calce de cada ejercicio. */
+  function tendonSplits(equipment) {
+    const can = (n) => TENDON_EXERCISES.find((e) => e.name === n).equipment.every((x) => x === 'corporal' || equipment.includes(x));
+    const day = (id, name, what) => ({
+      id: `tendon-${id}`, tendon: true, name, desc: `${what} ${WEEKLY}`,
+      items: TENDON_PLAN[id].map(([names, sets, rest]) => ({ name: names.find(can), sets, reps: TENDON_EXERCISES.find((e) => e.name === names.find(can))?.dose.reps, rest })).filter((it) => it.name)
+    });
+    return [
+      { id: 't-zonas', name: 'Por zonas', days: '3 días, cada uno 2 veces por semana', routines: [
+        day('piernas', 'Piernas', 'Aquiles, rodilla, isquiotibiales, aductores, glúteo medio y psoas.'),
+        day('brazos', 'Brazos', 'Pecho, hombro, dorsal, codo, bíceps y tríceps.'),
+        day('tobillos', 'Tobillos', 'Planta del pie, peroneos y tibiales.')] },
+      { id: 't-completo', name: 'Todo en un día', days: '2 o 3 días por semana', routines: [
+        day('completo', 'Cuerpo completo', 'Los tendones principales en una sesión.')] },
+      { id: 't-corto', name: 'Corto', days: '13 minutos, al terminar de entrenar', routines: [
+        day('corto-arriba', 'Arriba', 'Pecho, bíceps y tríceps. Para el final de Push o Pull.'),
+        day('corto-piernas', 'Abajo', 'Rodilla, isquiotibiales y Aquiles. Para el final de Legs.')] },
+      { id: 't-lento', name: 'Lento y pesado', days: '2 o 3 días por semana', routines: [
+        day('lento-piernas', 'Piernas lento', 'Rodilla, isquiotibiales y Aquiles, 3 segundos al bajar y 3 al subir.'),
+        day('lento-brazos', 'Brazos lento', 'Pecho, dorsal, codo, bíceps y tríceps, 3 segundos al bajar y 3 al subir.')] }
+    ];
+  }
+
   // Rutinas para barra + mancuernas + banco + TRX. reps es texto (rango), rest en segundos.
   const R = (ex, sets, reps, rest = 90) => ({ name: ex, sets, reps, rest });
 
@@ -403,7 +765,7 @@
     .replace(/\s+/g, ' ')
     .trim();
 
-  const byFold = new Map(EXERCISES.map((e) => [foldName(e.name), e]));
+  const byFold = new Map(EXERCISES.concat(TENDON_EXERCISES).map((e) => [foldName(e.name), e]));
   const muscleById = new Map(MUSCLES.map((m) => [m.id, m]));
   const groupById = new Map(GROUPS.map((g) => [g.id, g]));
 
@@ -585,6 +947,13 @@
     MUSCLES,
     EQUIPMENT,
     EXERCISES,
+    TENDONS,
+    TENDON_SLOTS,
+    HARDER,
+    TENDON_EXERCISES,
+    tendonSplits,
+    TENDON_ZONES,
+    tendonsOf: (name) => (byFold.get(foldName(name))?.tendons || []).map((id) => TENDONS.find((t) => t.id === id)),
     ROUTINES,
     SPLITS,
     OLD_ROUTINE_IDS,

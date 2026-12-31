@@ -3559,3 +3559,70 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 #btnNewRoutine { grid-column: 1 / -1; justify-content: space-between; min-height: 78px; margin-top: -10px; background: var(--surface); clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); }
 #btnNewRoutine span { color: var(--accent); font-family: var(--font-num); font-weight: 700; font-size: 2.3rem; line-height: 1; }
 @media (max-width: 370px) { .alt-row b { font-size: 1.6rem; } #btnGoBuildSession b { font-size: 1.95rem; } #altBody { width: 146px; } }
+
+/* Tendones: marfil sobre los músculos apagados. Cada pieza cambia cuando pasa la franja (--d) */
+
+.bodymap-svg { --tendon: #f0e6d2; }
+.bm-tendons { pointer-events: none; }
+.bm-tendon { fill: var(--tendon); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; cursor: pointer; opacity: 0; transform: scaleY(0.1); transform-box: fill-box; transform-origin: center; transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) var(--d, 0ms), opacity 0.14s linear var(--d, 0ms); }
+.bm-tendon:nth-child(even) { fill: color-mix(in srgb, var(--tendon) 80%, var(--map-body)); }
+.bodymap-svg.tendons .bm-tendons { pointer-events: auto; }
+.bodymap-svg.tendons .bm-tendon { opacity: 1; transform: none; }
+.bodymap-svg:has(.bm-tendons) :is(.bm-muscle, .bm-facet *) { transition: fill 0.18s, opacity 0.3s var(--d, 0ms); }
+.bm-bones { pointer-events: none; }
+.bm-bone { fill: color-mix(in srgb, var(--map-edge) 46%, var(--map-body)); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
+.bodymap-svg.tendons .bm-bone { opacity: 1; }
+.bodymap-svg.tendons :is(.bm-muscle, .bm-facet *) { opacity: 0; pointer-events: none; }
+.bm-scan { fill: var(--tendon); opacity: 0; pointer-events: none; }
+.bodymap-svg.still * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .bodymap-svg * { transition: none !important; } .bm-scan { display: none; } }
+
+/* En Entrenar: rojo lo que trabaja ese día, los demás tendones apagados */
+.bodymap-svg.picked .bm-tendon { fill: color-mix(in srgb, var(--tendon) 56%, var(--map-body)); stroke-width: 0.45; }
+.bodymap-svg.picked .bm-tendon.lit { fill: var(--lit, var(--accent)); }
+.bodymap-svg.picked .bm-tendon.lit:nth-child(even) { fill: color-mix(in srgb, var(--lit, var(--accent)) 80%, #fff); }
+.sp-bar { display: flex; align-items: center; gap: 14px; margin: -6px 0 -10px; }
+.sp-bar .sp-switch { flex: 1; min-width: 0; margin: 0; justify-content: flex-start; }
+.sp-bar .sp-switch b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-bar .sp-switch span { white-space: nowrap; }
+.sp-kind { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); }
+.sp-kind span { display: block; padding: 7px 18px 8px; background: var(--surface-3); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); font-family: var(--font-num); font-weight: 700; font-size: 1.12rem; line-height: 1.1; }
+.sp-kind:active span { filter: brightness(1.3); }
+.mtag.tendon { color: var(--tendon, #f0e6d2); }
+.td-what { margin: 4px 0 0; color: var(--text-2); font-size: 0.95rem; line-height: 1.3; }
+.sx-info .td-how { color: var(--text); }
+
+/* Cronómetro de aguantar */
+.sx-hold { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin: 12px 0 4px; border: 0; background: var(--slab); color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 1.5rem; text-transform: uppercase; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.sx-hold:active { filter: brightness(1.2); }
+.hold-timer { position: fixed; z-index: 60; inset: auto 0 0; padding: 22px 20px calc(20px + var(--safe-bottom)); background: var(--surface); border-top: 3px solid var(--accent); text-align: center; }
+.hold-timer p { margin: 0; color: var(--text); font-size: 1.15rem; font-weight: 600; }
+.hold-timer > b { display: block; font-family: var(--font-num); font-weight: 700; font-size: 9rem; line-height: 1; }
+.hold-timer.ready > b { color: var(--muted); }
+.hold-bar { position: relative; height: 12px; margin: 10px 6px 20px; background: var(--line); transform: skewX(-30deg); overflow: hidden; }
+.hold-bar i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.2s linear; }
+.hold-bar u { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--chalk); }
+.hold-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+
+/* Rango de los tendones */
+#rankHead .td-title { font-size: clamp(3.6rem, 19vw, 5.4rem); }
+.tendon-row .mt-tier { display: grid; justify-items: end; line-height: 1.1; }
+.mt-row.ranked.tendon-row { min-height: 58px; grid-template-columns: 26px 116px 1fr 84px; }
+.td-src { font-style: normal; font-family: var(--font-body, inherit); font-weight: 600; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--text-2); white-space: nowrap; }
+.td-src.estimado { color: var(--text); border-bottom: 1px dashed var(--text-2); }
+.td-legend { margin: 18px 0 4px; display: grid; gap: 6px; color: var(--text-2); font-size: 0.95rem; }
+.td-legend p { margin: 0; }
+.td-legend .td-src { display: inline-block; margin-right: 8px; color: var(--text); font-size: 0.95rem; }
+.td-table { list-style: none; margin: 0; padding: 0; }
+.td-table li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 12px; min-height: 42px; border-top: 1px solid var(--line); }
+.td-table span:not(.rank-badge) { color: var(--tc); font-weight: 600; }
+.td-table b { font-family: var(--font-num); font-size: 1.15rem; }
+.td-table li.now { background: color-mix(in srgb, var(--tc) 16%, transparent); }
+.ms-body .caption a { color: var(--text); }
+.summary-pain { margin: 6px 0 14px; }
+.pain-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; margin: 8px 0; }
+.pain-row button { min-height: 44px; padding: 0; border: 0; background: var(--surface-3); color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.1rem; }
+.pain-row button.on { background: var(--text); color: var(--bg); }
+.pain-row button.high.on { background: var(--accent); color: #fff; }
+#muscleSheetHead .td-what { margin: 12px 0; }
+#altBody .bodymap-svg { --tendon: #fff; }
