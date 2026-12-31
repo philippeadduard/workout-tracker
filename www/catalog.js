@@ -51,8 +51,8 @@
     { id: 'trx', name: 'TRX', group: 'Lo básico' },
     { id: 'banda', name: 'Banda elástica', group: 'Lo básico' },
     { id: 'corporal', name: 'Peso corporal', group: 'Lo básico' },
-    { id: 'maquinas', name: 'Máquinas', alt: 'Prensa, extensiones…', group: 'Gimnasio' },
-    { id: 'smith', name: 'Máquina Smith', alt: 'Barra con guías', group: 'Gimnasio' },
+    { id: 'maquinas', name: 'Máquinas', alt: 'Prensa, pec deck, extensiones…', group: 'Gimnasio' },
+    { id: 'smith', name: 'Máquina Smith', alt: 'Multipower, barra con guías', group: 'Gimnasio' },
     { id: 'barraz', name: 'Barra Z', group: 'Gimnasio' },
     { id: 'hexagonal', name: 'Barra hexagonal', group: 'Gimnasio' },
     { id: 'paralelas', name: 'Paralelas', group: 'Calistenia' },
@@ -501,7 +501,35 @@
     E('Curl Femoral Con Banda', ['isquios'], ['gemelos'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
     E('Patada De Glúteo Con Banda', ['gluteos'], ['isquios'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
     E('Caminata Lateral Con Banda', ['abductores'], ['gluteos'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
-    E('Press Pallof Con Banda', ['oblicuos'], ['abdominales'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } })
+    E('Press Pallof Con Banda', ['oblicuos'], ['abdominales'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    // Lo que faltaba de un gimnasio comercial (Life Fitness, Hammer Strength, Technogym y Matrix).
+    // help: los kilos son la ayuda de la máquina, menos es mejor. body: en máquina, pero sin peso
+    E('Dominadas Asistidas En Máquina', ['dorsales'], ['biceps', 'trapecio'], ['maquinas'], { compound: true, help: true }),
+    E('Fondos Asistidos En Máquina', ['triceps'], ['pectoral', 'deltFront'], ['maquinas'], { compound: true, help: true }),
+    E('Press Declinado En Máquina', ['pectoral'], ['triceps', 'deltFront'], ['maquinas'], { compound: true }),
+    E('Remo Bajo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
+    E('Remo A Un Brazo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
+    E('Prensa Horizontal En Máquina', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['maquinas'], { compound: true }),
+    E('Sentadilla En V En Máquina', ['cuadriceps', 'gluteos'], ['aductores'], ['maquinas'], { compound: true }),
+    E('Curl Femoral De Rodillas En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
+    E('Glute Ham Raise', ['isquios'], ['gluteos', 'gemelos', 'lumbares'], ['maquinas'], { body: true }),
+    E('Hiperextensión Inversa En Máquina', ['gluteos'], ['isquios', 'lumbares'], ['maquinas']),
+    E('Abducción De Cadera De Pie En Máquina', ['abductores'], ['gluteos'], ['maquinas']),
+    E('Elevación De Gemelos Tipo Burro En Máquina', ['gemelos'], [], ['maquinas']),
+    E('Crunch Oblicuo En Máquina', ['oblicuos'], ['abdominales'], ['maquinas']),
+    E('Agarre En Máquina', ['antebrazos'], [], ['maquinas']),
+    E('Sentadilla Frontal En Smith', ['cuadriceps'], ['gluteos', 'abdominales'], ['smith'], { compound: true }),
+    E('Sentadilla Dividida En Smith', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['smith'], { compound: true }),
+    E('Peso Muerto En Smith', ['isquios', 'gluteos', 'lumbares'], ['trapecio', 'antebrazos', 'cuadriceps'], ['smith'], { compound: true }),
+    E('Press Declinado En Smith', ['pectoral'], ['triceps', 'deltFront'], ['smith', 'banco'], { compound: true }),
+    E('Remo Al Mentón En Smith', ['deltLateral', 'trapecio'], ['biceps'], ['smith'], { compound: true }),
+    E('Jalón Agarre Neutro', ['dorsales'], ['biceps', 'trapecio'], ['polea'], { compound: true }),
+    E('Remo Sentado Agarre Ancho En Polea', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['polea'], { compound: true }),
+    E('Aperturas En Polea Con Banco', ['pectoral'], ['deltFront'], ['polea', 'banco']),
+    E('Press De Hombros En Polea', ['deltFront', 'deltLateral'], ['triceps'], ['polea'], { compound: true }),
+    E('Curl En Polea Alta', ['biceps'], [], ['polea']),
+    E('Curl Predicador En Polea', ['biceps'], ['antebrazos'], ['polea', 'banco']),
+    E('Extensión De Tríceps Agarre Inverso En Polea', ['triceps'], [], ['polea'])
   ];
 
   // ------------------------------------------------------------------
@@ -636,7 +664,8 @@
       ['Puntas Arriba Contra La Pared', ['corporal'], HOLD_BW, 'tibialis raise wall hold', 'Espalda en la pared y pies un paso adelante. Levanta las puntas de los pies y aguanta.'],
       ['Puntas Arriba Lentas', ['corporal'], SLOW_BW, 'tempo tibialis raise wall', 'Espalda en la pared y pies un paso adelante. Levanta las puntas en 3 segundos y baja en 3.'],
       ['Punta Arriba Con Pesa Rusa', ['pesarusa'], HOLD, 'seated kettlebell tibialis raise hold', 'Sentado en alto, con la pesa colgando de la punta del pie. Levanta la punta y aguanta. Los dos pies son una serie.'],
-      ['Punta Arriba En Polea', ['polea'], HOLD, 'cable tibialis raise hold', 'Sentado frente a la polea, con el agarre en la punta del pie. Llévala hacia ti y aguanta. Los dos pies son una serie.']]],
+      ['Punta Arriba En Polea', ['polea'], HOLD, 'cable tibialis raise hold', 'Sentado frente a la polea, con el agarre en la punta del pie. Llévala hacia ti y aguanta. Los dos pies son una serie.'],
+      ['Punta Arriba En Máquina', ['maquinas'], HOLD, 'machine tibialis raise hold', 'Sentado en la máquina de tibiales. Lleva las puntas de los pies hacia ti y aguanta.']]],
     [['pecho'], ['pectoral'], '', [
       ['Flexión Sostenida De Rodillas', ['corporal'], HOLD_BW, 'isometric knee push up hold', 'En flexión con las rodillas apoyadas. Baja hasta doblar los codos en 90 grados y aguanta.'],
       ['Flexión Sostenida', ['corporal'], HOLD_BW, 'isometric push up hold', 'Baja hasta doblar los codos en 90 grados y aguanta, con el cuerpo recto.'],
@@ -1098,6 +1127,7 @@
 
   // Nombre en inglés: así se busca el video de los demás
   const ENGLISH = {
+    'Dominadas Asistidas En Máquina': 'machine assisted pull up', 'Fondos Asistidos En Máquina': 'machine assisted dip', 'Press Declinado En Máquina': 'machine decline chest press', 'Remo Bajo En Máquina': 'machine low row', 'Remo A Un Brazo En Máquina': 'machine single arm row', 'Prensa Horizontal En Máquina': 'horizontal leg press', 'Sentadilla En V En Máquina': 'machine v squat', 'Curl Femoral De Rodillas En Máquina': 'machine kneeling leg curl', 'Glute Ham Raise': 'glute ham raise', 'Hiperextensión Inversa En Máquina': 'reverse hyperextension machine', 'Abducción De Cadera De Pie En Máquina': 'machine standing hip abduction', 'Elevación De Gemelos Tipo Burro En Máquina': 'machine donkey calf raise', 'Crunch Oblicuo En Máquina': 'machine oblique crunch', 'Agarre En Máquina': 'plate loaded gripper machine', 'Sentadilla Frontal En Smith': 'smith machine front squat', 'Sentadilla Dividida En Smith': 'smith machine split squat', 'Peso Muerto En Smith': 'smith machine deadlift', 'Press Declinado En Smith': 'smith machine decline bench press', 'Remo Al Mentón En Smith': 'smith machine upright row', 'Jalón Agarre Neutro': 'neutral grip lat pulldown', 'Remo Sentado Agarre Ancho En Polea': 'wide grip seated cable row', 'Aperturas En Polea Con Banco': 'cable bench chest fly', 'Press De Hombros En Polea': 'cable shoulder press', 'Curl En Polea Alta': 'overhead cable curl', 'Curl Predicador En Polea': 'cable preacher curl', 'Extensión De Tríceps Agarre Inverso En Polea': 'reverse grip cable triceps pushdown',
     'Press Banca': 'barbell bench press', 'Press Banca Inclinado': 'incline barbell bench press', 'Press Cerrado': 'close grip bench press', 'Press Militar': 'barbell overhead press',
     'Remo Con Barra': 'barbell bent over row', 'Peso Muerto': 'barbell deadlift', 'Peso Muerto Rumano': 'barbell romanian deadlift', 'Sentadilla Con Barra': 'barbell squat',
     'Sentadilla Frontal': 'barbell front squat', 'Hip Thrust': 'barbell hip thrust', 'Zancadas Con Barra': 'barbell lunge', 'Buenos Días': 'barbell good morning',
@@ -1206,8 +1236,21 @@
   // Donde los kilos son solo lo que te cuelgas. En la banda no hay kilos: cuentan las repeticiones
   const BODYWEIGHT = ['corporal', 'dominadas', 'paralelas', 'anillas', 'rueda', 'cajon', 'cuerdas', 'trepar', 'banda'];
 
+  /** Cómo les dicen en el gimnasio: el buscador también entiende esto, aparte del nombre en inglés. */
+  const GYM_NAMES = {
+    'Aperturas En Máquina': 'pec deck peck fly pec dec mariposa contractora butterfly', 'Pájaros En Máquina': 'pec deck inverso mariposa inversa reverse fly rear delt',
+    'Cruce De Poleas': 'crossover cable fly', 'Cruce De Polea Alta A Baja': 'crossover cable fly', 'Cruce De Polea Baja A Alta': 'crossover cable fly', 'Aperturas Con Mancuernas': 'fly',
+    'Prensa De Piernas': '45 inclinada', 'Prensa Horizontal En Máquina': 'sentado', 'Extensión De Cuádriceps En Máquina': 'sillon camilla',
+    'Curl Femoral Sentado En Máquina': 'camilla isquios', 'Curl Femoral Acostado En Máquina': 'camilla isquios', 'Sentadilla En V En Máquina': 'vsquat v-squat',
+    'Aducción De Cadera En Máquina': 'aductor cerrar piernas', 'Abducción De Cadera En Máquina': 'abductor abrir piernas', 'Jalón Al Pecho': 'dorsalera polea', 'Jalón En Máquina': 'dorsalera',
+    'Dominadas Asistidas En Máquina': 'gravitron pull up chin', 'Fondos Asistidos En Máquina': 'gravitron dips', 'Fondos En Máquina': 'dips triceps press', 'Fondos En Paralelas': 'dips',
+    'Hiperextensiones En Banco': 'banco romano 45 back extension', 'Glute Ham Raise': 'ghd ghr', 'Rodillas Al Pecho En Paralelas': 'silla romana captain chair', 'Elevación De Piernas En Paralelas': 'silla romana captain chair',
+    'Curl Predicador En Máquina': 'scott banco', 'Curl Predicador Con Barra Z': 'scott', 'Patada De Glúteo En Máquina': 'glutera', 'Remo En T Con Pecho Apoyado': 'tbar t-bar', 'Remo En Máquina': 'hammer', 'Press De Pecho En Máquina': 'hammer'
+  };
+
   global.WTCatalog = {
     BODYWEIGHT,
+    GYM_NAMES,
     ENGLISH,
     VIDEOS,
     GROUPS,

@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.19.1
+
+- **Todas las máquinas de un gimnasio comercial:** 26 ejercicios más (419 en total), comparados con las líneas de Life Fitness, Hammer Strength, Technogym y parte de Matrix. Entre ellos, dominadas y fondos asistidos, press declinado, remo bajo, prensa horizontal y más de Smith y polea.
+- **Dominadas y fondos asistidos:** anotas los kilos de ayuda y la app te dice cuándo bajarla.
+- **El buscador entiende nombres de gimnasio,** como fly, pec deck, leg press o lat pulldown.
+- **Si buscas algo de un equipo sin marcar,** te lo muestra y lo sumas ahí mismo.
+
 ## Novedades de la v3.19.0
 
 - **Salud, una pestaña nueva:** cuánto dormiste anoche contra lo recomendado para tu edad, tus pasos y tu peso de hoy, las etapas del sueño y tus últimos 7 días.

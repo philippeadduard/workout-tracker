@@ -257,6 +257,7 @@ function coachContext() {
   });
   // La cuenta va hecha: un modelo liviano se equivoca comparando fechas y series
   const trend = (name) => {
+    if (isAssisted(name)) return 'los kilos son la ayuda de la máquina: menos es mejor';
     const best = new Map();
     records.filter((r) => r.ejercicio === name && r.fecha >= since && r.peso > 0).forEach((r) => best.set(r.fecha, Math.max(best.get(r.fecha) || 0, calcular1RM(r.peso, r.reps) || 0)));
     const list = [...best].filter(([, v]) => v > 0).sort((a, b) => (a[0] < b[0] ? -1 : 1));
