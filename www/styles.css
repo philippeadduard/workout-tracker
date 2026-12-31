@@ -3576,3 +3576,18 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .bm-scan { fill: var(--tendon); opacity: 0; pointer-events: none; }
 .bodymap-svg.still * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .bodymap-svg * { transition: none !important; } .bm-scan { display: none; } }
+
+/* En Entrenar: rojo lo que trabaja ese día, los demás tendones apagados */
+.bodymap-svg.picked .bm-tendon { fill: color-mix(in srgb, var(--tendon) 56%, var(--map-body)); stroke-width: 0.45; }
+.bodymap-svg.picked .bm-tendon.lit { fill: var(--lit, var(--accent)); }
+.bodymap-svg.picked .bm-tendon.lit:nth-child(even) { fill: color-mix(in srgb, var(--lit, var(--accent)) 80%, #fff); }
+.sp-bar { display: flex; align-items: center; gap: 14px; margin: -6px 0 -10px; }
+.sp-bar .sp-switch { flex: 1; min-width: 0; margin: 0; justify-content: flex-start; }
+.sp-bar .sp-switch b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-bar .sp-switch span { white-space: nowrap; }
+.sp-kind { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); }
+.sp-kind span { display: block; padding: 7px 18px 8px; background: var(--surface-3); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); font-family: var(--font-num); font-weight: 700; font-size: 1.12rem; line-height: 1.1; }
+.sp-kind:active span { filter: brightness(1.3); }
+.mtag.tendon { color: var(--tendon, #f0e6d2); }
+.td-what { margin: 4px 0 0; color: var(--text-2); font-size: 0.95rem; line-height: 1.3; }
+.sx-info .td-how { color: var(--text); }

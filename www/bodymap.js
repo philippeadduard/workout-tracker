@@ -297,7 +297,7 @@
           cord('biceps', [[59.5, 96, 4], [60, 108, 4.6], [61, 122, 2]], 1),
           cord('biceps', [[66, 144, 3], [65.6, 156, 12], [64, 169, 8.5], [61.4, 184, 5.5]], 3)
         ], A),
-        fore: lay([cord('codo', [[77, 171, 7], [75, 186, 7.5], [71, 203, 3]], 2), ...WRIST], A),
+        fore: lay([cord('codoDentro', [[77, 171, 7], [75, 186, 7.5], [71, 203, 3]], 2), ...WRIST], A),
         leg: lay([
           cord('psoas', [[106, 219, 8], [106.6, 234, 7], [102.4, 249, 4.4]], 2),
           cord('aductor', [[117, 246, 5], [114.6, 264, 6.4], [112.4, 288, 2.4]], 2),
@@ -319,7 +319,7 @@
         ], T),
         core: [],
         upper: lay([cord('triceps', [[66, 114, 3], [65.4, 138, 12], [65.6, 158, 11], [66.4, 178, 9]], 4)], A),
-        fore: lay([cord('codo', [[55.6, 171, 7], [57.6, 187, 7.5], [61.6, 203, 3]], 2), ...WRIST], A),
+        fore: lay([cord('codoFuera', [[55.6, 171, 7], [57.6, 187, 7.5], [61.6, 203, 3]], 2), ...WRIST], A),
         leg: lay([
           cord('isquios', [[107.6, 262, 10], [103.6, 280, 8.6], [101, 302, 3]], 3),
           cord('isquios', [[93.4, 298, 2.6], [90.4, 324, 6.6], [90, 348, 6], [92, 364, 4]], 2),
@@ -459,7 +459,12 @@
       front: [bust(TORSO), both(FRONT_TORSO)],
       back: [bust(TORSO_BACK), both(BACK_TORSO)]
     };
-    return { figure, PARTS };
+    // Lo mismo para los tendones: la parte del cuerpo, sus huesos y sus tendones
+    const wrap = (list, f) => list.map((p) => f(p));
+    const tarm = (v) => [arm(), wrap(BONES.upper, upper).concat(wrap(BONES.fore, fore)), turn(TENDONS[v].upper, upper).concat(turn(TENDONS[v].fore, fore), TENDONS[v].torso)];
+    const tleg = (v, foot) => [LEG_BASE.concat(foot).map(leg), wrap(BONES[v].leg, leg), turn(TENDONS[v].leg, leg)];
+    const TPARTS = { armFront: tarm('front'), armBack: tarm('back'), legFront: tleg('front', FOOT_FRONT), legBack: tleg('back', FOOT_BACK) };
+    return { figure, PARTS, TPARTS };
   }
 
   // Cada cuerpo se arma una vez, la primera que se usa. Sin sexo en el perfil, el hombre.
@@ -514,6 +519,21 @@
     paint(container.firstElementChild, { fill: () => ({ color, opacity: 1 }) });
   }
 
+  /** Una pierna o un brazo con sus tendones: encendidos los de `figs`, los demás apagados. */
+  function renderTendonPart(container, part, figs) {
+    const [base, bones, tendons] = body().TPARTS[part];
+    const lit = tendons.filter(([id]) => figs.includes(id));
+    const list = tendons.filter(([id]) => !figs.includes(id) && !['manguito', 'pecho', 'gluteo', 'lumbar'].includes(id)).concat(lit);
+    const all = base.concat(lit.map(([, p]) => p)).flat();
+    const xs = all.map((p) => p[0]);
+    const ys = all.map((p) => p[1]);
+    const x = Math.min(...xs) - 3;
+    const y = Math.min(...ys) - 3;
+    container.innerHTML = `<svg class="bodymap-svg tendons still picked" viewBox="${x} ${y} ${Math.max(...xs) + 3 - x} ${Math.max(...ys) + 3 - y}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${
+      bodyPolys(base, (p) => p, 'bm-outline')}${bodyPolys(base, (p) => p)}<g class="bm-bones">${bones.map((p) => poly(p, 'bm-bone')).join('')}</g><g class="bm-tendons">${
+      list.map(([id, p]) => `<polygon class="bm-tendon${figs.includes(id) ? ' lit' : ''}" points="${pts(p)}"/>`).join('')}</g></svg>`;
+  }
+
   /** Solo el frente, en gris y del sexo que se pida: para elegir en la bienvenida. */
   function renderFront(container, sex) {
     const { figure } = body(sex);
@@ -522,6 +542,10 @@
   }
 
   function paint(el, opts) {
+    if (opts.lit) {
+      el.classList.add('picked');
+      el.querySelectorAll('.bm-tendon').forEach((p) => p.classList.toggle('lit', opts.lit.includes(p.dataset.tendon)));
+    }
     el.querySelectorAll('.bm-muscle').forEach((p) => {
       const id = p.dataset.muscle;
       const f = opts.fill(id);
@@ -559,5 +583,5 @@
     el.classList.toggle('tendons', on);
   }
 
-  global.WTBodyMap = { showTendons, render, renderPart, renderFront, paint };
+  global.WTBodyMap = { showTendons, renderTendonPart, render, renderPart, renderFront, paint };
 })(window);

@@ -1300,6 +1300,7 @@ function renderExercisePickerList(rawQuery) {
     createBtn.classList.add('hidden');
   }
 
+  if (pickingTendons()) filtered = filtered.filter((st) => CAT().tendonsOf(st.name).length);
   listEl.innerHTML = '';
 
   const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : pickerMode === 'entry' ? selectedExerciseEntry : '';
@@ -1596,6 +1597,7 @@ function settingsBackup() {
     equipment_version: 3,
     exercise_meta: exerciseMeta,
     routines,
+    tendon_routines: tendonRoutines,
     custom_exercises: customExercises,
     week_goal: weekGoal,
     train_notes: trainNotes,
@@ -1841,6 +1843,7 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   }
   if (Array.isArray(s.routines)) {
     routines = readRoutines(s.routines);
+    if (Array.isArray(s.tendon_routines) && s.tendon_routines.length) tendonRoutines = readRoutines(s.tendon_routines);
     await saveRoutines();
   }
   if (Array.isArray(s.equipment)) {
