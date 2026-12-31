@@ -52,7 +52,13 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 
 ## Pendientes (él pidió anotarlos: mencionárselos al empezar un chat nuevo)
 
-- **Suplementos:** faltan marcas en `productos.js` (MuscleTech, Mutant, Nutrex; Optimum Nutrition tiene solo uno). Idea: sacarlas de la misma base de Open Food Facts, que guarda productos de todo el mundo, filtrando solo esas marcas. Aplazado por él el 31/12/2026; no hacerlo sin que lo pida.
+- **Suplementos:** faltan marcas en `productos.js` (MuscleTech, Mutant, Nutrex; Optimum Nutrition tiene solo uno). Idea: sacarlas de la misma base de Open Food Facts, que guarda productos de todo el mundo, filtrando solo esas marcas. Aplazado por él el 31/12/2026.
+- **Músculo automático para todos:** hoy solo lo tiene él, con la app acompañante. Para repartirlo, Samsung tiene que aprobar la app.
+- **Play Store:** falta la política de privacidad (en una web pública y dentro de la app), justificar los datos de salud, una versión sin el actualizador ni la conexión con la acompañante, y la prueba con 12 personas por 14 días si la cuenta es personal y nueva.
+- **Repartir el APK:** Google está sumando un registro de desarrolladores para apps fuera de Play. Falta ver desde cuándo aplica en Chile.
+- **Animación al subir de rango:** ofrecida, sin respuesta.
+
+No hacer ninguno sin que lo pida.
 
 ## No tocar sin hablarlo
 
