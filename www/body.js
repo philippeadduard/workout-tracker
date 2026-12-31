@@ -37,8 +37,21 @@ function currentBodyweight() {
 }
 
 function currentAge() {
+  // La edad se anota con su fecha: sube sola un año cada vez que se cumple ese día
+  if (profile.age && profile.ageOn) {
+    const today = todayISO();
+    const years = Number(today.slice(0, 4)) - Number(profile.ageOn.slice(0, 4)) - (today.slice(5) < profile.ageOn.slice(5) ? 1 : 0);
+    return profile.age + Math.max(0, years);
+  }
   if (!profile.birthYear) return null;
   return new Date().getFullYear() - profile.birthYear;
+}
+
+function setAge(age) {
+  if (age === currentAge()) return;
+  profile.age = age;
+  profile.ageOn = age ? todayISO() : '';
+  profile.birthYear = age ? new Date().getFullYear() - age : 0;
 }
 
 async function saveProfile() {
@@ -515,7 +528,7 @@ async function setGoalSince(iso) {
 /** Perfil > Mis datos. */
 function syncProfileInputs() {
   document.querySelectorAll('[data-sex]').forEach((b) => b.classList.toggle('active', b.dataset.sex === profile.sex));
-  document.getElementById('profileBirthYear').value = profile.birthYear || '';
+  document.getElementById('profileAge').value = currentAge() || '';
   document.getElementById('profileHeight').value = profile.heightCm || '';
 }
 
@@ -650,7 +663,8 @@ function onBodyChartPoint(point, vibrar) {
 }
 
 function readProfile(p) {
-  return { sex: p.sex === 'female' ? 'female' : p.sex === 'male' ? 'male' : '', birthYear: Number(p.birthYear) || 0, heightCm: Number(p.heightCm) || 0 };
+  const aged = Number(p.age) >= 10 && Number(p.age) <= 100 && /^\d{4}-\d\d-\d\d$/.test(p.ageOn);
+  return { ...(aged ? { age: Math.round(Number(p.age)), ageOn: p.ageOn } : {}), sex: p.sex === 'female' ? 'female' : p.sex === 'male' ? 'male' : '', birthYear: Number(p.birthYear) || 0, heightCm: Number(p.heightCm) || 0 };
 }
 
 /** Mediciones con fecha; un número que no se entiende queda vacío. */
@@ -689,11 +703,11 @@ function initBody(initSettings) {
     haptic('tick');
     renderPerfil();
   }));
-  on('profileBirthYear', 'change', async (e) => {
-    const y = parseInt(e.target.value, 10);
-    const now = new Date().getFullYear();
-    profile.birthYear = y >= now - 100 && y <= now - 10 ? y : 0;
-    if (!profile.birthYear && e.target.value) showToast('Revisa el año de nacimiento', 'error');
+  on('profileAge', 'change', async (e) => {
+    const v = parseInt(e.target.value, 10);
+    const ok = v >= 10 && v <= 100;
+    if (!ok && e.target.value) showToast('Anota tu edad, entre 10 y 100', 'error');
+    setAge(ok ? v : 0);
     await saveProfile();
     renderPerfil();
   });

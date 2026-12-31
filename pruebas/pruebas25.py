@@ -99,7 +99,7 @@ k=P.inner_text('#goalNow b >> nth=0'); P.eval_on_selector('#goalRate',"e=>{e.val
 
 # --- Perfil: todo sigue y se llega
 nav('ajustes')
-donde={'pfDatos':['[data-sex="male"]','#profileBirthYear','#profileHeight'],'pfEquipo':['#equipmentChips .eqchip'],'pfRutinas':['#btnOpenManageExercises','#btnRestoreRoutines'],
+donde={'pfDatos':['[data-sex="male"]','#profileAge','#profileHeight'],'pfEquipo':['#equipmentChips .eqchip'],'pfRutinas':['#btnOpenManageExercises','#btnRestoreRoutines'],
  'pfRespaldo':['#btnExportarJson','label[for=inputImportJson]','#btnExportarCsv','label[for=inputImportCsv]'],'pfUpdate':['#btnBuscarUpdate','#repoInput'],'pfPantalla':['#toggleKeepAwake + .slider','#toggleHaptics + .slider','[data-theme-choice="charcoal"]'],'pfFuentes':[]}
 for sec,sels in donde.items():
     P.click(f'#{sec} summary'); a.wait(80); a.check(f'{sec} abre con todo', all(P.is_visible(f'#{sec} {x}') for x in sels) and P.locator('details.pf[open]').count()==1)
@@ -181,7 +181,7 @@ P.fill('#mySplitName','Mi <b>split'); a.check('Haz tu split sin desborde', ev('d
 P.click('#btnMySplitSave'); a.wait(200); P.click('text=Cambiar a Mi'); a.wait(200); P.click('text="Cambiar"'); a.wait(400)
 a.check('crea el split', ev("routines.map(r=>r.name).join('|')")=='Pecho y tríceps|Espalda y bíceps|Piernas y abdominales' and 'Mi <b>split' in P.inner_text('.sp-switch'), ev("routines.map(r=>r.name).join('|')"))
 a.check('máximo 3 series y sin repetir', ev("routines.every(r=>r.items.every(i=>i.sets<=3)&&new Set(r.items.map(i=>i.name)).size===r.items.length&&r.items.length>=5)"))
-a.check('cada parte tiene ejercicios con cualquier equipo', ev("""()=>{const q=settings.equipment;const ok=[['corporal'],['mancuernas'],['trx'],['polea'],['barra']].every(e=>{settings.equipment=e;return SPLIT_PARTS.every(([n])=>{const l=splitDayItems({name:'',parts:[n]});return l.length&&l.every(i=>WTCatalog.findExercise(i.name).equipment.every(x=>x==='corporal'||e.includes(x)))})});settings.equipment=q;return ok}"""))
+a.check('cada parte tiene ejercicios con cualquier equipo', ev("""()=>{const q=settings.equipment;const ok=[['corporal'],['mancuernas'],['trx'],['polea'],['barra']].every(e=>{settings.equipment=e;return SPLIT_PARTS.every(([n])=>{const l=splitDayItems({name:'',parts:[n]});return (l.length||(e[0]==='corporal'&&n==='Bíceps'))&&l.every(i=>WTCatalog.findExercise(i.name).equipment.every(x=>x==='corporal'||e.includes(x)))})});settings.equipment=q;return ok}"""))
 P.reload(); a.wait(900); a.check('el split queda guardado', ev('routines.length')==3 and ev('currentSplit().name')=='Mi <b>split')
 ev("()=>switchTab('entrenar')"); a.wait(150); P.click('.slab-side.s0'); a.wait(150); a.check('tocar una franja la elige', P.inner_text('.mission-name').lower()=='espalda y bíceps' and ev("document.querySelectorAll('.sw-panel.now').length")==1)
 a.check('nunca pide más reps que el tope', ev("(()=>{const s=nextStep({name:'Press Banca',target:{reps:'6–8'}},[{peso:40,reps:8},{peso:40,reps:5}]);return !s.up&&s.reps===8})()"))

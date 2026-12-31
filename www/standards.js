@@ -506,6 +506,7 @@
    * son de un solo lado. En los de aguantar, lo que se compara son segundos. Son aproximados y la app lo dice.
    */
   const LIKE = {
+    'Swing Con Pesa Rusa': ['dbRdl', 1], 'Sentadilla Goblet Con Pesa Rusa': ['goblet', 1], 'Peso Muerto Con Pesa Rusa': ['dbDeadlift', 0.8], 'Peso Muerto A Una Pierna Con Pesa Rusa': ['dbRdl', 1.2], 'Zancadas Con Pesa Rusa': ['goblet', 1.2], 'Zancada Inversa Con Pesa Rusa': ['goblet', 1.2], 'Zancada Lateral Con Pesa Rusa': ['goblet', 1.2], 'Remo Con Pesa Rusa': ['dbRow', 1], 'Press De Hombros Con Pesa Rusa': ['dbShoulder', 1], 'Press En El Suelo Con Pesa Rusa': ['dbFloor', 1], 'Clean Con Pesa Rusa': ['dbShoulder', 0.9], 'Clean Y Press Con Pesa Rusa': ['dbShoulder', 1.1], 'Snatch Con Pesa Rusa': ['dbShoulder', 1.1], 'Levantamiento Turco Con Pesa Rusa': ['dbShoulder', 1.2], 'Halo Con Pesa Rusa': ['dbShoulder', 1.6], 'Encogimientos Con Pesa Rusa': ['dbShrug', 1], 'Curl Con Pesa Rusa': ['dbCurl', 1.1], 'Extensión De Tríceps Con Pesa Rusa': ['dbTriExt', 1], 'Puente De Glúteos Con Pesa Rusa': ['hipThrust', 0.9], 'Elevación De Gemelos Con Pesa Rusa': ['calfDb', 1], 'Giros Rusos Con Pesa Rusa': ['twist', 1.2], 'Paseo Del Granjero Con Pesa Rusa': ['dbShrug', 1],
     'Sentadilla Búlgara Con Barra': ['bbLunge', 1], 'Abdominal Completo': ['crunch', 1.3], 'Abdominal Completo Con Mancuerna': ['crunch', 1.3], 'Curl Predicador Con Mancuerna': ['dbCurl', 1.1],
     'Rotación Externa Con Mancuerna': ['reverseFly', 1.6], 'Rotación Externa En Polea': ['cableLat', 1.2],
     'Puente De Glúteos Con Barra': ['hipThrust', 0.9], 'Zancada Inversa Con Barra': ['bbLunge', 1], 'Curl Inverso Con Barra': ['curl', 1], 'Rueda Abdominal Con Barra': ['crunch', 1],
@@ -529,7 +530,7 @@
     const scale = (rows) => rows.map(([bw, ...v]) => [bw, ...v.map((x) => x / f)]);
     T[nearId(name)] = {
       // Con mancuernas de apoyo o TRX los kilos no son lastre
-      load: ex.equipment.length === 1 && ex.equipment[0] === 'corporal' ? b.load : undefined,
+      load: ex.equipment.length === 1 && ['corporal', 'dominadas'].includes(ex.equipment[0]) ? b.load : undefined,
       name, near: true, reps: b.reps, unit: ex.unit === 's' && b.reps ? 's' : undefined,
       dumbbell: ex.equipment.includes('mancuernas') && !b.reps,
       male: scale(b.male), female: scale(b.female)

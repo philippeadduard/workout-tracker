@@ -21,7 +21,7 @@ def seed():
     return recs, body
 
 class App:
-    def __init__(self, url, out, w=384, h=832, scale=2, profile=True, extra_args=(), perms=None, theme=None, split='ppl', motion=False):
+    def __init__(self, url, out, w=384, h=832, scale=2, profile=True, extra_args=(), perms=None, theme=None, split='ppl', motion=False, welcome=False, records=True):
         self.out = out
         self.p = sync_playwright().start()
         self.b = self.p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", *extra_args])
@@ -29,6 +29,7 @@ class App:
                                       locale="es-CL", timezone_id="America/Santiago", permissions=perms or [],
                                       reduced_motion="no-preference" if motion else "reduce")
         recs, body = seed()
+        if not records: recs = []
         self.ctx.add_init_script(f"""
           try {{ if (!localStorage.getItem('wt_seeded')) {{
             localStorage.setItem('wt_records_v1', {json.dumps(json.dumps(recs))});
@@ -41,6 +42,9 @@ class App:
         self.page.goto(url); self.page.wait_for_timeout(900)
         self.moved = self.ev("typeof overlayStack !== 'undefined' && overlayStack.includes('modalMoved')")
         if self.moved: self.ev("closeOverlay('modalMoved')")
+        if welcome: self.fails = 0; return
+        # La bienvenida tiene su propia prueba (bienvenida.py)
+        self.ev("async () => { if (typeof closeWelcome === 'function') await closeWelcome(); }")
         # Al instalar, Entrenar pregunta la división; las pruebas parten con Push Pull Legs
         if split and self.ev("typeof applySplit === 'function' && !routines.length"):
             self.ev(f"applySplit(WTCatalog.SPLITS.find((s) => s.id === '{split}'), true)"); self.wait(200)
