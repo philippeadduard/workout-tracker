@@ -3441,3 +3441,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 #fitiaDayTitle { color: var(--text); font-family: var(--font-num); font-size: 1.5rem; font-weight: 700; text-decoration: none; }
 #fitiaNote:empty { display: none; }
 #sheetFitia .bg-start { margin-top: 12px; }
+/* Video de la técnica */
+.sx-video { display: inline-flex; align-items: center; justify-self: start; gap: 8px; min-height: 44px; padding: 0 16px 0 13px; background: var(--surface-3); color: #fff; font-weight: 600; text-decoration: none; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.sx-video svg { color: var(--accent); }
+.sx-video:active { background: var(--line-strong); }

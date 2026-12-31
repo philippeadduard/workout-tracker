@@ -1668,7 +1668,7 @@ function renderSessionExercise(ex, exIdx) {
     </header>
     <div class="sx-info">
       <div class="sx-zone"></div>
-      <div><div class="muscle-tags">${tags}</div><p>${stepHint(ex, prev, step)}</p></div>
+      <div><div class="muscle-tags">${tags}</div><p>${stepHint(ex, prev, step)}</p>${videoLink(ex.name)}</div>
     </div>
     ${planHtml(ex, step)}
     <div class="sx-warm"></div>
@@ -1755,6 +1755,12 @@ function renderSessionExercise(ex, exIdx) {
     { label: 'Quitar del entrenamiento', danger: true, fn: () => removeSessionExercise(exIdx) }
   ]));
   return card;
+}
+
+/** Videos cortos de la técnica. Es una búsqueda y no un video fijo: así no se rompe si alguien borra el suyo. */
+function videoLink(name) {
+  const q = encodeURIComponent(`cómo hacer ${name.toLowerCase()} técnica correcta #shorts`);
+  return `<a class="sx-video" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Ver cómo se hace</a>`;
 }
 
 /** Lo sugerido para calentar: la mitad del peso de hoy, y un poco más en cada serie siguiente. */
