@@ -21,6 +21,7 @@ let session = null;             // entrenamiento en curso (ver startSession)
 let trainMode = 'rutinas';      // 'rutinas' | 'suelta'
 let muscleRange = 'rank';      // la figura de Progreso: 'rank' (rango), 7 o 30 días
 let multiMode = false;
+let tendonView = false;         // la figura de Progreso muestra los tendones
 let multiFromTrain = false;     // true si se entró desde "Por músculos" en Entrenar
 const multiSelected = new Set();
 let pickerGroupFilter = 'all';
@@ -2188,6 +2189,7 @@ function renderMuscles() {
 
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
     stage: true,
+    tendons: !multiMode,
     fill: (id) => {
       const lv = workLevel(perWeek(id));
       return { color: lv.color, opacity: lv.min ? 1 : 0 };
@@ -2196,7 +2198,7 @@ function renderMuscles() {
     onSelect: (id) => onMuscleTap(id)
   });
 
-  if (!multiMode) { renderWorkSummary(vol, range, weeks, perWeek); syncMuscleControls(); return; }
+  if (!multiMode) { keepTendons(); renderWorkSummary(vol, range, weeks, perWeek); syncMuscleControls(); return; }
   document.getElementById('groupLegend').innerHTML = '';
 
   const list = document.getElementById('muscleList');
@@ -2276,6 +2278,18 @@ function renderWorkSummary(vol, range, weeks, perWeek) {
   requestAnimationFrame(fitRankFigure);
 }
 
+/** Al redibujar la figura sigue en lo que estaba, sin repetir la animación. */
+function keepTendons() {
+  if (tendonView) window.WTBodyMap.showTendons(document.querySelector('#bodyMap svg'), true, false);
+}
+
+function toggleTendons() {
+  tendonView = !tendonView;
+  haptic('tick');
+  window.WTBodyMap.showTendons(document.querySelector('#bodyMap svg'), tendonView, !calmMotion());
+  renderHeader();
+}
+
 function syncMuscleControls() {
   document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
   renderHeader();
@@ -2321,9 +2335,11 @@ function renderMusclesRank() {
   document.querySelector('.bodymap-wrap').style.setProperty('--rk', o && o.tier ? o.tier.color : '');
   window.WTBodyMap.render(document.getElementById('bodyMap'), {
     stage: true,
+    tendons: true,
     fill: (id) => rankFill(ranks.get(id)),
     onSelect: (id) => onMuscleTap(id)
   });
+  keepTendons();
   requestAnimationFrame(fitRankFigure);          // cuando la pantalla ya tiene su forma final
   // La escalera es también la leyenda de colores de la figura
   const legend = document.getElementById('groupLegend');

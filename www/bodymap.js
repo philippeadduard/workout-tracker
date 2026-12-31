@@ -65,6 +65,24 @@
     hairLines: [[[110, 3.5], [100.5, 14], [99, 34], [115, 24], [117, 20]], [[130, 3.5], [139.5, 14], [141, 34], [125, 24], [123, 20]], [[114, 20], [126, 20], [126.5, 28], [113.5, 28]], [[120, 28], [125, 28], [130, 43], [130.5, 62], [127, 84], [121, 104], [122.5, 78], [121.5, 52]]]
   };
 
+  /**
+   * Tendón: una cinta que sigue `path` ([x, y, ancho]) partida en `n` fibras a lo largo.
+   * Se ensancha donde nace del músculo y se angosta hacia el hueso.
+   */
+  function cord(id, path, n = 2) {
+    const rails = Array.from({ length: n + 1 }, () => []);
+    path.forEach(([x, y, w], i) => {
+      const [ax, ay] = path[Math.max(0, i - 1)];
+      const [bx, by] = path[Math.min(path.length - 1, i + 1)];
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      rails.forEach((rail, k) => {
+        const o = w * (k / n - 0.5);
+        rail.push([r1(x - (by - ay) / len * o), r1(y + (bx - ax) / len * o)]);
+      });
+    });
+    return rails.slice(1).map((rail, k) => [id, rails[k].concat([...rail].reverse())]);
+  }
+
   /** Arma un cuerpo completo: las dos vistas y las partes sueltas. */
   function build(female) {
     // Torso y pierna según el cuerpo; en el hombre quedan tal cual
@@ -256,6 +274,97 @@
     ].map(([id, p]) => [id, L(p)]);
 
     // ------------------------------------------------------------------
+    // Tendones: van encima de todo, en los mismos marcos que los músculos
+    // ------------------------------------------------------------------
+    const lay = (list, f) => list.flat().map(([id, p]) => [id, f(p)]);
+    const WRIST = [
+      cord('muneca', [[61.5, 214, 2], [61.5, 234, 3.6], [62, 252, 3.6], [59.5, 280, 2.6]], 1),
+      cord('muneca', [[66.6, 210, 2], [66.4, 234, 3.8], [66.2, 252, 3.8], [65.4, 286, 2.8]], 1),
+      cord('muneca', [[72, 214, 2], [71.2, 234, 3.6], [70.6, 252, 3.6], [72, 282, 2.6]], 1)
+    ];
+    const TENDONS = {
+      front: {
+        torso: lay([
+          cord('manguito', [[94, 87, 12], [81, 90, 10], [66, 97, 8]], 3),
+          cord('pecho', [[93, 112, 17], [80, 111, 11], [67, 111, 9]], 3)
+        ], T),
+        // Línea alba y sus cortes: tejido tendinoso del abdomen, una sola pieza al centro
+        core: lay([
+          cord('abdomen', [[120, 130, 3], [120, 200, 4], [120, 244, 3]], 1),
+          ...[[152.4, 154.6], [175.6, 177.8], [198.6, 200.6]].map(([a, b]) => cord('abdomen', [[104.6, a, 2.6], [111.8, b + 2, 3], [120, b, 3], [128.2, b + 2, 3], [135.4, a, 2.6]], 1))
+        ], T),
+        upper: lay([
+          cord('biceps', [[59.5, 96, 4], [60, 108, 4.6], [61, 122, 2]], 1),
+          cord('biceps', [[66, 144, 3], [66, 156, 12], [66.8, 168, 8.5], [68, 180, 6]], 3)
+        ], A),
+        fore: lay([cord('codo', [[77, 171, 7], [75, 186, 7.5], [71, 203, 3]], 2), ...WRIST], A),
+        leg: lay([
+          cord('psoas', [[98, 226, 8], [103.4, 244, 7], [107, 264, 3]], 2),
+          cord('aductor', [[117, 246, 5], [114.6, 264, 6.4], [112.4, 288, 2.4]], 2),
+          cord('banda', [[85.6, 230, 8], [80.4, 260, 6], [79.8, 290, 6], [85.4, 320, 6], [89.6, 342, 5], [94, 359, 4]], 2),
+          cord('cuadriceps', [[100.6, 288, 3], [101, 312, 11], [100, 334, 14]], 4),
+          cord('rotuliano', [[100, 356, 12], [101, 368, 9], [101.6, 382, 6]], 3),
+          cord('ganso', [[114.6, 326, 4], [113.2, 348, 6], [105.8, 368, 7]], 3),
+          cord('tibial', [[95.4, 392, 2.4], [98.4, 424, 4.6], [103.4, 448, 5], [112, 470, 4]], 2),
+          ...[[108.6, 481], [102.4, 481.6], [96.2, 481.2], [90, 479.6]].map(([x, y], i) => cord('tibial', [[101.6 - i * 0.9, 455, 2], [x - (x - 100) * 0.35, 468, 2.4], [x, y, 2.2]], 1))
+        ], L)
+      },
+      back: {
+        torso: lay([
+          cord('manguito', [[101, 81, 4], [82, 80.5, 7], [65, 89, 6]], 2),
+          cord('manguito', [[101, 104, 17], [83, 98.4, 11], [66, 98.6, 9]], 3),
+          cord('gluteo', [[102, 211, 17], [92, 224, 11], [86, 240, 7]], 3),
+          // Fascia toracolumbar: el rombo donde se amarran los dorsales
+          [[[119.4, 142], [112.6, 168], [119.4, 160]], [[112, 170], [106.4, 188], [119.4, 182], [119.4, 162]], [[105.8, 190], [100.8, 205], [119.4, 208], [119.4, 184]], [[101.4, 207], [110, 222], [119.4, 238], [119.4, 210]]].map((p) => ['lumbar', p])
+        ], T),
+        core: [],
+        upper: lay([cord('triceps', [[66, 114, 3], [65.4, 138, 12], [65.6, 158, 11], [66.4, 178, 9]], 4)], A),
+        fore: lay([cord('codo', [[55.6, 171, 7], [57.6, 187, 7.5], [61.6, 203, 3]], 2), ...WRIST], A),
+        leg: lay([
+          cord('isquios', [[107.6, 262, 10], [103.6, 280, 8.6], [101, 302, 3]], 3),
+          cord('isquios', [[93.4, 298, 2.6], [90.4, 324, 6.6], [90, 348, 6], [92, 364, 4]], 2),
+          cord('isquios', [[107.6, 298, 2.6], [110.8, 324, 7.4], [111.4, 348, 6.6], [108.6, 366, 4]], 2),
+          cord('banda', [[81.6, 248, 6], [79.4, 284, 5.6], [83.4, 316, 3]], 2),
+          cord('aquiles', [[103.6, 378, 3], [103.5, 402, 19], [103.8, 420, 14], [104.4, 440, 9], [104.5, 456, 9], [104.5, 472, 13]], 4)
+        ], L)
+      }
+    };
+
+    // Huesos: apagados, debajo de los tendones, para ver de dónde a dónde va cada uno
+    const strip = (path) => cord('', path, 1)[0][1];
+    const block = (y, w, h) => [[120 - w, y], [120 + w, y], [120 + w - 1.4, y + h], [120 - w + 1.4, y + h]];
+    const RIBS = [92, 101, 110, 119, 128];
+    const LEG_BONES = [
+      [[90.6, 236], [94, 229], [106, 232], [110, 238], [106, 243.6], [101.4, 247], [101.6, 300], [102.4, 320], [108.6, 334], [107.6, 343], [93, 343], [91.6, 334], [96.4, 320], [95.6, 300], [93.4, 250]],
+      [[91.6, 347], [109.4, 347], [108.6, 357], [105.4, 372], [105.8, 430], [109, 453], [100.4, 453], [101.4, 430], [98.6, 372]],
+      strip([[93, 358, 4], [92.8, 400, 2.8], [97.4, 452, 4.4]])
+    ];
+    const BONES = {
+      upper: [[[60, 95], [67, 91.6], [73, 97], [70, 108], [68.6, 150], [73.6, 162], [72, 169], [59.6, 169], [58.4, 162], [63.2, 150], [62, 108]]].map(A),
+      fore: [strip([[70.6, 174, 6.4], [71.6, 212, 4], [70.8, 248, 4.6]]), strip([[61, 176, 5], [60.4, 212, 4], [61.6, 248, 6.4]])].map(A),
+      front: {
+        torso: [
+          [[117, 83.6], [100, 79.6], [80, 79], [80, 83.4], [100, 84.6], [117, 89.6]],
+          ...RIBS.map((y, i) => strip([[115, y, 3.4], [103, y - 1, 4], [91 + (i === 4), y + 9, 3.4]])),
+          [[113, 213], [101, 203], [91, 207], [88.6, 217], [95, 228], [106, 236], [119.2, 241], [119.2, 248.6], [111, 247], [103.4, 239], [112, 232], [114.6, 222]]
+        ].map(T),
+        core: [[[114.6, 86], [125.4, 86], [123.6, 112], [123, 126], [120, 134], [117, 126], [116.4, 112]],
+          ...[141, 153, 165, 177, 189, 201].map((y) => block(y, 5.4, 10)), [[113.6, 213], [126.4, 213], [124, 226], [120, 232], [116, 226]]].map(T),
+        leg: LEG_BONES.concat([[[100, 336], [106.4, 340.6], [106, 350], [100, 356], [94, 350], [93.6, 340.6]]]).map(L)
+      },
+      back: {
+        torso: [
+          [[105, 90], [86, 82.6], [76.6, 83], [76, 89], [86, 95], [93, 110], [101, 126], [106, 112]],
+          ...[132, 141, 150].map((y, i) => strip([[113.4, y - 4, 3.4], [103, y - 2, 4], [92 + i * 2, y + 6, 3.4]])),
+          [[113, 213], [101, 203], [91, 208], [89, 219], [98, 230], [104, 240], [103.6, 256], [109, 262], [113.4, 254], [112, 240], [115.4, 228]]
+        ].map(T),
+        core: [...Array.from({ length: 11 }, (_, i) => block(68 + i * 7, 3.8, 5.6)), ...[146, 157, 168, 179, 190, 201].map((y) => block(y, 5.4, 9)),
+          [[113.6, 212], [126.4, 212], [124, 228], [120, 240], [116, 228]]].map(T),
+        leg: LEG_BONES.map(L)
+      }
+    };
+
+    // ------------------------------------------------------------------
     // Armado de cada vista
     // ------------------------------------------------------------------
     function side(mirror, pivot, angle, inner) {
@@ -286,13 +395,26 @@
       return one(false) + one(true);
     }
 
+    /** Huesos y tendones de una vista, listos para aparecer en lugar de los músculos. */
+    function tendons(front) {
+      const v = front ? 'front' : 'back';
+      const layer = (cls, t, draw) => {
+        const one = (mirror) => side(mirror, HIP, LEG_ANGLE, (f) => draw(t.leg, f)) +
+          side(mirror, SHOULDER, ARM_ANGLE, (f) => side(mirror, ELBOW, FORE_ANGLE, (g) => draw(t.fore, g)) + draw(t.upper, f)) +
+          draw(t.torso, mirror ? mx : (p) => p);
+        return `<g class="${cls}">${draw(t.core, (p) => p)}${one(false)}${one(true)}</g>`;
+      };
+      return layer('bm-bones', { ...BONES[v], upper: BONES.upper, fore: BONES.fore }, (list, f) => list.map((p) => poly(f(p), 'bm-bone')).join('')) +
+        layer('bm-tendons', TENDONS[v], (list, f) => list.map(([id, p]) => `<polygon class="bm-tendon" data-tendon="${id}" points="${pts(f(p))}"/>`).join(''));
+    }
+
     /** Plataforma de luz bajo los pies, del color del rango: solo en la figura de Progreso. */
     const stage = () => `<path class="bm-beam" d="M${CX - 104} ${FLOOR}a104 330 0 0 1 208 0z" fill="url(#bmBeam)"/>
       <ellipse class="bm-pad" cx="${CX}" cy="${FLOOR}" rx="94" ry="15"/>
       <ellipse class="bm-ring" cx="${CX}" cy="${FLOOR}" rx="94" ry="15"/>
       <ellipse class="bm-ring in" cx="${CX}" cy="${FLOOR}" rx="70" ry="10"/>`;
 
-    function figure(view, offsetX, staged) {
+    function figure(view, offsetX, staged, withTendons) {
       const front = view === 'front';
       let out = `<g transform="translate(${offsetX + PAD} 0)">${staged ? stage() : ''}`;
       // Contorno de la silueta: la misma figura con un trazo ancho, debajo de todo; las
@@ -308,6 +430,7 @@
         // Las piezas centrales (el trapecio de espalda) ya son simétricas
         if (!central) out += poly(mx(p), 'bm-muscle', id);
       }
+      if (withTendons) out += tendons(front);
       if (female) out += `<g class="bm-hair">${(front ? F.faceFront : F.hairBack.concat(F.hairLines)).map((p) => poly(p)).join('')}</g>`;
       return out + '</g>';
     }
@@ -365,7 +488,8 @@
       `<text class="bm-label" x="${PAD + CX}" y="${H - 8}" text-anchor="middle">Frente</text>
        <text class="bm-label" x="${FW + 2 * PAD + CX}" y="${H - 8}" text-anchor="middle">Espalda</text>`;
     container.innerHTML = `<svg class="bodymap-svg" viewBox="0 0 ${FW * 2 + 3 * PAD} ${H}" role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
-      ${opts.stage ? BEAM : ''}${figure('front', 0, opts.stage)}${figure('back', FW + PAD, opts.stage)}${labels}
+      ${opts.stage ? BEAM : ''}${figure('front', 0, opts.stage, opts.tendons)}${figure('back', FW + PAD, opts.stage, opts.tendons)}${labels}
+      ${opts.tendons ? `<polygon class="bm-scan" points="0,14 ${FW * 2 + 3 * PAD},-14 ${FW * 2 + 3 * PAD},-8 0,20"/>` : ''}
     </svg>`;
     const el = container.firstElementChild;
     paint(el, opts);
@@ -409,5 +533,31 @@
     });
   }
 
-  global.WTBodyMap = { render, renderPart, renderFront, paint };
+  const SCAN_MS = 900;     // lo que tarda la franja en bajar de la cabeza a los pies
+
+  /**
+   * Cambia la figura entre músculos y tendones. Una franja baja por el cuerpo y cada pieza
+   * cambia cuando pasa por ella. Hace falta haberla dibujado con `opts.tendons`.
+   */
+  function showTendons(el, on, animate = true) {
+    const box = el.getBoundingClientRect();
+    el.classList.toggle('still', !animate);
+    if (animate && box.height) {
+      // Primero se mide todo y después se escribe, para no recalcular la figura en cada pieza
+      [...el.querySelectorAll('.bm-muscle, .bm-facet *, .bm-tendon, .bm-bone')].map((p) => {
+        const b = p.getBoundingClientRect();
+        return [p, Math.max(0, (b.top + b.height / 2 - box.top) / box.height)];
+      }).forEach(([p, at]) => p.style.setProperty('--d', `${Math.round(at * SCAN_MS)}ms`));
+      const scan = el.querySelector('.bm-scan');
+      if (scan && scan.animate) {
+        scan.animate([
+          { transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.86 },
+          { transform: `translateY(${H - 20}px)`, opacity: 0 }
+        ], { duration: SCAN_MS });
+      }
+    }
+    el.classList.toggle('tendons', on);
+  }
+
+  global.WTBodyMap = { showTendons, render, renderPart, renderFront, paint };
 })(window);

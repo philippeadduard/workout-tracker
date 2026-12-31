@@ -20,7 +20,7 @@ function headerChip() {
     const { streak } = weekStats();
     return { mode: 'streak', on: streak > 0, text: streak ? streakText(streak) : 'Rachas' };
   }
-  if (activeTab === 'musculos' && !multiMode) return { mode: 'build', text: 'Armar sesión' };
+  if (activeTab === 'musculos' && !multiMode) return { mode: 'tendons', text: tendonView ? 'Músculos' : 'Tendones' };
   return null;
 }
 
@@ -60,7 +60,7 @@ function renderHeader() {
   if (!chip) return;
   b.dataset.mode = chip.mode;
   b.classList.toggle('on', Boolean(chip.on));
-  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'build' ? 'Armar una sesión por músculos' : `Racha: ${chip.text}. Ver rachas`);
+  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'tendons' ? `Ver ${chip.text.toLowerCase()}` : `Racha: ${chip.text}. Ver rachas`);
   b.innerHTML = `${chip.mode === 'streak' ? FAIL_ICON : ''}${chip.text}`;
 }
 
@@ -203,13 +203,7 @@ function initHome() {
   on('headerMenu', 'click', () => toggleHeaderMenu(document.getElementById('headerMenuList').classList.contains('hidden')));
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#headerMenuList, #headerMenu')) toggleHeaderMenu(false); });
   on('headerStreak', 'click', () => {
-    if (el('headerStreak').dataset.mode === 'build') {
-      multiMode = true;
-      multiFromTrain = false;
-      haptic('tick');
-      renderMuscles();
-      return;
-    }
+    if (el('headerStreak').dataset.mode === 'tendons') { toggleTendons(); return; }
     if (el('headerStreak').dataset.mode === 'today') setFoodDate(todayISO());
     else openStreaks();
   });

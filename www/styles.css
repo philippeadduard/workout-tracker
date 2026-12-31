@@ -3544,3 +3544,20 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .gn p span { text-align: center; }
 .fd-macro.plate { padding: 11px 16px 12px; }
 .fd-macro.plate > small { margin-top: 5px; }
+
+/* Tendones: marfil sobre los músculos apagados. Cada pieza cambia cuando pasa la franja (--d) */
+
+.bodymap-svg { --tendon: #f0e6d2; }
+.bm-tendons { pointer-events: none; }
+.bm-tendon { fill: var(--tendon); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; cursor: pointer; opacity: 0; transform: scaleY(0.1); transform-box: fill-box; transform-origin: center; transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) var(--d, 0ms), opacity 0.14s linear var(--d, 0ms); }
+.bm-tendon:nth-child(even) { fill: color-mix(in srgb, var(--tendon) 80%, var(--map-body)); }
+.bodymap-svg.tendons .bm-tendons { pointer-events: auto; }
+.bodymap-svg.tendons .bm-tendon { opacity: 1; transform: none; }
+.bodymap-svg:has(.bm-tendons) :is(.bm-muscle, .bm-facet *) { transition: fill 0.18s, opacity 0.3s var(--d, 0ms); }
+.bm-bones { pointer-events: none; }
+.bm-bone { fill: color-mix(in srgb, var(--map-edge) 46%, var(--map-body)); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
+.bodymap-svg.tendons .bm-bone { opacity: 1; }
+.bodymap-svg.tendons :is(.bm-muscle, .bm-facet *) { opacity: 0; pointer-events: none; }
+.bm-scan { fill: var(--tendon); opacity: 0; pointer-events: none; }
+.bodymap-svg.still * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .bodymap-svg * { transition: none !important; } .bm-scan { display: none; } }
