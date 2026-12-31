@@ -279,10 +279,10 @@ async function repeatMeal(meal) {
 
 // Actividad del día SIN contar el entrenamiento, que se suma aparte
 const DAILY = [
-  { id: 'sentado', name: 'Casi todo sentado', desc: 'Oficina, estudio, casa', f: 1.2 },
-  { id: 'mixto', name: 'Mixto', desc: 'Parado a ratos, caminas algo', f: 1.35 },
-  { id: 'movido', name: 'En movimiento', desc: 'De pie o caminando buena parte del día', f: 1.5 },
-  { id: 'fisico', name: 'Trabajo físico', desc: 'Construcción, bodega, campo', f: 1.7 }
+  { id: 'sentado', name: 'Sentado casi siempre', desc: 'Oficina o estudio, vas en auto o micro', f: 1.2 },
+  { id: 'mixto', name: 'Sentado, pero camino', desc: 'Trabajas sentado, caminas 30 a 60 min', f: 1.35 },
+  { id: 'movido', name: 'De pie casi siempre', desc: 'Garzón, vendedor, profe, enfermera', f: 1.5 },
+  { id: 'fisico', name: 'Trabajo pesado', desc: 'Construcción, bodega: cargas peso', f: 1.7 }
 ];
 const OLD_ACTIVITY = { poca: 'sentado', ligera: 'sentado', media: 'mixto', alta: 'movido' };
 const TRAIN_MINUTES = [30, 45, 60, 75, 90, 120];
@@ -1404,7 +1404,7 @@ function openFoodGoal() {
   goalDraft.targetSet = Boolean(foodGoal) && !goalDraft.reached;
   if (goalDraft.reached) goalDraft.objective = 'mantener';
   goalDraft.me = {
-    sex: profile.sex || '', birth: profile.birthYear || 0, age: currentAge() || 0, cm: profile.heightCm || 0,
+    sex: profile.sex || '', age: currentAge() || 0, cm: profile.heightCm || 0,
     bw: currentBodyweight() || 0, ...fatData(goalDraft)
   };
   goalEdit = !foodGoal || !goalInputs(goalDraft);
@@ -1434,7 +1434,7 @@ function goalMeHtml() {
         <button class="seg-btn${m.sex === 'female' ? ' active' : ''}" type="button" data-goal-sex="female">Mujer</button>
       </div>
       <div class="goal-3">
-        <div class="field"><label for="goalBirth">Año nac.</label><input id="goalBirth" type="number" inputmode="numeric" placeholder="2002" value="${m.birth || ''}"></div>
+        <div class="field"><label for="goalAge">Edad</label><input id="goalAge" type="number" inputmode="numeric" placeholder="28" value="${m.age || ''}"></div>
         <div class="field"><label for="goalHeight">Estatura (cm)</label><input id="goalHeight" type="number" inputmode="numeric" placeholder="175" value="${m.cm || ''}"></div>
         <div class="field"><label for="goalFat">Grasa (%)</label><input id="goalFat" type="text" inputmode="decimal" placeholder="Opcional" value="${m.fat ? formatKg(m.fat) : ''}"></div>
       </div>
@@ -1465,7 +1465,7 @@ function renderGoalPlan() {
   const box = document.getElementById('goalPlan');
   const x = goalInputs(goalDraft);
   if (!x) {
-    box.innerHTML = '<p class="caption goal-block">Completa sexo, año de nacimiento, estatura y peso para ver tu meta.</p>';
+    box.innerHTML = '<p class="caption goal-block">Completa sexo, edad, estatura y peso para ver tu meta.</p>';
     document.getElementById('goalLive').innerHTML = '';
     document.getElementById('goalNow').innerHTML = '';
     return;
@@ -1498,7 +1498,6 @@ function renderGoalPlan() {
 /** Lee los campos y recalcula al tiro. Un número a medio escribir no borra el último válido. */
 function readGoalMe() {
   const m = goalDraft.me;
-  const year = new Date().getFullYear();
   const take = (id, ok, set) => {
     const el = document.getElementById(id);
     if (!el) return true;
@@ -1510,7 +1509,7 @@ function readGoalMe() {
   };
   const bad = [];
   if (!take('goalWeight', (v) => v >= 25 && v <= 350, (v) => { m.bw = v; })) bad.push('Anota tu peso en kg');
-  if (!take('goalBirth', (v) => v >= year - 100 && v <= year - 10, (v) => { m.birth = Math.round(v); m.age = year - m.birth; })) bad.push('Revisa el año de nacimiento');
+  if (!take('goalAge', (v) => v >= 10 && v <= 100, (v) => { m.age = Math.round(v); })) bad.push('Anota tu edad, entre 10 y 100');
   if (!take('goalHeight', (v) => v >= 120 && v <= 230, (v) => { m.cm = Math.round(v); })) bad.push('Anota la estatura en centímetros');
   if (!take('goalFat', (v, raw) => raw === '' || (v >= 4 && v <= 60), (v) => { if (v !== m.fat) { m.fat = v; m.fatBw = undefined; } })) bad.push('La grasa corporal va entre 4 y 60 %');
   if (!m.sex) bad.push('Elige hombre o mujer');
@@ -1687,9 +1686,18 @@ async function saveFoodGoal() {
     if (!goalEdit) { goalEdit = true; renderFoodGoal(); }
     return showToast(bad[0], 'error');
   }
-  const { me, targetSet, ...goal } = goalDraft;
+  await commitGoal(goalDraft);
+  closeOverlay('sheetFoodGoal');
+  haptic('success');
+  showToast('Meta guardada');
+  refreshFood();
+}
+
+/** Guarda la meta y los datos de la persona (también desde la bienvenida). */
+async function commitGoal(draft) {
+  const { me, targetSet, ...goal } = draft;
   profile.sex = me.sex;
-  profile.birthYear = me.birth;
+  setAge(me.age);
   profile.heightCm = me.cm;
   await saveProfile();
   await setTodayWeight(me.bw);
@@ -1702,10 +1710,6 @@ async function saveFoodGoal() {
   goal.since = same ? foodGoal.since || '' : todayISO();
   foodGoal = goal;
   await window.WTDB.setSetting('food_goal', foodGoal);
-  closeOverlay('sheetFoodGoal');
-  haptic('success');
-  showToast('Meta guardada');
-  refreshFood();
 }
 
 // =====================================================================
@@ -1958,7 +1962,7 @@ function initFood(initSettings, initLog) {
   });
   on('foodGoalBody', 'input', (e) => {
     const { id } = e.target;
-    if (['goalWeight', 'goalBirth', 'goalHeight', 'goalFat'].includes(id)) { goalDataChanged(); return; }
+    if (['goalWeight', 'goalAge', 'goalHeight', 'goalFat'].includes(id)) { goalDataChanged(); return; }
     if (id === 'goalTarget') {
       const kg = optNumber(e.target.value);
       const t = targetRange(goalDraft.objective, goalInputs(goalDraft));

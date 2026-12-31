@@ -18,6 +18,11 @@ await back(); check('con dos ventanas cierra solo la de arriba', (await until(`$
 await sleep(900); // esa ventana abre el teclado sola; mientras Android lo termina de esconder, el siguiente atrás es para el teclado
 await back(); { const ok = (await until(`${n} === 0`)) && foreground(); check('y luego la otra', ok, ok ? '' : `ventanas ${await ev('overlayStack.join()')}, teclado ${sh('dumpsys input_method').includes('mInputShown=true')}`); }
 
+// La bienvenida: atrás vuelve una pantalla y en la primera no la cierra
+await ev("openWelcome()"); await ev("document.querySelector('[data-wl-skip]').click()"); await until("wl.page === 'meta'");
+await back(); check('atrás en la bienvenida vuelve una pantalla', (await until("wl && wl.page === 'yo'")) && foreground());
+await ev('closeWelcome()'); await until(`${n} === 0`);
+
 check('parte en Hoy', (await ev('activeTab')) === 'comida');
 await ev("switchTab('ajustes'); switchTab('cuerpo')"); await sleep(400);
 await back(); check('atrás vuelve a la pestaña anterior', await until("activeTab === 'ajustes'"));

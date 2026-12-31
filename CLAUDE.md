@@ -15,7 +15,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 - Estilo gamer tipo Apex, oscuro, cohesivo y fácil de leer. Cada cosa en un solo lugar, ordenada, sin repetir. Nada de personajes con derechos.
 - Las dos figuras, hombre y mujer, ya están aprobadas (v3.7, retocadas músculo por músculo con él): afiladas, angulares y planas, sin metal ni brillo. No cambiar proporciones ni piezas; seis abdominales, tres serratos por lado (músculo propio, igual que los abductores), sin dedos en los pies, "Abdominales" y "Espalda baja" separados. La app muestra la del sexo del perfil (sin sexo, el hombre). Salen de las mismas piezas (`build` en `bodymap.js`): un cambio en una suele mover la otra, revisar las dos.
-- Equipo: barra, mancuernas, press banca, polea, TRX y peso corporal. No proponer ejercicios con otro equipo.
+- Equipo: barra, mancuernas, press banca, barra de dominadas, polea, TRX y peso corporal. No proponer ejercicios con otro equipo.
 - Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series. No cambiar sus ejercicios (la polea no entra en ellas).
 - Todo ejercicio del catálogo tiene rango: con tabla propia o, si no hay, aproximado en `LIKE` (`standards.js`).
 - Rangos: Hierro, Bronce, Plata, Oro, Platino, Diamante, Maestro y Leyenda, con sus emblemas en `www/rangos/<id>.svg` (aprobados en la v3.8, los dibuja `rankBadge` en `body.js`). No volver a los nombres ni al estilo de Apex. `sin.svg` es el marco de "Sin rango".
@@ -23,12 +23,13 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, health, foods, food, fasting, scan, label, fitia, home, web, app (`productos` va después de `foods`).
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, health, foods, food, fasting, scan, label, fitia, home, welcome, web, app (`productos` va después de `foods`).
 
 | Archivo | Qué tiene |
 |---|---|
 | `app.js` | navegación (`switchTab`, `TAB_META`), ventanas (`openOverlay`), atrás (`wtHandleBack`), actualizador, `APP_VERSION` |
 | `home.js` | ayuno y peso en Comida, botón +, Perfil |
+| `welcome.js` | bienvenida (v3.15): 7 pantallas para quien instala; a quien ya la usaba, solo el equipo, una vez (`welcome` en ajustes). No guarda nada hasta "Empezar", salvo el equipo. `fitRoutine` (`training.js`) cambia lo que no calza con el equipo |
 | `training.js`, `catalog.js` | rutinas, sesión, ejercicios |
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |

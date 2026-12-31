@@ -341,8 +341,8 @@
 
   // Cada cuerpo se arma una vez, la primera que se usa. Sin sexo en el perfil, el hombre.
   const bodies = {};
-  function body() {
-    const key = typeof profile !== 'undefined' && profile.sex === 'female' ? 'female' : 'male';
+  function body(sex = typeof profile !== 'undefined' ? profile.sex : '') {
+    const key = sex === 'female' ? 'female' : 'male';
     if (!bodies[key]) bodies[key] = build(key === 'female');
     return bodies[key];
   }
@@ -390,6 +390,13 @@
     paint(container.firstElementChild, { fill: () => ({ color, opacity: 1 }) });
   }
 
+  /** Solo el frente, en gris y del sexo que se pida: para elegir en la bienvenida. */
+  function renderFront(container, sex) {
+    const { figure } = body(sex);
+    container.innerHTML = `<svg class="bodymap-svg" viewBox="${PAD + CX - 95} 0 190 ${H - 18}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${figure('front', 0)}</svg>`;
+    paint(container.firstElementChild, { fill: () => ({ color: 'var(--steel)', opacity: 0.55 }) });
+  }
+
   function paint(el, opts) {
     el.querySelectorAll('.bm-muscle').forEach((p) => {
       const id = p.dataset.muscle;
@@ -402,5 +409,5 @@
     });
   }
 
-  global.WTBodyMap = { render, renderPart, paint };
+  global.WTBodyMap = { render, renderPart, renderFront, paint };
 })(window);

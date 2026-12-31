@@ -529,7 +529,7 @@
     const scale = (rows) => rows.map(([bw, ...v]) => [bw, ...v.map((x) => x / f)]);
     T[nearId(name)] = {
       // Con mancuernas de apoyo o TRX los kilos no son lastre
-      load: ex.equipment.length === 1 && ex.equipment[0] === 'corporal' ? b.load : undefined,
+      load: ex.equipment.length === 1 && ['corporal', 'dominadas'].includes(ex.equipment[0]) ? b.load : undefined,
       name, near: true, reps: b.reps, unit: ex.unit === 's' && b.reps ? 's' : undefined,
       dumbbell: ex.equipment.includes('mancuernas') && !b.reps,
       male: scale(b.male), female: scale(b.female)

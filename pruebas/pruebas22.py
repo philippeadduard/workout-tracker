@@ -15,7 +15,7 @@ try:
     antes = ev("async () => { await WTDB.setSetting('week_goal', 5); return { v: APP_VERSION, n: records.length, r: routines.length, b: bodyLog.length, s: records.reduce((x, r) => x + r.peso * r.reps, 0) }; }")
     apuntar(NUEVO)
     P.goto('about:blank'); a.ctx.new_cdp_session(P).send('Network.clearBrowserCache'); P.goto(URL); a.wait(900)
-    a.check('al actualizar muestra una vez dónde quedó cada cosa', P.is_visible('#modalMoved')); a.shot('movido') if False else P.screenshot(path='/tmp/wt-fotos/movido.png'); P.click('#modalMoved [data-close-sheet]'); P.reload(); a.wait(900); a.check('y no vuelve a salir', not P.is_visible('#modalMoved'))
+    a.check('al actualizar muestra una vez dónde quedó cada cosa', P.is_visible('#modalMoved')); a.shot('movido') if False else P.screenshot(path='/tmp/wt-fotos/movido.png'); P.click('#modalMoved [data-close-sheet]'); P.reload(); a.wait(900); a.check('después pregunta el equipo', ev('Boolean(wl&&wl.only)')); ev('()=>closeWelcome()'); P.reload(); a.wait(900); a.check('y no vuelve a salir', not P.is_visible('#modalMoved'))
     dep = ev("() => ({ n: records.length, r: routines.length, b: bodyLog.length, s: records.reduce((x, r) => x + r.peso * r.reps, 0), g: weekGoal, eng: WTDB.getEngine(), food: foodLog.length })")
     a.check('la base v2.1.0 se actualiza sin perder series, rutinas ni mediciones', antes['n'] == dep['n'] and antes['r'] == dep['r'] and antes['b'] == dep['b'] and antes['s'] == dep['s'] and dep['g'] == 5 and dep['eng'] == 'indexeddb', f"{antes} → {dep}")
     ver = ev("async () => (await indexedDB.databases()).map((d) => d.name + ' v' + d.version).join()")

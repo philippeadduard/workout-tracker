@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.14.0';
+const APP_VERSION = '3.15.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -423,6 +423,7 @@ function closeOverlay(id) {
 function closeTopOverlay() {
   if (!overlayStack.length) return false;
   const id = overlayStack[overlayStack.length - 1];
+  if (id === 'welcome') return welcomeBack();
   if (id === 'modalConfirm') confirmCallback = null;
   if (id === 'modalImport') pendingImport = null;
   closeOverlay(id);
@@ -1592,6 +1593,7 @@ function settingsBackup() {
     rankReps: settings.rankReps,
     restBetween: settings.restBetween,
     equipment: settings.equipment,
+    equipment_version: 3,
     exercise_meta: exerciseMeta,
     routines,
     custom_exercises: customExercises,
@@ -1843,6 +1845,7 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   }
   if (Array.isArray(s.equipment)) {
     settings.equipment = s.equipment.filter((id) => ALL_EQUIPMENT.includes(id));
+    if (!(s.equipment_version >= 3)) settings.equipment = withPullBar(settings.equipment);
     await save('equipment', settings.equipment);
   }
   if (Number(s.restBetween) >= 30 && Number(s.restBetween) <= 600) {
@@ -2665,6 +2668,9 @@ async function init() {
   // Actualizaciones APK
   document.getElementById('btnBuscarUpdate').addEventListener('click', checkForUpdates);
   initWeb();
+  document.getElementById('welcome').addEventListener('click', wlClick);
+  document.getElementById('btnWelcome').addEventListener('click', () => openWelcome());
+  initWelcome(initRes.settings);
 }
 
 document.addEventListener('DOMContentLoaded', init);

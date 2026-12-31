@@ -8,7 +8,7 @@
  * app.js llama a initTraining() al iniciar.
  */
 
-const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal'];
+const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas'];
 const DEFAULT_REST = 90;
 const REST_BETWEEN = 180;     // entre un ejercicio y otro
 const WARM_REST = 60;         // después de calentar
@@ -365,6 +365,8 @@ async function renameCustomExercise(oldName, newName) {
 // =====================================================================
 // EQUIPO
 // =====================================================================
+
+const withPullBar = (eq) => (eq.includes('corporal') && !eq.includes('dominadas') ? eq.concat('dominadas') : eq);
 
 function hasEquipment(ex) {
   const eq = settings.equipment || ALL_EQUIPMENT;
@@ -1073,8 +1075,8 @@ const SPLIT_PARTS = [
     'Press Inclinado Con Mancuernas|Press Banca Inclinado|Cruce De Polea Baja A Alta|Press De Pecho TRX|Flexiones Abiertas',
     'Aperturas Con Mancuernas|Cruce De Poleas|Aperturas TRX|Flexiones Arquero', 'Flexiones']],
   ['Espalda', [4, 3, 2, 1], [
-    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo TRX|Dominadas',
-    'Remo Con Mancuerna|Jalón Al Pecho|Remo A Un Brazo TRX|Dominadas Neutras',
+    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo TRX|Dominadas|Superman',
+    'Remo Con Mancuerna|Jalón Al Pecho|Remo A Un Brazo TRX|Dominadas Neutras|Bird Dog',
     'Pullover Con Mancuerna|Pullover En Polea|Pullover TRX|Dominadas Supinas', 'Encogimientos Con Mancuernas|Face Pull En Polea|Face Pull TRX']],
   ['Hombros', [4, 3, 2, 1], [
     'Press Militar|Press De Hombros Con Mancuernas|Flexiones Pike',
@@ -1115,6 +1117,39 @@ function splitDayItems(day) {
     });
   });
   return list.sort((a, b) => b.rest - a.rest);
+}
+
+/** Los que sirven en su lugar con tu equipo: primero los de su misma casilla, después los de su músculo. */
+function similarExercises(name) {
+  const ex = CAT().findExercise(name);
+  if (!ex) return [];
+  const fits = (e) => e && e.name !== name && e.equipment.every((x) => x === 'corporal' || settings.equipment.includes(x));
+  const slot = SPLIT_PARTS.flatMap(([, , slots]) => slots).map((s) => s.split('|')).filter((s) => s.includes(name)).flat().map((n) => CAT().findExercise(n));
+  const muscle = CAT().EXERCISES.filter((e) => e.primary[0] === ex.primary[0])
+    .sort((a, b) => (Boolean(b.compound) === Boolean(ex.compound)) - (Boolean(a.compound) === Boolean(ex.compound)));
+  return [...new Set(slot.concat(muscle).filter(fits).map((e) => e.name))];
+}
+
+/** Al tocar un ejercicio en la bienvenida: el que sigue de su músculo, en rueda. */
+function nextSimilar(name, used) {
+  const m = CAT().findExercise(name).primary[0];
+  const list = CAT().EXERCISES.filter((e) => e.primary[0] === m && (e.name === name || (!used.has(e.name) && e.equipment.every((x) => x === 'corporal' || settings.equipment.includes(x))))).map((e) => e.name);
+  return list.length > 1 ? list[(list.indexOf(name) + 1) % list.length] : '';
+}
+
+/** Copia de una rutina con los ejercicios que no puedes hacer cambiados por parecidos. */
+function fitRoutine(r) {
+  const out = clone(r);
+  const can = (n) => { const e = CAT().findExercise(n); return !e || e.equipment.every((x) => x === 'corporal' || settings.equipment.includes(x)); };
+  const used = new Set(out.items.map((it) => it.name).filter(can));
+  out.items = out.items.map((it) => {
+    if (can(it.name)) return it;
+    const name = similarExercises(it.name).find((n) => !used.has(n));
+    if (!name) return null;
+    used.add(name);
+    return { ...sessionItemFor(name), sets: it.sets };
+  }).filter(Boolean);
+  return out;
 }
 
 function splitDayName(day, i) {
@@ -1159,6 +1194,8 @@ function renderMySplit() {
 function saveMySplit() {
   const empty = splitDraft.findIndex((d) => !d.parts.length);
   if (empty !== -1) { showToast(`Elige qué entrenas el día ${empty + 1}`, 'error'); return; }
+  const none = splitDraft.findIndex((d) => !splitDayItems(d).length);
+  if (none !== -1) { showToast(`Con tu equipo no hay ejercicios para el día ${none + 1}`, 'error'); return; }
   const name = document.getElementById('mySplitName').value.trim() || 'Mi split';
   chooseSplit({
     name,
@@ -1170,7 +1207,7 @@ function saveMySplit() {
 async function applySplit(s, replace) {
   const first = !routines.length;
   const have = new Set(replace ? [] : routines.map((r) => r.id));
-  const fresh = s.routines.filter((r) => !have.has(r.id)).map(clone);
+  const fresh = s.routines.filter((r) => !have.has(r.id)).map(fitRoutine);
   routines = replace ? fresh : routines.concat(fresh);
   pickedRoutine = fresh.length && !replace ? fresh[0].id : '';
   await saveRoutines();
@@ -1552,7 +1589,7 @@ const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">$
 /** Con el propio cuerpo: los kilos son solo el lastre. */
 const isBodyweightExercise = (name) => {
   const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
-  return eq.length === 1 && eq[0] === 'corporal';
+  return eq.length === 1 && (eq[0] === 'corporal' || eq[0] === 'dominadas');
 };
 
 function isDumbbellExercise(name) {
@@ -2645,10 +2682,14 @@ function initTraining(initSettings) {
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
   settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
   // v3.1: la polea llega activada una vez; si después la apagas en Mi equipo, se respeta
-  if (initSettings.equipment_version !== 2) {
+  if (!(initSettings.equipment_version >= 2)) {
     if (!settings.equipment.includes('polea')) settings.equipment = settings.equipment.concat('polea');
+  }
+  // v3.15: la barra de dominadas va aparte; quien ya tenía "Peso corporal" la conserva encendida
+  if (!(initSettings.equipment_version >= 3)) {
+    settings.equipment = withPullBar(settings.equipment);
     window.WTDB.setSetting('equipment', settings.equipment);
-    window.WTDB.setSetting('equipment_version', 2);
+    window.WTDB.setSetting('equipment_version', 3);
   }
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
   settings.restBetween = Number(initSettings.restBetween) || REST_BETWEEN;

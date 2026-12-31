@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.14.0" />
+  <meta name="app-version" content="3.15.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -337,14 +337,15 @@
             </div>
             <div class="grid-2">
               <div class="field">
-                <label for="profileBirthYear">Año de nacimiento</label>
-                <input id="profileBirthYear" type="number" inputmode="numeric" min="1920" max="2020" placeholder="2002" />
+                <label for="profileAge">Edad</label>
+                <input id="profileAge" type="number" inputmode="numeric" min="10" max="100" placeholder="28" />
               </div>
               <div class="field">
                 <label for="profileHeight">Estatura (cm)</label>
                 <input id="profileHeight" type="number" inputmode="numeric" min="120" max="230" placeholder="175" />
               </div>
             </div>
+            <button id="btnWelcome" class="btn btn-secondary btn-full" type="button">Volver a hacer la bienvenida</button>
           </div>
         </details>
         <button id="pfSemana" class="pf pf-link" type="button" data-emblem="rayo" data-tint="semana"><span class="pf-t">Mi semana</span><span id="pfSemanaSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
@@ -399,7 +400,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.14.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.15.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -1162,6 +1163,8 @@
     </div>
   </div>
 
+  <div id="welcome" class="welcome hidden" role="dialog" aria-modal="true" aria-labelledby="wlTitle"></div>
+
   <script src="db.js"></script>
   <script src="catalog.js"></script>
   <script src="standards.js"></script>
@@ -1179,6 +1182,7 @@
   <script src="label.js"></script>
   <script src="fitia.js"></script>
   <script src="home.js"></script>
+  <script src="welcome.js"></script>
   <script src="web.js"></script>
   <script src="app.js"></script>
 </body>

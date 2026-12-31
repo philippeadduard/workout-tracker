@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
 
 const vm = require('vm');
 const vmCtx = dom.getInternalVMContext();
-for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'health.js', 'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'fitia.js', 'home.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
+for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'health.js', 'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'fitia.js', 'home.js', 'welcome.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
 
 const $ = (id) => window.document.getElementById(id);
 const ev = (code) => new vm.Script(code).runInContext(vmCtx);
@@ -33,6 +33,8 @@ const check = (label, cond, extra = '') => {
 (async () => {
   // jsdom dispara DOMContentLoaded solo
   await sleep(300);
+  check('la primera vez sale la bienvenida', ev("wl && wl.page") === 'yo');
+  await ev('closeWelcome()');
   check('init sin errores', errors.length === 0, errors.map(String).join(' | '));
 
   check('la polea llega activada', ev("settings.equipment.includes('polea')"));

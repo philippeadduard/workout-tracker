@@ -44,6 +44,7 @@
     { id: 'barra', name: 'Barra' },
     { id: 'mancuernas', name: 'Mancuernas' },
     { id: 'banco', name: 'Banco' },
+    { id: 'dominadas', name: 'Barra de dominadas' },
     { id: 'polea', name: 'Polea' },
     { id: 'trx', name: 'TRX' },
     { id: 'corporal', name: 'Peso corporal' }
@@ -178,14 +179,14 @@
     E('Bird Dog', ['lumbares'], ['gluteos', 'abdominales'], ['corporal']),
 
     // v2.7.1. Colgado de una barra fija: cuenta como peso corporal; los kilos son el lastre
-    E('Dominadas', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['corporal'], { compound: true }),
-    E('Dominadas Supinas', ['dorsales', 'biceps'], ['trapecio', 'antebrazos'], ['corporal'], { compound: true }),
-    E('Dominadas Neutras', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['corporal'], { compound: true }),
-    E('Dominadas Negativas', ['dorsales'], ['biceps', 'trapecio'], ['corporal'], { compound: true }),
-    E('Elevación De Piernas Colgado', ['abdominales'], ['oblicuos', 'antebrazos'], ['corporal']),
-    E('Rodillas Al Pecho Colgado', ['abdominales'], ['antebrazos'], ['corporal']),
-    E('Colgarse De La Barra', ['antebrazos'], ['dorsales'], ['corporal'], { unit: 's' }),
-    E('Colgarse Con Toalla', ['antebrazos'], ['dorsales'], ['corporal'], { unit: 's' }),
+    E('Dominadas', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['dominadas'], { compound: true }),
+    E('Dominadas Supinas', ['dorsales', 'biceps'], ['trapecio', 'antebrazos'], ['dominadas'], { compound: true }),
+    E('Dominadas Neutras', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['dominadas'], { compound: true }),
+    E('Dominadas Negativas', ['dorsales'], ['biceps', 'trapecio'], ['dominadas'], { compound: true }),
+    E('Elevación De Piernas Colgado', ['abdominales'], ['oblicuos', 'antebrazos'], ['dominadas']),
+    E('Rodillas Al Pecho Colgado', ['abdominales'], ['antebrazos'], ['dominadas']),
+    E('Colgarse De La Barra', ['antebrazos'], ['dorsales'], ['dominadas'], { unit: 's' }),
+    E('Colgarse Con Toalla', ['antebrazos'], ['dorsales'], ['dominadas'], { unit: 's' }),
     E('Remo Invertido', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['barra'], { compound: true }),
     // Flexiones
     E('Flexiones Inclinadas', ['pectoral'], ['triceps', 'deltFront'], ['banco'], { compound: true }),

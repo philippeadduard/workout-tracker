@@ -12,7 +12,7 @@ a.check('cambiar el peso recalcula todo', s1['k']>s0['k'] and s1['p']>s0['p'] an
 P.fill('#goalWeight','9'); a.check('a medio escribir conserva el último', S()['k']==s1['k'] and 'bad' in P.get_attribute('#goalWeight','class')); P.fill('#goalWeight','95')
 def cambia(n,f):
     b=S(); f(); a.wait(80); c=S(); a.check('recalcula: '+n, b['k']!=c['k'],(b['k'],c['k']))
-cambia('grasa',lambda:P.fill('#goalFat','30')); cambia('sin grasa',lambda:P.fill('#goalFat','')); cambia('estatura',lambda:P.fill('#goalHeight','190')); cambia('año',lambda:P.fill('#goalBirth','1980'))
+cambia('grasa',lambda:P.fill('#goalFat','30')); cambia('sin grasa',lambda:P.fill('#goalFat','')); cambia('estatura',lambda:P.fill('#goalHeight','190')); cambia('año',lambda:P.fill('#goalAge','46'))
 cambia('actividad',lambda:P.click('[data-goal-daily="movido"]')); cambia('días',lambda:P.click('[data-goal-days="1"]')); cambia('minutos',lambda:P.click('[data-goal-min="1"]')); cambia('sexo',lambda:P.click('[data-goal-sex="female"]')); cambia('+ peso',lambda:[P.click('[data-goal-weight="0.5"]') for _ in range(4)])
 P.click('[data-goal-kcal="50"]'); cambia('peso tras ajustar a mano',lambda:P.fill('#goalWeight','90'))
 b=S(); P.fill('#goalTarget','85'); a.wait(80); c=S(); a.check('peso meta cambia la fecha al escribir', c['w']<b['w'] and c['k']==b['k'])

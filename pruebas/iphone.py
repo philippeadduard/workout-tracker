@@ -38,6 +38,7 @@ with sync_playwright() as p:
     ctx.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true}); addEventListener('DOMContentLoaded',()=>{document.documentElement.style.cssText+=';--safe-top:59px;--safe-bottom:34px'})")
     P.set_viewport_size({'width': 390, 'height': 844}); P.reload(); P.wait_for_timeout(1500)
     check('desde el ícono abre directo', not P.is_visible('#modalInstall'))
+    check('y sale la bienvenida', P.is_visible('#welcome')); ev('()=>closeWelcome()'); P.wait_for_timeout(200)
     ev("()=>applySplit(WTCatalog.SPLITS.find((s)=>s.id==='ppl'),true)"); P.wait_for_timeout(300); ev("()=>{document.getElementById('toast').style.display='none'}")
     malas = []
     for t in ('comida', 'entrenar', 'musculos', 'progreso', 'cuerpo', 'historial', 'ajustes', 'ayuno'):
