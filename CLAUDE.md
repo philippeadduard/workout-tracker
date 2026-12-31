@@ -5,7 +5,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 ## Cómo trabajar aquí
 
 - Responde en español simple y corto. Si dice "es pregunta", solo responde.
-- **Cuida su uso de tokens.** No leas el repo entero: usa el mapa de abajo y busca lo puntual. No abras `www/foods.js` (es enorme) ni el historial del README.
+- **Cuida su uso de tokens.** No leas el repo entero: usa el mapa de abajo y busca lo puntual. No abras `www/foods.js` ni `www/productos.js` (son enormes) ni el historial del README.
 - **Cambios visuales: primero una foto** (`bash pruebas/todo.sh fotos`), espera su visto bueno y recién ahí prueba.
 - **Una sola pasada de pruebas** al final. Si algo falla y no es un arreglo evidente, avísale y ofrece la salida simple antes de investigar.
 - Junta varios cambios en una versión. Trabaja en una rama; a `main` solo con las pruebas pasadas.
@@ -23,7 +23,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, health, foods, food, fasting, scan, label, home, web, app.
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, health, foods, food, fasting, scan, label, home, web, app (`productos` va después de `foods`).
 
 | Archivo | Qué tiene |
 |---|---|
@@ -32,6 +32,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `training.js`, `catalog.js` | rutinas, sesión, ejercicios |
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
+| `productos.js` | productos envasados de Chile, de Open Food Facts (licencia ODbL: nombrar la fuente y compartir la lista). No se edita a mano: la arman `scripts/productos.py` y `scripts/productos-lista.py`, y se refresca con el workflow `productos.yml`. `WTFoods.products()` la lee la primera vez que se usa |
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
 | `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías |

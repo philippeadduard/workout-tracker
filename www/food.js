@@ -84,7 +84,7 @@ function nutrientsFor(food, amount) {
 }
 
 function findFood(id) {
-  return customFoods.find((x) => x.id === id) || FOODS().find(id) || offFoods.get(id) || null;
+  return customFoods.find((x) => x.id === id) || FOODS().find(id) || offFoods.get(id) || (String(id).startsWith('off:') ? FOODS().findProduct(id.slice(4)) : null);
 }
 
 function allFoods() {
@@ -899,7 +899,7 @@ const FOOD_FILTERS = () => [
 /** Las categorías van en bloques dentro de Todos; al entrar a una, aparece como filtro arriba. */
 function renderFoodFilters() {
   document.getElementById('foodFilters').innerHTML = FOOD_FILTERS().map((f) => `<button type="button" class="filter-chip${f.id === fp.filter ? ' active' : ''}" data-food-filter="${f.id}">${f.name}</button>`).join('');
-  document.getElementById('foodSearch').placeholder = fp.filter === 'todos' ? `Busca entre ${fmtInt(FOODS().BASE.length)} alimentos` : `Buscar en ${FOODS().categoryName(fp.filter) || { favoritos: 'Favoritos', mios: 'Míos' }[fp.filter]}`;
+  document.getElementById('foodSearch').placeholder = fp.filter === 'todos' ? `Busca entre ${fmtInt(FOODS().BASE.length + FOODS().products().length)} alimentos` : `Buscar en ${FOODS().categoryName(fp.filter) || { favoritos: 'Favoritos', mios: 'Míos' }[fp.filter]}`;
 }
 
 function setFoodFilter(id) {
@@ -954,7 +954,8 @@ function renderFoodPicker() {
     const online = fp.filter === 'todos' && query.length >= 3 ? onlineHtml(query, new Set(hits.map((x) => x.id))) : '';
     const none = `<div class="empty-inline">${fp.filter === 'todos' ? `No tengo «${escapeHtml(query)}». Búscalo en internet, escanéalo o créalo con la etiqueta.` : 'Nada con ese nombre en este filtro. Prueba en Todos.'}</div>`;
     // Lo exacto va primero. Si no hay, internet queda a la vista y después lo más parecido.
-    if (hits.length && !found.loose) html = foodRows(hits) + online;
+    const packs = fp.filter === 'todos' ? packedHits(query, boost) : [];
+    if (packs.length || (hits.length && !found.loose)) html = mixedRows(query, found.loose ? [] : hits, packs) + online;
     else html = none + online + foodGroupHtml('Parecidos', hits);
   } else if (fp.filter === 'todos') {
     const recent = recentFoods(fp.meal).slice(0, 6);
@@ -972,6 +973,25 @@ function renderFoodPicker() {
   const create = document.getElementById('btnCreateFood');
   create.textContent = query ? `Crear «${query.length > 11 ? `${query.slice(0, 10).trim()}…` : query}»` : 'Crear alimento';
   renderPickerDone();
+}
+
+/** Los productos envasados que calzan, sin los que ya son tuyos. */
+function packedHits(query, boost) {
+  if (FOODS().fold(query).length < 2) return [];
+  const mine = new Set(customFoods.map((x) => x.id));
+  const found = FOODS().search(FOODS().products(), query, (x) => boost(x) + (FOODS().namesBrand(x, query) ? 1 : 0));
+  return found.loose ? [] : found.filter((x) => !mine.has(x.id));
+}
+
+/** Con una marca ("pepsi") van primero los productos; con algo general ("leche"), lo genérico. */
+function mixedRows(query, hits, packs) {
+  if (!packs.length) return foodRows(hits);
+  if (!hits.length) return foodRows(packs.slice(0, 40));
+  const word = (t) => FOODS().fold(t).split(/[^a-z0-9]+/)[0].replace(/s$/, '');
+  const brand = !hits.slice(0, 3).some((x) => word(x.name).startsWith(word(query)));
+  return brand
+    ? foodRows(packs.slice(0, 30)) + foodGroupHtml('Parecidos, sin marca', hits.slice(0, 8))
+    : foodRows(hits.slice(0, 12)) + foodGroupHtml('Productos', packs.slice(0, 25)) + foodGroupHtml('Más resultados', hits.slice(12));
 }
 
 /** Productos envasados de Open Food Facts: solo se consulta cuando lo pides. */

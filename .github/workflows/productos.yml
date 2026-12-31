@@ -1,0 +1,25 @@
+name: Refrescar productos (a mano)
+
+# Baja la exportación oficial de Open Food Facts y deja www/productos.js al día en la rama productos-nuevos
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Bajar y armar la lista
+        run: |
+          curl -fsSL --retry 3 -A "WorkoutTracker (github.com/philippeadduard/workout-tracker)" -o /tmp/off.csv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
+          python3 scripts/productos.py /tmp/off.csv.gz /tmp/candidatos.tsv.gz /tmp/resumen.json
+          python3 scripts/productos-lista.py /tmp/candidatos.tsv.gz www/productos.js
+      - name: Dejarla en su rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C productos-nuevos && git add www/productos.js
+          git diff --cached --quiet || { git commit -m "productos: lista al día" && git push -f origin productos-nuevos; }

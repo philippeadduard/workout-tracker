@@ -167,6 +167,8 @@ async function lookupBarcode(code) {
   if (mine) return { status: 'ok', food: mine };
   const seen = offFoods.get(`off:${code}`);
   if (seen) return { status: 'ok', food: seen };
+  const packed = window.WTFoods.findProduct(code);   // los de Chile vienen con la app, sirven sin internet
+  if (packed) return { status: 'ok', food: customFoods.find((x) => x.id === packed.id) || packed };
   if (navigator.onLine === false) return { status: 'offline' };
   try {
     const { status, data } = await offGet(`${OFF_HOST}/api/v2/product/${code}.json?fields=${OFF_FIELDS}`);
@@ -224,7 +226,7 @@ async function searchOff(query) {
 /** Un producto de internet pasa a ser tuyo cuando lo usas: queda guardado para sin conexión. */
 async function rememberFood(food) {
   if (!food || food.source !== 'off' || customFoods.some((x) => x.id === food.id)) return;
-  const { doubtful, ...clean } = food;
+  const { doubtful, packed, ...clean } = food;
   customFoods = customFoods.concat(clean);
   await saveCustomFoods();
 }
