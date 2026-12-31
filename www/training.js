@@ -679,7 +679,7 @@ function paintMiniBody(el, items) {
 }
 
 /** Tamaño del nombre para que quepa en la franja: en una línea o, si es largo, por palabras. */
-function slabTitleSize(name, width, max = 108) {
+function slabTitleSize(name, width, max = 86) {
   const ctx = document.createElement('canvas').getContext('2d');
   if (!ctx) return 64;
   ctx.font = "700 100px 'Barlow Condensed'";
@@ -798,6 +798,7 @@ function renderTrainHero(moved = false) {
   if (wheel) {
     main.querySelector('.slab-body').style.width = wheel.fit.figure ? `${wheel.fit.figure}px` : '';
     main.querySelector('.slab-body').style.height = `${wheel.fit.bodyHeight}px`;
+    main.style.height = `${wheel.fit.height}px`;
     main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, titleRoom)}px`;
   } else {
     const room = slabRoom(slabs);
@@ -894,6 +895,8 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
   const fit = fitSlabs(drawn, room);
   fit.bodyHeight = drawn[0].main.querySelector('.slab-body').offsetHeight;
   const height = Math.ceil(Math.max(room, ...drawn.map((d) => d.main.offsetHeight)));
+  drawn.forEach((d) => { d.main.style.height = `${height}px`; });   // el botón de ejercicios, siempre abajo
+  fit.height = height;
   panels.slice(N).forEach((p, i) => p.body.append(drawn[i % N].main.cloneNode(true)));
   stage.style.height = `${height}px`;
   if (rest) {
