@@ -40,16 +40,31 @@
     { id: 'lumbares', name: 'Lumbares', group: 'espalda' }
   ];
 
+  // `group`: bajo qué título va en Mi equipo y en la bienvenida. `alt`: qué incluye, si el nombre no basta
   const EQUIPMENT = [
-    { id: 'barra', name: 'Barra' },
-    { id: 'mancuernas', name: 'Mancuernas' },
-    { id: 'pesarusa', name: 'Pesa rusa' },
-    { id: 'banco', name: 'Banco' },
-    { id: 'dominadas', name: 'Barra de dominadas' },
-    { id: 'polea', name: 'Polea' },
-    { id: 'trx', name: 'TRX' },
-    { id: 'banda', name: 'Banda elástica' },
-    { id: 'corporal', name: 'Peso corporal' }
+    { id: 'barra', name: 'Barra', group: 'Lo básico' },
+    { id: 'mancuernas', name: 'Mancuernas', group: 'Lo básico' },
+    { id: 'pesarusa', name: 'Pesa rusa', group: 'Lo básico' },
+    { id: 'banco', name: 'Banco', group: 'Lo básico' },
+    { id: 'dominadas', name: 'Barra de dominadas', group: 'Lo básico' },
+    { id: 'polea', name: 'Polea', group: 'Lo básico' },
+    { id: 'trx', name: 'TRX', group: 'Lo básico' },
+    { id: 'banda', name: 'Banda elástica', group: 'Lo básico' },
+    { id: 'corporal', name: 'Peso corporal', group: 'Lo básico' },
+    { id: 'maquinas', name: 'Máquinas', alt: 'Prensa, extensiones…', group: 'Gimnasio' },
+    { id: 'smith', name: 'Máquina Smith', alt: 'Barra con guías', group: 'Gimnasio' },
+    { id: 'barraz', name: 'Barra Z', group: 'Gimnasio' },
+    { id: 'hexagonal', name: 'Barra hexagonal', group: 'Gimnasio' },
+    { id: 'paralelas', name: 'Paralelas', group: 'Calistenia' },
+    { id: 'anillas', name: 'Anillas', group: 'Calistenia' },
+    { id: 'rueda', name: 'Rueda abdominal', group: 'Calistenia' },
+    { id: 'cajon', name: 'Cajón de salto', group: 'CrossFit y Hyrox' },
+    { id: 'balon', name: 'Balón medicinal', group: 'CrossFit y Hyrox' },
+    { id: 'saco', name: 'Saco de arena', group: 'CrossFit y Hyrox' },
+    { id: 'trineo', name: 'Trineo', group: 'CrossFit y Hyrox' },
+    { id: 'neumatico', name: 'Neumático', group: 'CrossFit y Hyrox' },
+    { id: 'cuerdas', name: 'Cuerdas de batalla', group: 'CrossFit y Hyrox' },
+    { id: 'trepar', name: 'Cuerda para trepar', group: 'CrossFit y Hyrox' }
   ];
 
   // p = músculos principales, s = secundarios, eq = equipo necesario (todo lo listado)
@@ -299,7 +314,194 @@
     E('Almeja', ['abductores'], ['gluteos'], ['corporal']),
     E('Abducción De Cadera Con Mancuerna', ['abductores'], ['gluteos'], ['mancuernas']),
     E('Plancha Lateral Con Pierna Arriba', ['abductores', 'oblicuos'], ['abdominales'], ['corporal'], { unit: 's' }),
-    E('Plancha Copenhagen', ['aductores'], ['oblicuos', 'abductores'], ['banco'], { unit: 's' })
+    E('Plancha Copenhagen', ['aductores'], ['oblicuos', 'abductores'], ['banco'], { unit: 's' }),
+
+    // Máquinas, calistenia, CrossFit y Hyrox. Al final, para que las sugerencias no cambien.
+    // El cardio (remo, SkiErg, bicicleta, saltar la cuerda) no va: se mide en distancia o minutos, no en series
+    // Máquinas
+    E('Prensa De Piernas', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['maquinas'], { compound: true }),
+    E('Prensa De Piernas A Una Pierna', ['cuadriceps', 'gluteos'], ['aductores', 'abductores'], ['maquinas'], { compound: true }),
+    E('Sentadilla Hack En Máquina', ['cuadriceps'], ['gluteos', 'aductores'], ['maquinas'], { compound: true }),
+    E('Sentadilla Péndulo En Máquina', ['cuadriceps'], ['gluteos'], ['maquinas'], { compound: true }),
+    E('Sentadilla Con Cinturón En Máquina', ['cuadriceps', 'gluteos'], ['aductores'], ['maquinas'], { compound: true }),
+    E('Extensión De Cuádriceps En Máquina', ['cuadriceps'], [], ['maquinas']),
+    E('Extensión De Cuádriceps A Una Pierna En Máquina', ['cuadriceps'], [], ['maquinas']),
+    E('Curl Femoral Sentado En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
+    E('Curl Femoral Acostado En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
+    E('Curl Femoral De Pie En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
+    E('Aducción De Cadera En Máquina', ['aductores'], [], ['maquinas']),
+    E('Abducción De Cadera En Máquina', ['abductores'], ['gluteos'], ['maquinas']),
+    E('Patada De Glúteo En Máquina', ['gluteos'], ['isquios'], ['maquinas']),
+    E('Hip Thrust En Máquina', ['gluteos'], ['isquios'], ['maquinas'], { compound: true }),
+    E('Elevación De Gemelos En Máquina', ['gemelos'], [], ['maquinas']),
+    E('Elevación De Gemelos Sentado En Máquina', ['gemelos'], [], ['maquinas']),
+    E('Elevación De Gemelos En Prensa', ['gemelos'], [], ['maquinas']),
+    E('Press De Pecho En Máquina', ['pectoral'], ['triceps', 'deltFront'], ['maquinas'], { compound: true }),
+    E('Press Inclinado En Máquina', ['pectoral', 'deltFront'], ['triceps'], ['maquinas'], { compound: true }),
+    E('Aperturas En Máquina', ['pectoral'], ['deltFront'], ['maquinas']),
+    E('Press De Hombros En Máquina', ['deltFront', 'deltLateral'], ['triceps'], ['maquinas'], { compound: true }),
+    E('Elevación Lateral En Máquina', ['deltLateral'], [], ['maquinas']),
+    E('Pájaros En Máquina', ['deltRear'], ['trapecio'], ['maquinas']),
+    E('Remo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
+    E('Remo Alto En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
+    E('Remo En T Con Pecho Apoyado', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
+    E('Jalón En Máquina', ['dorsales'], ['biceps', 'trapecio'], ['maquinas'], { compound: true }),
+    E('Pullover En Máquina', ['dorsales'], ['triceps', 'abdominales'], ['maquinas']),
+    E('Encogimientos En Máquina', ['trapecio'], ['antebrazos'], ['maquinas']),
+    E('Curl De Bíceps En Máquina', ['biceps'], ['antebrazos'], ['maquinas']),
+    E('Curl Predicador En Máquina', ['biceps'], ['antebrazos'], ['maquinas']),
+    E('Extensión De Tríceps En Máquina', ['triceps'], [], ['maquinas']),
+    E('Fondos En Máquina', ['triceps'], ['pectoral', 'deltFront'], ['maquinas'], { compound: true }),
+    E('Crunch En Máquina', ['abdominales'], ['oblicuos'], ['maquinas']),
+    E('Rotación De Tronco En Máquina', ['oblicuos'], ['abdominales'], ['maquinas']),
+    E('Extensión Lumbar En Máquina', ['lumbares'], ['gluteos'], ['maquinas']),
+    // Máquina Smith
+    E('Sentadilla En Smith', ['cuadriceps', 'gluteos'], ['aductores', 'lumbares'], ['smith'], { compound: true }),
+    E('Sentadilla Búlgara En Smith', ['cuadriceps', 'gluteos'], ['aductores', 'isquios', 'abductores'], ['smith', 'banco'], { compound: true }),
+    E('Zancada Inversa En Smith', ['gluteos', 'cuadriceps'], ['isquios', 'aductores'], ['smith'], { compound: true }),
+    E('Peso Muerto Rumano En Smith', ['isquios', 'gluteos'], ['lumbares', 'antebrazos'], ['smith'], { compound: true }),
+    E('Hip Thrust En Smith', ['gluteos'], ['isquios'], ['smith', 'banco'], { compound: true }),
+    E('Elevación De Gemelos En Smith', ['gemelos'], [], ['smith']),
+    E('Press Banca En Smith', ['pectoral'], ['triceps', 'deltFront'], ['smith', 'banco'], { compound: true }),
+    E('Press Inclinado En Smith', ['pectoral', 'deltFront'], ['triceps'], ['smith', 'banco'], { compound: true }),
+    E('Press Cerrado En Smith', ['triceps'], ['pectoral', 'deltFront'], ['smith', 'banco'], { compound: true }),
+    E('Press De Hombros En Smith', ['deltFront', 'deltLateral'], ['triceps'], ['smith', 'banco'], { compound: true }),
+    E('Remo En Smith', ['dorsales', 'trapecio'], ['deltRear', 'biceps', 'lumbares'], ['smith'], { compound: true }),
+    E('Encogimientos En Smith', ['trapecio'], ['antebrazos'], ['smith']),
+    // Barra Z y barra hexagonal
+    E('Curl Con Barra Z', ['biceps'], ['antebrazos'], ['barraz']),
+    E('Curl Predicador Con Barra Z', ['biceps'], ['antebrazos'], ['barraz', 'banco']),
+    E('Curl Inverso Con Barra Z', ['antebrazos', 'biceps'], [], ['barraz']),
+    E('Press Francés Con Barra Z', ['triceps'], [], ['barraz', 'banco']),
+    E('Extensión De Tríceps Sobre La Cabeza Con Barra Z', ['triceps'], [], ['barraz']),
+    E('Remo Al Mentón Con Barra Z', ['deltLateral', 'trapecio'], ['biceps'], ['barraz']),
+    E('Peso Muerto Con Barra Hexagonal', ['gluteos', 'cuadriceps'], ['isquios', 'lumbares', 'trapecio', 'antebrazos'], ['hexagonal'], { compound: true }),
+    E('Encogimientos Con Barra Hexagonal', ['trapecio'], ['antebrazos'], ['hexagonal']),
+    E('Paseo Del Granjero Con Barra Hexagonal', ['antebrazos', 'trapecio'], ['abdominales', 'oblicuos'], ['hexagonal'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    // Más con barra: levantamientos olímpicos, banca declinada y barra apoyada en una esquina
+    E('Power Clean', ['gluteos', 'trapecio'], ['isquios', 'cuadriceps', 'antebrazos'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Clean Con Barra', ['gluteos', 'cuadriceps'], ['isquios', 'trapecio', 'antebrazos'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Hang Clean', ['gluteos', 'trapecio'], ['isquios', 'cuadriceps', 'antebrazos'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Clean And Jerk', ['gluteos', 'deltFront'], ['cuadriceps', 'isquios', 'trapecio', 'triceps'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Push Jerk', ['deltFront', 'deltLateral'], ['triceps', 'cuadriceps'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Snatch Con Barra', ['gluteos', 'trapecio'], ['isquios', 'cuadriceps', 'deltFront', 'deltLateral'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Power Snatch', ['gluteos', 'trapecio'], ['isquios', 'cuadriceps', 'deltFront', 'deltLateral'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Sentadilla Overhead', ['cuadriceps', 'gluteos'], ['deltFront', 'trapecio', 'abdominales'], ['barra'], { compound: true, dose: { sets: 3, reps: '3–5', rest: 150 } }),
+    E('Thruster Con Barra', ['cuadriceps', 'deltFront'], ['gluteos', 'triceps'], ['barra'], { compound: true }),
+    E('Sentadilla Zercher', ['cuadriceps', 'gluteos'], ['abdominales', 'biceps', 'lumbares'], ['barra'], { compound: true }),
+    E('Sentadilla Al Cajón Con Barra', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['barra', 'cajon'], { compound: true }),
+    E('Press Banca Declinado', ['pectoral'], ['triceps', 'deltFront'], ['barra', 'banco'], { compound: true }),
+    E('Remo En T Con Barra', ['dorsales', 'trapecio'], ['deltRear', 'biceps', 'lumbares'], ['barra'], { compound: true }),
+    E('Press Landmine', ['deltFront', 'pectoral'], ['triceps', 'serratos'], ['barra'], { compound: true }),
+    E('Sentadilla Landmine', ['cuadriceps', 'gluteos'], ['aductores', 'abdominales'], ['barra'], { compound: true }),
+    E('Rotación Landmine', ['oblicuos'], ['abdominales', 'deltFront'], ['barra']),
+    // Más con mancuernas
+    E('Press Declinado Con Mancuernas', ['pectoral'], ['triceps', 'deltFront'], ['mancuernas', 'banco'], { compound: true }),
+    E('Clean Con Mancuernas', ['gluteos', 'trapecio'], ['isquios', 'cuadriceps', 'antebrazos'], ['mancuernas'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Snatch Con Mancuerna', ['gluteos', 'deltFront'], ['trapecio', 'isquios'], ['mancuernas'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Clean Y Press Con Mancuernas', ['deltFront', 'gluteos'], ['triceps', 'trapecio'], ['mancuernas'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Devil Press', ['deltFront', 'gluteos'], ['pectoral', 'triceps', 'isquios'], ['mancuernas'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Subida Al Cajón Con Mancuernas', ['cuadriceps', 'gluteos'], ['gemelos'], ['mancuernas', 'cajon'], { compound: true }),
+    // Calistenia sin equipo
+    E('Flexiones De Pino', ['deltFront'], ['triceps', 'deltLateral', 'trapecio', 'serratos'], ['corporal'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Flexiones Pike En Cajón', ['deltFront'], ['triceps', 'deltLateral', 'serratos'], ['cajon'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Pino Contra La Pared', ['deltFront'], ['trapecio', 'triceps', 'abdominales'], ['corporal'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Subida A La Pared', ['deltFront'], ['triceps', 'abdominales'], ['corporal'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Flexiones Pseudo Plancha', ['pectoral', 'deltFront'], ['triceps', 'serratos', 'abdominales'], ['corporal'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Flexiones A Un Brazo', ['pectoral'], ['triceps', 'deltFront', 'abdominales', 'oblicuos'], ['corporal'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Flexiones Con Palmada', ['pectoral'], ['triceps', 'deltFront'], ['corporal'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Flexiones Hindú', ['pectoral', 'deltFront'], ['triceps'], ['corporal'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('L-Sit', ['abdominales'], ['cuadriceps', 'triceps'], ['corporal'], { unit: 's', dose: { sets: 3, reps: '10–30', rest: 90 } }),
+    E('Dragon Flag', ['abdominales'], ['oblicuos', 'dorsales'], ['banco'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Abdominal Mariposa', ['abdominales'], [], ['corporal'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Caminata Del Oso', ['deltFront', 'abdominales'], ['cuadriceps', 'triceps'], ['corporal'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Burpees', ['cuadriceps', 'pectoral'], ['triceps', 'deltFront', 'gluteos', 'abdominales'], ['corporal'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Burpees Con Salto Largo', ['cuadriceps', 'gluteos'], ['pectoral', 'triceps', 'gemelos'], ['corporal'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Zancada Con Salto', ['cuadriceps', 'gluteos'], ['gemelos', 'isquios'], ['corporal'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Sentadilla Sissy', ['cuadriceps'], [], ['corporal'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Sentadilla Camarón', ['cuadriceps', 'gluteos'], ['aductores', 'abductores'], ['corporal'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Nórdico Inverso', ['cuadriceps'], ['abdominales'], ['corporal'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Patada De Burro', ['gluteos'], ['isquios'], ['corporal'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Hidrante', ['abductores'], ['gluteos'], ['corporal'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    // Barra de dominadas
+    E('Muscle-Up', ['dorsales', 'triceps'], ['pectoral', 'biceps', 'abdominales'], ['dominadas'], { compound: true, dose: { sets: 3, reps: '1–3', rest: 150 } }),
+    E('Pies A La Barra', ['abdominales'], ['oblicuos', 'antebrazos', 'dorsales'], ['dominadas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Limpiaparabrisas Colgado', ['oblicuos'], ['abdominales', 'antebrazos'], ['dominadas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Dominadas Abiertas', ['dorsales'], ['trapecio', 'biceps', 'antebrazos'], ['dominadas'], { compound: true }),
+    E('Dominadas Arquero', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['dominadas'], { compound: true, dose: { sets: 3, reps: '5–8', rest: 150 } }),
+    E('Dominadas Comando', ['dorsales'], ['biceps', 'oblicuos', 'antebrazos'], ['dominadas'], { compound: true }),
+    E('Dominadas Con Toalla', ['dorsales', 'antebrazos'], ['biceps', 'trapecio'], ['dominadas'], { compound: true, dose: { sets: 3, reps: '5–8', rest: 150 } }),
+    E('Dominadas Escapulares', ['trapecio'], ['dorsales'], ['dominadas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Dominadas Asistidas Con Banda', ['dorsales'], ['biceps', 'trapecio'], ['dominadas', 'banda'], { compound: true }),
+    E('Front Lever Agrupado', ['dorsales'], ['abdominales', 'antebrazos'], ['dominadas'], { unit: 's', dose: { sets: 3, reps: '10–30', rest: 90 } }),
+    // Paralelas
+    E('Fondos En Paralelas', ['triceps', 'pectoral'], ['deltFront'], ['paralelas'], { compound: true }),
+    E('Flexiones En Paralelas', ['pectoral'], ['triceps', 'deltFront'], ['paralelas'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('L-Sit En Paralelas', ['abdominales'], ['cuadriceps', 'triceps'], ['paralelas'], { unit: 's', dose: { sets: 3, reps: '10–30', rest: 90 } }),
+    E('Rodillas Al Pecho En Paralelas', ['abdominales'], ['oblicuos'], ['paralelas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Elevación De Piernas En Paralelas', ['abdominales'], ['oblicuos', 'cuadriceps'], ['paralelas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    // Anillas
+    E('Fondos En Anillas', ['triceps', 'pectoral'], ['deltFront', 'abdominales'], ['anillas'], { compound: true }),
+    E('Apoyo En Anillas', ['triceps'], ['pectoral', 'deltFront', 'abdominales'], ['anillas'], { unit: 's', dose: { sets: 3, reps: '10–30', rest: 90 } }),
+    E('Muscle-Up En Anillas', ['dorsales', 'triceps'], ['pectoral', 'biceps'], ['anillas'], { compound: true, dose: { sets: 3, reps: '1–3', rest: 150 } }),
+    E('Dominadas En Anillas', ['dorsales'], ['biceps', 'trapecio', 'antebrazos'], ['anillas'], { compound: true }),
+    E('Remo En Anillas', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['anillas'], { compound: true }),
+    E('Flexiones En Anillas', ['pectoral'], ['triceps', 'deltFront', 'abdominales', 'serratos'], ['anillas'], { compound: true }),
+    E('Aperturas En Anillas', ['pectoral'], ['deltFront', 'abdominales'], ['anillas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Curl De Bíceps En Anillas', ['biceps'], [], ['anillas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Extensión De Tríceps En Anillas', ['triceps'], ['abdominales'], ['anillas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Face Pull En Anillas', ['deltRear', 'trapecio'], [], ['anillas'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    // Rueda abdominal
+    E('Rueda Abdominal De Rodillas', ['abdominales'], ['dorsales', 'deltFront'], ['rueda'], { dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Rueda Abdominal De Pie', ['abdominales'], ['dorsales', 'deltFront'], ['rueda'], { dose: { sets: 3, reps: '5–8', rest: 150 } }),
+    // Cajón de salto
+    E('Salto Al Cajón', ['cuadriceps', 'gluteos'], ['gemelos', 'isquios'], ['cajon'], { compound: true, dose: { sets: 3, reps: '6–10', rest: 120 } }),
+    E('Subida Al Cajón', ['cuadriceps', 'gluteos'], ['gemelos'], ['cajon'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Burpees Con Salto Al Cajón', ['cuadriceps', 'gluteos'], ['pectoral', 'triceps', 'gemelos'], ['cajon'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    // Balón medicinal
+    E('Wall Ball', ['cuadriceps', 'deltFront'], ['gluteos', 'triceps'], ['balon'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Slam Con Balón', ['abdominales', 'dorsales'], ['deltFront', 'oblicuos'], ['balon'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Lanzamiento Lateral Con Balón', ['oblicuos'], ['abdominales'], ['balon'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Giros Rusos Con Balón', ['oblicuos'], ['abdominales'], ['balon'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Abdominal Completo Con Balón', ['abdominales'], [], ['balon'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Flexiones Sobre Balón', ['pectoral', 'triceps'], ['deltFront', 'abdominales'], ['balon'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    // Saco de arena
+    E('Sentadilla Con Saco De Arena', ['cuadriceps', 'gluteos'], ['abdominales', 'lumbares'], ['saco'], { compound: true }),
+    E('Zancadas Con Saco De Arena', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['saco'], { compound: true }),
+    E('Clean Con Saco De Arena', ['gluteos', 'trapecio'], ['isquios', 'lumbares', 'biceps'], ['saco'], { compound: true, dose: { sets: 3, reps: '5–8', rest: 150 } }),
+    E('Saco De Arena Al Hombro', ['gluteos', 'lumbares'], ['isquios', 'trapecio', 'biceps'], ['saco'], { compound: true, dose: { sets: 3, reps: '5–8', rest: 150 } }),
+    E('Remo Con Saco De Arena', ['dorsales', 'trapecio'], ['biceps', 'lumbares'], ['saco'], { compound: true }),
+    E('Press Con Saco De Arena', ['deltFront', 'deltLateral'], ['triceps', 'abdominales'], ['saco'], { compound: true }),
+    E('Paseo Con Saco De Arena', ['lumbares'], ['abdominales', 'gluteos', 'biceps'], ['saco'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    // Trineo
+    E('Empuje De Trineo', ['cuadriceps', 'gluteos'], ['gemelos', 'triceps'], ['trineo'], { compound: true, unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Arrastre De Trineo Con Cuerda', ['dorsales', 'biceps'], ['antebrazos', 'isquios', 'lumbares'], ['trineo'], { compound: true, unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Arrastre De Trineo Hacia Atrás', ['cuadriceps'], ['gluteos', 'gemelos'], ['trineo'], { compound: true, unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    // Neumático
+    E('Voltear Neumático', ['gluteos', 'isquios'], ['cuadriceps', 'lumbares', 'trapecio', 'biceps', 'antebrazos', 'deltFront'], ['neumatico'], { compound: true, dose: { sets: 3, reps: '5–8', rest: 150 } }),
+    E('Arrastre De Neumático', ['gluteos', 'cuadriceps'], ['isquios', 'gemelos'], ['neumatico'], { compound: true, unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Mazo Al Neumático', ['oblicuos', 'abdominales'], ['dorsales', 'deltFront', 'antebrazos'], ['neumatico'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    // Cuerdas
+    E('Olas Alternadas Con Cuerdas', ['deltFront'], ['deltLateral', 'antebrazos', 'abdominales'], ['cuerdas'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Olas Dobles Con Cuerdas', ['deltFront'], ['dorsales', 'antebrazos', 'abdominales'], ['cuerdas'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Golpes Con Cuerdas', ['abdominales', 'dorsales'], ['deltFront', 'gluteos'], ['cuerdas'], { unit: 's', dose: { sets: 3, reps: '20–40', rest: 90 } }),
+    E('Subida A La Cuerda', ['dorsales', 'antebrazos'], ['biceps', 'abdominales'], ['trepar'], { compound: true, dose: { sets: 3, reps: '1–3', rest: 150 } }),
+    // Banda elástica: la marca son las repeticiones
+    E('Remo Con Banda', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['banda'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Jalón Con Banda', ['dorsales'], ['biceps', 'trapecio'], ['banda'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Face Pull Con Banda', ['deltRear', 'trapecio'], [], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Separación De Banda', ['deltRear', 'trapecio'], [], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Press De Pecho Con Banda', ['pectoral'], ['triceps', 'deltFront'], ['banda'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Press De Hombros Con Banda', ['deltFront', 'deltLateral'], ['triceps'], ['banda'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Elevación Lateral Con Banda', ['deltLateral'], [], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Curl Con Banda', ['biceps'], ['antebrazos'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Extensión De Tríceps Con Banda', ['triceps'], [], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Sentadilla Con Banda', ['cuadriceps', 'gluteos'], ['aductores'], ['banda'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Peso Muerto Con Banda', ['isquios', 'gluteos'], ['lumbares'], ['banda'], { compound: true, dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Curl Femoral Con Banda', ['isquios'], ['gemelos'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Patada De Glúteo Con Banda', ['gluteos'], ['isquios'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Caminata Lateral Con Banda', ['abductores'], ['gluteos'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
+    E('Press Pallof Con Banda', ['oblicuos'], ['abdominales'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } })
   ];
 
   // ------------------------------------------------------------------
@@ -323,6 +525,7 @@
     { id: 'biceps', name: 'Bíceps', figs: ['biceps'], part: 'armFront', what: 'Une el bíceps con el antebrazo. Recibe la carga en curls, remos y dominadas.' },
     { id: 'triceps', name: 'Tríceps', figs: ['triceps'], part: 'armBack', what: 'Une el tríceps con la punta del codo. Recibe la carga en todos los empujes.' },
     { id: 'gluteo', name: 'Glúteo medio', figs: ['gluteo'], part: 'legBack', what: 'Une la cadera con el fémur por el costado. Evita que la pelvis se caiga cuando te apoyas en un pie.' },
+    { id: 'lumbar', name: 'Espalda baja', figs: ['lumbar'], part: 'back', what: 'Une los músculos que enderezan la espalda con la pelvis. Recibe la carga al levantar algo pesado del suelo, como un neumático, un saco o la barra.' },
     { id: 'psoas', name: 'Psoas', figs: ['psoas'], part: 'legFront', what: 'Une la columna con el fémur por delante. Levanta la rodilla al correr, subir y patear.' },
     { id: 'tibial', name: 'Tibial anterior', figs: ['tibial'], part: 'legFront', what: 'Une la canilla con el pie. Levanta la punta y frena el pie en cada paso.' },
     { id: 'pecho', name: 'Pectoral', figs: ['pecho'], part: 'armFront', what: 'Une el pecho con el brazo. Recibe mucha carga en press banca y aperturas, sobre todo abajo.' },
@@ -500,6 +703,22 @@
       ['Pike Sostenido', ['corporal'], HOLD_BW, 'pike push up hold', 'Cadera arriba, en forma de V invertida. Dobla los codos a la mitad y aguanta.'],
       ['Press Militar Lento Con Barra', ['barra'], SLOW, 'tempo barbell overhead press', 'De pie. Sube la barra en 3 segundos y baja en 3.'],
       ['Press De Hombros Lento Con Mancuernas', ['mancuernas'], SLOW, 'tempo dumbbell overhead press', 'Sube en 3 segundos y baja en 3, sin arquear la espalda.']]],
+    // La espalda baja ya estaba en la figura, pero no se podía entrenar
+    [['lumbar'], ['lumbares', 'gluteos'], 'Boca abajo, con la cadera en el borde del banco y los pies sujetos. Deja el tronco recto en el aire y aguanta.', [
+      ['Espalda Recta Sostenida En Banco', ['banco'], HOLD_BW, 'biering sorensen back extension hold'],
+      ['Extensión Lumbar Sostenida En Máquina', ['maquinas'], HOLD, 'isometric machine back extension hold', 'Sentado en la máquina. Lleva el tronco atrás hasta quedar derecho y aguanta.'],
+      ['Barra Sostenida Bajo La Rodilla', ['barra'], HOLD, 'isometric deadlift hold below knee', 'Levanta la barra hasta justo bajo las rodillas, con la espalda recta, y aguanta.'],
+      ['Saco De Arena Abrazado', ['saco'], HOLD, 'sandbag bear hug hold', 'De pie, abraza el saco contra el pecho con la espalda recta y aguanta.'],
+      ['Superman Sostenido', ['corporal'], HOLD_BW, 'superman hold', 'Boca abajo, con los brazos adelante. Levanta el pecho y las piernas y aguanta.'],
+      ['Buenos Días Lentos Con Barra', ['barra'], SLOW, 'tempo barbell good morning', 'Barra en la espalda y rodillas un poco dobladas. Inclínate en 3 segundos y vuelve en 3.']]],
+    // En máquina: la extensión de cuádriceps sostenida es la prueba clásica para el tendón de la rodilla
+    [['rodilla'], ['cuadriceps'], 'Rodillas a 60 grados, a medio camino. Empuja y quédate ahí.', [
+      ['Extensión De Cuádriceps Sostenida En Máquina', ['maquinas'], HOLD, 'isometric leg extension hold'],
+      ['Prensa Lenta En Máquina', ['maquinas'], SLOW, 'tempo leg press', 'Baja en 3 segundos y sube en 3, sin despegar la cadera del asiento.']]],
+    [['isquios'], ['isquios'], 'Dobla las rodillas a la mitad y quédate ahí.', [
+      ['Curl Femoral Sostenido En Máquina', ['maquinas'], HOLD, 'isometric machine leg curl hold']]],
+    [['aquiles'], ['gemelos'], 'Rodillas estiradas. Sube los talones a media altura y quédate ahí.', [
+      ['Talones Arriba En Máquina', ['maquinas'], HOLD, 'isometric machine calf raise hold']]],
     // Con banda, para quien la tiene
     [['rodilla'], ['cuadriceps'], '', [
       ['Sentadilla Española Sostenida', ['banda'], HOLD, 'spanish squat isometric hold', 'Banda gruesa amarrada a algo firme y detrás de las rodillas. Siéntate hacia atrás con la canilla vertical y aguanta.']]],
@@ -538,6 +757,7 @@
     'Talón Arriba A Una Pierna': ['tibialPost'], 'Talón Lento A Una Pierna': ['tibialPost'], 'Equilibrio En Un Pie': ['tibialPost'], 'Talones Arriba Apretando Una Pelota': ['aquiles'],
     'Rodillas Arriba Sostenidas Colgado': ['codoDentro'], 'Plancha Lateral Sostenida Con Pierna Arriba': ['aductor']
   };
+  ['Peso Muerto Rumano Sostenido Con Barra', 'Peso Muerto Rumano Lento Con Barra'].forEach((n) => { ALSO[n] = ['lumbar']; });
   TENDON_EXERCISES.forEach((e) => { if (ALSO[e.name]) e.tendons = e.tendons.concat(ALSO[e.name]); });
   // Sin peso no se puede cargar más: al llegar al tope se pasa a la versión que sigue
   const HARDER = {
@@ -628,9 +848,10 @@
     { name: 'Codo y brazo', ids: ['biceps', 'triceps', 'codoFuera', 'codoDentro'], sets: [4, 3, 2, 2], slots: [
       versions('Curl Sostenido Con Barra'), versions('Extensión De Tríceps Lenta En Polea'),
       versions('Muñeca Arriba Con Mancuerna'), versions('Agarre Sostenido Con Mancuerna')] },
-    { name: 'Cadera', ids: ['gluteo', 'psoas', 'aductor'], sets: [3, 3, 2, 1], slots: [
+    { name: 'Cadera y espalda baja', ids: ['gluteo', 'psoas', 'aductor', 'lumbar'], sets: [4, 3, 2, 1], slots: [
       ['Pierna Arriba De Lado'], versions('Copenhagen Sostenida').slice(0, 2),
-      ['Rodilla Arriba Con Pesa Rusa', 'Rodilla Arriba En Polea', 'Rodilla Arriba De Pie']] },
+      ['Rodilla Arriba Con Pesa Rusa', 'Rodilla Arriba En Polea', 'Rodilla Arriba De Pie'],
+      ['Espalda Recta Sostenida En Banco', 'Superman Sostenido']] },
     { name: 'Rodilla', ids: ['rodilla', 'isquios'], sets: [3, 3, 2, 2], slots: [
       versions('Pared Sostenida Con Mancuernas'), versions('Puente Largo Con Barra'), versions('Sentadilla Lenta Con Barra')] },
     { name: 'Tobillo y pie', ids: ['aquiles', 'planta', 'peroneos', 'tibialPost', 'tibial'], sets: [5, 4, 2, 1], slots: [
@@ -937,10 +1158,56 @@
     'Abducción De Cadera En Polea': 'cable hip abduction', 'Aducción De Cadera En Polea': 'cable hip adduction', 'Curl Femoral En Polea': 'cable standing leg curl',
     'Flexión Escapular': 'scapular push up', 'Plancha Escapular': 'scapular plank', 'Press Escapular Con Mancuernas': 'dumbbell serratus press',
     'Press Escapular En Polea': 'cable serratus press', 'Abducción De Cadera Acostado': 'side lying hip abduction', 'Almeja': 'clamshell exercise',
-    'Abducción De Cadera Con Mancuerna': 'dumbbell side lying hip abduction', 'Plancha Lateral Con Pierna Arriba': 'side plank leg raise', 'Plancha Copenhagen': 'copenhagen plank'
+    'Abducción De Cadera Con Mancuerna': 'dumbbell side lying hip abduction', 'Plancha Lateral Con Pierna Arriba': 'side plank leg raise', 'Plancha Copenhagen': 'copenhagen plank',
+    'Prensa De Piernas': 'machine leg press', 'Prensa De Piernas A Una Pierna': 'machine single leg press', 'Sentadilla Hack En Máquina': 'machine hack squat', 'Sentadilla Péndulo En Máquina': 'pendulum squat machine',
+    'Sentadilla Con Cinturón En Máquina': 'belt squat machine', 'Extensión De Cuádriceps En Máquina': 'machine leg extension', 'Extensión De Cuádriceps A Una Pierna En Máquina': 'machine single leg extension', 'Curl Femoral Sentado En Máquina': 'machine seated leg curl',
+    'Curl Femoral Acostado En Máquina': 'machine lying leg curl', 'Curl Femoral De Pie En Máquina': 'machine standing leg curl', 'Aducción De Cadera En Máquina': 'machine hip adduction', 'Abducción De Cadera En Máquina': 'machine hip abduction',
+    'Patada De Glúteo En Máquina': 'machine glute kickback', 'Hip Thrust En Máquina': 'machine hip thrust', 'Elevación De Gemelos En Máquina': 'machine standing calf raise', 'Elevación De Gemelos Sentado En Máquina': 'machine seated calf raise',
+    'Elevación De Gemelos En Prensa': 'leg press calf raise', 'Press De Pecho En Máquina': 'machine chest press', 'Press Inclinado En Máquina': 'machine incline chest press', 'Aperturas En Máquina': 'machine pec fly',
+    'Press De Hombros En Máquina': 'machine overhead press', 'Elevación Lateral En Máquina': 'machine lateral raise', 'Pájaros En Máquina': 'machine reverse fly', 'Remo En Máquina': 'machine seated row',
+    'Remo Alto En Máquina': 'machine high row', 'Remo En T Con Pecho Apoyado': 'chest supported t bar row', 'Jalón En Máquina': 'machine lat pulldown plate loaded', 'Pullover En Máquina': 'machine pullover',
+    'Encogimientos En Máquina': 'machine shrug', 'Curl De Bíceps En Máquina': 'machine bicep curl', 'Curl Predicador En Máquina': 'machine preacher curl', 'Extensión De Tríceps En Máquina': 'machine tricep extension',
+    'Fondos En Máquina': 'machine seated dip', 'Crunch En Máquina': 'machine crunch', 'Rotación De Tronco En Máquina': 'machine torso rotation', 'Extensión Lumbar En Máquina': 'machine back extension',
+    'Sentadilla En Smith': 'smith machine squat', 'Sentadilla Búlgara En Smith': 'smith machine bulgarian split squat', 'Zancada Inversa En Smith': 'smith machine reverse lunge', 'Peso Muerto Rumano En Smith': 'smith machine romanian deadlift',
+    'Hip Thrust En Smith': 'smith machine hip thrust', 'Elevación De Gemelos En Smith': 'smith machine calf raise', 'Press Banca En Smith': 'smith machine bench press', 'Press Inclinado En Smith': 'smith machine incline bench press',
+    'Press Cerrado En Smith': 'smith machine close grip bench press', 'Press De Hombros En Smith': 'smith machine overhead press', 'Remo En Smith': 'smith machine bent over row', 'Encogimientos En Smith': 'smith machine shrug',
+    'Curl Con Barra Z': 'ez bar curl', 'Curl Predicador Con Barra Z': 'ez bar preacher curl', 'Curl Inverso Con Barra Z': 'ez bar reverse curl', 'Press Francés Con Barra Z': 'ez bar skullcrusher',
+    'Extensión De Tríceps Sobre La Cabeza Con Barra Z': 'ez bar overhead tricep extension', 'Remo Al Mentón Con Barra Z': 'ez bar upright row', 'Peso Muerto Con Barra Hexagonal': 'trap bar deadlift', 'Encogimientos Con Barra Hexagonal': 'trap bar shrug',
+    'Paseo Del Granjero Con Barra Hexagonal': 'trap bar farmers carry', 'Power Clean': 'barbell power clean', 'Clean Con Barra': 'barbell clean', 'Hang Clean': 'barbell hang clean',
+    'Clean And Jerk': 'clean and jerk', 'Push Jerk': 'barbell push jerk', 'Snatch Con Barra': 'barbell snatch', 'Power Snatch': 'barbell power snatch',
+    'Sentadilla Overhead': 'barbell overhead squat', 'Thruster Con Barra': 'barbell thruster', 'Sentadilla Zercher': 'barbell zercher squat', 'Sentadilla Al Cajón Con Barra': 'barbell box squat',
+    'Press Banca Declinado': 'barbell decline bench press', 'Remo En T Con Barra': 'landmine t bar row', 'Press Landmine': 'landmine press', 'Sentadilla Landmine': 'landmine squat',
+    'Rotación Landmine': 'landmine rotation', 'Press Declinado Con Mancuernas': 'dumbbell decline bench press', 'Clean Con Mancuernas': 'dumbbell clean', 'Snatch Con Mancuerna': 'dumbbell snatch',
+    'Clean Y Press Con Mancuernas': 'dumbbell clean and press', 'Devil Press': 'devil press', 'Subida Al Cajón Con Mancuernas': 'dumbbell box step up', 'Flexiones De Pino': 'handstand push up',
+    'Flexiones Pike En Cajón': 'elevated pike push up', 'Pino Contra La Pared': 'wall handstand hold', 'Subida A La Pared': 'wall walk', 'Flexiones Pseudo Plancha': 'pseudo planche push up',
+    'Flexiones A Un Brazo': 'one arm push up', 'Flexiones Con Palmada': 'clap push up', 'Flexiones Hindú': 'hindu push up', 'L-Sit': 'l sit',
+    'Dragon Flag': 'dragon flag', 'Abdominal Mariposa': 'butterfly sit up', 'Caminata Del Oso': 'bear crawl', 'Burpees': 'burpee',
+    'Burpees Con Salto Largo': 'burpee broad jump', 'Zancada Con Salto': 'jumping lunge', 'Sentadilla Sissy': 'sissy squat', 'Sentadilla Camarón': 'shrimp squat',
+    'Nórdico Inverso': 'reverse nordic curl', 'Patada De Burro': 'donkey kick', 'Hidrante': 'fire hydrant exercise', 'Muscle-Up': 'bar muscle up',
+    'Pies A La Barra': 'toes to bar', 'Limpiaparabrisas Colgado': 'hanging windshield wipers', 'Dominadas Abiertas': 'wide grip pull up', 'Dominadas Arquero': 'archer pull up',
+    'Dominadas Comando': 'commando pull up', 'Dominadas Con Toalla': 'towel pull up', 'Dominadas Escapulares': 'scapular pull up', 'Dominadas Asistidas Con Banda': 'band assisted pull up',
+    'Front Lever Agrupado': 'tuck front lever', 'Fondos En Paralelas': 'parallel bar dips', 'Flexiones En Paralelas': 'parallette push up', 'L-Sit En Paralelas': 'parallel bar l sit',
+    'Rodillas Al Pecho En Paralelas': 'captains chair knee raise', 'Elevación De Piernas En Paralelas': 'captains chair leg raise', 'Fondos En Anillas': 'ring dips', 'Apoyo En Anillas': 'ring support hold',
+    'Muscle-Up En Anillas': 'ring muscle up', 'Dominadas En Anillas': 'ring pull up', 'Remo En Anillas': 'ring row', 'Flexiones En Anillas': 'ring push up',
+    'Aperturas En Anillas': 'ring fly', 'Curl De Bíceps En Anillas': 'ring bicep curl', 'Extensión De Tríceps En Anillas': 'ring tricep extension', 'Face Pull En Anillas': 'ring face pull',
+    'Rueda Abdominal De Rodillas': 'ab wheel rollout kneeling', 'Rueda Abdominal De Pie': 'standing ab wheel rollout', 'Salto Al Cajón': 'box jump', 'Subida Al Cajón': 'box step up',
+    'Burpees Con Salto Al Cajón': 'burpee box jump over', 'Wall Ball': 'wall ball', 'Slam Con Balón': 'medicine ball slam', 'Lanzamiento Lateral Con Balón': 'medicine ball rotational throw',
+    'Giros Rusos Con Balón': 'medicine ball russian twist', 'Abdominal Completo Con Balón': 'medicine ball sit up', 'Flexiones Sobre Balón': 'medicine ball push up', 'Sentadilla Con Saco De Arena': 'sandbag squat',
+    'Zancadas Con Saco De Arena': 'sandbag lunge', 'Clean Con Saco De Arena': 'sandbag clean', 'Saco De Arena Al Hombro': 'sandbag over shoulder', 'Remo Con Saco De Arena': 'sandbag row',
+    'Press Con Saco De Arena': 'sandbag overhead press', 'Paseo Con Saco De Arena': 'sandbag carry', 'Empuje De Trineo': 'sled push', 'Arrastre De Trineo Con Cuerda': 'sled pull rope',
+    'Arrastre De Trineo Hacia Atrás': 'backward sled drag', 'Voltear Neumático': 'tire flip', 'Arrastre De Neumático': 'tire drag', 'Mazo Al Neumático': 'sledgehammer tire slam',
+    'Olas Alternadas Con Cuerdas': 'battle rope alternating waves', 'Olas Dobles Con Cuerdas': 'battle rope double waves', 'Golpes Con Cuerdas': 'battle rope slams', 'Subida A La Cuerda': 'rope climb',
+    'Remo Con Banda': 'resistance band row', 'Jalón Con Banda': 'resistance band lat pulldown', 'Face Pull Con Banda': 'resistance band face pull', 'Separación De Banda': 'resistance band pull apart',
+    'Press De Pecho Con Banda': 'resistance band chest press', 'Press De Hombros Con Banda': 'resistance band overhead press', 'Elevación Lateral Con Banda': 'resistance band lateral raise', 'Curl Con Banda': 'resistance band bicep curl',
+    'Extensión De Tríceps Con Banda': 'resistance band tricep pushdown', 'Sentadilla Con Banda': 'resistance band squat', 'Peso Muerto Con Banda': 'resistance band deadlift', 'Curl Femoral Con Banda': 'resistance band leg curl',
+    'Patada De Glúteo Con Banda': 'resistance band glute kickback', 'Caminata Lateral Con Banda': 'resistance band lateral walk', 'Press Pallof Con Banda': 'resistance band pallof press'
   };
 
+  // Donde los kilos son solo lo que te cuelgas. En la banda no hay kilos: cuentan las repeticiones
+  const BODYWEIGHT = ['corporal', 'dominadas', 'paralelas', 'anillas', 'rueda', 'cajon', 'cuerdas', 'trepar', 'banda'];
+
   global.WTCatalog = {
+    BODYWEIGHT,
     ENGLISH,
     VIDEOS,
     GROUPS,

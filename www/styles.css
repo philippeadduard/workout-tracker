@@ -3681,3 +3681,8 @@ body.session-away { --nav-h: calc(var(--tabs-h) + 54px); }
 .ai-left u { width: 9px; height: 12px; background: var(--surface-3); transform: skewX(-14deg); }
 .ai-left u.on { background: var(--zone); }
 #sheetPlate .ai-left { margin: 12px 0 0; }
+
+/* El equipo, por grupos */
+.chip-grid .eq-h { flex-basis: 100%; margin: 6px 0 -2px; color: var(--muted); font-size: .92rem; font-weight: 700; }
+.chip-grid .eq-h:first-child { margin-top: 0; }
+.wl-eqs + .wl-eqh { margin-top: 14px; }

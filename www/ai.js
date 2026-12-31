@@ -272,15 +272,18 @@ function coachContext() {
   const trends = [...days.keys()].map((n) => [n, trend(n)]);
   const which = (word) => trends.filter(([, t]) => t.endsWith(word)).map(([n]) => n).join(', ') || 'ninguno';
   const muscles = (e) => e.primary.map((id) => CAT().muscle(id)?.name).filter(Boolean).join('/');
+  // Juntos por músculo: con 400 ejercicios, repetirlo en cada uno pesaba casi el doble
+  const available = new Map();
+  CAT().EXERCISES.filter(coachFits).forEach((e) => available.set(muscles(e), (available.get(muscles(e)) || []).concat(e.name)));
   return [
     `Hoy: ${todayISO()}. Meta: ${weekGoal} entrenos por semana.`,
     'RUTINAS (id | nombre, y sus ejercicios con series x reps y descanso en segundos):',
     ...routines.map((r) => `${r.id} | ${r.name}: ${r.items.map((it) => `${it.name} ${it.sets}x${it.reps} ${it.rest || DEFAULT_REST}s`).join('; ')}`),
     'HISTORIAL (ejercicio: fecha kg x reps de cada serie, hasta 6 días recientes):',
     ...[...days].map(([name, by]) => `${name} (${trend(name)}): ${[...by].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 6).map(([d, s]) => `${d.slice(5)} ${s.join(' ')}`).join(', ')}`),
-    'EJERCICIOS DISPONIBLES (nombre: músculos):',
-    ...CAT().EXERCISES.filter(coachFits).map((e) => `${e.name}: ${muscles(e)}`),
-    ...customExercises.map((e) => `${e.name}: creado por la persona`),
+    'EJERCICIOS DISPONIBLES (músculos: ejercicios):',
+    ...[...available].map(([m, names]) => `${m}: ${names.join('; ')}`),
+    ...(customExercises.length ? [`Creados por la persona: ${customExercises.map((e) => e.name).join('; ')}`] : []),
     'REEMPLAZOS QUE SIRVEN (id: ejercicio → opciones):',
     ...routines.map((r) => `${r.id}: ${r.items.map((it) => `${it.name} → ${swaps(r, it.name).join(' / ') || 'ninguno'}`).join('; ')}`),
     'LO MÁS IMPORTANTE:',

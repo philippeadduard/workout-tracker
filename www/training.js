@@ -8,7 +8,9 @@
  * app.js llama a initTraining() al iniciar.
  */
 
-const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas', 'pesarusa', 'banda'];
+// Con lo que parte quien no ha elegido. Lo demás (máquinas, calistenia, CrossFit) solo entra si lo marcas
+const FIRST_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas', 'pesarusa', 'banda'];
+const ALL_EQUIPMENT = FIRST_EQUIPMENT.concat(window.WTCatalog.EQUIPMENT.map((e) => e.id).filter((id) => !FIRST_EQUIPMENT.includes(id)));
 const DEFAULT_REST = 90;
 const REST_BETWEEN = 180;     // entre un ejercicio y otro
 const WARM_REST = 60;         // después de calentar
@@ -382,7 +384,8 @@ function renderEquipmentChips() {
   const wrap = document.getElementById('equipmentChips');
   if (!wrap) return;
   wrap.innerHTML = '';
-  CAT().EQUIPMENT.forEach((e) => {
+  CAT().EQUIPMENT.forEach((e, i, all) => {
+    if (e.group !== all[i - 1]?.group) wrap.insertAdjacentHTML('beforeend', `<p class="eq-h">${e.group}</p>`);
     const on = settings.equipment.includes(e.id);
     const b = document.createElement('button');
     b.type = 'button';
@@ -1222,28 +1225,28 @@ function chooseSplit(s) {
 // ejercicios en orden. En cada uno se usa el primero que calce con tu equipo.
 const SPLIT_PARTS = [
   ['Pecho', [4, 3, 2, 1], [
-    'Press Banca|Press Banca Con Mancuernas|Press En El Suelo Con Mancuernas|Press En El Suelo Con Pesa Rusa|Press De Pecho En Polea|Flexiones TRX|Flexiones',
-    'Press Inclinado Con Mancuernas|Press Banca Inclinado|Cruce De Polea Baja A Alta|Press De Pecho TRX|Flexiones Abiertas',
-    'Aperturas Con Mancuernas|Cruce De Poleas|Aperturas TRX|Flexiones Arquero', 'Flexiones']],
+    'Press Banca|Press Banca Con Mancuernas|Press En El Suelo Con Mancuernas|Press En El Suelo Con Pesa Rusa|Press De Pecho En Polea|Press De Pecho En Máquina|Flexiones TRX|Flexiones',
+    'Press Inclinado Con Mancuernas|Press Banca Inclinado|Cruce De Polea Baja A Alta|Press Inclinado En Máquina|Press De Pecho TRX|Flexiones Abiertas',
+    'Aperturas Con Mancuernas|Cruce De Poleas|Aperturas En Máquina|Aperturas TRX|Flexiones Arquero', 'Flexiones']],
   ['Espalda', [4, 3, 2, 1], [
-    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo Con Pesa Rusa|Remo TRX|Dominadas|Superman',
-    'Remo Con Mancuerna|Jalón Al Pecho|Remo A Un Brazo TRX|Dominadas Neutras|Bird Dog',
+    'Remo Con Barra|Remo Con Mancuerna|Remo Inclinado Con Mancuernas|Remo Sentado En Polea|Remo Con Pesa Rusa|Remo En Máquina|Remo TRX|Dominadas|Superman',
+    'Remo Con Mancuerna|Jalón Al Pecho|Jalón En Máquina|Remo A Un Brazo TRX|Dominadas Neutras|Bird Dog',
     'Pullover Con Mancuerna|Pullover En Polea|Pullover TRX|Dominadas Supinas', 'Encogimientos Con Mancuernas|Face Pull En Polea|Face Pull TRX']],
   ['Hombros', [4, 3, 2, 1], [
-    'Press Militar|Press De Hombros Con Mancuernas|Press De Hombros Con Pesa Rusa|Flexiones Pike',
-    'Elevaciones Laterales|Elevación Lateral En Polea|Halo Con Pesa Rusa|Remo Al Mentón',
-    'Pájaros Con Mancuernas|Pájaros En Polea|Face Pull TRX', 'Press De Hombros Con Mancuernas']],
+    'Press Militar|Press De Hombros Con Mancuernas|Press De Hombros Con Pesa Rusa|Press De Hombros En Máquina|Flexiones Pike',
+    'Elevaciones Laterales|Elevación Lateral En Polea|Elevación Lateral En Máquina|Halo Con Pesa Rusa|Remo Al Mentón',
+    'Pájaros Con Mancuernas|Pájaros En Polea|Pájaros En Máquina|Face Pull TRX', 'Press De Hombros Con Mancuernas']],
   ['Bíceps', [3, 2, 2, 1], [
-    'Curl Con Barra|Curl Con Mancuernas|Curl En Polea|Curl Con Pesa Rusa|Curl De Bíceps TRX|Dominadas Supinas',
+    'Curl Con Barra|Curl Con Mancuernas|Curl En Polea|Curl Con Pesa Rusa|Curl De Bíceps En Máquina|Curl De Bíceps TRX|Dominadas Supinas',
     'Curl Martillo|Curl Martillo Con Cuerda', 'Curl Inclinado Con Mancuernas|Curl Bayesian En Polea']],
   ['Tríceps', [3, 2, 2, 1], [
     'Extensión De Tríceps Sobre La Cabeza|Extensión De Tríceps Sobre La Cabeza En Polea|Extensión De Tríceps TRX|Extensión De Tríceps Con Pesa Rusa|Press Francés|Flexiones Diamante',
-    'Press Cerrado|Extensión De Tríceps Con Cuerda|Fondos En Banco|Patada De Tríceps', 'Press Francés|Extensión De Tríceps En Polea']],
+    'Press Cerrado|Extensión De Tríceps Con Cuerda|Fondos En Banco|Patada De Tríceps', 'Press Francés|Extensión De Tríceps En Polea|Extensión De Tríceps En Máquina']],
   ['Piernas', [5, 4, 3, 2], [
-    'Sentadilla Con Barra|Sentadilla Goblet|Sentadilla Goblet Con Pesa Rusa|Sentadilla TRX|Sentadilla Libre',
+    'Sentadilla Con Barra|Sentadilla Goblet|Sentadilla Goblet Con Pesa Rusa|Prensa De Piernas|Sentadilla TRX|Sentadilla Libre',
     'Peso Muerto Rumano|Peso Muerto Rumano Con Mancuernas|Pull Through En Polea|Peso Muerto Con Pesa Rusa|Peso Muerto A Una Pierna TRX|Curl Nórdico',
     'Sentadilla Búlgara|Zancadas Con Mancuernas|Zancadas Con Barra|Zancada Inversa Con Pesa Rusa|Zancadas Sin Peso', 'Elevación De Gemelos Con Barra|Elevación De Gemelos|Elevación De Gemelos TRX|Elevación De Gemelos Con Pesa Rusa|Elevación De Gemelos Sin Peso',
-    'Curl Femoral TRX|Curl Femoral En Polea']],
+    'Curl Femoral TRX|Curl Femoral En Polea|Curl Femoral Sentado En Máquina']],
   ['Abdominales', [3, 2, 1, 1], ['Rodillas Al Pecho TRX|Crunch En Polea|Crunch Inverso', 'Crunch|Crunch Con Mancuerna', 'Plancha']]
 ];
 const MAX_SPLIT_DAYS = 7;
@@ -1779,8 +1782,8 @@ const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">$
 /** Con el propio cuerpo: los kilos son solo el lastre. */
 const isBodyweightExercise = (name) => {
   const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
-  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea'].includes(x));
-  return eq.length === 1 && (eq[0] === 'corporal' || eq[0] === 'dominadas');
+  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea', 'maquinas', 'saco'].includes(x));
+  return eq.length > 0 && eq.every((x) => CAT().BODYWEIGHT.includes(x));
 };
 
 function isDumbbellExercise(name) {
@@ -2779,19 +2782,23 @@ const EQUIPMENT_SECTIONS = [
   { id: 'barra', name: 'Con barra' },
   { id: 'mancuernas', name: 'Con mancuernas' },
   { id: 'pesarusa', name: 'Con pesa rusa' },
+  { id: 'maquinas', name: 'En máquina' },
   { id: 'polea', name: 'Con polea' },
   { id: 'trx', name: 'Con TRX' },
   { id: 'banda', name: 'Con banda elástica' },
+  { id: 'funcional', name: 'CrossFit y Hyrox' },
   { id: 'corporal', name: 'Peso corporal y banco' }
 ];
 
 function equipmentSection(eq) {
-  if (eq.includes('barra')) return 'barra';
+  if (['barra', 'barraz', 'hexagonal'].some((x) => eq.includes(x))) return 'barra';
   if (eq.includes('mancuernas')) return 'mancuernas';
   if (eq.includes('pesarusa')) return 'pesarusa';
+  if (eq.includes('maquinas') || eq.includes('smith')) return 'maquinas';
   if (eq.includes('polea')) return 'polea';
   if (eq.includes('trx')) return 'trx';
   if (eq.includes('banda')) return 'banda';
+  if (eq.some((x) => CAT().EQUIPMENT.find((e) => e.id === x)?.group === 'CrossFit y Hyrox')) return 'funcional';
   return 'corporal';
 }
 
@@ -3077,7 +3084,7 @@ function createSessionFromMusclePick() {
 function initTraining(initSettings) {
   exerciseMeta = readExerciseMeta(initSettings.exercise_meta);
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
-  settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : ALL_EQUIPMENT.slice();
+  settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : FIRST_EQUIPMENT.slice();
   // v3.1: la polea llega activada una vez; si después la apagas en Mi equipo, se respeta
   if (!(initSettings.equipment_version >= 2)) {
     if (!settings.equipment.includes('polea')) settings.equipment = settings.equipment.concat('polea');
