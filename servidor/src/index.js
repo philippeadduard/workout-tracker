@@ -100,7 +100,7 @@ export default {
 
     const day = quotaDay();
     const limits = [
-      [`p:${await fingerprint(body.id)}`, Number(env.POR_PERSONA) || 20, 'persona'],
+      [`p:${await fingerprint(body.id)}`, Number(env.POR_PERSONA) || 10, 'persona'],
       [`c:${await fingerprint(`${day} ${req.headers.get('cf-connecting-ip') || ''}`)}`, Number(env.POR_CONEXION) || 100, 'persona'],
       ['todos', Number(env.ENTRE_TODOS) || 950, 'todos']
     ];
