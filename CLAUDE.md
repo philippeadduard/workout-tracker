@@ -39,7 +39,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fitia.js` | captura de Fitia → calorías y macros del día (`parseFitia`). Apagado de fábrica, para él mientras se cambia. Queda como un registro con `meal: 'fitia'`, uno por día |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
-| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías |
+| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías. En Perfil es "Conectar salud" (v3.15.2, lo pidió así): solo nombre e interruptor por conexión, sin datos ni "Conectado"; una línea debajo solo si algo falla |
 | `scripts/BodyBridge.java` | músculo, grasa y peso desde la app acompañante privada (`philippeadduard/workout-samsung`), solo en su teléfono. Aquí nunca va nada del kit de Samsung: este repositorio y su APK son públicos |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
@@ -59,7 +59,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 ## Pendientes (él pidió anotarlos: mencionárselos al empezar un chat nuevo)
 
 - **Suplementos:** faltan marcas en `productos.js` (MuscleTech, Mutant, Nutrex; Optimum Nutrition tiene solo uno). Idea: sacarlas de la misma base de Open Food Facts, que guarda productos de todo el mundo, filtrando solo esas marcas. Aplazado por él el 31/12/2026.
-- **Músculo automático para todos:** hoy solo lo tiene él, con la app acompañante. Para repartirlo, Samsung tiene que aprobar la app.
+- **Trámite con Samsung (músculo automático para todos):** hoy solo lo tiene él, con la app acompañante, que sigue privada y usa el modo desarrollador de Samsung Health. Para repartirla hay que enviar la solicitud de socio (Partnership Request, en https://developer.samsung.com/health/data/process.html) con el nombre del paquete y la firma SHA-256, y esperar la aprobación. Antes hace falta una firma fija: hoy cada compilación de `workout-samsung` lleva una distinta. Los pasos no dependen de esto: llegan por Health Connect.
 - **Play Store:** falta la política de privacidad (en una web pública y dentro de la app), justificar los datos de salud, una versión sin el actualizador ni la conexión con la acompañante, y la prueba con 12 personas por 14 días si la cuenta es personal y nueva.
 - **Repartir el APK:** Google está sumando un registro de desarrolladores para apps fuera de Play. Falta ver desde cuándo aplica en Chile.
 - **Más equipo, después de la bienvenida (3.15):** máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026.

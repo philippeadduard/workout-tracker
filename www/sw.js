@@ -5,7 +5,7 @@
  * internet. Cada versión se descarga entera antes de reemplazar a la anterior, así nunca se
  * mezclan archivos de dos versiones. Los datos del usuario no pasan por aquí (están en IndexedDB).
  */
-const VERSION = '3.15.1';
+const VERSION = '3.15.2';
 const CACHE = `wt-${VERSION}`;
 const READER = 'lector-1';       // lector de etiquetas (36 MB): se guarda la primera vez que se usa y no se baja en cada versión
 const FILES = [
