@@ -14,8 +14,9 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 
 ## Novedades de la v3.14.0
 
-- **Ver cómo se hace:** en cada ejercicio de la sesión, un botón abre en YouTube su video corto de MuscleWiki (95 ejercicios lo tienen directo); si no hay, lo busca.
+- **Ver cómo se hace:** en cada ejercicio de la sesión, un botón abre en YouTube su video corto de MuscleWiki (97 ejercicios lo tienen directo); si no hay, lo busca.
 - **7 ejercicios de antebrazo:** extensión, giro y curl de muñeca, curl inverso con mancuernas y colgarse con toalla.
+- **6 ejercicios más:** rotación externa de hombro (mancuerna y polea), curl predicador, sentadilla búlgara con barra y abdominal completo (sin peso y con mancuerna).
 - **Entrenar se ve igual con cualquier split:** misma figura, misma franja y el botón de ejercicios en el mismo lugar.
 
 ## Novedades de la v3.13.0

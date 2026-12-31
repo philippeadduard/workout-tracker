@@ -506,6 +506,8 @@
    * son de un solo lado. En los de aguantar, lo que se compara son segundos. Son aproximados y la app lo dice.
    */
   const LIKE = {
+    'Sentadilla Búlgara Con Barra': ['bbLunge', 1], 'Abdominal Completo': ['crunch', 1.3], 'Abdominal Completo Con Mancuerna': ['crunch', 1.3], 'Curl Predicador Con Mancuerna': ['dbCurl', 1.1],
+    'Rotación Externa Con Mancuerna': ['reverseFly', 1.6], 'Rotación Externa En Polea': ['cableLat', 1.2],
     'Puente De Glúteos Con Barra': ['hipThrust', 0.9], 'Zancada Inversa Con Barra': ['bbLunge', 1], 'Curl Inverso Con Barra': ['curl', 1], 'Rueda Abdominal Con Barra': ['crunch', 1],
     'Step-Up Al Banco': ['dbLunge', 1], 'Remo Renegado': ['dbRow', 1], 'Pájaros En Banco Inclinado': ['reverseFly', 1], 'Curl Zottman': ['dbCurl', 1], 'Curl Araña Con Mancuernas': ['dbCurl', 1],
     'Extensión De Muñeca Con Barra': ['wristCurl', 2], 'Extensión De Muñeca Con Mancuernas': ['wristCurl', 4], 'Curl De Muñeca Tras La Espalda': ['wristCurl', 1], 'Giro De Muñeca Con Mancuerna': ['wristCurl', 6],
