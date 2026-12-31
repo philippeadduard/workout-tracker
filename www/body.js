@@ -185,6 +185,16 @@ function muscleRank(muscleId, ctx = rankContext(), best = bestByLift()) {
   return { status: 'ok', ...top, tier, tierIndex: idx, next, progress, liftName: STD().LIFTS[top.liftId].name };
 }
 
+/** Rango de un solo ejercicio, o null si no tiene tabla o falta tu perfil. */
+function exerciseRank(name, ctx = rankContext(), best = bestByLift()) {
+  if (!ctx) return null;
+  const heavy = records.find((r) => r.ejercicio === name && r.peso > 0);
+  const id = STD().liftForSet(name, heavy ? heavy.peso : 0, foldText)?.id;
+  const b = id && best.get(id);
+  const score = b ? STD().score(id, b.e1rm, ctx.bw, ctx.sex, ctx.age) : null;
+  return score === null ? null : { score, tier: STD().tierFor(score) };
+}
+
 /**
  * Emblema del rango (rangos/<id>.svg), centrado en su hexágono: las alas se salen de la caja a propósito.
  * Sin rango va el marco vacío, y los niveles de series por semana siguen con la gema.
@@ -443,6 +453,19 @@ function openMuscleEntry() {
   setTimeout(() => document.getElementById(latestWith('grasa') ? 'bodyMusculo' : 'bodyGrasa').focus(), 320);
 }
 
+/** Cuándo y con cuánto empezaste la meta. Las metas viejas no guardaban la fecha: parten en tu peso más lejano a ella. */
+function goalStart() {
+  const list = bodyLog.filter((e) => Number.isFinite(e.peso)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  if (!foodGoal || !list.length) return null;
+  if (foodGoal.since) {
+    const e = list.filter((x) => x.fecha <= foodGoal.since).pop() || list[0];
+    return { fecha: foodGoal.since, kg: e.peso };
+  }
+  const down = foodGoal.target < list.at(-1).peso;
+  const e = list.reduce((m, x) => ((down ? x.peso >= m.peso : x.peso <= m.peso) ? x : m));
+  return { fecha: e.fecha, kg: e.peso };
+}
+
 /** Hacia dónde va tu peso según la meta guardada. */
 function renderBodyGoal() {
   const el = document.getElementById('bodyGoal');
@@ -457,7 +480,24 @@ function renderBodyGoal() {
     ? `A este ritmo llegas hacia el <b>${weeksAheadText(p.weeks)}</b>, en ${p.weeks < 1.5 ? 'una semana' : `unas ${Math.round(p.weeks)} semanas`}.`
     : p.stuck ? `Con ${fmtInt(currentGoal().kcal)} kcal te estabilizas cerca de los <b>${formatKg(round1(p.kg))} kg</b>.` : 'A este ritmo tomaría más de 3 años.';
   el.innerHTML = `<section class="pb">${blockHead('Tu meta', `<b>${formatKg(p.target)}</b> kg`)}
-    <p class="bg-text">${text}</p>${projectionSvg(p)}<button type="button" class="mc-btn" data-food-goal>Cambiar meta</button></section>`;
+    ${startRowHtml()}<p class="bg-text">${text}</p>${projectionSvg(p)}<button type="button" class="mc-btn" data-food-goal>Cambiar meta</button></section>`;
+}
+
+function startRowHtml() {
+  const s = goalStart();
+  if (!s) return '';
+  const days = Math.round((parseISODate(todayISO()) - parseISODate(s.fecha)) / 86400000);
+  const ago = days < 1 ? 'hoy' : days < 14 ? `hace ${days} ${days === 1 ? 'día' : 'días'}` : `hace ${Math.round(days / 7)} semanas`;
+  const when = parseISODate(s.fecha).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<label class="bg-start"><span>Empezaste ${ago}<small>${when}, con ${formatKg(s.kg)} kg</small></span><b>Cambiar</b><input type="date" value="${s.fecha}" max="${todayISO()}" data-goal-since aria-label="Fecha en que empezaste tu meta" /></label>`;
+}
+
+async function setGoalSince(iso) {
+  if (!foodGoal || !/^\d{4}-\d\d-\d\d$/.test(iso) || iso > todayISO()) return;
+  foodGoal.since = iso;
+  await window.WTDB.setSetting('food_goal', foodGoal);
+  haptic('success');
+  renderBody();
 }
 
 /** Perfil > Mis datos. */
@@ -481,9 +521,7 @@ function renderBody() {
     const target = foodGoal && !foodGoal.reached && foodGoal.objective !== 'mantener' ? foodGoal.target : 0;
     let track = '';
     if (target && Math.abs(lastW.peso - target) >= 0.1) {
-      const all = bodyLog.filter((e) => Number.isFinite(e.peso)).map((e) => e.peso);
-      const from = target < lastW.peso ? Math.max(...all) : Math.min(...all);
-      const done = Math.abs(from - lastW.peso);
+      const done = Math.max(0, (goalStart().kg - lastW.peso) * (target < lastW.peso ? 1 : -1));
       const left = Math.abs(lastW.peso - target);
       track = `<div class="bh-track" aria-label="Camino a tu meta">
         <div class="bh-bar"><i style="width:${Math.max(3, Math.round((done / (done + left)) * 100))}%"></i></div>
@@ -610,6 +648,7 @@ function readBodyLog(list) {
 }
 
 function initBody(initSettings) {
+  document.getElementById('bodyGoal').addEventListener('change', (e) => { if (e.target.matches('[data-goal-since]')) setGoalSince(e.target.value); });
   const p = initSettings.profile;
   if (p && typeof p === 'object') {
     profile = readProfile(p);

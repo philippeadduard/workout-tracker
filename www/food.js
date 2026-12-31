@@ -1593,7 +1593,7 @@ function projectionSvg(p) {
     }
   }
   const down = last.kg < start;
-  const shown = marks.filter((m) => X(m.w) - X(0) > 34 && X(last.week) - X(m.w) > 32);
+  const shown = marks.filter((m) => X(m.w) - X(0) > 34 && X(last.week) - X(m.w) > 50);
   // Cuánto pesarías en cada fecha del eje
   const kgAt = (w) => {
     const i = Math.max(1, p.points.findIndex((q) => q.week >= w));
@@ -1672,6 +1672,9 @@ async function saveFoodGoal() {
   goal.useFat = Boolean(me.fat);
   delete goal.adjust;
   delete goal.reached;
+  // Otra meta es otro comienzo; ajustar calorías o ritmo no lo mueve
+  const same = foodGoal && !foodGoal.reached && foodGoal.objective === goal.objective && foodGoal.target === goal.target;
+  goal.since = same ? foodGoal.since || '' : todayISO();
   foodGoal = goal;
   await window.WTDB.setSetting('food_goal', foodGoal);
   closeOverlay('sheetFoodGoal');
@@ -1752,6 +1755,7 @@ function normalizeGoal(g) {
     useFat: g.useFat !== false,
     manual: Boolean(g.manual),
     reached: Boolean(g.reached),
+    since: /^\d{4}-\d\d-\d\d$/.test(g.since) ? g.since : '',
     adjust: g.adjust && Number(g.adjust.from) > 0 && Number(g.adjust.to) > 0 && Number(g.adjust.kg) > 0 && /^\d{4}-\d\d-\d\d$/.test(g.adjust.fecha)
       ? { from: Number(g.adjust.from), to: Number(g.adjust.to), kg: Number(g.adjust.kg), fecha: g.adjust.fecha, arrived: Boolean(g.adjust.arrived) } : null,
     kcal: Number(g.kcal) > 0 ? Math.round(Number(g.kcal)) : 0,

@@ -3280,3 +3280,47 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .pb .bh-sub + .bh-mix, .pb .mc-btn.ask { margin-top: 12px; }
 .pb .mc-btn.ask { margin-bottom: 14px; background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
 .st-direct { margin-bottom: 18px; }
+
+/* ===== v3.11 ===== */
+/* Ver progreso de: una línea por ejercicio */
+#pickerSort { margin: 4px 0 6px; }
+.pl-row { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 16px; width: 100%; min-height: 68px; padding: 8px 0 8px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); text-align: left; }
+.pl-row.selected { box-shadow: inset 4px 0 0 var(--accent); padding-left: 14px; }
+.pl-row:active { background: var(--surface-2); }
+.pl-text { display: grid; gap: 2px; min-width: 0; }
+.pl-text b { font-size: 1.12rem; font-weight: 600; line-height: 1.15; }
+.pl-text small { color: var(--muted); font-size: 0.95rem; }
+.pl-text em { margin-right: 8px; color: var(--tc); font-style: normal; font-weight: 600; }
+.pl-rm { display: grid; justify-items: end; }
+.pl-rm b { font-family: var(--font-num); font-weight: 700; font-size: 1.75rem; line-height: 1; }
+.pl-rm small { color: var(--muted); font-size: 0.85rem; }
+
+/* Entrenar: figura grande y botón para ver los ejercicios */
+.slab-main .slab-body { width: calc(100% + 36px); margin: 8px 0 18px -22px; }
+.slab-view { display: flex; align-items: center; gap: 12px; width: calc(100% - 14px); min-height: 54px; margin: 0; padding: 0 18px 0 0; border: 0; background: var(--surface-3); color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 1.35rem; text-align: left; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.slab-view b { display: grid; place-items: center; align-self: stretch; width: 56px; background: var(--slab); font-size: 1.7rem; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.slab-view i { margin-left: auto; color: var(--text-2); font-style: normal; font-size: 1.7rem; line-height: 1; }
+
+/* Sesión: calentamiento y descanso entre ejercicios */
+.sx-warm { margin-top: 16px; padding: 10px 12px 12px; background: var(--bg); }
+.sw-title { display: flex; align-items: baseline; justify-content: space-between; }
+.sw-title b { font-family: var(--font-num); font-size: 1.2rem; }
+.sw-title span { color: var(--muted); font-size: 0.92rem; }
+.sx-row.warm { grid-template-columns: 1fr 1fr 46px 46px; border-top: 0; min-height: 52px; }
+.sx-row.warm input { min-width: 0; width: 100%; }
+.sx-row.warm.done { background: none; }
+.sx-row.warm.done .sx-check { background: var(--chalk); border-color: var(--chalk); color: #0b0c0e; }
+.sw-add { width: 46px; height: 40px; padding: 0; border: 0; background: var(--surface-3); color: #fff; font-size: 1.6rem; font-weight: 500; line-height: 1; }
+.sx-between { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; background: none; color: var(--text-2); font-size: 1rem; text-align: left; }
+.sx-between b { flex: none; padding: 5px 14px; background: var(--surface-3); color: #fff; font-family: var(--font-num); font-size: 1.25rem; transform: skewX(-10deg); }
+.rest-timer.between .rest-body { flex-wrap: wrap; }
+.rest-timer.between .rest-label { flex: 1 0 100%; color: var(--text); font-size: 1.02rem; font-weight: 600; }
+
+/* Meta: cuándo empezaste */
+.bg-start { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 11px 14px; background: var(--surface-3); font-weight: 600; }
+.bg-start small { display: block; color: var(--text-2); font-size: 0.95rem; font-weight: 400; }
+.bg-start b { color: var(--text-2); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.bg-start input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.bg-start input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slab-view span { white-space: nowrap; }
+@media (max-width: 370px) { .slab-view { gap: 9px; padding-right: 13px; font-size: 1.2rem; } .slab-view b { width: 46px; } }
