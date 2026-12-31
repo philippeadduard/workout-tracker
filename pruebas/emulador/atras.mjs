@@ -15,7 +15,7 @@ await back(); check('atrás cierra la ventana abierta', (await until(`${n} === 0
 
 await ev("renderManageExercises(); openOverlay('sheetManageExercises'); openExerciseForm({})"); await until(`${n} === 2`);
 await back(); check('con dos ventanas cierra solo la de arriba', (await until(`${n} < 2`)) && (await ev('overlayStack.join()')) === 'sheetManageExercises');
-await sleep(900); // esa ventana abre el teclado sola; mientras Android lo termina de esconder, el siguiente atrás es para el teclado
+await sleep(2500); // esa ventana abre el teclado sola; mientras Android lo termina de esconder, el siguiente atrás es para el teclado
 await back(); { const ok = (await until(`${n} === 0`)) && foreground(); check('y luego la otra', ok, ok ? '' : `ventanas ${await ev('overlayStack.join()')}, teclado ${sh('dumpsys input_method').includes('mInputShown=true')}`); }
 
 // La bienvenida: atrás vuelve una pantalla y en la primera no la cierra
