@@ -5,7 +5,7 @@ from base import App
 from v25a import SEED
 W=int(sys.argv[1]) if len(sys.argv)>1 else 384; H=int(sys.argv[2]) if len(sys.argv)>2 else 832
 a=App('http://localhost:8765/index.html','/tmp/wt-fotos',w=W,h=H); P,ev=a.page,a.ev
-nav=lambda t: (P.click(f'.nav-btn[data-tab="{t}"]'), a.wait(150))
+nav=lambda t: (P.click('#btnPerfil' if t=='ajustes' else f'.nav-btn[data-tab="{t}"]'), a.wait(150))
 back=lambda: (ev('window.wtHandleBack()'), a.wait(120))[0]
 bottom=lambda sel: ev(f"document.querySelector('{sel}').getBoundingClientRect().bottom")
 navtop=ev("document.querySelector('.bottom-nav').getBoundingClientRect().top")
@@ -151,7 +151,7 @@ ev("(async () => { delete window.AndroidNative; bodyLog=JSON.parse(guarda); heal
 CARDS=".mission,.fd-sum,.mc,.pf-goal,.qa-btn,.sp-row"
 PEGADO=f"""() => {{ const bad=[]; const nx=innerWidth; document.querySelectorAll('.view.active {CARDS.replace(',',', .view.active ')}').forEach((c) => {{ const r=c.getBoundingClientRect(); if(!r.width) return;
   const w=document.createTreeWalker(c,4); let n; while((n=w.nextNode())) {{ if(!n.data.trim()) continue; if(n.parentElement.closest('svg')) continue; const g=document.createRange(); g.selectNodeContents(n); for(const q of g.getClientRects()) {{ if(q.width<2) continue; if(q.left-r.left<7 || r.right-Math.min(q.right,n.parentElement.getBoundingClientRect().right)<3) bad.push(n.data.trim().slice(0,30)+' '+Math.round(q.left-r.left)); }} }} }}); return bad.slice(0,4); }}"""
-for t in ('comida','ayuno','entrenar','historial','musculos','progreso','cuerpo','ajustes'):
+for t in ('comida','ayuno','entrenar','historial','musculos','progreso','nutricion','cuerpo','salud','ajustes'):
     ev(f"switchTab('{t}')"); a.wait(200)
     if t=='ajustes': ev("document.querySelectorAll('details.pf').forEach((d)=>d.open=true)"); a.wait(100)
     if t=='historial': ev("document.querySelector('.hw-days .on').click()")
@@ -213,7 +213,7 @@ P.fill(KG%1,'20'); P.keyboard.press('Enter'); P.fill(KG%2,'20'); P.keyboard.pres
 P.reload(); a.wait(900); a.check('la corrección queda guardada', ev("records.map(r=>r.peso).join()")=='20,20,20', ev("records.map(r=>r.peso).join()"))
 # --- v3.3.2: aviso de versión nueva
 GH=lambda tag,apk: """async()=>{const f=window.fetch;let n=0;window.fetch=async()=>{n++;return{ok:true,json:async()=>({tag_name:'%s',assets:%s})}};updateCheckedAt=0;await autoCheckUpdate();await autoCheckUpdate();window.fetch=f;return n}"""%(tag,"[{name:'app.apk',browser_download_url:'https://example.com/a.apk'}]" if apk else '[]')
-luz=lambda: ev("document.querySelector('.nav-btn[data-tab=ajustes]').classList.contains('has-update')")
+luz=lambda: ev("document.querySelector('#btnPerfil').classList.contains('has-update')")
 ev(GH('v99.0.0',False)); a.check('sin el APK subido no avisa', not luz())
 n=ev(GH('v99.0.0',True)); a.check('con versión nueva enciende Perfil y no repite la consulta', luz() and n==1, n)
 nav('ajustes'); a.check('Perfil ofrece descargarla', P.is_visible('#updateCard a') and P.get_attribute('#updateCard a','href')=='https://example.com/a.apk' and ev('document.documentElement.scrollWidth-innerWidth')<=0)
@@ -250,7 +250,7 @@ R0=ev("JSON.stringify([routines,bodyLog.map((e)=>e.peso),records.length])")
 MAL='<img src=x onerror="window.__xss=1">'
 importar({'routines':[{},None,{'id':'q','name':MAL,'items':[None,{},{'name':'Press Banca','sets':'x'}]}],'custom_exercises':[None,{},{'name':MAL}],'body_log':[None,{},{'fecha':ev('todayISO()'),'peso':MAL}],'exercise_meta':{'Press Banca':None},'profile':{'birthYear':'x'},'train_notes':{'x':{}}})
 P.reload(); a.wait(900); roto=[]
-for t in ('comida','entrenar','musculos','progreso','cuerpo','historial','ajustes','ayuno'):
+for t in ('comida','entrenar','musculos','progreso','nutricion','cuerpo','salud','historial','ajustes','ayuno'):
     try: ev(f"switchTab('{t}')"); a.wait(80)
     except Exception as e: roto.append(t)
 a.check('un respaldo dañado no deja pantallas sin abrir', not roto and ev('routines.length')==1 and ev('routines[0].items.length')==1 and ev('bodyLog.length')==0, roto)

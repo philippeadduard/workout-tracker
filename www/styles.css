@@ -3675,6 +3675,61 @@ body.session-away { --nav-h: calc(var(--tabs-h) + 54px); }
   .fd-macro.plate > span { font-size: 0.9rem; }
   .fd-macro.plate > small { font-size: 0.8rem; }
 }
+
+/* v3.19: Salud, Progreso en tres y Perfil arriba */
+html[data-zone="salud"] { --zone: var(--chalk); --zone-2: var(--chalk); background: var(--pit); }
+.hd-user { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -6px; padding: 0; border: 0; background: none; color: var(--text-2); }
+.hd-user::before { content: ''; position: absolute; inset: -4px; }
+.hd-user svg { width: 25px; height: 25px; }
+.hd-user:active { color: var(--text); }
+.hd-user.has-update { background: var(--accent); color: #fff; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.hd-user.has-update .nv-user { display: none; }
+.hd-user.has-update .nv-down { display: inline; }
+.subnav-in { display: flex; gap: 6px; margin: 0 max(var(--pad), calc(var(--safe-right) + 12px)) 6px max(var(--pad), calc(var(--safe-left) + 12px)); }
+.subnav-in button { flex: 1; min-height: 40px; padding: 0; border: 0; background: var(--surface); color: var(--muted); font-family: var(--font-num); font-weight: 700; font-size: 1.08rem; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.subnav-in button.active { background: var(--surface-3); color: var(--text); }
+
+#view-salud { padding-top: 0; }
+#view-salud .plate > span .go { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sl-hero { margin-top: 0; }
+.sl-big { font-size: 1.75rem; white-space: nowrap; }
+.sl-total { text-align: center; }
+.sl-total .caption { margin: 4px 0 0; }
+#sleepFormTotal b { font-size: 3.6rem; }
+.sl-none { margin: 10px 0 0; color: var(--text-2); font-family: var(--font-num); font-weight: 700; font-size: 2.6rem; line-height: 1.1; }
+.sl-hero .cells .mz { position: absolute; inset: 0 0 0 auto; height: auto; background: color-mix(in srgb, var(--chalk) 26%, var(--surface-3)) !important; }
+.sl-hero .cells .sl-fill { position: absolute; inset: 0 auto 0 0; }
+.hero-foot .z { color: var(--text-2); }
+.sl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.sl-acts .mc-btn { color: var(--text); }
+.sl-hint { flex: 1 0 100%; margin: 4px 0 0; }
+.sl-stages .nb { padding: 0; background: none; clip-path: none; }
+.sl-stages .nb::before { content: ''; display: block; width: 18px; height: 5px; margin: 4px 0 7px; background: #7d8794; transform: skewX(-14deg); }
+.sl-stages .nb.l::before { background: var(--chalk); }
+.sl-stages .nb.m::before, .sl-stages .bh-mix i.m { background: #aeb4bd; }
+.sl-stages .bh-mix i { background-image: none; }
+.sl-stages .bh-mix i.f, .sl-stages .nb.f::before { background: #565d67; }
+.sl-stages .caption { margin: 10px 0 0; }
+.st-bars button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.st-bars.eight { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.st-bars.eight span { white-space: nowrap; font-size: 0.84rem; }
+#view-salud .pb .mc-btn, #bodySleep .caption { margin-top: 12px; }
+#bodySleep .caption { margin-bottom: 0; }
+
+#view-nutricion { --zone: var(--food); }
+#view-nutricion .segmented { margin: 4px 0 8px; }
+.ft-bars { position: relative; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 2px; height: 132px; margin: 4px 4px 0; border-bottom: 2px solid var(--line-strong); }
+.ft-bars.few { gap: 12px; }
+.ft-bars u { position: absolute; left: -4px; right: -4px; background: color-mix(in srgb, var(--food) 22%, transparent); }
+.ft-bars i { position: relative; display: flex; align-items: flex-end; }
+.ft-bars em { display: block; width: 100%; background: var(--food); }
+.ft-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; text-align: center; }
+.ft-days span { color: var(--muted); font-size: 0.9rem; }
+.ft-days b { display: block; min-height: 1.2em; color: var(--text); font-family: var(--font-num); font-weight: 600; font-size: 1rem; line-height: 1.2; }
+.ft-ends { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--text-2); font-size: 0.95rem; }
+#foodTrend .pb .caption { margin: 8px 0 0; }
+@media (max-width: 370px) { .header-titles h1 { font-size: 1.9rem; } .header-titles { gap: 6px; } .hd-chip { padding: 0 9px; } }
+@media (max-height: 760px) { .subnav-btn { min-height: 40px; } .subnav-in button { min-height: 38px; } }
 .ai-left { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; color: var(--text-2); font-size: 1rem; }
 .ai-left b { color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; }
 .ai-left i { display: flex; gap: 3px; }

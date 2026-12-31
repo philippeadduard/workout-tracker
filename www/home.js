@@ -49,6 +49,7 @@ function renderHeader() {
   el('headerTitle').textContent = t.main;
   el('headerSubtitle').textContent = t.sub;
   el('btnHeaderBack').classList.toggle('hidden', !meta.up && !picking && !single);
+  el('btnPerfil').classList.toggle('hidden', Boolean(meta.up) || picking || single);
   document.querySelector('[data-subnav]').classList.toggle('hidden', navOf(activeTab) !== 'progreso' || picking);
   el('headerDate').classList.toggle('hidden', !today);
   if (today) el('headerDate').value = viewDate();

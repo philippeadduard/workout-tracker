@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.19.0
+
+- **Salud, una pestaña nueva:** cuánto dormiste anoche contra lo recomendado para tu edad, tus pasos y tu peso de hoy, las etapas del sueño y tus últimos 7 días.
+- **Sueño:** llega solo desde Samsung Health por Health Connect (hay que dar ese permiso una vez), o lo anotas a mano. Lo que anotas a mano manda.
+- **Progreso, en tres:** Entrenamiento (Músculos y Ejercicios), Comida y Salud. Comida es nuevo: tus promedios de 7, 30 y 90 días. Salud tiene lo que había en Peso, más el sueño por semana.
+- **Perfil** ahora se abre con el ícono de arriba a la derecha.
+
 ## Novedades de la v3.18.3
 
 - **393 ejercicios** (antes 226): máquinas, máquina Smith, barra Z, barra hexagonal, paralelas, anillas, rueda abdominal, cajón, balón medicinal, saco, trineo, voltear neumático, cuerdas de batalla y cuerda para trepar. Todos con rango y video de la técnica.

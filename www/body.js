@@ -573,6 +573,7 @@ function renderBody() {
   if (bodyChart) bodyChart.setData({ mode: 'body', points: pts, noPr: true, unit: { peso: 'kg', grasa: '%', musculo: 'kg', cintura: 'cm' }[bodyChartMode] });
 
   renderBodyGoal();
+  renderSleepProgress();
   renderSteps();
 
   // Mediciones: las últimas cinco o todas
