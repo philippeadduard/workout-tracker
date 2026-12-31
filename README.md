@@ -12,6 +12,12 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.15.1
+
+- **Cada macro con su rango:** proteínas, carbohidratos y grasas muestran de cuánto a cuánto conviene. Al bajar de peso, la proteína se calcula con el peso meta.
+- **Aviso si comes muy poco varios días:** solo cuando se repite 3 veces en una semana, y se puede cerrar.
+- **Fitia** tiene su propia fila en Perfil.
+
 ## Novedades de la v3.15.0
 
 - **Bienvenida:** al instalar, la app pregunta tus datos, qué buscas, cómo es tu semana y qué equipo tienes, y con eso arma tu rutina y tus calorías. Todo se puede saltar, y repetir desde Perfil.

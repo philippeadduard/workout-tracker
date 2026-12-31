@@ -67,6 +67,7 @@ No hacer ninguno sin que lo pida.
 
 ## No tocar sin hablarlo
 
+- Macros por rango (v3.15.1, `macroRanges` en `food.js`): proteína por kilo sobre el peso meta al bajar, grasas 20 a 35 % de las calorías, carbohidratos lo que queda. El aviso de días bajos (`lowDays`) es solo si se repite, sin rachas ni retos.
 - Límites de salud: ayuno de 8 a 16 h (12 h máximo en menores de 18), sin rachas de ayuno ni de calorías, sin déficit en menores de 18 ni con peso al límite saludable, mínimo de calorías, meta con IMC de 18,5 o más, ritmo máximo de 1 % por semana.
 - Capacitor fijo en 8.7.1. No pasar a la 9.
 - No copiar bases de datos de Yazio o Fitia.

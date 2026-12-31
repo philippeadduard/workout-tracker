@@ -156,9 +156,12 @@ function initFitia(initSettings) {
   const el = (id) => document.getElementById(id);
   fitiaOn = initSettings.fitia === true;
   el('toggleFitia').checked = fitiaOn;
+  const say = () => { el('pfFitiaSub').textContent = fitiaOn ? 'Encendido, el botón está en Comida' : 'Apagado'; };
+  say();
   el('toggleFitia').addEventListener('change', async (e) => {
     fitiaOn = e.target.checked;
     await window.WTDB.setSetting('fitia', fitiaOn);
+    say();
     haptic('tick');
     showToast(fitiaOn ? 'Listo: el botón está en Comida' : 'Fitia apagado');
   });

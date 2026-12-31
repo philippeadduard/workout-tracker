@@ -3531,3 +3531,14 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .welcome .wl-go { flex: none; min-height: 58px; margin-top: 12px; background: var(--slab); color: #fff; font-size: 1.3rem; font-weight: 700; text-align: center; clip-path: var(--wl-cut); }
 .wl-go:active, .wl-t:active { filter: brightness(1.15); }
 .keyboard-open .welcome { padding-bottom: 8px; }
+
+/* v3.15.1: cada macro con su rango */
+.fd-macro .xp-bar.cells > i.mz { position: absolute; inset: 0 0 0 auto; height: auto; background: color-mix(in srgb, var(--mc) 34%, var(--surface-3)) !important; }
+.fd-macro .xp-bar.cells > i:not(.mz) { position: relative; }
+.fd-low { margin: 0 0 8px; padding: 14px 16px 8px; background: var(--surface); }
+.fd-low p { margin: 0; color: var(--text-2); font-size: 1.05rem; line-height: 1.35; }
+.fd-low b { color: var(--text); }
+.fd-low button { min-height: 44px; }
+.wl-f b.rg { display: block; margin-top: 3px; font-size: 1.55rem; white-space: nowrap; }
+#btnWelcome { margin-top: 16px; }
+.gn p span { text-align: center; }

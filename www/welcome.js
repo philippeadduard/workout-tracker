@@ -133,14 +133,14 @@ const WL_VIEW = {
     const foot = `<div class="wl-g2"><div class="wl-f"><span>Entrenas</span><b>${days}<small> ${days === 1 ? 'día' : 'días'}</small></b></div><div class="wl-f"><span>Rutina</span><b class="txt">${name}</b></div></div>`;
     if (!g) return ['Tu plan', 'Listo para entrenar.', `${foot}<p class="wl-note">Sin tus datos y tu objetivo no puedo calcular calorías. Los puedes poner cuando quieras en Comida.</p>`, 'Empezar'];
     const x = goalInputs(g);
-    const m = macrosFor(g.kcal, g.protein, x);
+    const r = macroRanges(g.kcal, g.protein, x, g);
     const p = projectWeight(g);
     const when = p && (p.reached
       ? `<span>Llegas a ${formatKg(p.target)} kg</span><p class="wl-num">${p.weeks < 45 ? weeksAheadText(p.weeks).replace(/ de \d{4}$/, '') : weeksAheadText(p.weeks)}</p>`
       : `<span>Tu meta: ${formatKg(p.target)} kg</span><p class="wl-far">${p.stuck ? 'Con estas calorías te quedas un poco antes. Se puede ajustar en Comida.' : 'A este ritmo toma más de 3 años.'}</p>`);
     return ['Tu plan', 'Es una estimación con tus datos. Se ajusta cuando anotas tu peso.', `
       <div class="wl-box wl-kcal"><span>Calorías por día</span><p class="wl-num">${fmtInt(g.kcal)}</p></div>
-      <div class="wl-g3">${[['Proteínas', g.protein, 'prot'], ['Carbohidratos', m.carb, 'carb'], ['Grasas', m.fat, 'fat']].map(([n, v, c]) => `<div class="wl-f"><span>${n}</span><b style="color:var(--${c})">${fmtInt(v)}<small> g</small></b></div>`).join('')}</div>
+      <div class="wl-g3">${[['Proteínas', r.protein, 'prot'], ['Carbohidratos', r.carb, 'carb'], ['Grasas', r.fat, 'fat']].map(([n, v, c]) => `<div class="wl-f"><span>${n}</span><b class="rg" style="color:var(--${c})">${v.map(fmtInt).join('–')}<small> g</small></b></div>`).join('')}</div>
       ${when ? `<div class="wl-box wl-when">${when}<div class="cells"><i style="width:4%;--mc:var(--accent)"></i></div><p class="wl-ends"><span>Hoy ${formatKg(x.bw)} kg</span><span>Meta ${formatKg(p.target)} kg</span></p></div>` : ''}${foot}`, 'Empezar'];
   }
 };
