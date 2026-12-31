@@ -3437,3 +3437,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .mc-macros b { display: block; font-size: 1.45rem; line-height: 1.05; }
 @media (max-width: 370px) { .mc-macros { gap: 6px; } .mc-macros span { padding-inline: 7px; font-size: 0.84rem; } }
 .food-sticky { grid-template-columns: 1.38fr 1fr 1fr 1fr; gap: 11px; }
+/* Día desde Fitia */
+#fitiaDayTitle { color: var(--text); font-family: var(--font-num); font-size: 1.5rem; font-weight: 700; text-decoration: none; }
+#fitiaNote:empty { display: none; }
+#sheetFitia .bg-start { margin-top: 12px; }

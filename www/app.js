@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.13.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -2181,6 +2181,7 @@ async function init() {
   initFood(initRes.settings, initRes.food);
   initFasting(initRes.settings);
   initScan();
+  initFitia(initRes.settings);
   initHome();
   initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
