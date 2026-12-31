@@ -220,6 +220,13 @@ function formatVolume(val) {
   return `${Math.round(val).toLocaleString('es-CL')} kg`;
 }
 
+/** Dominadas y fondos asistidos: los kilos son lo que ayuda la máquina, así que menos es mejor y no hay 1RM ni volumen. */
+const isAssisted = (name) => Boolean(window.WTCatalog.findExercise(name)?.help);
+const setRm = (r) => (isAssisted(r.ejercicio) ? null : calcular1RM(r.peso, r.reps));
+const setVolume = (r) => (isAssisted(r.ejercicio) ? 0 : r.peso * r.reps);
+/** Si `a` es una marca más dura que `b`, en kilos. */
+const harderKg = (name, a, b) => (isAssisted(name) ? a < b : a > b);
+
 function calcular1RM(peso, reps) {
   if (!Number.isFinite(peso) || !Number.isFinite(reps) || peso <= 0 || reps < 1 || reps > MAX_REPS_1RM) {
     return null;
@@ -511,8 +518,8 @@ function getExerciseStats() {
       map.set(r.ejercicio, st);
     }
     st.count += 1;
-    if (r.peso > st.maxPeso) st.maxPeso = r.peso;
-    const rm = calcular1RM(r.peso, r.reps);
+    if (harderKg(r.ejercicio, r.peso, st.maxPeso)) st.maxPeso = r.peso;
+    const rm = setRm(r);
     if (rm !== null && (st.bestRM === null || rm > st.bestRM.rm)) {
       st.bestRM = { ...r, rm };
     }
@@ -542,7 +549,7 @@ function getExercisesSortedAlpha() {
 function buildPrIdSet() {
   const bestByEx = new Map();
   for (const r of records) {
-    const rm = calcular1RM(r.peso, r.reps);
+    const rm = setRm(r);
     if (rm === null) continue;
     const cur = bestByEx.get(r.ejercicio);
     if (!cur || rm > cur.rm || (rm === cur.rm && r.fecha < cur.fecha)) {
@@ -701,9 +708,9 @@ function syncLiveRmPreview() {
   const peso = parseNumberFlexible(document.getElementById('pesoInput').value);
   const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value));
   const timed = isTimed(selectedExerciseEntry);
-  const rm = timed ? null : calcular1RM(peso, reps);
+  const rm = timed || isAssisted(selectedExerciseEntry) ? null : calcular1RM(peso, reps);
   document.querySelector('label[for="repsInput"]').textContent = timed ? 'Segundos' : 'Repeticiones';
-  document.getElementById('liveRmPreview').classList.toggle('hidden', timed);
+  document.getElementById('liveRmPreview').classList.toggle('hidden', timed || isAssisted(selectedExerciseEntry));
   let txt = '1RM est.: —';
   if (rm !== null) txt = `1RM est.: ${fmt1(rm)} kg`;
   else if (reps > MAX_REPS_1RM) txt = `1RM est.: — (más de ${MAX_REPS_1RM} reps)`;
@@ -780,7 +787,7 @@ function renderTodaySets() {
     .filter((r) => r.fecha === selectedDate)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-  const totalVol = daySets.reduce((acc, r) => acc + r.peso * r.reps, 0);
+  const totalVol = daySets.reduce((acc, r) => acc + setVolume(r), 0);
   summaryEl.textContent = `${daySets.length} ${daySets.length === 1 ? 'serie' : 'series'}, ${formatVolume(totalVol)}`;
 
   if (daySets.length === 0) {
@@ -791,7 +798,7 @@ function renderTodaySets() {
   container.innerHTML = '';
   daySets.forEach((r) => {
     const timed = isTimed(r.ejercicio);
-    const rm = timed ? null : calcular1RM(r.peso, r.reps);
+    const rm = timed ? null : setRm(r);
     const prBadge = prIds.has(r.id) ? '<span class="pr-badge">★ PR</span>' : '';
     const div = document.createElement('div');
     div.className = 'set-row';
@@ -844,14 +851,14 @@ function renderProgress() {
 
   const filtered = records
     .filter((r) => r.ejercicio === selectedExerciseFilter)
-    .map((r) => ({ ...r, rm: calcular1RM(r.peso, r.reps), ts: parseISODate(r.fecha)?.getTime() || 0 }))
+    .map((r) => ({ ...r, rm: setRm(r), ts: parseISODate(r.fecha)?.getTime() || 0 }))
     .sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : (a.createdAt || 0) - (b.createdAt || 0)));
 
   let bestRM = null;
   let maxPesoRow = null;
   for (const r of filtered) {
     if (r.rm !== null && (!bestRM || r.rm > bestRM.rm)) bestRM = r;
-    if (!maxPesoRow || r.peso > maxPesoRow.peso || (r.peso === maxPesoRow.peso && r.reps > maxPesoRow.reps)) {
+    if (!maxPesoRow || harderKg(r.ejercicio, r.peso, maxPesoRow.peso) || (r.peso === maxPesoRow.peso && r.reps > maxPesoRow.reps)) {
       maxPesoRow = r;
     }
   }
@@ -860,6 +867,8 @@ function renderProgress() {
   renderProgressRank(selectedExerciseFilter);
   document.getElementById('kpi1RM').textContent = bestRM ? `${fmt1(bestRM.rm)} kg` : 'N/D';
   document.getElementById('kpi1RMSub').textContent = bestRM ? `${formatKg(bestRM.peso)} × ${bestRM.reps}` : 'Brzycki';
+  const assisted = isAssisted(selectedExerciseFilter);
+  document.getElementById('kpiMaxPesoLabel').textContent = assisted ? 'Menos ayuda' : 'Peso máximo';
   document.getElementById('kpiMaxPeso').textContent = maxPesoRow ? `${formatKg(maxPesoRow.peso)} kg` : '—';
   document.getElementById('kpiMaxPesoSub').textContent = maxPesoRow ? `× ${maxPesoRow.reps} reps` : 'PR histórico';
   document.getElementById('kpiTotalSets').textContent = String(filtered.length);
@@ -868,7 +877,7 @@ function renderProgress() {
 
   // Cuánto cambió el peso más alto respecto de la sesión anterior
   const dayBest = new Map();
-  for (const r of filtered) if (!(dayBest.get(r.fecha) >= r.peso)) dayBest.set(r.fecha, r.peso);
+  for (const r of filtered) if (!dayBest.has(r.fecha) || harderKg(r.ejercicio, r.peso, dayBest.get(r.fecha))) dayBest.set(r.fecha, r.peso);
   const dayEntries = Array.from(dayBest.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   const delta = document.getElementById('kpiDelta');
   delta.classList.toggle('hidden', dayEntries.length < 2);
@@ -877,14 +886,14 @@ function renderProgress() {
     const prev = dayEntries[dayEntries.length - 2];
     const diff = last[1] - prev[1];
     const flat = Math.abs(diff) < 0.05;
-    delta.className = `diff ${flat ? '' : diff > 0 ? 'up' : 'down'}`;
+    delta.className = `diff ${flat ? '' : diff > 0 !== assisted ? 'up' : 'down'}`;
     delta.innerHTML = `<b>${flat ? 'Igual' : `${fmt1(Math.abs(diff))} kg`}</b><span>vs anterior</span>`;
   }
 
   const rmInfoEl = document.getElementById('rmInfo');
   rmInfoEl.classList.toggle('hidden', Boolean(bestRM));
   if (!bestRM) {
-    rmInfoEl.innerHTML = `<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y una serie de 1 a ${MAX_REPS_1RM} reps).`;
+    rmInfoEl.innerHTML = assisted ? 'Los kilos son la ayuda de la máquina: mientras menos, mejor.' : `<strong>1RM Estimado: N/D</strong> (requiere peso &gt; 0 y una serie de 1 a ${MAX_REPS_1RM} reps).`;
   }
 
   // Construcción de puntos para WTChart
@@ -906,13 +915,13 @@ function renderProgress() {
     for (const r of filtered) {
       const ex = byDay.get(r.fecha);
       if (chartMode === 'volumen_dia') {
-        const vol = r.peso * r.reps;
+        const vol = setVolume(r);
         if (!ex) {
           byDay.set(r.fecha, { ts: r.ts, fecha: r.fecha, y: vol, peso: r.peso, reps: r.reps, rm: r.rm, count: 1 });
         } else {
           ex.y += vol;
           ex.count += 1;
-          if (r.peso > ex.peso) {
+          if (harderKg(r.ejercicio, r.peso, ex.peso)) {
             ex.peso = r.peso;
             ex.reps = r.reps;
           }
@@ -928,7 +937,7 @@ function renderProgress() {
           ex.count += 1;
         }
       } else {
-        if (!ex || r.peso > ex.peso || (r.peso === ex.peso && r.reps > ex.reps)) {
+        if (!ex || harderKg(r.ejercicio, r.peso, ex.peso) || (r.peso === ex.peso && r.reps > ex.reps)) {
           byDay.set(r.fecha, { ts: r.ts, fecha: r.fecha, y: r.peso, peso: r.peso, reps: r.reps, rm: r.rm, count: (ex?.count || 0) + 1 });
         } else {
           ex.count += 1;
@@ -947,7 +956,7 @@ function renderProgress() {
       label: `${progressGoal.name.toUpperCase()} ${formatKg(chartMode === 'rm_dia' ? round1(progressGoal.rm) : progressGoal.kg)} kg`,
       color: progressGoal.color
     } : null;
-    progressChart.setData({ mode: chartMode, points, goal, unit: 'kg', bySession: true, fromZero: chartMode === 'volumen_dia' });
+    progressChart.setData({ mode: chartMode, points, goal, unit: 'kg', bySession: true, noPr: assisted, fromZero: chartMode === 'volumen_dia' });
   }
 }
 
@@ -1034,7 +1043,7 @@ function trainingDay(fecha, rows, prIds) {
     byEx.get(r.ejercicio).push(r);
   });
   const d = parseISODate(fecha);
-  const vol = rows.reduce((acc, r) => acc + r.peso * r.reps, 0);
+  const vol = rows.reduce((acc, r) => acc + setVolume(r), 0);
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   return {
     fecha, byEx,
@@ -1080,7 +1089,7 @@ function dayBodyEl(t, prIds) {
   body.className = 'day-body';
   t.byEx.forEach((rows, name) => {
     const best = rows.reduce((acc, r) => {
-      const rm = calcular1RM(r.peso, r.reps);
+      const rm = setRm(r);
       return rm !== null && (acc === null || rm > acc) ? rm : acc;
     }, null);
     const block = document.createElement('div');
@@ -1339,7 +1348,8 @@ function renderExercisePickerList(rawQuery) {
   });
 
   const catalogCount = pickerMode !== 'filter' ? appendCatalogToPicker(listEl, qFold, filtered.map((s) => s.name), statsList) : 0;
-  if (filtered.length === 0 && catalogCount === 0) {
+  const missing = pickerMode !== 'filter' && qFold ? appendMissingEquipment(listEl, qFold) : 0;
+  if (filtered.length === 0 && catalogCount === 0 && !missing) {
     listEl.innerHTML = `<div class="empty-inline">${pickerMode !== 'filter' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
   }
 }
@@ -1351,7 +1361,7 @@ function renderProgressList(listEl, statsList, qFold) {
   const ctx = rankContext();
   const best = bestByLift();
   const items = statsList
-    .filter((st) => (!qFold || foldText(st.name).includes(qFold)) && (progressMuscle === 'all' || getExerciseMuscles(st.name).primary.includes(progressMuscle)))
+    .filter((st) => (!qFold || matchesSearch({ name: st.name, equipment: [] }, qFold)) && (progressMuscle === 'all' || getExerciseMuscles(st.name).primary.includes(progressMuscle)))
     .map((st) => ({ st, rank: exerciseRank(st.name, ctx, best) }));
   if (progressSort === 'rango') items.sort((x, y) => (y.rank ? y.rank.score : -1) - (x.rank ? x.rank.score : -1));
   listEl.innerHTML = items.length ? '' : '<div class="empty-inline">No hay ejercicios que coincidan.</div>';

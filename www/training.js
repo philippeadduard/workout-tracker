@@ -456,11 +456,42 @@ function matchesSearch(e, qFold) {
   if (name.includes(qFold)) return true;
   const text = `${name} ${e.equipment.map((id) => foldText(CAT().EQUIPMENT.find((x) => x.id === id)?.name || '')).join(' ')}`;
   const words = qFold.split(/\s+/).filter((w) => w && !['con', 'de', 'en', 'a', 'la', 'el'].includes(w));
-  return words.length > 0 && words.every((w) => text.includes(w.length > 3 ? w.replace(/s$/, '') : w));
+  const all = (t) => words.length > 0 && words.every((w) => t.includes(w.length > 3 ? w.replace(/s$/, '') : w));
+  // También por su nombre en inglés y como le dicen en el gimnasio: fly, pec deck, lat pulldown
+  return all(text) || (qFold.length > 2 && all(foldText(`${CAT().ENGLISH[e.name] || ''} ${CAT().GYM_NAMES[e.name] || ''}`)));
 }
 
 /** Si se está eligiendo para un día de tendones. */
 const pickingTendons = () => Boolean(pickerMode === 'entry' ? trainKind === 'tendon' : pickerMode === 'routine-add' ? routineDraft?.tendon : ['session-add', 'session-swap'].includes(pickerMode) && (session?.tendon || allRoutines().find((r) => r.id === session?.routineId)?.tendon));
+
+/** Lo que calza con la búsqueda pero pide un equipo sin marcar: se ofrece marcarlo ahí mismo. */
+function appendMissingEquipment(listEl, qFold) {
+  if (pickingTendons()) return 0;
+  const count = new Map();
+  CAT().EXERCISES.forEach((e) => {
+    const need = e.equipment.filter((x) => !settings.equipment.includes(x));
+    if (need.length === 1 && matchesSearch(e, qFold) && exerciseMatchesGroup(e.name)) count.set(need[0], (count.get(need[0]) || 0) + 1);
+  });
+  const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (top.length) listEl.insertAdjacentHTML('beforeend', '<p class="list-heading picker-group">Con equipo que no has marcado</p>');
+  top.forEach(([id, n]) => {
+    const { name } = CAT().EQUIPMENT.find((x) => x.id === id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'picker-item';
+    b.dataset.addEquipment = id;
+    b.innerHTML = `<div class="picker-item-left"><span class="picker-item-name">${escapeHtml(name)}</span><span class="picker-item-sub">${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}. Toca para sumarlo a tu equipo</span></div><span class="picker-add" aria-hidden="true">+</span>`;
+    b.addEventListener('click', async () => {
+      settings.equipment = settings.equipment.concat(id);
+      await window.WTDB.setSetting('equipment', settings.equipment);
+      renderEquipmentChips();
+      renderExercisePickerList(document.getElementById('pickerSearch').value);
+      showToast(`${name} quedó en tu equipo`);
+    });
+    listEl.appendChild(b);
+  });
+  return top.length;
+}
 
 function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
   const shown = new Set(shownNames.map((n) => foldText(n)));
@@ -1741,7 +1772,7 @@ function renderSessionStats() {
   const n = sessionSetCount();
   const vol = session.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => {
     const rec = s.done ? records.find((r) => r.id === s.recordId) : null;
-    return b + (rec ? rec.peso * rec.reps : 0);
+    return b + (rec ? setVolume(rec) : 0);
   }, 0), 0);
   const total = session.exercises.reduce((a, ex) => a + ex.sets.length, 0);
   document.getElementById('sessionStats').textContent =
@@ -1781,6 +1812,7 @@ const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">$
 
 /** Con el propio cuerpo: los kilos son solo el lastre. */
 const isBodyweightExercise = (name) => {
+  if (CAT().findExercise(name)?.body) return true;
   const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
   if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea', 'maquinas', 'saco'].includes(x));
   return eq.length > 0 && eq.every((x) => CAT().BODYWEIGHT.includes(x));
@@ -1793,6 +1825,11 @@ function isDumbbellExercise(name) {
   return eq.includes('mancuernas');
 }
 
+/** El peso más duro de esas series: con ayuda de la máquina, el menor. */
+const hardestKg = (name, list) => list.reduce((m, r) => (harderKg(name, r.peso, m) ? r.peso : m), list[0].peso);
+/** Un paso más difícil: más kilos o, con ayuda de la máquina, menos. */
+const stepKg = (name, kg) => roundClean(isAssisted(name) ? Math.max(0, kg - settings.weightStep) : kg + settings.weightStep);
+
 /**
  * Doble progresión: con el peso más alto de la vez pasada, si la mejor serie llegó al
  * tope de reps y las demás no bajaron del mínimo, toca subir un paso; si no, una rep más.
@@ -1803,13 +1840,13 @@ function nextStep(ex, prev) {
   if (!range) return null;
   const low = Number(range[0]);
   const top = Number(range[range.length - 1]);
-  const kg = Math.max(...prev.map((r) => r.peso));
+  const kg = hardestKg(ex.name, prev);
   const reps = prev.filter((r) => r.peso === kg).map((r) => r.reps);
   const best = Math.max(...reps);
   const hurt = CAT().tendonsOf(ex.name).length && tendonPain[prev[0].fecha] > WTTendons.PAIN_MAX;   // molestó: se repite lo mismo
   if (hurt) return { up: false, kg, reps: Math.min(best, top), even: false };
   if (kg > 0 && best >= top && Math.min(...reps) >= low) {
-    return { up: true, kg: roundClean(kg + settings.weightStep), low };
+    return { up: true, kg: stepKg(ex.name, kg), low };
   }
   const harder = kg > 0 ? null : CAT().HARDER[ex.name];
   if (harder && best >= top && Math.min(...reps) >= low && hasEquipment({ ...CAT().findExercise(harder), equipment: CAT().findExercise(harder).equipment.filter((q) => q !== 'corporal') })) {
@@ -1835,14 +1872,16 @@ function stepHint(ex, prev, step) {
   const top = Number(nums[nums.length - 1]);
   const range = low === top ? `${top}` : `${low} a ${top}`;
   if (!prev.length) {
-    return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} ${u}.` : `Primera vez. Elige un peso que te deje justo en ${range} ${u}.`;
+    return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} ${u}.` : `Primera vez. Elige ${isAssisted(ex.name) ? 'una ayuda' : 'un peso'} que te deje justo en ${range} ${u}.`;
   }
   if (!step) return '';
+  const help = isAssisted(ex.name);
+  const goUp = `${help ? 'Bajas la ayuda' : 'Subes'} a ${formatKg(stepKg(ex.name, step.kg))} kg`;
   if (step.banda) return `Llegaste a ${top} ${u}. Usa una banda más dura.`;
   if (step.harder) return `Llegaste a ${top} ${u}. Ya puedes pasar a ${step.harder}.`;
-  if (step.up) return `Llegaste a ${top} ${u} con ${formatKg(Math.max(...prev.map((r) => r.peso)))} kg. Te toca subir.`;
-  if (step.even) return `Ya llegaste a ${top} ${u}. Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando ninguna serie baje de ${low}.`;
-  if (step.kg > 0) return `Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando hagas ${top} ${u}${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
+  if (step.up) return `Llegaste a ${top} ${u} con ${formatKg(hardestKg(ex.name, prev))} kg${help ? ' de ayuda. Te toca bajarla' : '. Te toca subir'}.`;
+  if (step.even) return `Ya llegaste a ${top} ${u}. ${goUp} cuando ninguna serie baje de ${low}.`;
+  if (step.kg > 0) return `${goUp} cuando hagas ${top} ${u}${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
   return timed ? 'Un segundo más que la vez pasada.' : 'Una rep más que la vez pasada.';
 }
 
@@ -1852,7 +1891,7 @@ function nextTimeText(ex) {
   const step = nextStep(ex, today);
   if (!step) return '';
   if (step.harder) return `<b>La próxima: ${step.harder}</b>`;
-  if (step.up) return `<b>La próxima: sube a ${formatKg(step.kg)} kg</b>`;
+  if (step.up) return `<b>La próxima: ${isAssisted(ex.name) ? 'baja la ayuda' : 'sube'} a ${formatKg(step.kg)} kg</b>`;
   return `La próxima: ${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}`;
 }
 
@@ -1865,14 +1904,14 @@ function renderProgressNext(name) {
   el.classList.toggle('hidden', !step);
   if (!step) return;
   el.classList.toggle('go', step.up);
-  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `Sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(name) ? 's' : 'reps'}`}</b><small>${stepHint(ex, prev, step)}</small>`;
+  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `${isAssisted(name) ? 'Baja' : 'Sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(name) ? 's' : 'reps'}`}</b><small>${stepHint(ex, prev, step)}</small>`;
 }
 
 /** Franja del ejercicio: qué toca hoy, la meta y el descanso, a todo el ancho. */
 function planHtml(ex, step) {
   const cells = [];
   if (step) {
-    cells.push(`<div class="sx-go${step.up ? ' raise' : ''}"><span>${step.up ? 'Sube a' : 'Busca'}</span><b>${step.kg > 0 ? `${formatKg(step.kg)} kg` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}${step.kg > 0 && !step.up ? ` × ${step.reps}` : ''}</b></div>`);
+    cells.push(`<div class="sx-go${step.up ? ' raise' : ''}"><span>${step.up ? (isAssisted(ex.name) ? 'Baja a' : 'Sube a') : 'Busca'}</span><b>${step.kg > 0 || step.up ? `${formatKg(step.kg)} kg` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}${step.kg > 0 && !step.up ? ` × ${step.reps}` : ''}</b></div>`);
   }
   if (ex.target) {
     cells.push(`<div><span${ex.target.failure ? ' class="fail"' : ''}>${ex.target.failure ? `${FAIL_ICON}Al fallo` : 'Meta'}</span><b>${ex.target.sets} × ${escapeHtml(ex.target.reps)}${isTimed(ex.name) ? ' s' : ''}</b></div>`);
@@ -1906,7 +1945,7 @@ function renderSessionExercise(ex, exIdx) {
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
         <h3 class="sx-name"><button class="sx-toggle" type="button">${escapeHtml(ex.name)}</button></h3>
-        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => `${formatKg(r.peso)} × ${r.reps}`).join(', ') : (ex.target ? `${ex.target.sets} × ${escapeHtml(ex.target.reps)}` : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
+        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => `${formatKg(r.peso)} × ${r.reps}`).join(', ') : (ex.target ? `${ex.target.sets} × ${escapeHtml(ex.target.reps)}` : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `${isAssisted(ex.name) ? 'baja' : 'sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
@@ -1922,7 +1961,7 @@ function renderSessionExercise(ex, exIdx) {
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
         <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
-        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">${isTimed(ex.name) ? 'Seg.' : 'Reps'}</span><span></span>
+        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : isAssisted(ex.name) ? 'kg ayuda' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">${isTimed(ex.name) ? 'Seg.' : 'Reps'}</span><span></span>
       </div>
     </div>
     <div class="sx-foot">
@@ -2018,8 +2057,8 @@ function videoLink(name) {
 }
 
 /** Lo sugerido para calentar: la mitad del peso de hoy, y un poco más en cada serie siguiente. */
-function warmupHint(i, prev, step) {
-  const work = step && step.kg > 0 ? step.kg : prev.length ? Math.max(...prev.map((r) => r.peso)) : 0;
+function warmupHint(i, prev, step, assisted = false) {
+  const work = assisted ? 0 : step && step.kg > 0 ? step.kg : prev.length ? Math.max(...prev.map((r) => r.peso)) : 0;
   const share = Math.min(0.85, 0.5 + i * 0.2);
   return { kg: work > 0 ? formatKg(Math.round((work * share) / 2.5) * 2.5) : '', reps: String([10, 6, 4][Math.min(i, 2)]) };
 }
@@ -2030,7 +2069,7 @@ function renderWarmup(card, ex, prev, step) {
   const list = ex.warm && ex.warm.length ? ex.warm : [{ kg: '', reps: '', done: false }];
   box.innerHTML = '';
   list.forEach((w, i) => {
-    const hint = warmupHint(i, prev, step);
+    const hint = warmupHint(i, prev, step, isAssisted(ex.name));
     const row = document.createElement('div');
     row.className = `sx-row warm${w.done ? ' done' : ''}`;
     row.innerHTML = `
@@ -2084,7 +2123,7 @@ function bestRmBefore(name) {
   let best = null;
   for (const r of records) {
     if (r.ejercicio !== name) continue;
-    const rm = calcular1RM(r.peso, r.reps);
+    const rm = setRm(r);
     if (rm !== null && (best === null || rm > best)) best = rm;
   }
   return best;
@@ -2121,7 +2160,7 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   await saveSession();
   haptic('success');
 
-  const rm = isTimed(ex.name) ? null : calcular1RM(rec.peso, rec.reps);   // los segundos no son repeticiones
+  const rm = isTimed(ex.name) ? null : setRm(rec);   // los segundos no son repeticiones
   if (rm !== null && prevBest !== null && rm > prevBest + 0.01) {
     showToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
   }
@@ -2220,7 +2259,7 @@ async function finishSession() {
   const ids = new Set();
   session.exercises.forEach((ex) => ex.sets.forEach((s) => { if (s.done) ids.add(s.recordId); }));
   const recs = records.filter((r) => ids.has(r.id));
-  const vol = recs.reduce((a, r) => a + r.peso * r.reps, 0);
+  const vol = recs.reduce((a, r) => a + setVolume(r), 0);
   const prIds = buildPrIdSet();
   const prs = recs.filter((r) => prIds.has(r.id));
 
@@ -2806,7 +2845,7 @@ function bestRmFor(name) {
   let best = null;
   for (const r of records) {
     if (r.ejercicio !== name) continue;
-    const rm = calcular1RM(r.peso, r.reps);
+    const rm = setRm(r);
     if (rm !== null && (best === null || rm > best)) best = rm;
   }
   return best;

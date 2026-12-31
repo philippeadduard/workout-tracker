@@ -731,7 +731,8 @@
     'Golpes Con Cuerdas': ['crunch', 1], 'Subida A La Cuerda': ['pullUps', 4], 'Remo Con Banda': ['invRow', 0.8], 'Jalón Con Banda': ['invRow', 0.8], 'Face Pull Con Banda': ['invRow', 0.8],
     'Separación De Banda': ['invRow', 0.7], 'Press De Pecho Con Banda': ['pushUps', 0.8], 'Press De Hombros Con Banda': ['declinePush', 0.9], 'Elevación Lateral Con Banda': ['declinePush', 0.8], 'Curl Con Banda': ['invRow', 0.8],
     'Extensión De Tríceps Con Banda': ['diamond', 0.7], 'Sentadilla Con Banda': ['airSquat', 1.2], 'Peso Muerto Con Banda': ['gluteBridge', 0.8], 'Curl Femoral Con Banda': ['gluteBridge', 1], 'Patada De Glúteo Con Banda': ['gluteBridge', 0.8],
-    'Caminata Lateral Con Banda': ['twist', 0.7], 'Press Pallof Con Banda': ['twist', 0.7]
+    'Caminata Lateral Con Banda': ['twist', 0.7], 'Press Pallof Con Banda': ['twist', 0.7],
+    'Dominadas Asistidas En Máquina': ['pullUps', 1], 'Fondos Asistidos En Máquina': ['dips', 1], 'Press Declinado En Máquina': ['machChest', 1], 'Remo Bajo En Máquina': ['machRow', 1], 'Remo A Un Brazo En Máquina': ['machRow', 2], 'Prensa Horizontal En Máquina': ['legPress', 1], 'Sentadilla En V En Máquina': ['hackSquat', 1], 'Curl Femoral De Rodillas En Máquina': ['lyingCurl', 2], 'Glute Ham Raise': ['pullUps', 1], 'Hiperextensión Inversa En Máquina': ['machBack', 1], 'Abducción De Cadera De Pie En Máquina': ['hipAbd', 1], 'Elevación De Gemelos Tipo Burro En Máquina': ['machCalf', 1], 'Crunch Oblicuo En Máquina': ['machCrunch', 1], 'Agarre En Máquina': ['wristCurl', 0.5], 'Sentadilla Frontal En Smith': ['frontSquat', 1], 'Sentadilla Dividida En Smith': ['bbLunge', 1], 'Peso Muerto En Smith': ['deadlift', 1], 'Press Declinado En Smith': ['smithBench', 1], 'Remo Al Mentón En Smith': ['upright', 1], 'Jalón Agarre Neutro': ['latPull', 1], 'Remo Sentado Agarre Ancho En Polea': ['cableRow', 1], 'Aperturas En Polea Con Banco': ['cableFly', 1], 'Press De Hombros En Polea': ['ohp', 1], 'Curl En Polea Alta': ['cableCurl', 2], 'Curl Predicador En Polea': ['cableCurl', 1], 'Extensión De Tríceps Agarre Inverso En Polea': ['pushdown', 1]
   };
   const nearId = (name) => `~${name}`;
   for (const [name, [base, f]] of Object.entries(LIKE)) {
@@ -741,7 +742,7 @@
     T[nearId(name)] = {
       // Con mancuernas de apoyo o TRX los kilos no son lastre
       load: ex.equipment.length === 1 && ['corporal', 'dominadas', 'paralelas', 'anillas'].includes(ex.equipment[0]) ? b.load : undefined,
-      name, near: true, reps: b.reps, unit: ex.unit === 's' && b.reps ? 's' : undefined,
+      name, near: true, help: ex.help, reps: b.reps, unit: ex.unit === 's' && b.reps ? 's' : undefined,
       dumbbell: ex.equipment.includes('mancuernas') && !b.reps,
       male: scale(b.male), female: scale(b.female)
     };
@@ -852,6 +853,12 @@
    * En dominadas con lastre, cuántas saldrían sin él (Brzycki sobre cuerpo + lastre).
    */
   function mark(liftId, kg, reps, bw, oneRm) {
+    if (T[liftId].help) {
+      // Los kilos ayudan: se levanta el cuerpo menos eso. Si aún no da para una sin ayuda, queda bajo Bronce
+      if (!bw || kg >= bw) return null;
+      const rm = oneRm(bw - kg, Math.min(reps, TOP_REPS));
+      return rm < bw ? (0.49 * rm) / bw : Math.max(1, Math.floor(37 - (36 * bw) / rm));
+    }
     if (!T[liftId].reps) return oneRm(kg, Math.min(reps, TOP_REPS));
     if (T[liftId].hang && kg > 0 && bw) {
       const rm = oneRm(bw + kg, reps);

@@ -141,7 +141,7 @@ function playerCardHtml() {
   const o = overallRank();
   const tier = o && o.tier;
   const w = weekStats();
-  const total = records.reduce((acc, r) => acc + r.peso * r.reps, 0);
+  const total = records.reduce((acc, r) => acc + setVolume(r), 0);
   const stat = (value, unit, label) => `<div class="pc-stat"><p><b>${value}</b>${unit ? `<small>${unit}</small>` : ''}</p><span>${label}</span></div>`;
   const tons = total >= 10000;
   return `<div class="pc-top">${rankBadge(tier || null, 92)}

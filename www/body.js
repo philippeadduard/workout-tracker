@@ -320,7 +320,7 @@ function rankLadderHtml(muscleId) {
     </li>`;
 
   const youLine = mine && inReps
-    ? `Tu mejor marca: ${mine.rec.peso > 0 ? `${formatKg(mine.rec.peso)} kg extra × ${mine.rec.reps}` : repsText(mine.rec.reps, liftId)}${mine.e1rm > mine.rec.reps ? `, unas ${repsText(mine.e1rm, liftId)} sin peso` : ''}.`
+    ? `Tu mejor marca: ${mine.rec.peso > 0 ? `${formatKg(mine.rec.peso)} kg ${isAssisted(mine.rec.ejercicio) ? 'de ayuda' : 'extra'} × ${mine.rec.reps}` : repsText(mine.rec.reps, liftId)}${isAssisted(mine.rec.ejercicio) ? (mine.e1rm >= 1 ? `, unas ${repsText(mine.e1rm, liftId)} sin ayuda` : ', aún no alcanza para una sin ayuda') : mine.e1rm > mine.rec.reps ? `, unas ${repsText(mine.e1rm, liftId)} sin peso` : ''}.`
     : mine
     ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps}${mine.rec.reps === goalReps() ? '' : `, equivale a unos ${kgByReps(mine.e1rm)}`}.`
     : `Aún no anotas ${escapeHtml(STD().LIFTS[liftId].name)}. La primera meta es Bronce.`;
