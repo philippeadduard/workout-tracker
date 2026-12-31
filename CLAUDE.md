@@ -59,6 +59,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - **Músculo automático para todos:** hoy solo lo tiene él, con la app acompañante. Para repartirlo, Samsung tiene que aprobar la app.
 - **Play Store:** falta la política de privacidad (en una web pública y dentro de la app), justificar los datos de salud, una versión sin el actualizador ni la conexión con la acompañante, y la prueba con 12 personas por 14 días si la cuenta es personal y nueva.
 - **Repartir el APK:** Google está sumando un registro de desarrolladores para apps fuera de Play. Falta ver desde cuándo aplica en Chile.
+- **Más equipo, después de la bienvenida (3.15):** pesa rusa (kettlebell), máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026.
 - **Animación al subir de rango:** ofrecida, sin respuesta.
 
 No hacer ninguno sin que lo pida.
