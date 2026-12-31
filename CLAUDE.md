@@ -9,7 +9,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 - **Cambios visuales: primero una foto** (`bash pruebas/todo.sh fotos`), espera su visto bueno y recién ahí prueba.
 - **Una sola pasada de pruebas** al final. Si algo falla y no es un arreglo evidente, avísale y ofrece la salida simple antes de investigar.
 - **Avísale cuándo cambiar de chat** (lo pidió él). No hay un contador exacto de tokens a la vista, así que guíate por esto: la conversación ya se resumió una vez, van unos 15 mensajes suyos, o se publicó una versión y viene otro tema. Dilo en una línea al final, una sola vez por señal, y antes deja anotado aquí lo que quede pendiente.
-- Si lo que pide es chico (textos, arreglos, sumar ejercicios) y el modelo es uno de los grandes, dile que con Sonnet alcanza.
+- Esfuerzo: usa Opus en bajo para el día a día. Si lo que viene es grande o delicado (pantallas nuevas, cálculos de salud, datos guardados), sugiérele subir a medio. No le recomiendes cambiar de modelo a mitad de un chat.
 - Junta varios cambios en una versión. Trabaja en una rama; a `main` solo con las pruebas pasadas.
 - Pregunta antes de mover pantallas: la distribución de la v3.0 ya está acordada.
 
