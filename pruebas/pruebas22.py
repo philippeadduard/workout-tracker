@@ -142,6 +142,17 @@ try:
     ev("async () => { await removeEntries(foodLog.map((e) => e.id)); await restoreSnapshot(); }"); a.wait(400)
     a.check('la copia automática también devuelve la comida', ev('foodLog.length') == 4)
     P.reload(); a.wait(900); a.check('todo queda en disco', ev('foodLog.length') == 4 and ev('customFoods.length') == 2 and ev('records.length') == n)
+    # --- 7b. productos envasados que vienen con la app
+    ev("async () => { customFoods = []; await saveCustomFoods(); switchTab('comida'); }"); P.click('[data-add-meal="desayuno"]'); a.wait()
+    filas = lambda q: (P.fill('#foodSearch', q), a.wait(150), P.locator('#foodPickerList .fp-item .fp-name').all_inner_texts())[2]
+    r = filas('pepsi'); a.check('una marca muestra sus productos y abajo el genérico', r[0].startswith('Pepsi') and 'Bebida cola' in r and 'Parecidos, sin marca' in P.inner_text('#foodPickerList'), r[:3])
+    r = filas('leche'); a.check('algo general parte por lo genérico', r[0] == 'Leche entera' and '\nProductos' in P.inner_text('#foodPickerList').replace('PRODUCTOS', 'Productos'), r[:3])
+    a.check('todos los productos son válidos', ev("WTFoods.products().length > 5000 && WTFoods.products().every((x) => x.name && x.kcal >= 0 && x.kcal <= 910 && x.p + x.c + x.f <= 104.5 && x.portions.every((y) => y.label && y.g > 0))"))
+    a.check('ids sin repetir', ev("new Set(WTFoods.products().map((x) => x.id)).size === WTFoods.products().length"))
+    a.check('el escáner los reconoce sin internet', ev("(async () => { const f = window.fetch; window.fetch = () => { throw new Error('red'); }; const r = await lookupBarcode('7801620009694'); window.fetch = f; return r.status + ' ' + r.food.name; })()") == 'ok Cachantun')
+    filas('super 8'); k = ev('foodLog.length'); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(300)
+    a.check('se agrega y queda guardado como tuyo', ev('foodLog.length') == k + 1 and ev("customFoods.length === 1 && customFoods[0].source === 'off' && customFoods[0].packed === undefined"))
+    r = filas('super 8'); a.check('no sale dos veces', len([x for x in r if x == 'Super 8']) <= 2, r); ev("async () => { await removeEntries([foodLog.at(-1).id]); customFoods = []; await saveCustomFoods(); closeOverlay('sheetFoodPicker'); }"); a.wait()
     # --- 8. cambio de día con la app abierta
     a.check('sin desborde horizontal', ev("(() => { switchTab('comida'); return document.documentElement.scrollWidth <= innerWidth; })()"))
     a.end()

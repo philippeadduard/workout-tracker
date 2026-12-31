@@ -12,6 +12,14 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.12.0
+
+- **7.721 productos envasados de Chile** ya cargados, con su marca: se buscan sin internet y también los reconoce el escáner.
+- **361 comidas más:** platos con acompañamiento, sándwiches, pastas, bowls y comida de otros países.
+- Al buscar una marca salen primero sus productos; al buscar algo general, lo genérico.
+
+Los productos son de [Open Food Facts](https://world.openfoodfacts.org) (© sus colaboradores), con licencia [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). `www/productos.js` se comparte con esa misma licencia.
+
 ## Novedades de la v3.11.0
 
 - **Comida, Músculos y Peso más fáciles de leer:** un número grande arriba, barras de celdas y cada dato en su placa.

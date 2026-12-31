@@ -96,7 +96,7 @@ for q, u, sv, esperado in [(1000, 'ml', None, 'vaso:200'), (350, 'ml', None, 'en
 ev("switchTab('comida')"); a.wait(200)
 P.evaluate("while (overlayStack.length) closeTopOverlay()"); a.wait(300)
 P.click('[data-add-meal="desayuno"]'); P.fill('#foodSearch', 'huevo'); P.press('#foodSearch', 'Enter'); a.wait(400); a.check('Enter con resultados no busca en internet', ev('fp.online === null') and ev("document.activeElement.id !== 'foodSearch'"))
-P.fill('#foodSearch', 'galletas triton'); P.press('#foodSearch', 'Enter'); a.wait(600); a.check('Enter sin resultados busca en internet', ev("fp.online && fp.online.query === 'galletas triton'"))
+P.fill('#foodSearch', 'zzqwx kfjr'); P.press('#foodSearch', 'Enter'); a.wait(600); a.check('Enter sin resultados busca en internet', ev("fp.online && fp.online.query === 'zzqwx kfjr'"))
 P.fill('#foodSearch', ''); ev("void (foodFavs = ['b:pechuga', 'b:bk-stacker-doble', 'b:manzana', 'b:palta'])"); P.click('[data-food-filter="favoritos"]'); a.wait(300)
 a.check('favoritos sin títulos', ev("document.querySelectorAll('#foodPickerList .picker-group').length === 0 && document.querySelectorAll('#foodPickerList .fp-item').length === 4"))
 a.check('ninguna categoría tiene títulos vacíos', ev("FOODS().CATEGORIES.every((c) => { setFoodFilter(c.id); return [...document.querySelectorAll('#foodPickerList .picker-group')].every((x) => x.textContent.trim()); })"))
