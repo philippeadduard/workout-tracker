@@ -39,7 +39,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fitia.js` | captura de Fitia → calorías y macros del día (`parseFitia`). Apagado de fábrica, para él mientras se cambia. Queda como un registro con `meal: 'fitia'`, uno por día |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
-| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías |
+| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías. En Perfil es "Conectar salud" (v3.15.2, lo pidió así): solo nombre e interruptor por conexión, sin datos ni "Conectado"; una línea debajo solo si algo falla |
 | `scripts/BodyBridge.java` | músculo, grasa y peso desde la app acompañante privada (`philippeadduard/workout-samsung`), solo en su teléfono. Aquí nunca va nada del kit de Samsung: este repositorio y su APK son públicos |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
