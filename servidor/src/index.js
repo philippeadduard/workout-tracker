@@ -11,6 +11,11 @@ const NO_FREE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU M
 
 /** El día de Google: el cupo se renueva a medianoche en California. */
 const quotaDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+/** Cuándo empieza el próximo: las 7 u 8 en hora universal, según el horario de verano. */
+function quotaRenews(day) {
+  const at = Date.parse(`${day}T07:00:00Z`) + 86400000;
+  return new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) === day ? at + 3600000 : at;
+}
 
 /** Cuenta los usos del día. Hay uno solo, así dos pedidos a la vez no se saltan el tope. */
 export class Cupo extends DurableObject {
@@ -18,11 +23,43 @@ export class Cupo extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS usos (dia TEXT, quien TEXT, n INTEGER, PRIMARY KEY (dia, quien))');
+    // Historial del panel: solo totales, sin huellas de nadie
+    this.sql.exec('CREATE TABLE IF NOT EXISTS dias (dia TEXT PRIMARY KEY, usos INTEGER, personas INTEGER, llenos INTEGER, google INTEGER)');
+  }
+
+  /** Totales por día. max: el tope por persona. */
+  totals(where, day, max) {
+    return this.sql.exec(`SELECT dia, SUM(IIF(quien = 'todos', n, 0)) usos, SUM(quien LIKE 'p:%' AND n > 0) personas,
+      SUM(quien LIKE 'p:%' AND n >= ?) llenos, SUM(IIF(quien = 'google', n, 0)) google FROM usos WHERE dia ${where} ? GROUP BY dia`, max, day).toArray();
+  }
+
+  /** Deja los días que ya pasaron en sus totales y borra sus huellas. */
+  close(day, max) {
+    for (const d of this.totals('<', day, max)) {
+      this.sql.exec(`INSERT INTO dias VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET usos = usos + excluded.usos,
+        personas = MAX(personas, excluded.personas), llenos = MAX(llenos, excluded.llenos), google = google + excluded.google`, d.dia, d.usos, d.personas, d.llenos, d.google);
+    }
+    this.sql.exec('DELETE FROM usos WHERE dia < ?', day);
+  }
+
+  /** Para el panel: hoy y los últimos 30 días con uso. */
+  summary(day, max) {
+    this.close(day, max);
+    const [hoy] = this.totals('=', day, max);
+    return {
+      hoy: hoy || { dia: day, usos: 0, personas: 0, llenos: 0, google: 0 },
+      historial: this.sql.exec('SELECT * FROM dias ORDER BY dia DESC LIMIT 30').toArray().reverse()
+    };
+  }
+
+  /** Google dijo que se acabó el día: el cupo de verdad puede ser menor que el tope de aquí. */
+  noteGoogle(day) {
+    this.sql.exec("INSERT INTO usos VALUES (?, 'google', 1) ON CONFLICT DO UPDATE SET n = n + 1", day);
   }
 
   /** limits: [[quién, tope, motivo]]. Suma uno a cada uno, o devuelve el motivo del que llegó al tope. */
   take(day, limits) {
-    this.sql.exec('DELETE FROM usos WHERE dia <> ?', day);
+    this.close(day, limits[0][1]);
     for (const [who, max, why] of limits) {
       const [row] = this.sql.exec('SELECT n FROM usos WHERE dia = ? AND quien = ?', day, who).toArray();
       if (row && row.n >= max) return why;
@@ -81,12 +118,28 @@ async function askGemini(body, key) {
   return { error };
 }
 
+const perPerson = (env) => Number(env.POR_PERSONA) || 10;
+const perDay = (env) => Number(env.ENTRE_TODOS) || 950;
+const counter = (env) => env.CUPO.get(env.CUPO.idFromName('uno'));
+
+/** El panel de la app privada: solo totales, y solo con ADMIN_KEY. Sin clave guardada no entrega nada. */
+async function admin(req, env) {
+  const say = (status, data) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+  const key = (env.ADMIN_KEY || '').trim();
+  if (key.length < 16) return say(503, { error: 'sin-clave' });
+  const sent = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
+  if (await fingerprint(sent) !== await fingerprint(key)) return say(401, { error: 'clave' });
+  const day = quotaDay();
+  return say(200, { ...await counter(env).summary(day, perPerson(env)), topes: { todos: perDay(env), persona: perPerson(env) }, renueva: quotaRenews(day) });
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
     const cors = { 'access-control-allow-origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], vary: 'origin' };
     const say = (status, data) => Response.json(data, { status, headers: { ...cors, 'cache-control': 'no-store' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+    if (req.method === 'GET' && new URL(req.url).pathname === '/admin') return admin(req, env);
     if (req.method === 'GET') return new Response(env.GEMINI_KEY ? 'Servidor de la IA de Workout Tracker: listo.' : 'Falta guardar GEMINI_KEY.');
     if (req.method !== 'POST' || !ORIGINS.includes(origin)) return say(403, { error: 'fallo' });
     if (NO_FREE.has(req.cf?.country)) return say(451, { error: 'pais' });
@@ -100,15 +153,16 @@ export default {
 
     const day = quotaDay();
     const limits = [
-      [`p:${await fingerprint(body.id)}`, Number(env.POR_PERSONA) || 10, 'persona'],
+      [`p:${await fingerprint(body.id)}`, perPerson(env), 'persona'],
       [`c:${await fingerprint(`${day} ${req.headers.get('cf-connecting-ip') || ''}`)}`, Number(env.POR_CONEXION) || 100, 'persona'],
-      ['todos', Number(env.ENTRE_TODOS) || 950, 'todos']
+      ['todos', perDay(env), 'todos']
     ];
-    const cupo = env.CUPO.get(env.CUPO.idFromName('uno'));
+    const cupo = counter(env);
     const full = await cupo.take(day, limits);
     if (full) return say(429, { error: full });
     const out = await askGemini(ask, env.GEMINI_KEY);
     if (out.error && out.error !== 'bloqueado') await cupo.giveBack(day, limits);
+    if (out.error === 'todos') await cupo.noteGoogle(day);
     return out.error ? say(out.error === 'todos' || out.error === 'espera' ? 429 : 502, out) : say(200, out);
   }
 };

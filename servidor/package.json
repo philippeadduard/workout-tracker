@@ -7,6 +7,7 @@
   "cloudflare": {
     "bindings": {
       "GEMINI_KEY": { "description": "Tu clave de Gemini, de aistudio.google.com/apikey. Queda guardada como secreto." },
+      "ADMIN_KEY": { "description": "La clave del panel, de 16 letras o más. Queda guardada como secreto." },
       "POR_PERSONA": { "description": "Usos por día de cada persona. Déjalo así." },
       "POR_CONEXION": { "description": "Usos por día desde una misma conexión. Déjalo así." },
       "ENTRE_TODOS": { "description": "Usos por día entre todos. Déjalo así." }
