@@ -2,7 +2,7 @@
 
 /**
  * Dos caminos hacia Samsung Health, y la app solo lee:
- * - Health Connect (Android 14 o superior): pasos, peso y % de grasa.
+ * - Health Connect (Android 14 o superior): pasos, sueño (sleep.js), peso y % de grasa.
  * - La app acompañante privada (scripts/BodyBridge.java), si está instalada: peso, grasa y músculo directo.
  *   Mientras responda, el peso y la grasa de Health Connect no se usan; los pasos sí.
  * El lado de Android está en scripts/HealthBridge.java y responde en window.wtHealth.
@@ -10,24 +10,26 @@
  */
 
 const HEALTH_DAYS = 30;      // Health Connect no deja leer más atrás de 30 días antes de conectarte
-let health = { on: false, at: 0, steps: {}, skip: [], direct: '', directAt: 0, directError: '', directOff: false };   // direct: último estado de la app acompañante; directOff: la apagaste en Perfil
+let health = { on: false, at: 0, steps: {}, skip: [], skipSleep: [], direct: '', directAt: 0, directError: '', directOff: false };   // direct: último estado de la app acompañante; directOff: la apagaste en Perfil
 let healthTried = 0;
 let bodyAsked = false;       // true al encender Samsung Health, hasta que responda la app acompañante
 let healthAsked = false;     // true mientras respondes la pregunta de Android
 
 const healthBridge = () => (window.AndroidNative && typeof window.AndroidNative.healthStatus === 'function' ? window.AndroidNative : null);
 const healthStatus = () => { try { return healthBridge() ? healthBridge().healthStatus() : 'no'; } catch { return 'no'; } };
+/** Permiso de sueño, aparte: quien ya estaba conectado tiene los otros y le falta este. */
+const sleepStatus = () => { try { return healthStatus() === 'no' ? 'no' : healthBridge().sleepStatus(); } catch { return 'no'; } };
 const healthReady = () => health.on && ['ok', 'part'].includes(healthStatus());
 const bodyApp = () => { try { return Boolean(healthBridge()?.bodyApp?.()); } catch { return false; } };
 const directOn = () => health.direct === 'ok' && !health.directOff && bodyApp();
 const saveHealth = () => window.WTDB.setSetting('health', health);
 const healthApp = (pkg) => (!pkg || pkg === 'com.sec.android.app.shealth' ? 'Samsung Health' : 'Health Connect');
 
-function connectHealth() {
+function connectHealth({ sleep = false } = {}) {
   haptic('tick');
   const st = healthStatus();
   if (st === 'no') return;
-  if (st === 'ok') { turnHealthOn(); return; }
+  if (st === 'ok' || (st === 'part' && health.denied && !sleep)) { turnHealthOn(); return; }
   // Android ya no vuelve a preguntar: se da en sus ajustes, y al volver se conecta solo
   if (health.denied) { health.on = true; saveHealth(); healthTried = 0; healthBridge().healthSettings(); return; }
   healthAsked = true;
@@ -71,7 +73,7 @@ window.wtHealth = async (msg) => {
       renderHealthRow();
       return;
     }
-    health.denied = false;
+    health.denied = sleepStatus() === 'ask';   // dio los otros y no el sueño: para cambiarlo hay que ir a los ajustes
     await turnHealthOn();
     return;
   }
@@ -82,14 +84,15 @@ window.wtHealth = async (msg) => {
     health.steps = Object.fromEntries(msg.steps.filter((s) => normalizeDate(s.d) && s.n > 0).map((s) => [s.d, Math.round(s.n)]));
   }
   const fresh = await takeBody(msg);
+  if (Array.isArray(msg.sleep)) await takeSleep(msg.sleep);
   health.error = msg.error || '';
-  if (msg.steps || msg.weights || msg.fats) health.at = Date.now();
+  if (msg.steps || msg.sleep || msg.weights || msg.fats) health.at = Date.now();
   await saveHealth();
   // El músculo no viene por Health Connect: se pide al llegar una medición nueva con grasa
   const noMuscle = fresh.includes('grasa') && !Number.isFinite(latestBody()?.musculo);
   if (fresh) showToast(`Samsung Health: ${fresh}`, 'success', noMuscle ? { label: 'Anotar músculo', fn: openMuscleEntry } : null);
   // Con una ventana abierta no se redibuja lo de atrás: se verá al cerrarla
-  if (activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
+  if (activeTab === 'salud' || activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
 };
 
 /** Lo que responde la app acompañante. */
@@ -108,7 +111,7 @@ async function takeDirect({ state, data }) {
   const pick = (field) => list.filter((r) => Number.isFinite(r[field])).map((r) => ({ t: r.t, v: r[field], app: 'com.sec.android.app.shealth' }));
   const fresh = state === 'ok' ? await takeBody({ weights: pick('peso'), fats: pick('grasa'), muscles: pick('musculo') }) : '';
   if (fresh) showToast(`Samsung Health: ${fresh}`);
-  if (activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
+  if (activeTab === 'salud' || activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
 }
 
 const HEALTH_FIELDS = { peso: [25, 350], grasa: [3, 70], musculo: [8, 120] };
@@ -160,7 +163,7 @@ function skipHealthDay(entry) {
 // EN PANTALLA
 // =====================================================================
 
-/** Progreso > Peso: pasos de hoy y de la semana. Sin rachas ni meta, y no cambian tus calorías. */
+/** Progreso > Salud: pasos de hoy y de la semana. Sin rachas ni meta, y no cambian tus calorías. */
 function renderSteps() {
   const el = document.getElementById('bodySteps');
   if (!healthReady() || !Object.keys(health.steps).length) { el.innerHTML = ''; return; }
@@ -202,7 +205,7 @@ function renderHealthRow() {
   const st = healthStatus();
   const on = healthReady();
   const app = bodyApp();
-  el('pfSaludSub').textContent = app ? 'Pasos, peso, grasa y músculo' : 'Pasos, peso y grasa';
+  el('pfSaludSub').textContent = app ? 'Pasos, sueño, peso, grasa y músculo' : 'Pasos, sueño, peso y grasa';
   el('toggleHealth').checked = on;
   el('toggleHealth').disabled = st === 'no';
   el('rowSamsung').classList.toggle('hidden', !app);
@@ -220,7 +223,7 @@ function renderHealthRow() {
 function initHealth(initSettings) {
   const h = initSettings.health;
   if (h && typeof h === 'object') {
-    health = { ...health, ...h, steps: h.steps && typeof h.steps === 'object' ? h.steps : {}, skip: Array.isArray(h.skip) ? h.skip : [] };
+    health = { ...health, ...h, steps: h.steps && typeof h.steps === 'object' ? h.steps : {}, skip: Array.isArray(h.skip) ? h.skip : [], skipSleep: Array.isArray(h.skipSleep) ? h.skipSleep : [] };
   }
   // El interruptor muestra lo que de verdad está conectado: si falta el permiso, vuelve solo a apagado
   document.getElementById('toggleHealth').addEventListener('change', (e) => { if (e.target.checked) connectHealth(); else disconnectHealth(); renderHealthRow(); });

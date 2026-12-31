@@ -238,6 +238,7 @@ function refreshFood() {
   if (activeTab === 'comida') renderFood();
   if (activeTab === 'ajustes') renderPerfil();
   if (activeTab === 'cuerpo') renderBody();
+  if (activeTab === 'nutricion') renderFoodTrend();
   if (mealSheet) renderMealSheet();
 }
 
@@ -687,6 +688,20 @@ function goalZone(goal) {
   return { low: Math.min(Math.round(goal.kcal), near(Math.max(floor, goal.kcal * 0.9))), high: near(goal.kcal * 1.1) };
 }
 
+const barPct = (value, target) => Math.min(100, Math.round((value / target) * 100));
+const foodBar = (name, value, target) => `<div class="xp-bar cells" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${barPct(value, target)}%"></i></div>`;
+// La barra llega hasta el máximo del rango; la parte marcada es la ideal
+const zoneBar = (name, value, [low, high]) => foodBar(name, value, high).replace('<i ', `<i class="mz" style="left:${Math.round((low / high) * 10) * 10}%"></i><i `);
+
+/** Calorías en celdas, con la zona ideal marcada. */
+const kcalTrackHtml = (kcal, goal, zone) => `<div class="fd-track cells" style="--n:11" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="${Math.round(goal.kcal)}" aria-valuenow="${kcal}">
+          <i class="fd-zone" style="left:${(Math.round((zone.low / zone.high) * 11) / 11) * 100}%"></i><i class="fd-fill" style="width:${barPct(kcal, zone.high)}%"></i></div>`;
+
+/** Los tres macros en placas: los de un día o los de un promedio. */
+const macroPlatesHtml = (t, goal) => `<div class="plates fd-macros">
+        ${MACROS.map(([cls, name, k, g]) => `<div class="plate fd-macro ${cls}"><span>${name}</span><p><b>${fmtInt(t[k])}</b> g</p>${goal && goal.ranges ? `${zoneBar(name, t[k], goal.ranges[g])}<small>Ideal ${rangeText(goal.ranges[g])}</small>` : goal && goal[g] ? foodBar(name, t[k], goal[g]) : ''}</div>`).join('')}
+      </div>`;
+
 /** Lo que te queda del día, en grande, y los macros en placas. Rojo solo si pasas la zona ideal. */
 function renderFoodDay() {
   const iso = viewDate();
@@ -694,12 +709,7 @@ function renderFoodDay() {
   const t = sumEntries(dayEntries(iso));
   const eaten = Math.round(t.kcal);
   const zone = goal && goalZone(goal);
-  const scale = goal ? zone.high : 1;
   const over = Boolean(goal) && eaten > zone.high;
-  const pct = (value, target) => Math.min(100, Math.round((value / target) * 100));
-  const bar = (name, value, target) => `<div class="xp-bar cells" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${pct(value, target)}%"></i></div>`;
-  // La barra llega hasta el máximo del rango; la parte marcada es la ideal
-  const zoneBar = (name, value, [low, high]) => bar(name, value, high).replace('<i ', `<i class="mz" style="left:${Math.round((low / high) * 10) * 10}%"></i><i `);
   const left = goal ? Math.round(goal.kcal) - eaten : 0;
   // Los días que ya pasaron muestran lo comido; hoy y los planificados, lo que queda
   const past = iso < todayISO();
@@ -717,20 +727,17 @@ function renderFoodDay() {
       <div class="fd-sum hero${over ? ' over' : ''}">
         <div class="fd-top"><span>${label}</span>${goal ? `<button type="button" class="btn-text small" data-food-goal>Meta ${fmtInt(goal.kcal)}</button>` : ''}</div>
         <p class="fd-big"><b>${fmtInt(big)}</b> kcal</p>
-        ${goal ? `<div class="fd-track cells" style="--n:11" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="${Math.round(goal.kcal)}" aria-valuenow="${eaten}">
-          <i class="fd-zone" style="left:${(Math.round((zone.low / scale) * 11) / 11) * 100}%"></i><i class="fd-fill" style="width:${pct(eaten, scale)}%"></i></div>
+        ${goal ? `${kcalTrackHtml(eaten, goal, zone)}
         <p class="fd-foot"><span>${past ? (left > 0 ? `Faltaron ${fmtInt(left)}` : 'Meta cumplida') : `Comiste ${fmtInt(eaten)}`}</span><span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span></p>` : ''}
       </div>
-      <div class="plates fd-macros">
-        ${MACROS.map(([cls, name, k, g]) => `<div class="plate fd-macro ${cls}"><span>${name}</span><p><b>${fmtInt(t[k])}</b> g</p>${goal && goal.ranges ? `${zoneBar(name, t[k], goal.ranges[g])}<small>Ideal ${rangeText(goal.ranges[g])}</small>` : goal && goal[g] ? bar(name, t[k], goal[g]) : ''}</div>`).join('')}
-      </div>
+      ${macroPlatesHtml(t, goal)}
       ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
   // Debajo de las comidas: es para leerlo con calma, no antes de anotar
   document.getElementById('foodLow').innerHTML = goal && iso === todayISO() ? lowDaysHtml(goal) : '';
   // El mismo resumen, chico, queda bajo el título al bajar por las comidas
   document.getElementById('foodSticky').innerHTML = [['kcal', 'kcal', eaten, goal && goal.kcal], ...MACROS.map(([cls, , k, g, short]) => [cls, short, t[k], goal && (goal.ranges ? goal.ranges[g][0] : goal[g])])]
-    .map(([cls, name, value, target]) => `<div class="fs ${cls}"><span>${name}</span><p><b>${fmtInt(value)}</b>${target ? ` / ${fmtInt(target)}` : ''}</p>${target ? `<i><em style="width:${pct(value, target)}%"></em></i>` : ''}</div>`).join('');
+    .map(([cls, name, value, target]) => `<div class="fs ${cls}"><span>${name}</span><p><b>${fmtInt(value)}</b>${target ? ` / ${fmtInt(target)}` : ''}</p>${target ? `<i><em style="width:${barPct(value, target)}%"></em></i>` : ''}</div>`).join('');
   // Al anotar algo, las barras y los números avanzan desde donde estaban
   if (wasBars.length === bars().length) bars().forEach((el, i) => { if (el.style.width !== wasBars[i]) growBar(el, wasBars[i]); });
   if (wasNums.length) nums().forEach((el, i) => countUp(el, wasNums[i]));
@@ -785,6 +792,63 @@ function renderFood() {
   renderToday();
   renderFoodAverage();
   renderHeader();
+}
+
+// =====================================================================
+// PROGRESO, COMIDA
+// =====================================================================
+
+const TREND_DAYS = [7, 30, 90];
+let trendDays = 7;
+
+/**
+ * Tu promedio al día y cómo se movió. Cuenta solo días anotados y sin hoy, que va a medias.
+ * Es información, no un reto: sin rachas ni colores de aprobado o fallado.
+ */
+function renderFoodTrend() {
+  const el = document.getElementById('foodTrend');
+  const today = todayISO();
+  const from = shiftISO(today, -trendDays);
+  const days = new Map();
+  for (const e of foodLog) if (e.fecha >= from && e.fecha < today) days.set(e.fecha, [...(days.get(e.fecha) || []), e]);
+  const goal = currentGoal();
+  const zone = goal && goalZone(goal);
+  const pick = `<div class="segmented slim" role="group" aria-label="Período">${TREND_DAYS.map((n) => `<button class="seg-btn${n === trendDays ? ' active' : ''}" type="button" data-trend="${n}">${n} días</button>`).join('')}</div>`;
+  if (!days.size) {
+    el.innerHTML = `${pick}<div class="empty-state"><p class="empty-title">Sin comidas en estos días</p><p class="caption">Anota lo que comes en Comida y aquí verás tu promedio desde el día siguiente.</p></div>`;
+    return;
+  }
+  const sums = new Map([...days].map(([d, list]) => [d, sumEntries(list)]));
+  const avg = Object.fromEntries(['kcal', 'p', 'c', 'f'].map((k) => [k, [...sums.values()].reduce((a, t) => a + t[k], 0) / sums.size]));
+  // Una barra por día; en 90 días, una por semana con su promedio
+  const size = trendDays > 30 ? 7 : 1;
+  const cols = Math.ceil(trendDays / size);
+  const bars = Array.from({ length: cols }, (_, i) => {
+    const to = shiftISO(today, -1 - (cols - 1 - i) * size);
+    const list = [...sums].filter(([d]) => d <= to && d > shiftISO(to, -size)).map(([, t]) => t.kcal);
+    return { to, kcal: list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0 };
+  });
+  const max = Math.max(zone ? zone.high * 1.1 : 0, ...bars.map((b) => b.kcal));
+  const few = trendDays === 7;
+  el.innerHTML = `${pick}
+    <div class="food-card">
+      <div class="fd-sum hero">
+        <div class="fd-top"><span>Promedio al día</span></div>
+        <p class="fd-big"><b>${fmtInt(avg.kcal)}</b> kcal</p>
+        ${goal ? kcalTrackHtml(Math.round(avg.kcal), goal, zone) : ''}
+        <p class="fd-foot"><span>Anotaste ${sums.size} de ${trendDays} días</span>${goal ? `<span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span>` : ''}</p>
+      </div>
+      ${macroPlatesHtml(avg, goal)}
+      <section class="pb" aria-label="Calorías ${size > 1 ? 'por semana' : 'por día'}">${blockHead(size > 1 ? 'Calorías por semana' : 'Calorías por día', '')}
+        <div class="ft-bars${few ? ' few' : ''}" style="--cols:${cols}">
+          ${zone ? `<u style="bottom:${(zone.low / max) * 100}%;height:${((zone.high - zone.low) / max) * 100}%"></u>` : ''}
+          ${bars.map((b) => `<i><em style="height:${b.kcal ? Math.max(2, (b.kcal / max) * 100) : 0}%"></em></i>`).join('')}
+        </div>
+        ${few ? `<div class="ft-days">${bars.map((b) => `<span><b>${b.kcal ? fmtInt(b.kcal) : ''}</b>${DAY_LETTERS[(parseISODate(b.to).getDay() + 6) % 7]}</span>`).join('')}</div>`
+    : `<p class="ft-ends"><span>${formatDateShort(from)}</span><span>${size > 1 ? 'Esta semana' : 'Ayer'}</span></p>`}
+        ${zone ? '<p class="caption">La franja es tu zona ideal.</p>' : ''}
+      </section>
+    </div>`;
 }
 
 function setFoodDate(iso) {
@@ -1856,6 +1920,13 @@ function normalizeGoal(g) {
 // =====================================================================
 
 function initFood(initSettings, initLog) {
+  document.getElementById('foodTrend').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-trend]');
+    if (!b) return;
+    trendDays = Number(b.dataset.trend);
+    haptic('tick');
+    renderFoodTrend();
+  });
   foodLog = (Array.isArray(initLog) ? initLog : []).map(normalizeFoodEntry).filter(Boolean);
   customFoods = (Array.isArray(initSettings.food_custom) ? initSettings.food_custom : []).map(normalizeFood).filter(Boolean);
   foodFavs = Array.isArray(initSettings.food_favs) ? initSettings.food_favs.map(String) : [];

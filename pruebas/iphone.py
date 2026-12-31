@@ -41,7 +41,7 @@ with sync_playwright() as p:
     check('y sale la bienvenida', P.is_visible('#welcome')); ev('()=>closeWelcome()'); P.wait_for_timeout(200)
     ev("()=>applySplit(WTCatalog.SPLITS.find((s)=>s.id==='ppl'),true)"); P.wait_for_timeout(300); ev("()=>{document.getElementById('toast').style.display='none'}")
     malas = []
-    for t in ('comida', 'entrenar', 'musculos', 'progreso', 'cuerpo', 'historial', 'ajustes', 'ayuno'):
+    for t in ('comida', 'entrenar', 'musculos', 'progreso', 'nutricion', 'cuerpo', 'salud', 'historial', 'ajustes', 'ayuno'):
         ev(f"()=>switchTab('{t}')"); P.wait_for_timeout(350); P.screenshot(path=f'{OUT}/ip-{t}.png')
         x = ev("()=>[document.documentElement.scrollWidth-innerWidth,document.querySelector('.hd-back:not(.hidden), #headerTitle').getBoundingClientRect().top]")
         if x[0] > 0 or x[1] < 59: malas.append((t, x))

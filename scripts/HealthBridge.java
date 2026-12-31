@@ -13,6 +13,7 @@ import android.health.connect.ReadRecordsResponse;
 import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.BodyFatRecord;
 import android.health.connect.datatypes.InstantRecord;
+import android.health.connect.datatypes.SleepSessionRecord;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.datatypes.WeightRecord;
 import android.os.Build;
@@ -27,7 +28,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Pasos, peso y % de grasa desde Health Connect (parte de Android desde la versión 14). Samsung Health los
+ * Pasos, sueño, peso y % de grasa desde Health Connect (parte de Android desde la versión 14). Samsung Health los
  * comparte ahí. Solo lee: la app no pide permiso para escribir ni para ningún otro dato.
  * Lo copia scripts/patch-android.mjs al proyecto; lo usa www/health.js por AndroidNative.
  */
@@ -36,7 +37,8 @@ final class HealthBridge {
     static final String STEPS = "android.permission.health.READ_STEPS";
     static final String WEIGHT = "android.permission.health.READ_WEIGHT";
     static final String FAT = "android.permission.health.READ_BODY_FAT";
-    static final String[] ALL = { STEPS, WEIGHT, FAT };
+    static final String SLEEP = "android.permission.health.READ_SLEEP";
+    static final String[] ALL = { STEPS, WEIGHT, FAT, SLEEP };
 
     interface Out {
         void send(JSONObject message);
@@ -57,14 +59,20 @@ final class HealthBridge {
         return given == ALL.length ? "ok" : given > 0 ? "part" : "ask";
     }
 
-    /** Pasos por día, pesos y % de grasa de los últimos días. Lo que no tenga permiso o falle va en null. */
+    /** El permiso de sueño solo: se sumó después, y a quien ya estaba conectado le falta. */
+    static String sleepStatus(Context c) {
+        return has(c, SLEEP) ? "ok" : "ask";
+    }
+
+    /** Pasos por día, sueño, pesos y % de grasa de los últimos días. Lo que no tenga permiso o falle va en null. */
     static void read(Context c, int days, Out out) {
         JSONObject msg = new JSONObject();
         HealthConnectManager health = c.getSystemService(HealthConnectManager.class);
         readSteps(c, health, days, msg, () ->
             readList(c, health, days, msg, WEIGHT, WeightRecord.class, "weights", (r) -> r.getWeight().getInGrams() / 1000.0, () ->
                 readList(c, health, days, msg, FAT, BodyFatRecord.class, "fats", (r) -> r.getPercentage().getValue(), () ->
-                    out.send(msg))));
+                    readSleep(c, health, days, msg, () ->
+                        out.send(msg)))));
     }
 
     private static void put(JSONObject msg, String key, Object value) {
@@ -114,6 +122,76 @@ final class HealthBridge {
                 });
         } catch (RuntimeException e) {
             put(msg, "error", "steps: " + e.getMessage());
+            next.run();
+        }
+    }
+
+    /** Sesiones de sueño: inicio, fin y cuánto de cada etapa, en milisegundos. Las arma www/sleep.js por noche. */
+    private static void readSleep(Context c, HealthConnectManager health, int days, JSONObject msg, Runnable next) {
+        if (!has(c, SLEEP)) {
+            next.run();
+            return;
+        }
+        try {
+            ReadRecordsRequestUsingFilters<SleepSessionRecord> request = new ReadRecordsRequestUsingFilters.Builder<>(SleepSessionRecord.class)
+                .setTimeRangeFilter(new TimeInstantRangeFilter.Builder()
+                    .setStartTime(Instant.now().minus(days, ChronoUnit.DAYS))
+                    .setEndTime(Instant.now())
+                    .build())
+                .build();
+            health.readRecords(request, c.getMainExecutor(),
+                new OutcomeReceiver<ReadRecordsResponse<SleepSessionRecord>, HealthConnectException>() {
+                    @Override
+                    public void onResult(ReadRecordsResponse<SleepSessionRecord> result) {
+                        JSONArray list = new JSONArray();
+                        for (SleepSessionRecord r : result.getRecords()) {
+                            long awake = 0;
+                            long deep = 0;
+                            long rem = 0;
+                            long light = 0;
+                            for (SleepSessionRecord.Stage stage : r.getStages()) {
+                                long ms = stage.getEndTime().toEpochMilli() - stage.getStartTime().toEpochMilli();
+                                switch (stage.getType()) {
+                                    case SleepSessionRecord.StageType.STAGE_TYPE_AWAKE:
+                                    case SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_IN_BED:
+                                    case SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_OUT_OF_BED:
+                                        awake += ms;
+                                        break;
+                                    case SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_DEEP:
+                                        deep += ms;
+                                        break;
+                                    case SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_REM:
+                                        rem += ms;
+                                        break;
+                                    case SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_LIGHT:
+                                        light += ms;
+                                        break;
+                                    default:
+                                        break;
+                                }
+                            }
+                            JSONObject o = new JSONObject();
+                            put(o, "s", r.getStartTime().toEpochMilli());
+                            put(o, "e", r.getEndTime().toEpochMilli());
+                            put(o, "aw", awake);
+                            put(o, "de", deep);
+                            put(o, "re", rem);
+                            put(o, "li", light);
+                            put(o, "app", r.getMetadata().getDataOrigin().getPackageName());
+                            list.put(o);
+                        }
+                        put(msg, "sleep", list);
+                        next.run();
+                    }
+
+                    @Override
+                    public void onError(HealthConnectException e) {
+                        put(msg, "error", "sleep: " + e.getMessage());
+                        next.run();
+                    }
+                });
+        } catch (RuntimeException e) {
+            put(msg, "error", "sleep: " + e.getMessage());
             next.run();
         }
     }

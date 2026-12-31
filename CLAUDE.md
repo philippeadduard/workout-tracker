@@ -25,7 +25,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, tendons, health, foods, food, fasting, scan, label, fitia, ai, home, welcome, web, app (`productos` va después de `foods`).
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, tendons, health, sleep, foods, food, fasting, scan, label, fitia, ai, home, welcome, web, app (`productos` va después de `foods`).
 
 | Archivo | Qué tiene |
 |---|---|
@@ -41,13 +41,14 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `fitia.js` | captura de Fitia → calorías y macros del día (`parseFitia`). Apagado de fábrica, para él mientras se cambia. Queda como un registro con `meal: 'fitia'`, uno por día |
 | `ai.js` | IA para todos por `AI_SERVER`, sin registrarse (lo pidió así); la clave propia es opcional (Perfil, IA; `ai_key`, fuera del respaldo). Coach en su pestaña (`readCoachChange` bota lo que no calza con sus rutinas y equipo; nada cambia sin su toque) y foto del plato en el buscador de alimentos. Gemini gratis; otro proveedor se agrega en `AI_PROVIDERS`. `servidor/` es el intermediario en Cloudflare: guarda la clave de él y pone los topes por día; su proyecto de Google sigue sin facturación. El contador de usos (`aiUsed`) va en el teléfono: si cambia el tope del servidor, cambiar también `AI_DAILY`. No manda nombre, medidas, comidas ni notas. No se muestra a menores de 18 (lo pide Google). La prueba `ia.py` usa respuestas inventadas. Los ejercicios se le mandan agrupados por músculo, para gastar menos |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
-| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías. En Perfil es "Conectar salud" (v3.15.2, lo pidió así): solo nombre e interruptor por conexión, sin datos ni "Conectado"; una línea debajo solo si algo falla |
+| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, sueño, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías. En Perfil es "Conectar salud" (v3.15.2, lo pidió así): solo nombre e interruptor por conexión, sin datos ni "Conectado"; una línea debajo solo si algo falla |
+| `sleep.js` | Salud y sueño: `sleep_log` guarda una noche por día (el día en que despierta); llega por Health Connect (`takeSleep`) o a mano, y lo de mano manda. Horas ideales por edad en `sleepIdeal`. Sin rachas ni notas |
 | `scripts/BodyBridge.java` | músculo, grasa y peso desde la app acompañante privada (`philippeadduard/workout-samsung`), solo en su teléfono. Aquí nunca va nada del kit de Samsung: este repositorio y su APK son públicos |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
 | `styles.css` | estilos; lo más nuevo está al final |
 
-- Pestañas: Comida (`comida`), Entrenar, Coach (`coach`, oculta a menores de 18: quedan cuatro), Progreso, Perfil (`ajustes`). El botón + se quitó (v3.18, lo pidió él): comida y escáner van en Agregar de cada comida, el peso en Progreso, la serie suelta en Entrenar. Comida y ejercicio van separados: no mezclarlos. Ayuno e Historial son subpantallas.
+- Pestañas: Comida (`comida`), Entrenar, Coach (`coach`, oculta a menores de 18: quedan cuatro), Progreso, Salud (`salud`). Perfil (`ajustes`) se abre con el ícono de arriba a la derecha. Progreso va en tres: Entrenamiento (Músculos `musculos` y Ejercicios `progreso`), Comida (`nutricion`, `renderFoodTrend`) y Salud (`cuerpo`: peso, sueño y pasos). Salud es lo de hoy y donde se anota; Progreso, la evolución. El botón + se quitó (v3.18, lo pidió él): comida y escáner van en Agregar de cada comida, el peso en Salud y en Progreso, la serie suelta en Entrenar. Comida y ejercicio van separados: no mezclarlos. Ayuno e Historial son subpantallas.
 - Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos, los macros también (`--prot` celeste, `--carb` ámbar, `--fat` rosado) y el resto va en grises. Los macros van con el nombre completo (Proteínas, Carbohidratos, Grasas); donde no cabe, Prote, Carbos y Grasas (`MACROS`). No usar "carbs".
 - Línea visual (v3.11, elegida por él): Comida, un músculo (`renderMuscleSheet`) y Peso usan las mismas piezas: `.hero` (un solo número gigante), `.cells` (barra de celdas) y `.plate` dentro de `.plates` (placas negras con la esquina cortada, un dato cada una). Lo nuevo de esas pantallas sale de ahí; pocos datos y grandes.
 - Franja de sesión (elegida por él): con un entrenamiento abierto, las otras pestañas muestran `#sessionBar` (`renderSessionBar`, `training.js`). Lo que va pegado abajo se mide con `--nav-h`, que crece con ella; la barra de pestañas usa `--tabs-h`.
@@ -71,7 +72,6 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - **Repartir el APK:** Google está sumando un registro de desarrolladores para apps fuera de Play. Falta ver desde cuándo aplica en Chile.
 - **Cardio:** remo, SkiErg, bicicleta, trotadora y saltar la cuerda no están en el catálogo, porque la app anota kilos, repeticiones o segundos, no distancia ni minutos. Falta definir cómo anotarlos.
 - **Animación al subir de rango:** ofrecida, sin respuesta.
-- **Crear la categoría Salud:** el lugar del + ya lo ocupa Coach (v3.18), así que falta definir dónde va. Salud es un apartado propio, pero lo de salud que ya está en Progreso no se quita: Progreso se separa en Entrenamiento, Comida y Salud. Agregar sueño a Salud (hoy la app no lo lee ni lo guarda). Por definir: qué más va en Salud.
 - **Músculos de cada ejercicio:** en Progreso, Ejercicios, al elegir uno, mostrar qué músculos usa (hoy solo salen sus series, `openExerciseSets`). El catálogo ya trae principales y secundarios. Por definir: texto, imagen o ambos.
 
 No hacer ninguno sin que lo pida.

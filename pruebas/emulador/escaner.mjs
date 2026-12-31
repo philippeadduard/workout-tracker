@@ -33,6 +33,8 @@ check('la cámara queda apagada', await ev('scan === null'));
 await sleep(600); shot('22-producto');
 if (ok) { await tapEl('#btnFoodSave', 900); check('queda en el diario y guardado', await until("foodLog.at(-1).name.includes('Protein') && customFoods.length > 0"), await ev('JSON.stringify(foodLog.at(-1))')); }
 
+// El escáner se abre desde el buscador de alimentos, que sigue abierto para agregar más
+await back(); await until(`${n} === 0`);
 await tapEl('.mc-btn[data-add-meal="colacion"]', 900); await tapEl('#foodSearch', 1200); sh('input text "galletas%striton"'); await sleep(1200);
 if (sh('dumpsys input_method').includes('mInputShown=true')) await back(900);
 await tapEl('[data-off-search]', 500);
@@ -52,7 +54,8 @@ await back(); await until(`${n} === 0`);
 
 // Atrás con la cámara abierta
 await tapEl('[data-add-meal]', 700); await tapEl('#btnScanPicker', 2500); await until('Boolean(scan && scan.stream)', 15000);
-await back(); check('atrás cierra el escáner y suelta la cámara', (await until(`${n} === 0 && scan === null`)) && foreground());
+await back(); check('atrás cierra el escáner, suelta la cámara y deja el buscador', (await until(`${n} === 1 && scan === null`)) && foreground());
+await back(); check('y luego el buscador', (await until(`${n} === 0`)) && foreground());
 
 const malos = consola.filter((c) => !c.includes('Error injecting safe area CSS'));
 check('sin errores en la consola', malos.length === 0, malos.slice(0, 5).join(' | '));

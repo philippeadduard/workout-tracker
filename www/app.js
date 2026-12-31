@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.18.3';
+const APP_VERSION = '3.19.1';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -18,10 +18,10 @@ const INITIAL_SEED = [];        // quien instala parte de cero
 
 // Cinco pestañas abajo, con Coach al centro (sin ella para menores de 18). Hoy (id `comida`) es el inicio: lo del día de un
 // vistazo. `parent` es la pestaña a la que pertenece una pantalla: Progreso reparte las suyas con
-// la barra de arriba; las que llevan `up` (Ayuno, Historial) se abren desde otra y muestran la
+// la barra de arriba; las que llevan `up` (Ayuno, Historial, Perfil) se abren desde otra y muestran la
 // flecha para volver.
 const HOME_TAB = 'comida';
-const LAYOUT = 26; // cambia solo cuando las pantallas se reordenan: avisa una vez
+const LAYOUT = 27; // cambia solo cuando las pantallas se reordenan: avisa una vez
 const TAB_META = {
   comida: { title: 'Comida' },
   ayuno: { title: 'Ayuno', parent: 'comida', up: true },
@@ -29,11 +29,15 @@ const TAB_META = {
   historial: { title: 'Historial', parent: 'entrenar', up: true },
   musculos: { title: 'Progreso', parent: 'progreso' },
   progreso: { title: 'Progreso', parent: 'progreso' },
+  nutricion: { title: 'Progreso', parent: 'progreso' },
   cuerpo: { title: 'Progreso', parent: 'progreso' },
+  salud: { title: 'Salud' },
   coach: { title: 'Coach' },
-  ajustes: { title: 'Perfil' }
+  ajustes: { title: 'Perfil', up: true }
 };
 const lastSection = { progreso: 'musculos' }; // sección a la que vuelve Progreso
+const TRAIN_SECTIONS = ['musculos', 'progreso']; // las dos de Progreso, Entrenamiento
+let lastTrainSection = 'musculos';
 
 let records = [];
 let settings = {
@@ -570,8 +574,10 @@ function rememberTab(from, to) {
     tabHistory.length = 0;
     return;
   }
-  // Ayuno e Historial vuelven a la pantalla desde donde se abrieron
+  // Ayuno, Historial y Perfil vuelven a la pantalla desde donde se abrieron
   if (metaOf(to).up) {
+    const seen = tabHistory.lastIndexOf(to);
+    if (seen !== -1) tabHistory.length = seen;
     tabHistory.push(from);
     return;
   }
@@ -658,8 +664,11 @@ function switchTab(tabName, { back = false } = {}) {
   const navTab = tabName === 'musculos' && multiFromTrain ? 'entrenar' : navOf(tabName);
   if (lastSection[navTab]) lastSection[navTab] = tabName;
   document.documentElement.dataset.zone = tabName === 'ayuno' ? 'ayuno' : navTab; // color de luz de la pantalla
+  const training = TRAIN_SECTIONS.includes(tabName);
+  if (training) lastTrainSection = tabName;
+  document.getElementById('trainSubnav').classList.toggle('hidden', !training);
   document.querySelectorAll('[data-subtab]').forEach((b) => {
-    const on = b.dataset.subtab === tabName;
+    const on = b.dataset.subtab === tabName || (training && b.dataset.subtab === 'entreno');
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
@@ -687,6 +696,11 @@ function switchTab(tabName, { back = false } = {}) {
     renderMuscles();
   } else if (tabName === 'cuerpo') {
     requestAnimationFrame(() => renderBody());
+  } else if (tabName === 'nutricion') {
+    renderFoodTrend();
+  } else if (tabName === 'salud') {
+    renderSalud();
+    syncHealth();
   } else if (tabName === 'comida') {
     renderFood();
   } else if (tabName === 'ayuno') {
@@ -1624,7 +1638,8 @@ function settingsBackup() {
     week_goal: weekGoal,
     train_notes: trainNotes,
     profile,
-    body_log: bodyLog
+    body_log: bodyLog,
+    sleep_log: sleepLog
   };
 }
 
@@ -1863,6 +1878,11 @@ async function applySettingsBackup(s, { exact = false } = {}) {
     bodyLog = readBodyLog(s.body_log);
     await saveBodyLog();
   }
+  if (Array.isArray(s.sleep_log)) {
+    // Al importar, las noches de este teléfono mandan si el mismo día está en los dos
+    sleepLog = readSleepLog(exact ? s.sleep_log : [...s.sleep_log, ...sleepLog]);
+    await saveSleepLog();
+  }
   if (Array.isArray(s.routines)) {
     routines = readRoutines(s.routines);
     if (Array.isArray(s.tendon_routines) && s.tendon_routines.length) tendonRoutines = readRoutines(s.tendon_routines);
@@ -1946,11 +1966,10 @@ let updateFound = null;      // { tag, url } si GitHub tiene una versión más n
 
 /** El ícono de Perfil se enciende solo cuando hay versión nueva. */
 function renderPerfilAlert() {
-  const nav = document.querySelector('.nav-btn[data-tab="ajustes"]');
+  const nav = document.getElementById('btnPerfil');
   const fresh = Boolean(updateFound && compareSemver(updateFound.tag, APP_VERSION) > 0);
   nav.classList.toggle('has-update', fresh);
-  if (fresh) nav.setAttribute('aria-label', 'Perfil, hay una versión nueva');
-  else nav.removeAttribute('aria-label');
+  nav.setAttribute('aria-label', fresh ? 'Perfil, hay una versión nueva' : 'Perfil');
   const card = document.getElementById('updateCard');
   card.classList.toggle('hidden', !fresh);
   if (fresh) card.innerHTML = `<div><b>Versión nueva</b><span>${escapeHtml(updateFound.tag)}, tienes la v${escapeHtml(APP_VERSION)}</span></div><a href="${escapeHtml(updateFound.url)}" target="_blank" rel="noopener">Descargar</a>`;
@@ -2071,6 +2090,8 @@ function refreshAllViews() {
   if (activeTab === 'entrenar') renderTrain();
   if (activeTab === 'musculos') renderMuscles();
   if (activeTab === 'cuerpo') renderBody();
+  if (activeTab === 'nutricion') renderFoodTrend();
+  if (activeTab === 'salud') renderSalud();
   if (activeTab === 'comida') renderFood();
   if (activeTab === 'ayuno') renderFast();
   renderHeader();
@@ -2084,6 +2105,8 @@ function checkNewDay() {
   refreshStaleDate();
   if (activeTab === 'comida') renderFood();
   if (activeTab === 'ayuno') renderFast();
+  if (activeTab === 'nutricion') renderFoodTrend();
+  if (activeTab === 'salud') renderSalud();
   if (activeTab === 'entrenar' && !session) renderTrain();
   renderHeader();
 }
@@ -2216,6 +2239,7 @@ async function init() {
   initFitia(initRes.settings);
   initAi(initRes.settings);
   initHome();
+  initSleep(initRes.settings);
   initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
@@ -2236,8 +2260,8 @@ async function init() {
   // --- EVENTOS ---
 
   // Bottom tabs
-  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab)));
-  document.querySelectorAll('.nav-btn').forEach((btn) => {
+  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab === 'entreno' ? lastTrainSection : b.dataset.subtab)));
+  document.querySelectorAll('.nav-btn, .hd-user').forEach((btn) => {
     // Progreso vuelve a la última sección que usaste
     btn.addEventListener('click', () => {
       if (activeTab === 'musculos') dropMuscleSelection();
