@@ -587,7 +587,7 @@ function muscleTagsForIds(ids) {
 
 function routineMinutes(r) {
   if (r.minutes) return r.minutes;
-  return Math.max(10, Math.round(r.items.reduce((acc, it) => acc + it.sets * ((it.rest || DEFAULT_REST) + 40), 0) / 60));
+  return Math.max(10, Math.round(r.items.reduce((acc, it) => acc + it.sets * ((it.rest || DEFAULT_REST) + (CAT().findExercise(it.name)?.sides ? 80 : 40)), 0) / 60));
 }
 
 function lastDoneDate(r) {
