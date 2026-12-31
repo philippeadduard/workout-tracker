@@ -5,7 +5,7 @@
  * pantallas; quien ya la usaba ve solo la del equipo, una vez. No guarda nada hasta "Empezar".
  */
 const WL_PAGES = ['yo', 'meta', 'dia', 'equipo', 'rutina', 'queda', 'plan'];
-const WL_PIECES = [['mancuernas', 'Mancuernas'], ['barra', 'Barra y discos'], ['pesarusa', 'Pesa rusa', 'Kettlebell'], ['banco', 'Banco'], ['dominadas', 'Barra de dominadas'], ['polea', 'Polea'], ['trx', 'TRX']];
+const WL_PIECES = [['mancuernas', 'Mancuernas'], ['barra', 'Barra y discos'], ['pesarusa', 'Pesa rusa', 'Kettlebell'], ['banco', 'Banco'], ['dominadas', 'Barra de dominadas'], ['polea', 'Polea'], ['trx', 'TRX'], ['banda', 'Banda elástica']];
 const WL_PRESETS = [['Gimnasio', ['mancuernas', 'barra', 'pesarusa', 'banco', 'dominadas', 'polea']], ['Casa', ['mancuernas', 'banco']], ['Sin equipo', []]];
 const WL_OBJECTIVES = [['bajar', 'Bajar de peso', 'Perder grasa cuidando el músculo'], ['mantener', 'Mantenerme', 'Seguir igual y rendir más'], ['ganar', 'Ganar músculo', 'Subir de a poco']];
 const WL_SPLITS = {
@@ -104,7 +104,7 @@ const WL_VIEW = {
   equipo() {
     const eq = wl.equipment;
     const same = (list) => WL_PIECES.every(([id]) => eq.has(id) === list.includes(id));
-    const n = CAT().EXERCISES.filter((e) => e.equipment.every((x) => x === 'corporal' || eq.has(x))).length;
+    const n = CAT().EXERCISES.concat(CAT().TENDON_EXERCISES).filter((e) => e.equipment.every((x) => x === 'corporal' || eq.has(x))).length;
     return ['¿Qué tienes?', wl.only ? 'Ahora puedes marcar pesa rusa y barra de dominadas. Tus rutinas no cambian.' : 'Marca lo tuyo. Los ejercicios sin equipo ya van incluidos.', `
       <div class="wl-g3">${WL_PRESETS.map(([name, list], i) => `<button type="button" class="wl-d txt${same(list) ? ' on' : ''}" data-wl-preset="${i}">${name}</button>`).join('')}</div>
       <div class="wl-g2 wl-eqs">${WL_PIECES.map(([id, name, alt = '']) => wlTile(`data-wl-eq="${id}"`, name, alt, eq.has(id), { cls: 'wl-eq' })).join('')}</div>

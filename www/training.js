@@ -8,7 +8,7 @@
  * app.js llama a initTraining() al iniciar.
  */
 
-const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas', 'pesarusa'];
+const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal', 'dominadas', 'pesarusa', 'banda'];
 const DEFAULT_REST = 90;
 const REST_BETWEEN = 180;     // entre un ejercicio y otro
 const WARM_REST = 60;         // después de calentar
@@ -1702,6 +1702,7 @@ const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">$
 /** Con el propio cuerpo: los kilos son solo el lastre. */
 const isBodyweightExercise = (name) => {
   const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
+  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea'].includes(x));
   return eq.length === 1 && (eq[0] === 'corporal' || eq[0] === 'dominadas');
 };
 
@@ -1734,6 +1735,7 @@ function nextStep(ex, prev) {
   if (harder && best >= top && Math.min(...reps) >= low && hasEquipment({ ...CAT().findExercise(harder), equipment: CAT().findExercise(harder).equipment.filter((q) => q !== 'corporal') })) {
     return { up: false, kg: 0, reps: top, even: false, harder };
   }
+  if (!(kg > 0) && best >= top && Math.min(...reps) >= low && CAT().findExercise(ex.name)?.equipment.includes('banda')) return { up: false, kg: 0, reps: low, even: false, banda: true };
   // Con peso, las reps nunca pasan del tope: si ya llegaste, falta emparejar las demás series
   return { up: false, kg, reps: kg > 0 ? Math.min(best + 1, top) : best + 1, even: kg > 0 && best >= top };
 }
@@ -1756,6 +1758,7 @@ function stepHint(ex, prev, step) {
     return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} ${u}.` : `Primera vez. Elige un peso que te deje justo en ${range} ${u}.`;
   }
   if (!step) return '';
+  if (step.banda) return `Llegaste a ${top} ${u}. Usa una banda más dura.`;
   if (step.harder) return `Llegaste a ${top} ${u}. Ya puedes pasar a ${step.harder}.`;
   if (step.up) return `Llegaste a ${top} ${u} con ${formatKg(Math.max(...prev.map((r) => r.peso)))} kg. Te toca subir.`;
   if (step.even) return `Ya llegaste a ${top} ${u}. Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando ninguna serie baje de ${low}.`;
@@ -2635,6 +2638,7 @@ const EQUIPMENT_SECTIONS = [
   { id: 'pesarusa', name: 'Con pesa rusa' },
   { id: 'polea', name: 'Con polea' },
   { id: 'trx', name: 'Con TRX' },
+  { id: 'banda', name: 'Con banda elástica' },
   { id: 'corporal', name: 'Peso corporal y banco' }
 ];
 
@@ -2644,6 +2648,7 @@ function equipmentSection(eq) {
   if (eq.includes('pesarusa')) return 'pesarusa';
   if (eq.includes('polea')) return 'polea';
   if (eq.includes('trx')) return 'trx';
+  if (eq.includes('banda')) return 'banda';
   return 'corporal';
 }
 

@@ -131,6 +131,8 @@ const WTTendons = (() => {
     'Peso Muerto Rumano Lento Con Barra': ['lento', { kg: true, lift: 'rdl' }], 'Peso Muerto Rumano Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbRdl' }],
     'Copenhagen Larga Sostenida': ['copenhagen', { nm: 1.5 }], 'Pierna Arriba De Lado': ['pierna', {}], 'Flexión Sostenida De Rodillas': ['flexion', {}],
     'Press Banca Lento Con Barra': ['lento', { kg: true, lift: 'bench' }], 'Press Banca Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbBench' }],
+    'Jalón Lento En Polea': ['lento', { kg: true, lift: 'latPull' }], 'Remo Lento Con Barra': ['lento', { kg: true, lift: 'row' }],
+    'Press Militar Lento Con Barra': ['lento', { kg: true, lift: 'ohp' }], 'Press De Hombros Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbShoulder' }],
     'Muñeca Lenta Con Barra': ['lento', { kg: true, lift: 'wristCurl' }],
     'Curl Lento Con Barra': ['lento', { kg: true, lift: 'curl' }], 'Curl Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbCurl' }], 'Curl Lento En Polea': ['lento', { kg: true, lift: 'cableCurl' }]
   };
@@ -220,6 +222,7 @@ const WTTendons = (() => {
     let top = null;
     mine.forEach((r) => {
       if (pain[r.fecha] > PAIN_MAX) return;
+      if (EXTRA[r.ejercicio] !== id && CAT().tendonsOf(r.ejercicio)[0]?.id !== id) return;   // de paso no se compara
       const s = score(r.ejercicio, r.peso, r.reps, c);
       if (s !== null && (!top || s > top.score)) top = { score: s, rec: r };
     });
@@ -296,7 +299,7 @@ function openTendonSheet(id) {
   const ok = r.status === 'ok';
   const compared = ok && r.kind !== 'avance';
   // La tabla es del ejercicio que da el rango; sin series, del primero que se puede hacer
-  const options = CAT().TENDON_EXERCISES.filter((e) => e.tendons.includes(id) && WTTendons.USE[e.name] && e.equipment.every((q) => q === 'corporal' || settings.equipment.includes(q)));
+  const options = CAT().TENDON_EXERCISES.filter((e) => e.tendons[0] === id && WTTendons.USE[e.name] && e.equipment.every((q) => q === 'corporal' || settings.equipment.includes(q)));
   const used = compared ? r.rec.ejercicio : options[0]?.name;
   const name = id === 'aquiles' && used && !used.startsWith('Sentadilla') ? 'Talón Arriba A Una Pierna' : used;
   const data = name && WTTendons.METHODS[WTTendons.USE[name][0]];
