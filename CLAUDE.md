@@ -50,6 +50,10 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - Logo: sale de la figura del hombre con `python3 scripts/logo.py`, que reescribe `www/icon*` y `logo/res` (imágenes para Android, que copia `patch-android.mjs`).
 - `android/` no está en el repo: lo genera Capacitor y lo ajusta `scripts/patch-android.mjs`.
 
+## Pendientes (él pidió anotarlos: mencionárselos al empezar un chat nuevo)
+
+- **Suplementos:** faltan marcas en `productos.js` (MuscleTech, Mutant, Nutrex; Optimum Nutrition tiene solo uno). Idea: sacarlas de la misma base de Open Food Facts, que guarda productos de todo el mundo, filtrando solo esas marcas. Aplazado por él el 31/12/2026; no hacerlo sin que lo pida.
+
 ## No tocar sin hablarlo
 
 - Límites de salud: ayuno de 8 a 16 h (12 h máximo en menores de 18), sin rachas de ayuno ni de calorías, sin déficit en menores de 18 ni con peso al límite saludable, mínimo de calorías, meta con IMC de 18,5 o más, ritmo máximo de 1 % por semana.
