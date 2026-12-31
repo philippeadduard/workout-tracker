@@ -34,7 +34,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `welcome.js` | bienvenida (v3.15): 7 pantallas para quien instala; a quien ya la usaba, solo el equipo, una vez (`welcome` en ajustes). No guarda nada hasta "Empezar", salvo el equipo. `fitRoutine` (`training.js`) cambia lo que no calza con el equipo |
 | `training.js`, `catalog.js` | rutinas, sesión, ejercicios |
 | `standards.js`, `bodymap.js` | rangos por músculo y figura |
-| `tendons.js` | rango de tendones, aparte del de músculos (mixto, elegido por él): `METHODS` tiene los promedios con su fuente y marca (estudio, conversión, estimado); sin datos, avance propio. Molestia sobre 4 de 10: el día no suma (`tendon_pain`). Los ejercicios están en `TENDON_SLOTS` (`catalog.js`), fuera de `EXERCISES` y sin rango de músculo; los días, en `tendon_routines` |
+| `tendons.js` | rango de tendones, aparte del de músculos (mixto, elegido por él): `METHODS` tiene los promedios con su fuente y marca (estudio, conversión, estimado); sin datos, avance propio. Molestia sobre 4 de 10: el día no suma (`tendon_pain`). Los ejercicios están en `TENDON_SLOTS` (`catalog.js`; los que no tienen día solo se eligen al armar uno, y `HARDER` dice qué versión sigue al llegar al tope sin peso), fuera de `EXERCISES` y sin rango de músculo; los días, en `tendon_routines` |
 | `food.js`, `foods.js`, `scan.js` | diario, metas, alimentos, código de barras |
 | `productos.js` | productos envasados de Chile, de Open Food Facts (licencia ODbL: nombrar la fuente y compartir la lista). No se edita a mano: la arman `scripts/productos.py` y `scripts/productos-lista.py`, y se refresca con el workflow `productos.yml`. `WTFoods.products()` la lee la primera vez que se usa |
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
@@ -67,7 +67,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - **Más equipo, después de la bienvenida (3.15):** máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026. Ese mismo día insistió en que al catálogo le faltan ejercicios de este tipo: máquinas y voltear un neumático, entre otros.
 - **Animación al subir de rango:** ofrecida, sin respuesta.
 - **Quitar el + y crear la categoría Salud:** nada de lo que hace el + puede perderse. Hoy abre Comida, Escanear, Peso y Serie suelta (`openQuickAdd`), y las cuatro ya tienen otra entrada: cada comida del diario, el buscador de alimentos, Peso y Entrenar. Se perdería solo el atajo desde cualquier pestaña. Por definir: qué va en Salud y si ocupa el lugar del +.
-- **Tendones:** hecho en la rama `claude/project-thread-w7j9at`, falta su visto bueno, las pruebas completas y publicar. Después: al llegar al tope sin peso, proponer una versión más difícil.
+- **Tendones:** hecho en la rama `claude/project-thread-w7j9at`, son 99 ejercicios para 13 tendones; falta su visto bueno, las pruebas completas y publicar.
 - **Músculos de cada ejercicio:** en Progreso, Ejercicios, al elegir uno, mostrar qué músculos usa (hoy solo salen sus series, `openExerciseSets`). El catálogo ya trae principales y secundarios. Por definir: texto, imagen o ambos.
 - **IA, dos usos:** estimar gramos y porciones con una foto del plato, para cuando no hay báscula, y ser coach de ejercicios y optimizar rutinas.
 

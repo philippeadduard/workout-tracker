@@ -405,6 +405,7 @@ function renderEquipmentChips() {
 
 function exerciseMatchesGroup(name) {
   if (pickerGroupFilter === 'all') return true;
+  if (pickingTendons()) return CAT().tendonsOf(name).some((t) => t.id === pickerGroupFilter);
   const m = getExerciseMuscles(name);
   return m.primary.some((id) => CAT().muscle(id)?.group === pickerGroupFilter);
 }
@@ -417,7 +418,8 @@ function renderPickerFilters() {
   // En Progreso, solo los músculos que ya entrenaste; al elegir para entrenar, los grupos
   const done = mine ? new Set(records.flatMap((r) => getExerciseMuscles(r.ejercicio).primary)) : null;
   if (mine && progressMuscle !== 'all' && !done.has(progressMuscle)) progressMuscle = 'all';
-  const opts = [{ id: 'all', name: 'Todos', color: '' }].concat(mine ? CAT().MUSCLES.filter((m) => done.has(m.id)) : CAT().GROUPS);
+  const opts = [{ id: 'all', name: 'Todos', color: '' }].concat(mine ? CAT().MUSCLES.filter((m) => done.has(m.id)) : pickingTendons() ? CAT().TENDONS : CAT().GROUPS);
+  if (!mine && !opts.some((o) => o.id === pickerGroupFilter)) pickerGroupFilter = 'all';
   const chosen = mine ? progressMuscle : pickerGroupFilter;
   const sort = document.getElementById('pickerSort');
   sort.classList.toggle('hidden', !mine);
@@ -513,6 +515,16 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
     btn.addEventListener('click', () => selectExerciseFromPicker(e.name, !st));
     listEl.appendChild(btn);
   };
+  if (tendon) {
+    CAT().TENDONS.forEach((t) => {
+      const list = items.filter((e) => CAT().tendonsOf(e.name)[0]?.id === t.id);
+      if (!list.length) return;
+      addHeading(t.name, 'var(--tendon)');
+      list.forEach(addItem);
+    });
+    byMuscle.clear();
+    other.splice(0, other.length, ...items.filter((e) => !CAT().tendonsOf(e.name).length));
+  }
   byMuscle.forEach((list, id) => {
     if (!list.length) return;
     const mu = CAT().muscle(id);
@@ -1718,6 +1730,10 @@ function nextStep(ex, prev) {
   if (kg > 0 && best >= top && Math.min(...reps) >= low) {
     return { up: true, kg: roundClean(kg + settings.weightStep), low };
   }
+  const harder = kg > 0 ? null : CAT().HARDER[ex.name];
+  if (harder && best >= top && Math.min(...reps) >= low && hasEquipment({ ...CAT().findExercise(harder), equipment: CAT().findExercise(harder).equipment.filter((q) => q !== 'corporal') })) {
+    return { up: false, kg: 0, reps: top, even: false, harder };
+  }
   // Con peso, las reps nunca pasan del tope: si ya llegaste, falta emparejar las demás series
   return { up: false, kg, reps: kg > 0 ? Math.min(best + 1, top) : best + 1, even: kg > 0 && best >= top };
 }
@@ -1740,6 +1756,7 @@ function stepHint(ex, prev, step) {
     return isBodyweightExercise(ex.name) ? `Primera vez. Busca ${range} ${u}.` : `Primera vez. Elige un peso que te deje justo en ${range} ${u}.`;
   }
   if (!step) return '';
+  if (step.harder) return `Llegaste a ${top} ${u}. Ya puedes pasar a ${step.harder}.`;
   if (step.up) return `Llegaste a ${top} ${u} con ${formatKg(Math.max(...prev.map((r) => r.peso)))} kg. Te toca subir.`;
   if (step.even) return `Ya llegaste a ${top} ${u}. Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando ninguna serie baje de ${low}.`;
   if (step.kg > 0) return `Subes a ${formatKg(roundClean(step.kg + settings.weightStep))} kg cuando hagas ${top} ${u}${low < top ? ` y ninguna serie baje de ${low}` : ''}.`;
@@ -1751,8 +1768,9 @@ function nextTimeText(ex) {
   const today = ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean);
   const step = nextStep(ex, today);
   if (!step) return '';
+  if (step.harder) return `<b>La próxima: ${step.harder}</b>`;
   if (step.up) return `<b>La próxima: sube a ${formatKg(step.kg)} kg</b>`;
-  return `La próxima: ${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}`;
+  return `La próxima: ${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}`;
 }
 
 /** Progreso: qué hacer la próxima vez con el ejercicio elegido. */
@@ -1764,7 +1782,7 @@ function renderProgressNext(name) {
   el.classList.toggle('hidden', !step);
   if (!step) return;
   el.classList.toggle('go', step.up);
-  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `Sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}</b><small>${stepHint(ex, prev, step)}</small>`;
+  el.innerHTML = `<span>Próxima vez</span><b>${step.up ? `Sube a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(name) ? 's' : 'reps'}`}</b><small>${stepHint(ex, prev, step)}</small>`;
 }
 
 /** Franja del ejercicio: qué toca hoy, la meta y el descanso, a todo el ancho. */
@@ -1813,7 +1831,7 @@ function renderSessionExercise(ex, exIdx) {
     </header>
     <div class="sx-info">
       <div class="sx-zone"></div>
-      <div><div class="muscle-tags">${tags}</div>${CAT().findExercise(ex.name)?.how ? `<p class="td-how">${CAT().findExercise(ex.name).how}</p>` : ''}${tendonNote(ex.name)}<p>${stepHint(ex, prev, step)}</p>${videoLink(ex.name)}</div>
+      <div><div class="muscle-tags">${tags}</div>${CAT().findExercise(ex.name)?.how ? `<p class="td-how">${CAT().findExercise(ex.name).how}</p>` : ''}${tendonNote(ex.name)}<p>${stepHint(ex, prev, step)}</p>${step?.harder && !doneCount ? '<button class="chip-btn sx-harder" type="button">Cambiar a esa versión</button>' : ''}${videoLink(ex.name)}</div>
     </div>
     ${planHtml(ex, step)}
     ${isTimed(ex.name) && CAT().tendonsOf(ex.name).length && ex.sets.some((s) => !s.done) ? `<button class="sx-hold" type="button">Aguantar <span>serie ${ex.sets.findIndex((s) => !s.done) + 1}</span></button>` : ''}
@@ -1878,6 +1896,7 @@ function renderSessionExercise(ex, exIdx) {
     renderSession();
   });
   card.querySelector('.sx-hold')?.addEventListener('click', () => startHold(ex));
+  card.querySelector('.sx-harder')?.addEventListener('click', () => swapSessionExercise(exIdx, step.harder));
   card.querySelector('.sx-add').addEventListener('click', async () => {
     sxFocus = ex;
     ex.sets.push({ kg: '', reps: '', done: false, recordId: null });
@@ -2071,7 +2090,8 @@ async function swapSessionExercise(i, name) {
     showToast('Ya registraste series de este ejercicio; agrega el nuevo como ejercicio aparte', 'error');
     return;
   }
-  session.exercises[i] = makeExercise(name, ex.target);
+  const dose = CAT().findExercise(name)?.dose;
+  session.exercises[i] = makeExercise(name, dose ? { ...ex.target, sets: dose.sets, reps: dose.reps, rest: dose.rest } : ex.target);
   await saveSession();
   renderSession();
 }

@@ -64,8 +64,8 @@ const WTTendons = (() => {
     },
     copenhagen: {
       src: 'conversion', from: '61 corredores', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13559690/',
-      note: 'Con la rodilla apoyada, este ejercicio carga cerca de 1 Nm por kilo de tu peso. Con eso y los segundos calculo tu fuerza máxima.',
-      norm: (c) => by(c, [1.98, 0.43], [1.4, 0.28]), value: (kg, t) => 1 / part('general', t)
+      note: 'Con la rodilla apoyada, este ejercicio carga cerca de 1 Nm por kilo de tu peso, y 1,5 con la pierna estirada. Con eso y los segundos calculo tu fuerza máxima.',
+      norm: (c) => by(c, [1.98, 0.43], [1.4, 0.28]), value: (kg, t, c, x) => (x.nm || 1) / part('general', t)
     },
     rotacion: {
       src: 'conversion', from: '400 adultos', url: 'https://ijspt.scholasticahq.com/api/v1/articles/83938-normative-values-of-isometric-shoulder-strength-among-healthy-adults.pdf',
@@ -90,6 +90,21 @@ const WTTendons = (() => {
       norm: (c) => by(c, [-23.8 - 0.13 * (c.age || 30) + 22 * c.h + 0.51 * c.bw, 12.3], [6.9 - 0.13 * (c.age || 30) + 9 * c.h + 0.18 * c.bw, 4.99]),
       value: (kg, t, c, x) => (kg * G * FOREARM * c.h) / (x.two ? 2 : 1) / part('elbow', t)
     },
+    pierna: {
+      src: 'estudio', from: '66 universitarios', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8637266',
+      note: 'Misma prueba: de lado, con la pierna a 30 grados. Eran personas de 18 a 35 años, algunas con dolor lumbar.',
+      norm: (c) => by(c, [92.5, 29.6], [111, 34.8]), value: (kg, t) => t
+    },
+    flexion: {
+      src: 'conversion', from: '400 adultos', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8273050/',
+      note: 'El estudio usa una flexión sostenida de rodillas. No pude leer el ángulo exacto de los codos, así que la cuento como prueba parecida.',
+      norm: (c) => by(c, [lerpAge(c.age, 75.2, 50.2), 16], [lerpAge(c.age, 74.5, 49.8), 27]), value: (kg, t) => t
+    },
+    talonLento: {
+      src: 'conversion', from: '483 adultos', url: 'https://researchcommons.waikato.ac.nz/server/api/core/bitstreams/d9c358fe-a056-4e3a-8868-20d71acd84d9/content',
+      note: 'El estudio cuenta talones a una pierna a ritmo normal. Lento cuesta más, así que tu rango sale algo más bajo.',
+      norm: (c) => by(c, [Math.log(26), 0.34], [Math.log(24), 0.305]), value: (kg, n) => Math.log(n)
+    },
     // Lentos: las mismas tablas de los músculos (Strength Level). A 3 segundos por fase se mueve menos peso, así que sale algo bajo.
     lento: {
       src: 'conversion', from: 'Strength Level', url: 'https://strengthlevel.com/strength-standards',
@@ -110,7 +125,14 @@ const WTTendons = (() => {
     'Agarre Sostenido Con Mancuerna': ['munecaDentro', LOADED], 'Agarre Sostenido Con Barra': ['munecaDentro', { kg: true, two: true }], 'Agarre Sostenido Con Pesa Rusa': ['munecaDentro', LOADED],
     'Curl Sostenido Con Barra': ['curl', { kg: true, two: true }], 'Curl Sostenido Con Mancuernas': ['curl', LOADED], 'Curl Sostenido En Polea': ['curl', { kg: true, two: true }], 'Curl Sostenido Con Pesa Rusa': ['curl', { kg: true, two: true }],
     'Extensión De Tríceps Lenta En Polea': ['lento', { kg: true, lift: 'pushdown' }], 'Extensión De Tríceps Lenta Con Mancuerna': ['lento', { kg: true, lift: 'dbTriExt' }], 'Extensión De Tríceps Lenta Con Pesa Rusa': ['lento', { kg: true, lift: 'dbTriExt' }],
-    'Flexiones Diamante Lentas': ['lento', { lift: 'diamond' }]
+    'Flexiones Diamante Lentas': ['lento', { lift: 'diamond' }],
+    'Talones Lentos Con Barra': ['lento', { kg: true, lift: 'calf' }], 'Talones Lentos Con Mancuernas': ['lento', { kg: true, lift: 'calfDb' }], 'Talón Lento A Una Pierna': ['talonLento', {}],
+    'Sentadilla Búlgara Lenta': ['lento', { kg: true, lift: 'bulgarian' }],
+    'Peso Muerto Rumano Lento Con Barra': ['lento', { kg: true, lift: 'rdl' }], 'Peso Muerto Rumano Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbRdl' }],
+    'Copenhagen Larga Sostenida': ['copenhagen', { nm: 1.5 }], 'Pierna Arriba De Lado': ['pierna', {}], 'Flexión Sostenida De Rodillas': ['flexion', {}],
+    'Press Banca Lento Con Barra': ['lento', { kg: true, lift: 'bench' }], 'Press Banca Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbBench' }],
+    'Muñeca Lenta Con Barra': ['lento', { kg: true, lift: 'wristCurl' }],
+    'Curl Lento Con Barra': ['lento', { kg: true, lift: 'curl' }], 'Curl Lento Con Mancuernas': ['lento', { kg: true, lift: 'dbCurl' }], 'Curl Lento En Polea': ['lento', { kg: true, lift: 'cableCurl' }]
   };
   // Los del catálogo de músculos que son la misma prueba
   const EXTRA = { 'Sentadilla En La Pared': 'rodilla', 'Colgarse De La Barra': 'codoDentro' };

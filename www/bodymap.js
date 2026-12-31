@@ -462,7 +462,8 @@
     // Lo mismo para los tendones: la parte del cuerpo, sus huesos y sus tendones
     const wrap = (list, f) => list.map((p) => f(p));
     const tarm = (v) => [arm(), wrap(BONES.upper, upper).concat(wrap(BONES.fore, fore)), turn(TENDONS[v].upper, upper).concat(turn(TENDONS[v].fore, fore), TENDONS[v].torso)];
-    const tleg = (v, foot) => [LEG_BASE.concat(foot).map(leg), wrap(BONES[v].leg, leg), turn(TENDONS[v].leg, leg)];
+    const HIP_CORDS = ['psoas', 'gluteo'];
+    const tleg = (v, foot) => [LEG_BASE.concat(foot).map(leg), wrap(BONES[v].leg, leg), turn(TENDONS[v].leg, leg).concat(Object.values(TENDONS[v]).flat().filter(([id]) => HIP_CORDS.includes(id)))];
     const TPARTS = { armFront: tarm('front'), armBack: tarm('back'), legFront: tleg('front', FOOT_FRONT), legBack: tleg('back', FOOT_BACK) };
     return { figure, PARTS, TPARTS };
   }
@@ -523,7 +524,7 @@
   function renderTendonPart(container, part, figs) {
     const [base, bones, tendons] = body().TPARTS[part];
     const lit = tendons.filter(([id]) => figs.includes(id));
-    const list = tendons.filter(([id]) => !figs.includes(id) && !['manguito', 'pecho', 'gluteo', 'lumbar'].includes(id)).concat(lit);
+    const list = tendons.filter(([id]) => !figs.includes(id) && !['manguito', 'pecho', 'gluteo', 'psoas', 'lumbar'].includes(id)).concat(lit);
     const all = base.concat(lit.map(([, p]) => p)).flat();
     const xs = all.map((p) => p[0]);
     const ys = all.map((p) => p[1]);
