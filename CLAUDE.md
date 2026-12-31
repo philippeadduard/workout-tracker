@@ -91,7 +91,6 @@ No hacer ninguno sin que lo pida.
 ## Publicar
 
 1. Subir la versión en `www/app.js` (`APP_VERSION`), `www/sw.js`, `www/index.html` (2 lugares), `package.json` y `package-lock.json`, y agregar las novedades al README.
-2. Un solo commit a `main`. Con eso la web se publica sola (`web.yml`); si agregas un archivo a `www/`, ponlo también en la lista de `sw.js`.
-3. Claude no puede subir tags (GitHub responde 403); no buscarle la vuelta. Darle este enlace con la versión cambiada, y él toca **Publish release**:
-   `https://github.com/philippeadduard/workout-tracker/releases/new?tag=vX.Y.Z&target=main&title=Workout%20Tracker%20vX.Y.Z`
+2. Con su sí, un solo commit a `main`. Con eso se publican solos la web (`web.yml`) y el APK (`build-apk.yml`, si la versión de `package.json` es nueva; elegido por él el 31/12/2026: su sí basta, no hacerle tocar "Publicar"). Si agregas un archivo a `www/`, ponlo también en la lista de `sw.js`.
+3. Comprobar que los dos flujos terminen bien y que el release tenga su APK. Claude no puede subir tags (GitHub responde 403); no buscarle la vuelta: el tag lo crea el flujo. Si el flujo falla, avisarle.
 4. En unos 4 minutos sale el APK y se instala en Perfil → Actualizar la app → Buscar actualización.

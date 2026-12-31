@@ -1,7 +1,11 @@
 name: Build Android APK
 
+# Al llegar a main una versión nueva (package.json) se arma el APK firmado y se publica solo, con su
+# tag. Si esa versión ya está publicada, no hace nada. Publicar un release a mano también sirve.
 on:
   push:
+    branches: [main]
+    paths: ['package.json', '.github/workflows/build-apk.yml']
     tags:
       - 'v*'
   workflow_dispatch:
@@ -14,9 +18,45 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
 jobs:
-  build-apk:
+  revisar:
     runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.ver.outputs.build }}
+      publish: ${{ steps.ver.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Ver si esta versión falta publicar
+        id: ver
+        shell: bash
+        run: |
+          build=true
+          publish=false
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            publish=true
+          elif [[ "${GITHUB_EVENT_NAME}" == push ]]; then
+            VER=$(node -p "require('./package.json').version")
+            TAGS=$(git ls-remote --tags origin "refs/tags/v${VER}")
+            if [ -n "$TAGS" ]; then
+              echo "La v${VER} ya está publicada: no hay nada que hacer."
+              build=false
+            else
+              publish=true
+            fi
+          fi
+          echo "build=${build}" >> "$GITHUB_OUTPUT"
+          echo "publish=${publish}" >> "$GITHUB_OUTPUT"
+
+  build-apk:
+    needs: revisar
+    if: needs.revisar.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ needs.revisar.outputs.publish }}
 
     steps:
       - name: Checkout repository
@@ -42,6 +82,8 @@ jobs:
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             RAW_VER="${GITHUB_REF#refs/tags/v}"
+          elif [[ "${PUBLISH}" == true ]]; then
+            RAW_VER=$(node -p "require('./package.json').version")
           else
             RAW_VER="${INPUT_VERSION:-1.2.0}"
           fi
@@ -91,10 +133,10 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/release.keystore"
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Firma release habilitada."
-          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+          elif [[ "${PUBLISH}" == true ]]; then
             # Un APK debug publicado como release no se instala encima de la versión firmada
             # y obligaría a desinstalar (borrando el historial). Mejor fallar.
-            echo "::error::KEYSTORE_BASE64 no está configurado. Un tag v* no puede publicar un APK debug."
+            echo "::error::KEYSTORE_BASE64 no está configurado. No se puede publicar un APK debug."
             exit 1
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
@@ -141,10 +183,12 @@ jobs:
           name: workout-tracker-v${{ steps.meta.outputs.version }}
           path: workout-tracker-v*.apk
 
-      - name: Publicar en GitHub Releases (solo en tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publicar en GitHub Releases
+        if: env.PUBLISH == 'true'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          target_commitish: ${{ github.sha }}
           name: Workout Tracker v${{ steps.meta.outputs.version }}
           generate_release_notes: true
           files: workout-tracker-v*.apk
