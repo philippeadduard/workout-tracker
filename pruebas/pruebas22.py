@@ -153,6 +153,20 @@ try:
     filas('super 8'); k = ev('foodLog.length'); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(300)
     a.check('se agrega y queda guardado como tuyo', ev('foodLog.length') == k + 1 and ev("customFoods.length === 1 && customFoods[0].source === 'off' && customFoods[0].packed === undefined"))
     r = filas('super 8'); a.check('no sale dos veces', len([x for x in r if x == 'Super 8']) <= 2, r); ev("async () => { await removeEntries([foodLog.at(-1).id]); customFoods = []; await saveCustomFoods(); closeOverlay('sheetFoodPicker'); }"); a.wait()
+    # --- 7c. día desde Fitia (cajas de texto inventadas, como las que da el lector)
+    caja = lambda t, x, y, w=120, h=40: {'t': t, 'b': [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]}
+    toma = [caja('Ayer', 40, 120, 200, 80), caja('kcal >', 460, 530), caja('1,204 / 2,050', 420, 590, 220, 55), caja('1,845', 350, 750), caja('Proteínas >', 140, 860), caja('Carbs >', 450, 860), caja('Grasas >', 720, 860),
+            caja('88 / 140 g', 140, 910), caja('130,5 /200 g', 450, 910), caja('4O / 60 g', 720, 910), caja('Almuerzo', 80, 1440), caja('477 kcal 29 P| 19 C| 51 G', 130, 1520, 470)]
+    lee = lambda c: P.evaluate('(c) => parseFitia(c)', c)
+    a.check('lee calorías, macros y día', lee(toma) == {'kcal': 1204, 'p': 88, 'c': 130.5, 'f': 40, 'day': -1}, lee(toma)); a.check('sin resumen no inventa', lee([caja('Almuerzo', 80, 100), caja('477 kcal', 80, 150)]) == {})
+    ev("switchTab('comida')"); a.wait(200); a.check('viene apagado', ev('!fitiaOn') and P.locator('[data-fitia]').count() == 0)
+    ev("document.getElementById('toggleFitia').click()"); ev("renderFood()"); a.wait(200); a.check('encendido, aparece en Comida', P.locator('[data-fitia]').count() == 2)
+    ev("(d) => { openFitia(shiftISO(todayISO(), -9)); fillFitia({ kcal: 1204, p: 88, c: 130.5, f: 40 }); }"); a.wait(); P.click('#btnFitiaSave'); a.wait(400)
+    dia = "JSON.stringify(foodLog.filter((e) => e.meal === 'fitia').map((e) => [e.kcal, e.p, e.c, e.f, e.fecha === shiftISO(todayISO(), -9)]))"
+    a.check('llena el día y lo muestra', ev(dia) == '[[1204,88,130.5,40,true]]' and '1.204' in P.inner_text('.mc.fitia'), ev(dia))
+    P.click('.mc.fitia .mc-head'); a.wait(); P.fill('#fitiaKcal', '1300'); P.click('#btnFitiaSave'); a.wait(400); a.check('traerlo de nuevo reemplaza', ev(dia) == '[[1300,88,130.5,40,true]]', ev(dia))
+    P.reload(); a.wait(900); a.check('queda guardado y encendido', ev(dia) == '[[1300,88,130.5,40,true]]' and ev('fitiaOn'))
+    ev("setFoodDate(shiftISO(todayISO(), -9))"); a.wait(200); P.click('.mc.fitia .mc-head'); a.wait(); P.click('#btnFitiaRemove'); a.wait(300); a.check('se puede quitar', ev(dia) == '[]'); ev("document.getElementById('toggleFitia').click()"); ev("setFoodDate(todayISO())")
     # --- 8. cambio de día con la app abierta
     a.check('sin desborde horizontal', ev("(() => { switchTab('comida'); return document.documentElement.scrollWidth <= innerWidth; })()"))
     a.end()

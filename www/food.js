@@ -149,7 +149,7 @@ function normalizeFoodEntry(raw) {
   return {
     id: raw.id ? String(raw.id) : uid(),
     fecha,
-    meal: MEALS.some((m) => m.id === raw.meal) ? raw.meal : 'colacion',
+    meal: MEALS.some((m) => m.id === raw.meal) || raw.meal === 'fitia' ? raw.meal : 'colacion',
     foodId: String(raw.foodId || ''),
     name,
     brand: String(raw.brand || '').slice(0, 80),
@@ -687,7 +687,7 @@ const MEAL_SHOWN = 6;        // alimentos a la vista en cada bloque; el resto, e
 /** Un bloque por comida: título sobre la franja, macros y alimentos. Tocar un alimento lo edita; el título o ⋯ abre la hoja. */
 function renderMeals() {
   const iso = viewDate();
-  document.getElementById('foodMeals').innerHTML = MEALS.map((m) => {
+  document.getElementById('foodMeals').innerHTML = fitiaBlockHtml(iso) + MEALS.map((m) => {
     const list = dayEntries(iso, m.id);
     const t = sumEntries(list);
     const prev = list.length ? null : previousMeal(m.id, iso);

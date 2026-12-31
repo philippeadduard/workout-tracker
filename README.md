@@ -12,6 +12,10 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.13.0
+
+- **Pasarse desde Fitia:** con una captura del resumen del día, la app llena sus calorías y macros. Viene apagado; se enciende en Perfil, Respaldo. La captura se lee en el teléfono y no se guarda.
+
 ## Novedades de la v3.12.0
 
 - **7.721 productos envasados de Chile** ya cargados, con su marca: se buscan sin internet y también los reconoce el escáner.
