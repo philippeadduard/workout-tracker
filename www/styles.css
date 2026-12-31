@@ -3533,10 +3533,33 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .fd-macro.plate { padding: 11px 16px 12px; }
 .fd-macro.plate > small { margin-top: 5px; }
 
-/* v3.16: otras formas de entrenar, debajo del carrusel */
-.alt-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 0; margin: 0 0 24px; }
-.alt-row button { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 10px 0 16px; border: 0; background: var(--surface-3); color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; line-height: 1; text-align: left; white-space: nowrap; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
-.alt-row button:nth-child(even) { margin-left: -4px; padding-left: 22px; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); }
+/* v3.16: Entrenar debajo del carrusel, con sus mismas franjas inclinadas */
+.tw-card { display: block; margin: 22px 0 8px; }
+.tw-card .tw-text { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; margin: 0 0 12px; font-size: 1.05rem; }
+.tw-card .tw-text b { font-size: 2.3rem; line-height: 1; text-transform: uppercase; }
+.tw-card .wk-days { display: flex; gap: 0; margin: 0 var(--bleed); }
+.tw-card .wk-days li { flex: 1; width: auto; height: 58px; margin-left: -5px; background: var(--surface-2); color: var(--text-2); font-size: 1.5rem; clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+.tw-card .wk-days li:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+.tw-card .wk-days li:last-child { clip-path: polygon(11px 0, 100% 0, 100% 100%, 0 100%); }
+.tw-card .wk-days li.on { background: var(--slab); color: #fff; }
+.tw-card .wk-days li.today:not(.on) { background: var(--chalk); color: var(--bg); }
+.tw-card .wk-days li.today, .tw-card .wk-days li.today.on { box-shadow: none; }
+.tw-card.met .wk-days li.on { background: var(--gold); color: var(--bg); }
+
+.alt-row { display: grid; grid-template-columns: 1fr 1fr; margin: 0 var(--bleed) 30px; }
+.alt-row button { position: relative; display: flex; align-items: center; min-height: 84px; padding: 0 20px; border: 0; background: var(--surface-3); color: #fff; text-align: left; overflow: hidden; }
+.alt-row b { font-family: var(--font-num); font-weight: 700; font-size: 1.75rem; line-height: 1; text-transform: uppercase; white-space: nowrap; }
 .alt-row button:active { filter: brightness(1.3); }
-.alt-row svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 370px) { .alt-row button { gap: 9px; padding-left: 12px; font-size: 1.2rem; } .alt-row button:nth-child(even) { padding-left: 18px; } }
+#btnGoBuildSession { grid-column: 1 / -1; min-height: 124px; background: var(--slab); clip-path: polygon(0 16px, 100% 0, 100% calc(100% - 16px), 0 100%); }
+#btnGoBuildSession b { font-size: 2.1rem; }
+#altBody { position: absolute; top: 14px; right: 12px; width: 156px; --lit: #fff; --map-idle: #a82330; --map-body: #8d1c28; --map-edge: #5f111a; }
+#altBody svg { display: block; width: 100%; height: auto; }
+#btnFreeSession { margin: -10px -4px 0 0; clip-path: polygon(0 16px, 100% 8px, calc(100% - 10px) calc(100% - 8px), 0 100%); }
+.alt-row [data-train-mode] { margin: -10px 0 0 -4px; padding-left: 26px; background: var(--surface-2); clip-path: polygon(10px 8px, 100% 0, 100% calc(100% - 16px), 0 calc(100% - 8px)); }
+#btnNewRoutine { grid-column: 1 / -1; justify-content: space-between; min-height: 78px; margin-top: -10px; background: var(--surface); clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); }
+#btnNewRoutine span { color: var(--accent); font-family: var(--font-num); font-weight: 700; font-size: 2.3rem; line-height: 1; }
+@media (max-width: 370px) { .alt-row b { font-size: 1.6rem; } #btnGoBuildSession b { font-size: 1.95rem; } #altBody { width: 146px; } }
+
+.rs-row { display: flex; gap: 16px; }
+.rs-name { font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; line-height: 1; text-transform: uppercase; }
+.rs-pr { margin-left: auto; color: var(--gold); font-weight: 600; }
