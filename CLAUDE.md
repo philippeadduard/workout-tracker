@@ -39,7 +39,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `label.js`, `vendor/ocr/` | foto de la tabla nutricional: `lector.js` (hilo aparte, PP-OCRv6; su fuente es `scripts/lector.src.js`) devuelve cajas de texto y `parseNutrition` arma los números. Regla: solo se llena lo confirmado |
 | `fitia.js` | captura de Fitia → calorías y macros del día (`parseFitia`). Apagado de fábrica, para él mientras se cambia. Queda como un registro con `meal: 'fitia'`, uno por día |
 | `fasting.js`, `body.js`, `chart.js` | ayuno, peso, gráficos |
-| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías |
+| `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, peso y % de grasa (Samsung no comparte el músculo). Lo anotado a mano manda; los pasos no cambian las calorías. En Perfil es "Conectar salud" (v3.15.2, lo pidió así): solo nombre e interruptor por conexión, sin datos ni "Conectado"; una línea debajo solo si algo falla |
 | `scripts/BodyBridge.java` | músculo, grasa y peso desde la app acompañante privada (`philippeadduard/workout-samsung`), solo en su teléfono. Aquí nunca va nada del kit de Samsung: este repositorio y su APK son públicos |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
@@ -51,6 +51,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - Sesión: `ex.warm` es el calentamiento (opcional, no crea registros); `settings.restBetween`, el descanso entre ejercicios.
 - Video de la técnica: `videoLink` (`training.js`) abre el video corto de MuscleWiki si está en `VIDEOS` (`catalog.js`); si no, busca "MuscleWiki" + el nombre en inglés (`ENGLISH`). Él lo quiere así: en YouTube, no dentro de la app. Todo ejercicio nuevo del catálogo necesita su nombre ahí.
 - Entrenar: la figura, la franja roja y "Ver ejercicios" van del mismo tamaño y lugar en todos los splits.
+- Entrenar, orden aprobado (v3.16): primero el carrusel; al bajar, tu semana (`.tw-card`), "Otro entrenamiento" (`.alt-row`, franjas inclinadas como el carrusel) y "Últimas sesiones" con todo su detalle. Cuánta información mostrar depende de cada pantalla: el mensaje principal, claro.
 - Animaciones: `motion`, `countUp`, `growBar` y `enterMotion` (`app.js`); el cambio de rutina es `slabWheel` (`training.js`): siempre dibujado en `#slabStage`, y al mover solo cambian `transform` y `opacity` (crear o recortar capas ahí deja cuadros negros en el teléfono). Cortas, y ninguna con `prefers-reduced-motion`. Las pruebas corren sin animación; para verlas, `App(..., motion=True)`.
 - Datos en IndexedDB `wt_db_v1`. Nunca romper los datos guardados al actualizar.
 - Logo: sale de la figura del hombre con `python3 scripts/logo.py`, que reescribe `www/icon*` y `logo/res` (imágenes para Android, que copia `patch-android.mjs`).
@@ -59,11 +60,15 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 ## Pendientes (él pidió anotarlos: mencionárselos al empezar un chat nuevo)
 
 - **Suplementos:** faltan marcas en `productos.js` (MuscleTech, Mutant, Nutrex; Optimum Nutrition tiene solo uno). Idea: sacarlas de la misma base de Open Food Facts, que guarda productos de todo el mundo, filtrando solo esas marcas. Aplazado por él el 31/12/2026.
-- **Músculo automático para todos:** hoy solo lo tiene él, con la app acompañante. Para repartirlo, Samsung tiene que aprobar la app.
+- **Trámite con Samsung (músculo automático para todos):** hoy solo lo tiene él, con la app acompañante, que sigue privada y usa el modo desarrollador de Samsung Health. Para repartirla hay que enviar la solicitud de socio (Partnership Request, en https://developer.samsung.com/health/data/process.html) con el nombre del paquete y la firma SHA-256, y esperar la aprobación. Antes hace falta una firma fija: hoy cada compilación de `workout-samsung` lleva una distinta. Los pasos no dependen de esto: llegan por Health Connect.
 - **Play Store:** falta la política de privacidad (en una web pública y dentro de la app), justificar los datos de salud, una versión sin el actualizador ni la conexión con la acompañante, y la prueba con 12 personas por 14 días si la cuenta es personal y nueva.
 - **Repartir el APK:** Google está sumando un registro de desarrolladores para apps fuera de Play. Falta ver desde cuándo aplica en Chile.
-- **Más equipo, después de la bienvenida (3.15):** máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026.
+- **Más equipo, después de la bienvenida (3.15):** máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026. Ese mismo día insistió en que al catálogo le faltan ejercicios de este tipo: máquinas y voltear un neumático, entre otros.
 - **Animación al subir de rango:** ofrecida, sin respuesta.
+- **Quitar el + y crear la categoría Salud:** nada de lo que hace el + puede perderse. Hoy abre Comida, Escanear, Peso y Serie suelta (`openQuickAdd`), y las cuatro ya tienen otra entrada: cada comida del diario, el buscador de alimentos, Peso y Entrenar. Se perdería solo el atajo desde cualquier pestaña. Por definir: qué va en Salud y si ocupa el lugar del +.
+- **Tendones:** crear el personaje de tendones (no existe) y un botón que, con una animación, haga desaparecer los músculos y aparecer los tendones, en Progreso y en Entrenar. En Progreso él sugiere ponerlo en lugar de "Armar sesión", que no debería estar ahí; no se pierde nada, porque hace lo mismo que "Por músculos" de Entrenar. Sumar también un día de tendones. Por definir: si va dentro de la rutina o como rutina aparte.
+- **Músculos de cada ejercicio:** en Progreso, Ejercicios, al elegir uno, mostrar qué músculos usa (hoy solo salen sus series, `openExerciseSets`). El catálogo ya trae principales y secundarios. Por definir: texto, imagen o ambos.
+- **IA, dos usos:** estimar gramos y porciones con una foto del plato, para cuando no hay báscula, y ser coach de ejercicios y optimizar rutinas.
 
 No hacer ninguno sin que lo pida.
 

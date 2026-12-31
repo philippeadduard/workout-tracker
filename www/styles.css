@@ -2324,9 +2324,6 @@ body { background: none; }
 .mission-more { position: absolute; top: 12px; right: 12px; border: 0; background: transparent; font-size: 1.2rem; }
 .train-hero { margin-bottom: 20px; }
 
-.alt-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 24px; }
-.alt-row button { min-height: 46px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 3px; background: none; color: var(--text-2); font-family: var(--font-num); font-weight: 700; font-size: 1.02rem; }
-.alt-row button:active { background: var(--surface-2); }
 .rs-list { display: grid; gap: 8px; }
 .rs-row, .day-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 0; background: none; color: var(--text); text-align: left; }
 .rs-row { background: var(--panel); clip-path: var(--cut-box); }
@@ -2507,7 +2504,6 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 .mission-kicker { color: rgba(255, 255, 255, 0.88); }
 .mission-name { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45); }
 
-.alt-row button { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent); }
 .day-date { background: linear-gradient(180deg, color-mix(in srgb, var(--tint, #c9cdd3) 80%, #fff), var(--tint, #c9cdd3) 60%); color: #0a0e18; }
 .day-date span { color: rgba(10, 14, 24, 0.78); font-weight: 600; }
 .day-routine { background: color-mix(in srgb, var(--tint, var(--surface-3)) 26%, transparent); }
@@ -2703,8 +2699,6 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 .tw-card .wk-days li { width: 27px; min-height: 36px; height: 36px; background: var(--surface-2); color: var(--muted); box-shadow: none; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .tw-card .wk-days li.on { background: var(--chalk); color: var(--bg); }
 .tw-card .wk-days li.today:not(.on) { background: var(--accent); color: #fff; }
-.alt-row { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px; margin: 6px 0 22px; }
-.alt-row button { min-height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 1.1rem; }
 
 /* Elegir división */
 .sp-title { margin-top: 10px; font-family: var(--font-num); font-size: min(13vw, 3.2rem); line-height: 0.95; text-transform: uppercase; }
@@ -3220,11 +3214,6 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 }
 @media (prefers-reduced-motion: reduce) { .food-sticky, .fd-fill { transition: none; } }
 
-/* Pasos y Samsung Health */
-.st-now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; }
-.st-now span { display: block; color: var(--text-2); font-size: 0.95rem; }
-.st-now b { font-family: var(--font-num); font-weight: 700; font-size: 1.7rem; line-height: 1.1; }
-
 /* Peso en bloques, con la franja de las comidas en gris y raya roja */
 .pb, .body-hero.pb { position: relative; display: block; margin: 0 0 22px; padding: 0 16px 16px; background: var(--surface); border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
 .pb .mc-head::before { background: repeating-linear-gradient(104deg, rgba(255, 255, 255, 0.045) 0 7px, transparent 7px 16px), var(--surface-3); clip-path: polygon(0 0, 54% 0, calc(54% - 17px) 100%, 0 100%); }
@@ -3279,7 +3268,6 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .food-qty .food-qty-box:focus-within::after { display: none; }
 .pb .bh-sub + .bh-mix, .pb .mc-btn.ask { margin-top: 12px; }
 .pb .mc-btn.ask { margin-bottom: 14px; background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
-.st-direct { margin-bottom: 18px; }
 
 /* ===== v3.11 ===== */
 /* Ver progreso de: una línea por ejercicio */
@@ -3544,6 +3532,33 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .gn p span { text-align: center; }
 .fd-macro.plate { padding: 11px 16px 12px; }
 .fd-macro.plate > small { margin-top: 5px; }
+
+/* v3.16: Entrenar debajo del carrusel, con sus mismas franjas inclinadas */
+.tw-card { display: block; margin: 22px 0 8px; }
+.tw-card .tw-text { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; margin: 0 0 12px; font-size: 1.05rem; }
+.tw-card .tw-text b { font-size: 2.3rem; line-height: 1; text-transform: uppercase; }
+.tw-card .wk-days { display: flex; gap: 0; margin: 0 var(--bleed); }
+.tw-card .wk-days li { flex: 1; width: auto; height: 58px; margin-left: -5px; background: var(--surface-2); color: var(--text-2); font-size: 1.5rem; clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+.tw-card .wk-days li:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+.tw-card .wk-days li:last-child { clip-path: polygon(11px 0, 100% 0, 100% 100%, 0 100%); }
+.tw-card .wk-days li.on { background: var(--slab); color: #fff; }
+.tw-card .wk-days li.today:not(.on) { background: var(--chalk); color: var(--bg); }
+.tw-card .wk-days li.today, .tw-card .wk-days li.today.on { box-shadow: none; }
+.tw-card.met .wk-days li.on { background: var(--gold); color: var(--bg); }
+
+.alt-row { display: grid; grid-template-columns: 1fr 1fr; margin: 0 var(--bleed) 30px; }
+.alt-row button { position: relative; display: flex; align-items: center; min-height: 84px; padding: 0 20px; border: 0; background: var(--surface-3); color: #fff; text-align: left; overflow: hidden; }
+.alt-row b { font-family: var(--font-num); font-weight: 700; font-size: 1.75rem; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.alt-row button:active { filter: brightness(1.3); }
+#btnGoBuildSession { grid-column: 1 / -1; min-height: 124px; background: var(--slab); clip-path: polygon(0 16px, 100% 0, 100% calc(100% - 16px), 0 100%); }
+#btnGoBuildSession b { font-size: 2.1rem; }
+#altBody { position: absolute; top: 14px; right: 12px; width: 156px; --lit: #fff; --map-idle: #a82330; --map-body: #8d1c28; --map-edge: #5f111a; }
+#altBody svg { display: block; width: 100%; height: auto; }
+#btnFreeSession { margin: -10px -4px 0 0; clip-path: polygon(0 16px, 100% 8px, calc(100% - 10px) calc(100% - 8px), 0 100%); }
+.alt-row [data-train-mode] { margin: -10px 0 0 -4px; padding-left: 26px; background: var(--surface-2); clip-path: polygon(10px 8px, 100% 0, 100% calc(100% - 16px), 0 calc(100% - 8px)); }
+#btnNewRoutine { grid-column: 1 / -1; justify-content: space-between; min-height: 78px; margin-top: -10px; background: var(--surface); clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); }
+#btnNewRoutine span { color: var(--accent); font-family: var(--font-num); font-weight: 700; font-size: 2.3rem; line-height: 1; }
+@media (max-width: 370px) { .alt-row b { font-size: 1.6rem; } #btnGoBuildSession b { font-size: 1.95rem; } #altBody { width: 146px; } }
 
 /* Tendones: marfil sobre los músculos apagados. Cada pieza cambia cuando pasa la franja (--d) */
 

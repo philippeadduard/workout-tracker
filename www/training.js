@@ -771,7 +771,7 @@ function renderTrainHero(moved = false) {
     </section>
     <button class="slab-go mission-start" type="button">Empezar <span>${escapeHtml(r.name)}</span></button>
     <section class="tw-card${w.thisWeekMet ? ' met' : ''}" aria-label="Tu semana">
-      <p class="tw-text"><b>${w.trained} de ${weekGoal} ${weekGoal === 1 ? 'día' : 'días'}</b><span>${w.thisWeekMet ? 'Semana cumplida' : `${left === 1 ? 'Falta 1' : `Faltan ${left}`} para la racha`}</span></p>
+      <p class="tw-text"><b>${w.thisWeekMet ? 'Semana cumplida' : left === 1 ? 'Falta 1 día' : `Faltan ${left} días`}</b>${w.thisWeekMet ? '' : '<span>para cumplir tu semana</span>'}</p>
       <ol class="wk-days">${w.days.map((d, i) => `<li class="${w.trainedDays.has(d) ? 'on' : ''}${d === w.today ? ' today' : ''}"><span>${DAY_LETTERS[i]}</span></li>`).join('')}</ol>
     </section>`;
   const kept = moved === true && el.querySelector('.slab-go');
@@ -1521,6 +1521,11 @@ function renderTrain() {
     if (trainMode === 'rutinas') {
       renderRoutines();
       renderRecentSessions();
+      const alt = document.getElementById('altBody');
+      if (alt.dataset.sex !== `${profile.sex}`) {
+        alt.dataset.sex = `${profile.sex}`;
+        paintMiniBody(alt, [{ name: 'Press Banca' }, { name: 'Dominadas' }]);
+      }
     }
   }
   if (activeTab === 'entrenar') renderHeader();

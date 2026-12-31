@@ -12,6 +12,15 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.16.0
+
+- **Entrenar, debajo del carrusel:** "Por músculos", "Libre", "Serie suelta" y "Nueva rutina" ahora son franjas grandes, con el mismo estilo de tus rutinas.
+- **Tu semana** dice de frente cuántos días faltan, con los siete días a lo ancho: rojo es entrenado, blanco es hoy y pasa a dorado al cumplirla.
+
+## Novedades de la v3.15.2
+
+- **Conectar salud** en Perfil: un interruptor por conexión, Health Connect y Samsung Health (este último, solo con la app acompañante). Al apagar uno, la app deja de leer esos datos y lo que ya entró se queda.
+
 ## Novedades de la v3.15.1
 
 - **Cada macro con su rango:** proteínas, carbohidratos y grasas muestran de cuánto a cuánto conviene. Al bajar de peso, la proteína se calcula con el peso meta.
