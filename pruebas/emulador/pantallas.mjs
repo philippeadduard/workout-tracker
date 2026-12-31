@@ -14,7 +14,6 @@ await ev(`(async () => {
   switchTab('comida'); })()`); await sleep(900); shot('40-hoy');
 const pie = await ev("[document.querySelector('.day-line').getBoundingClientRect().bottom, document.querySelector('.bottom-nav').getBoundingClientRect().top, innerWidth, innerHeight].map(Math.round).join(' ')");
 const [fin, barra] = pie.split(' ').map(Number); check('Comida vacía en menos de dos pantallas', fin <= barra * 2, pie);
-await tapEl('#btnQuickAdd', 700); shot('41-mas'); await back(); await until('overlayStack.length === 0');
 await tapEl('[data-meal="desayuno"]', 700); shot('42-comida'); await back(); await until('overlayStack.length === 0');
 await tapEl('.nav-btn[data-tab="entrenar"]', 700); shot('43-entrenar'); await tapEl('.rs-row', 900); shot('44-historial'); check('la sesión queda abierta', (await ev("document.querySelectorAll('.day-card.open').length")) === 1);
 await tapEl('#btnHeaderBack', 600); check('la flecha vuelve a Entrenar', (await ev('activeTab')) === 'entrenar');

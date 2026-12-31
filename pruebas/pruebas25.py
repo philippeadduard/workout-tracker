@@ -34,11 +34,10 @@ P.click(f'[data-food-day="{viejo}"]'); a.wait(); a.check('y se puede abrir ese d
 back(); a.check('atrás vuelve a hoy antes de salir', ev('foodDate')=='' and ev('activeTab')=='comida')
 P.fill('#headerDate', ev("shiftISO(todayISO(),-40)")); a.wait(); a.check('calendario desde el título', ev("viewDate()===shiftISO(todayISO(),-40)")); a.check('la tira llega hasta esa semana', P.locator('.fd-week button.sel').count()==1); ev('setFoodDate(todayISO())')
 
-# --- Botón +
-P.click('#btnQuickAdd'); a.wait(); a.check('+ ofrece las 4 cosas', P.locator('.qa-btn:visible').count()==4)
-P.click('#btnQuickWeight'); a.wait(); P.fill('#bodyPeso','78,2'); P.click('#btnSaveBodyEntry'); a.wait(); a.check('peso desde el +', ev('currentBodyweight()')==78.2 and ev('activeTab')=='comida')
-nav('progreso'); P.click('#btnQuickAdd'); P.click('#quickSet'); a.wait(); a.check('serie suelta desde el +', P.is_visible('#formRegistro') and ev('activeTab')=='entrenar'); back(); a.check('atrás vuelve a las rutinas', P.is_visible('#paneRutinas'))
-P.click('#btnQuickAdd'); P.click('#btnFoodSearch'); a.wait(); a.check('comida desde el + en otra pestaña', ev('overlayStack.join()')=='sheetFoodPicker'); back(); a.check('atrás deja en Entrenar', ev('activeTab')=='entrenar')
+# --- Lo que hacía el botón +, en su lugar
+P.click('[data-add-meal="once"] >> nth=0'); a.wait(); a.check('escáner desde Agregar', P.is_visible('#btnScanPicker') and P.is_visible('#foodSearch')); back()
+nav('progreso'); P.click('[data-subtab="cuerpo"]'); a.wait(); P.click('#btnAddBodyEntry'); a.wait(); P.fill('#bodyPeso','78,2'); P.click('#btnSaveBodyEntry'); a.wait(); a.check('peso desde Progreso', ev('currentBodyweight()')==78.2)
+nav('entrenar'); P.click('.alt-row [data-train-mode]'); a.wait(); a.check('serie suelta desde Entrenar', P.is_visible('#formRegistro')); back(); a.check('atrás vuelve a las rutinas', P.is_visible('#paneRutinas'))
 
 # --- Entrenar
 nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...document.querySelectorAll('.slab-side b')].map((e)=>e.textContent)")

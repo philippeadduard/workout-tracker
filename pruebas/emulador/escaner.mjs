@@ -9,7 +9,7 @@ await ev("(async () => { fasting.active = null; await saveFasting(); })()");
 
 // Permiso de cámara de Android y video real
 await tapEl('.nav-btn[data-tab="comida"]'); await until("activeTab === 'comida'");
-await tapEl('#btnQuickAdd', 700); await tapEl('#btnScanFood', 2500); shot('20-permiso');
+await tapEl('[data-add-meal]', 700); await tapEl('#btnScanPicker', 2500); shot('20-permiso');
 const dlg = dump;
 let x = dlg();
 const m = /text="(While using the app|Mientras[^"]*|Only this time)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i.exec(x);
@@ -51,7 +51,7 @@ await back(700); check('atrás vuelve a las categorías', (await ev('document.qu
 await back(); await until(`${n} === 0`);
 
 // Atrás con la cámara abierta
-await tapEl('#btnQuickAdd', 700); await tapEl('#btnScanFood', 2500); await until('Boolean(scan && scan.stream)', 15000);
+await tapEl('[data-add-meal]', 700); await tapEl('#btnScanPicker', 2500); await until('Boolean(scan && scan.stream)', 15000);
 await back(); check('atrás cierra el escáner y suelta la cámara', (await until(`${n} === 0 && scan === null`)) && foreground());
 
 const malos = consola.filter((c) => !c.includes('Error injecting safe area CSS'));

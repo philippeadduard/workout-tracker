@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.18.0
+
+- **Coach:** una pestaña nueva con IA que mira tus rutinas, tus series y tu equipo, y propone cambios que aceptas o no. También ve fotos.
+- **Foto del plato:** en Agregar de cada comida, propone alimentos y gramos para ajustar antes de guardar. Es una estimación: en 8 platos pesados falló cerca de un 30 % por alimento.
+- **La IA está en prueba.** Sin registrarse: funciona al descargar, con 10 usos al día por persona. Es solo para mayores de 18, y avisa qué recibe Google antes de empezar.
+- **Ya no está el botón +:** comida y escáner van en Agregar, el peso en Progreso y la serie suelta en Entrenar.
+
 ## Novedades de la v3.17.1
 
 - **La animación entre músculos y tendones ahora va fluida**, en Progreso y en Entrenar.

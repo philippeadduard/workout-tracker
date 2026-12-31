@@ -1,0 +1,87 @@
+"""IA con respuestas inventadas (nunca llama a Google): clave, coach, foto del plato y errores. python3 ia.py url carpeta"""
+import sys, json, io
+from PIL import Image, ImageDraw
+from base import App
+a = App(sys.argv[1], sys.argv[2], perms=[]); P, ev = a.page, a.ev
+sent, reply = [], {'status': 200, 'out': {}}
+CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+def google(route):
+    q = route.request
+    if q.method == 'OPTIONS': return route.fulfill(status=200, headers=CORS)
+    if q.method == 'GET':
+        ok = q.headers.get('x-goog-api-key', '').startswith('buena')
+        return route.fulfill(status=200 if ok else 400, headers=CORS, json={'models': []} if ok else {'error': {'details': [{'reason': 'API_KEY_INVALID'}]}})
+    sent.append((q.url, q.post_data_json))
+    if q.url.endswith('/servidor'):
+        reply['heads'] = q.headers
+        return route.fulfill(status=429 if 'error' in reply['server'] else 200, headers=CORS, json=reply['server'])
+    s = reply['status'](len(sent)) if callable(reply['status']) else reply['status']
+    if s != 200: return route.fulfill(status=s, headers=CORS, json={'error': {'message': 'x'}})
+    route.fulfill(status=200, headers=CORS, json={'candidates': [{'content': {'parts': [{'text': 'pienso', 'thought': True}, {'text': json.dumps(reply['out'])}]}}]})
+P.route('https://generativelanguage.googleapis.com/**', google)
+im = Image.new('RGB', (1600, 1200), '#6b4a32'); d = ImageDraw.Draw(im)
+d.ellipse((330, 130, 1270, 1070), fill='#f4f1ea'); d.ellipse((420, 220, 1180, 980), fill='#e6e1d6')
+d.ellipse((470, 330, 820, 800), fill='#fbfaf4'); d.rounded_rectangle((810, 350, 1100, 640), 90, fill='#b9773a'); d.ellipse((760, 670, 1080, 900), fill='#7fa544')
+b = io.BytesIO(); im.save(b, 'JPEG'); foto = {'name': 'plato.jpg', 'mimeType': 'image/jpeg', 'buffer': b.getvalue()}
+a.check('la app parte con el servidor puesto', ev("AI_SERVER.startsWith('https://')")); ev("AI_SERVER='';renderAi()")   # primero, el camino con clave propia
+real = lambda: [e for e in a.errors if 'Failed to load resource' not in e]
+
+tab = lambda: (P.click('#navCoach'), a.wait(350))
+ev("(()=>{window._p=profile;profile={...profile,birthYear:0}})()"); tab(); a.check('sin edad la pide', 'edad' in P.inner_text('#coachLog') and not P.is_visible('#coachFoot')); P.click('[data-coach-gate]'); a.wait(300); a.check('y lleva a Mis datos', ev("document.getElementById('pfDatos').open&&activeTab==='ajustes'")); ev("profile=_p")
+tab(); P.click('[data-coach-gate]'); a.wait(400); a.check('sin clave ni servidor lleva a Perfil', ev("activeTab") == 'ajustes' and P.is_visible('#aiKeyInput'))
+ev("document.getElementById('pfIA').scrollIntoView()"); ev("scrollBy(0,-90)"); a.shot('ia-perfil')
+P.fill('#aiKeyInput', 'mala-clave-de-mentira-123'); P.click('#btnAiKey'); a.wait(400); a.check('una clave mala no se guarda', ev("aiKey") == '' and 'no sirve' in P.inner_text('#toast'))
+P.fill('#aiKeyInput', 'buena-clave-de-mentira-123'); P.click('#btnAiKey'); a.wait(400); a.check('la buena sí, y no va en el respaldo', ev("aiKey").startswith('buena') and P.is_visible('#aiKeySaved') and 'buena-clave' not in ev("buildJsonBackup()"))
+P.reload(); a.wait(900); a.check('sigue al volver a abrir', ev("aiKey").startswith('buena'))
+
+# Coach: cambios buenos y malos mezclados
+tab(); a.check('la primera vez avisa qué se manda', 'Google' in P.inner_text('#coachLog') and not P.is_visible('#coachFoot')); a.shot('ia-aviso'); P.click('[data-coach-gate]'); a.wait(400); a.check('y después deja conversar', P.is_visible('#coachFoot') and ev("document.querySelector('.coach-foot').getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top")); a.shot('ia-coach-inicio')
+r = ev("(()=>{const r=routines.find(x=>x.id==='ppl-push');const L=CAT().EXERCISES.filter(e=>coachFits(e)&&!e.equipment.includes('polea')&&!r.items.some(i=>i.name===e.name));return {id:r.id,it:r.items.map(i=>i.name),libre:L.filter(e=>e.primary[0]==='pectoral').map(e=>e.name),polea:CAT().EXERCISES.find(e=>e.equipment.includes('polea')).name}})()")
+antes = ev("JSON.stringify(routines)")
+C = lambda accion, ej, **k: {'accion': accion, 'rutina': r['id'], 'ejercicio': ej, 'motivo': k.pop('motivo', 'Prueba.'), **k}
+reply['out'] = {'respuesta': 'Tu press banca lleva tres semanas en el mismo peso. Yo cambiaría un ejercicio de pecho para darle un estímulo distinto y subiría las repeticiones en hombros.', 'cambios': [
+    C('cambiar', r['it'][1], nuevo=r['libre'][0], motivo='Trabaja el pecho en otro ángulo y descansa el hombro.'),
+    C('ajustar', r['it'][2], series=9, reps='10-12', descanso=100, motivo='Subes repeticiones antes que peso.'),
+    C('cambiar', r['it'][0], nuevo='Ejercicio Inventado'), C('agregar', r['polea']), C('quitar', 'No Está'), {**C('quitar', r['it'][0]), 'rutina': 'otra'}, 'basura']}
+P.click('#coachChips button'); a.wait(700)
+a.check('muestra solo los cambios posibles', P.locator('.cc').count() == 2, P.locator('.cc').count())
+a.shot('ia-coach')
+q = json.dumps(sent[-1][1], ensure_ascii=False)
+a.check('manda rutinas y series, no datos personales', 'Press Banca' in q and '2003' not in q and '178' not in q and '79.' not in q and 'male' not in q)
+P.locator('[data-coach-yes]').first.click(); a.wait(400); a.check('aplicar cambia ese ejercicio', ev(f"routines.find(x=>x.id==='{r['id']}').items[1].name") == r['libre'][0])
+P.click('#toastAction'); a.wait(400); a.check('deshacer lo devuelve igual', ev("JSON.stringify(routines)") == antes)
+P.locator('[data-coach-yes]').nth(1).click(); a.wait(400); it = ev(f"routines.find(x=>x.id==='{r['id']}').items[2]"); a.check('nunca más de 3 series, con reps y descanso válidos', it['sets'] == 3 and it['reps'] == '10–12' and it['rest'] in (90, 120), it)
+P.locator('[data-coach-no]').first.click(); a.wait(200); a.check('descartar no cambia nada', ev(f"routines.find(x=>x.id==='{r['id']}').items[1].name") == r['it'][1])
+reply['out'] = {'respuesta': 'Es un press inclinado. <b>Ojo</b> con los hombros.', 'cambios': []}
+P.set_input_files('#inputCoach', foto); a.wait(500); P.fill('#coachText', '¿Qué es esto?'); P.click('#btnCoachSend'); a.wait(600)
+a.check('ve una foto y no interpreta HTML', 'inlineData' in json.dumps(sent[-1][1]) and P.locator('.cm.coach b').count() == 0); a.shot('ia-coach-foto')
+n = len(sent); reply['status'] = lambda i: 429 if i == n + 1 else 200
+P.fill('#coachText', 'Otra'); P.click('#btnCoachSend'); a.wait(600); a.check('si un modelo se agota, usa el siguiente', len(sent) == n + 2 and sent[-1][0] != sent[-2][0] and P.locator('.cm.coach').count() == 3)
+reply['status'] = 429; P.fill('#coachText', 'Más'); P.click('#btnCoachSend'); a.wait(600); a.check('límite agotado: lo dice y deja reintentar', 'uso gratis' in P.inner_text('#coachLog') and P.is_enabled('#btnCoachSend'))
+reply['status'] = 200; P.click('[data-coach-retry]'); a.wait(600); a.check('reintentar sirve', P.locator('.cm.coach').count() == 4)
+P.click('.nav-btn[data-tab="progreso"]'); tab(); a.check('la conversación sigue al volver', P.locator('.cm.coach').count() == 4); P.click('#headerStreak'); a.wait(200); a.check('empezar de nuevo la borra', ev("aiChat.length") == 0 and P.locator('#coachChips button').count() == 3)
+
+# Foto del plato
+N = lambda nombre, g, kcal, p, c, f, s=True: {'nombre': nombre, 'cantidad': g, 'unidad': 'g', 'kcal': kcal, 'proteinas': p, 'carbohidratos': c, 'grasas': f, 'seguro': s}
+P.click('.nav-btn[data-tab="comida"]'); a.wait(300); ev("openFoodPicker('almuerzo')"); a.shot('ia-buscador')
+reply['out'] = {'alimentos': [N('arr&oacute;z blanco cocido', 183, 130, 2.7, 28, .3), N('pechuga de pollo a la plancha', 150, 165, 31, 0, 3.6), N('Puré de arvejas de la casa', 90, 95, 5, 14, 2, False), N('Imposible', 100, 5000, 1, 1, 1)]}
+P.click('#btnPlate'); a.wait(300); a.check('avisa el error antes de la foto', '30 %' in P.inner_text('#plateError')); a.shot('ia-error'); P.set_input_files('#inputPlate', foto); a.wait(900)
+a.check('propone los alimentos con gramos', P.locator('.pl-row').count() == 3 and ev("plate.items[0].amount") == 185, ev("plate.items.map(i=>i.food.id+' '+i.food.name)")); a.shot('ia-plato')
+a.check('usa los de la app si calzan', ev("plate.items[0].food.id.startsWith('b:')&&plate.items[2].food.id===''"))
+a.check('la foto va achicada', ev("(async()=>{const i=new Image();i.src=plate.photo.url;await i.decode();return i.naturalWidth})()") == 1024)
+P.fill('[data-plate-qty="1"]', '0'); a.check('sin cantidad no deja guardar', P.is_disabled('#btnPlateSave'))
+P.fill('[data-plate-qty="1"]', '200'); P.locator('[data-plate-step="0"]').nth(1).click(); P.locator('[data-plate-del]').nth(2).click(); a.wait(200)
+tot = ev("plateSum().kcal"); P.click('#btnPlateSave'); a.wait(500)
+a.check('guarda lo ajustado en su comida', ev("dayEntries(todayISO(),'almuerzo').map(e=>e.amount).join()") == '195,200' and ev("sumEntries(dayEntries(todayISO(),'almuerzo')).kcal") == tot and P.is_visible('#btnFoodPickerDone'))
+P.click('#toastAction'); a.wait(400); a.check('deshacer lo quita', ev("dayEntries(todayISO(),'almuerzo').length") == 0)
+reply['out'] = {'alimentos': []}; P.click('#btnPlate'); a.wait(300); P.set_input_files('#inputPlate', foto); a.wait(700); a.check('sin comida lo dice', 'No encontré' in P.inner_text('#plateStatus') and not P.is_visible('#btnPlateSave'))
+P.set_input_files('#inputPlate', {'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'nada'}); a.wait(500); a.check('un archivo malo avisa', 'No pude abrir' in P.inner_text('#plateStatus'))
+# Por el servidor compartido, sin clave
+ev("(()=>{window._k=aiKey;aiKey='';AI_SERVER='https://generativelanguage.googleapis.com/servidor';renderAi()})()"); reply['server'] = {'text': json.dumps({'alimentos': [N('palta', 80, 160, 2, 8.5, 14.7)]})}
+P.set_input_files('#inputPlate', foto); a.wait(800); a.check('sin clave propia responde el servidor', P.locator('.pl-row').count() == 1 and 'x-goog-api-key' not in reply['heads'] and len(sent[-1][1]['id']) == 36 and 'sin poner nada' in ev("document.getElementById('aiKeyWhy').textContent"))
+reply['server'] = {'error': 'persona'}; P.click('#btnPlateAgain'); a.wait(600); t = P.inner_text('#plateStatus'); a.check('tope por persona: en prueba y cuándo vuelve', '10 usos' in t and 'en prueba' in t and 'a las 0' in t, t); a.shot('ia-limite')
+a.check('la hora es la de Chile', ev("[aiRenews(new Date('2026-12-31T21:00:00Z')),aiRenews(new Date('2027-01-01T05:00:00Z'))].join()") == 'mañana a las 05:00,hoy a las 05:00')
+a.check('cupo de todos: también en prueba', ev("aiErrorText(new AiError('todos'))").count('en prueba') == 1)
+ev("handleBack()"); ev("handleBack()"); ev("(async()=>{setAge(16);await saveProfile();renderAi()})()"); a.wait(200); a.check('menores de 18 no la ven', ev("['pfIA','navCoach','btnPlate'].every(i=>document.getElementById(i).classList.contains('hidden'))"))
+P.click('.nav-btn[data-tab="comida"]'); a.wait(200); a.check('y la barra queda pareja', ev("[...document.querySelectorAll('.nav-btn:not(.hidden)')].map(b=>Math.round(b.getBoundingClientRect().width)).every((w,i,l)=>w===l[0]&&w>80)")); a.shot('ia-menor')
+a.errors = real(); a.end()

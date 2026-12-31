@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
 
 const vm = require('vm');
 const vmCtx = dom.getInternalVMContext();
-for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'tendons.js', 'health.js', 'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'fitia.js', 'home.js', 'welcome.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
+for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'tendons.js', 'health.js', 'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'fitia.js', 'ai.js', 'home.js', 'welcome.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
 
 const $ = (id) => window.document.getElementById(id);
 const ev = (code) => new vm.Script(code).runInContext(vmCtx);
@@ -291,7 +291,7 @@ const check = (label, cond, extra = '') => {
   check('catálogo sin repetidos y con músculos y equipo válidos', ev(`(() => { const C = WTCatalog; const n = C.EXERCISES.map((e) => foldText(e.name)); return new Set(n).size === n.length && C.EXERCISES.every((e) => [...e.primary, ...e.secondary].every((id) => C.muscle(id)) && e.equipment.every((id) => C.EQUIPMENT.some((x) => x.id === id))); })()`));
   check('buscar en plural y por equipo', ev(`['sentadillas bulgaras con mancuerna', 'dominada', 'flexiones con mancuernas'].every((q) => WTCatalog.EXERCISES.some((e) => matchesSearch(e, q))) && !WTCatalog.EXERCISES.some((e) => matchesSearch(e, 'xyz')) && !matchesSearch(WTCatalog.findExercise('Dominadas'), 'con')`));
   check('catálogo con más de 100 ejercicios', ev('WTCatalog.EXERCISES.length') > 100);
-  check('nav: 4 pestañas y el botón +', window.document.querySelectorAll('.nav-btn').length === 4 && Boolean($('btnQuickAdd')));
+  check('nav: 5 pestañas, sin el botón +', window.document.querySelectorAll('.nav-btn').length === 5 && !$('btnQuickAdd'));
   ev("switchTab('historial')");
   check('historial vive dentro de Entrenar y tiene flecha', window.document.querySelector('.nav-btn[data-tab="entrenar"]').classList.contains('active') && !$('btnHeaderBack').classList.contains('hidden') && $('headerTitle').textContent === 'Historial');
   check('secciones ocultas fuera de Progreso', window.document.querySelector('[data-subnav="progreso"]').classList.contains('hidden'));

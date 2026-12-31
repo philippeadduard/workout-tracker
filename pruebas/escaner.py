@@ -39,7 +39,7 @@ for raw, marca, cant, esperado in [('Colun • Yoghurt Protein Plus Sabor Frutil
 for raw, esperado in [(['xx:soprole'], 'Soprole'), ('McKay', 'McKay'), ('COLUN, Protein', 'Colun'), (None, ''), ('la crianza', 'La Crianza')]:
     r = a.page.evaluate('(b) => tidyOffBrand(b)', raw); a.check(f'marca: {raw}', r == esperado, r)
 P.click('.nav-btn[data-tab="comida"]'); a.shot('s1-diario')
-(P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(700); P.screenshot(path=f'{a.out}/s2-camara.png')
+ev('openScanner()'); a.wait(700); P.screenshot(path=f'{a.out}/s2-camara.png')
 P.wait_for_function("document.getElementById('scanScreen').classList.contains('hidden') && !document.getElementById('sheetFoodDetail').classList.contains('hidden')", timeout=15000)
 a.check('lee el código con la cámara y abre el producto', 'Protein Plus' in P.inner_text('#foodDetailTitle'), P.inner_text('#foodDetailTitle'))
 a.check('una porción de 150 g = 84 kcal y 11,1 g', P.inner_text('#foodDetailNums .fdn-main b') == '84' and '11,1' in P.inner_text('#foodDetailNums'), P.inner_text('#foodDetailNums').replace('\n', ' '))
@@ -49,13 +49,13 @@ P.click('#btnFoodSave'); a.wait(400); a.check('al agregarlo queda guardado', ev(
 a.check('muestra la fuente ODbL', 'ODbL' in P.text_content('#pfFuentes'))
 
 n = len(pedidos); modo['v'] = 'caido'
-(P.click('#btnQuickAdd'), P.click('#btnScanFood')); P.wait_for_selector('#sheetFoodDetail:not(.hidden)', timeout=15000); a.wait(300)
+ev('openScanner()'); P.wait_for_selector('#sheetFoodDetail:not(.hidden)', timeout=15000); a.wait(300)
 a.check('la segunda vez no necesita internet', len(pedidos) == n)
 P.click('[data-close-sheet="sheetFoodDetail"]')
 
 # número a mano y casos malos (sin cámara delante: se tapa el lector)
 ev("readFrame = async () => ''")
-(P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(600); P.fill('#scanCode', '7802920011401'); P.click('#btnScanCode'); a.wait(150)
+ev('openScanner()'); a.wait(600); P.fill('#scanCode', '7802920011401'); P.click('#btnScanCode'); a.wait(150)
 a.check('número mal escrito avisa', 'no calza' in P.inner_text('#scanStatus'), P.inner_text('#scanStatus'))
 P.fill('#scanCode', '7801620001285'); P.click('#btnScanCode'); a.wait(600)
 a.check('servidor caído: avisa y deja reintentar', 'no respondió' in P.inner_text('#scanStatus') and P.is_visible('#btnScanCode'), P.inner_text('#scanStatus')); a.shot('s4-caido')
@@ -63,17 +63,17 @@ modo['v'] = 'ok'; P.click('#btnScanCode'); a.wait(600)
 a.check('producto desconocido abre el formulario con el código', P.is_visible('#sheetFoodForm') and '7801620001285' in P.inner_text('#foodFormNote'), P.inner_text('#foodFormNote')); a.shot('s5-desconocido')
 P.fill('#foodFormName', 'Bebida de prueba'); P.click('[data-food-basis="ml"]'); P.fill('#foodFormKcal', '42'); P.fill('#foodFormC', '10,5'); P.fill('#foodFormGrams', '350'); P.click('#btnSaveFood'); a.wait(500)
 a.check('creado: pasa a elegir cantidad', P.is_visible('#sheetFoodDetail') and P.inner_text('#foodDetailNums .fdn-main b') == '147', P.inner_text('#foodDetailNums .fdn-main b'))
-P.click('[data-close-sheet="sheetFoodDetail"]'); (P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(400); P.fill('#scanCode', '7801620001285'); P.click('#btnScanCode'); a.wait(500)
+P.click('[data-close-sheet="sheetFoodDetail"]'); ev('openScanner()'); a.wait(400); P.fill('#scanCode', '7801620001285'); P.click('#btnScanCode'); a.wait(500)
 a.check('la próxima vez se reconoce solo', P.inner_text('#foodDetailTitle') == 'Bebida de prueba'); P.click('[data-close-sheet="sheetFoodDetail"]')
-(P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(400); P.fill('#scanCode', '7802920009803'); P.click('#btnScanCode'); a.wait(600)
+ev('openScanner()'); a.wait(400); P.fill('#scanCode', '7802920009803'); P.click('#btnScanCode'); a.wait(600)
 a.check('producto sin tabla: formulario con nombre y marca', P.input_value('#foodFormName') == 'Leche cultivada' and P.input_value('#foodFormBrand') == 'Colun' and ev("ff.basis") == 'ml', P.input_value('#foodFormName') + ' / ' + P.input_value('#foodFormBrand'))
 P.click('[data-close-sheet="sheetFoodForm"]')
 cod = '200123400' + '000'; cod += str((10 - sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(cod)) % 10) % 10)
-(P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(400); P.fill('#scanCode', cod); P.click('#btnScanCode'); a.wait(600)
+ev('openScanner()'); a.wait(400); P.fill('#scanCode', cod); P.click('#btnScanCode'); a.wait(600)
 a.check('código interno del supermercado', 'interno' in P.inner_text('#foodFormNote') and ev('ff.barcode') == ''); P.click('[data-close-sheet="sheetFoodForm"]')
 
 # atrás cierra la cámara
-(P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(500); ev('window.wtHandleBack()'); a.wait(200)
+ev('openScanner()'); a.wait(500); ev('window.wtHandleBack()'); a.wait(200)
 a.check('atrás cierra el escáner y apaga la cámara', ev("overlayStack.length === 0 && scan === null"))
 
 # búsqueda en internet
@@ -87,7 +87,7 @@ P.click('#foodPickerList [data-food="off:7802920010199"]'); a.wait(300); P.click
 a.check('corregir con la etiqueta', ev("customFoods.find((x) => x.id === 'off:7802920010199').p === 9 && customFoods.find((x) => x.id === 'off:7802920010199').source === 'propio'"))
 ev("while (overlayStack.length) closeTopOverlay()"); P.reload(); a.wait(900); a.check('todo queda guardado', ev('customFoods.length') == 3)
 # permiso negado
-ev("(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('x', 'NotAllowedError'); }; })()"); ev("switchTab('comida')"); (P.click('#btnQuickAdd'), P.click('#btnScanFood')); a.wait(300)
+ev("(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('x', 'NotAllowedError'); }; })()"); ev("switchTab('comida')"); ev('openScanner()'); a.wait(300)
 a.check('sin permiso: explica y deja escribir', 'permiso' in P.inner_text('#scanStatus') and P.is_visible('#scanCode')); a.shot('s8-sin-permiso')
 # porciones según el envase
 for q, u, sv, esperado in [(1000, 'ml', None, 'vaso:200'), (350, 'ml', None, 'envase:350'), (1000, 'g', None, ''), (40, 'g', 40, 'porción:40'), (126, 'g', 31.5, 'porción:31.5,envase:126'), (1000, 'ml', 200, 'porción:200')]:

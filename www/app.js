@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.17.1';
+const APP_VERSION = '3.18.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -16,12 +16,12 @@ const BACKUP_REMINDER_DAYS = 14;
 
 const INITIAL_SEED = [];        // quien instala parte de cero
 
-// Cuatro pestañas abajo y el botón + al centro. Hoy (id `comida`) es el inicio: lo del día de un
+// Cinco pestañas abajo, con Coach al centro (sin ella para menores de 18). Hoy (id `comida`) es el inicio: lo del día de un
 // vistazo. `parent` es la pestaña a la que pertenece una pantalla: Progreso reparte las suyas con
 // la barra de arriba; las que llevan `up` (Ayuno, Historial) se abren desde otra y muestran la
 // flecha para volver.
 const HOME_TAB = 'comida';
-const LAYOUT = 25; // cambia solo cuando las pantallas se reordenan: avisa una vez
+const LAYOUT = 26; // cambia solo cuando las pantallas se reordenan: avisa una vez
 const TAB_META = {
   comida: { title: 'Comida' },
   ayuno: { title: 'Ayuno', parent: 'comida', up: true },
@@ -30,6 +30,7 @@ const TAB_META = {
   musculos: { title: 'Progreso', parent: 'progreso' },
   progreso: { title: 'Progreso', parent: 'progreso' },
   cuerpo: { title: 'Progreso', parent: 'progreso' },
+  coach: { title: 'Coach' },
   ajustes: { title: 'Perfil' }
 };
 const lastSection = { progreso: 'musculos' }; // sección a la que vuelve Progreso
@@ -681,6 +682,9 @@ function switchTab(tabName, { back = false } = {}) {
     renderFood();
   } else if (tabName === 'ayuno') {
     renderFast();
+  } else if (tabName === 'coach') {
+    renderCoach();
+    if (aiChat.length) requestAnimationFrame(coachToEnd);
   }
   renderHeader();
   if (changed || !enteredOnce) {
@@ -2198,6 +2202,7 @@ async function init() {
   initFasting(initRes.settings);
   initScan();
   initFitia(initRes.settings);
+  initAi(initRes.settings);
   initHome();
   initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);

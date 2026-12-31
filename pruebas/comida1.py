@@ -3,7 +3,7 @@ from base import App
 a = App(sys.argv[1], sys.argv[2])
 P = a.page
 P.click('.nav-btn[data-tab="comida"]'); a.shot('c1-vacio')
-P.click('#btnQuickAdd'); a.shot('c1b-mas'); P.click('#btnFoodSearch'); a.shot('c2-buscador')
+ev=a.ev; ev('openFoodPicker()'); a.shot('c2-buscador')
 P.fill('#foodSearch', 'arros'); a.shot('c3-busqueda-typo')
 P.click('#foodPickerList [data-quick] >> nth=0'); a.shot('c4-agregado', toast=True, ms=250)
 P.fill('#foodSearch', 'pechuga'); a.wait(); P.click('#foodPickerList [data-food] >> nth=0'); a.shot('c5-detalle')

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Hoy, Perfil, el encabezado y el botón +. Reúnen en un vistazo lo que viven en los otros
+ * Hoy, Perfil y el encabezado. Reúnen en un vistazo lo que viven en los otros
  * módulos (comida, ayuno, entrenamiento y cuerpo); aquí no se guarda nada propio.
  */
 
@@ -20,6 +20,7 @@ function headerChip() {
     const { streak } = weekStats();
     return { mode: 'streak', on: streak > 0, text: streak ? streakText(streak) : 'Rachas' };
   }
+  if (activeTab === 'coach' && aiChat.length) return { mode: 'chat', text: 'Empezar de nuevo' };
   if (activeTab === 'musculos' && !multiMode) return { mode: 'tendons', text: tendonView ? 'Músculos' : 'Tendones' };
   return null;
 }
@@ -60,7 +61,7 @@ function renderHeader() {
   if (!chip) return;
   b.dataset.mode = chip.mode;
   b.classList.toggle('on', Boolean(chip.on));
-  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'tendons' ? `Ver ${chip.text.toLowerCase()}` : `Racha: ${chip.text}. Ver rachas`);
+  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'chat' ? 'Empezar de nuevo' : chip.mode === 'tendons' ? `Ver ${chip.text.toLowerCase()}` : `Racha: ${chip.text}. Ver rachas`);
   b.innerHTML = `${chip.mode === 'streak' ? FAIL_ICON : ''}${chip.text}`;
 }
 
@@ -116,21 +117,6 @@ function onTodayAction(act) {
 }
 
 // =====================================================================
-// BOTÓN +
-// =====================================================================
-
-function openQuickAdd() {
-  // Desde otra pestaña siempre se anota en el día de hoy
-  if (activeTab !== 'comida') foodDate = '';
-  const last = latestWith('peso');
-  const other = viewDate() === todayISO() ? '' : `, ${foodDayTitle(viewDate()).toLowerCase()}`;
-  document.getElementById('quickMeal').textContent = `A ${mealName(mealForNow())}${other}`;
-  document.getElementById('quickWeight').textContent = last ? `Último: ${formatKg(last.peso)} kg` : 'Primera medición';
-  document.getElementById('quickSet').classList.toggle('hidden', Boolean(session));
-  openOverlay('sheetQuick');
-}
-
-// =====================================================================
 // PERFIL
 // =====================================================================
 
@@ -176,6 +162,7 @@ function renderPerfil() {
   set('pfUpdateSub', isWeb() ? `Versión ${APP_VERSION}, se actualiza sola` : `Versión instalada ${APP_VERSION}`);
   set('pfPantallaSub', `${settings.keepAwake ? 'Encendida al entrenar' : 'Se apaga sola'}${isWeb() && !navigator.vibrate ? '' : `, ${settings.haptics ? 'con' : 'sin'} vibración`}`);
   renderHealthRow();
+  renderAi();
   syncProfileInputs();
   renderSettingsStats();
   renderEquipmentChips();
@@ -204,6 +191,7 @@ function initHome() {
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#headerMenuList, #headerMenu')) toggleHeaderMenu(false); });
   on('headerStreak', 'click', () => {
     if (el('headerStreak').dataset.mode === 'tendons') { toggleTendons(); return; }
+    if (el('headerStreak').dataset.mode === 'chat') { newCoachChat(); return; }
     if (el('headerStreak').dataset.mode === 'today') setFoodDate(todayISO());
     else openStreaks();
   });
@@ -219,16 +207,6 @@ function initHome() {
     if (b) onTodayAction(b.dataset.today);
   });
 
-  on('btnQuickAdd', 'click', () => { haptic('tick'); openQuickAdd(); });
-  on('btnFoodSearch', 'click', () => { closeOverlay('sheetQuick'); openFoodPicker(); });
-  on('btnScanFood', 'click', () => { closeOverlay('sheetQuick'); openScanner(); });
-  on('btnQuickWeight', 'click', () => { closeOverlay('sheetQuick'); openBodyEntry(null); });
-  on('quickSet', 'click', () => {
-    closeOverlay('sheetQuick');
-    trainMode = 'suelta';
-    switchTab('entrenar');
-    renderEntryPanel();
-  });
 
   for (const id of ['pfGoal', 'bodyGoal']) on(id, 'click', (e) => { if (e.target.closest('[data-food-goal]')) openFoodGoal(); });
   on('pfSemana', 'click', openStreaks);
