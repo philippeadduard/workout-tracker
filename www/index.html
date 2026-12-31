@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.19.1" />
+  <meta name="app-version" content="3.20.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -462,7 +462,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.19.1</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.20.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -536,6 +536,7 @@
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite">
+      <span id="toastIcon" aria-hidden="true"></span>
       <span id="toastText"></span>
       <button id="toastAction" class="toast-action hidden" type="button">Deshacer</button>
     </div>
@@ -1260,6 +1261,7 @@
     <div class="modal-card">
       <h3 id="summaryTitle">Entrenamiento terminado</h3>
       <div id="summaryStats" class="summary-stats"></div>
+      <div id="summaryRises"></div>
       <div id="summaryRecords" class="summary-records"></div>
       <div id="summaryPain" class="summary-pain hidden"></div>
       <div class="stack">
@@ -1267,6 +1269,21 @@
         <button id="btnSummaryClose" class="btn btn-primary btn-full" type="button">Listo</button>
       </div>
     </div>
+  </div>
+
+  <!-- Subida de rango (celebrate.js): ya dibujada, solo se mueve -->
+  <div id="rankUp" class="rank-up hidden" role="dialog" aria-modal="true" aria-labelledby="ruWhat ruTier">
+    <div id="ruSlabA" class="ru-slab"></div>
+    <div id="ruSlabB" class="ru-slab two"></div>
+    <div class="ru-stage" aria-hidden="true">
+      <svg id="ruShards" viewBox="0 0 200 200"><path d="M100 2l5 26-9 2zM184 52l-20 19-6-7zM186 146l-27-9 4-8zM101 199l-6-27 10 1zM14 149l21-18 5 8zM16 50l27 9-4 8zM150 14l-8 18-5-3zM50 187l6-18 6 3z"/></svg>
+      <svg id="ruRing" viewBox="0 0 100 100"><path d="M50 4 90 27v46L50 96 10 73V27z"/></svg>
+      <img id="ruOld" alt=""><img id="ruNew" alt="">
+    </div>
+    <p id="ruWhat"></p>
+    <h2 id="ruTier"></h2>
+    <div id="ruMore"></div>
+    <p id="ruTap" class="ru-tap">Toca para seguir</p>
   </div>
 
   <div id="modalExport" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalExportTitle">
@@ -1292,6 +1309,7 @@
   <script src="training.js"></script>
   <script src="body.js"></script>
   <script src="tendons.js"></script>
+  <script src="celebrate.js"></script>
   <script src="health.js"></script>
   <script src="sleep.js"></script>
   <script src="foods.js"></script>

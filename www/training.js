@@ -2161,14 +2161,15 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   haptic('success');
 
   const rm = isTimed(ex.name) ? null : setRm(rec);   // los segundos no son repeticiones
-  if (rm !== null && prevBest !== null && rm > prevBest + 0.01) {
-    showToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
-  }
+  const ups = muscleRises(records.filter((r) => r !== rec), records);
+  if (ups.length) riseToast(ups);
+  else if (rm !== null && prevBest !== null && rm > prevBest + 0.01) recordToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
   // Con la última serie toca cambiar de ejercicio: ese descanso va aparte
   const next = ex.sets.every((x) => x.done) && session.exercises.find((x) => x !== ex && (!x.sets.length || x.sets.some((y) => !y.done)));
   if (next) startRest(settings.restBetween, next.name);
   else startRest((ex.target && ex.target.rest) || settings.restDefault || DEFAULT_REST);
   renderSession();
+  cheerSet(session.exercises.indexOf(ex), ex.sets.indexOf(s));
 }
 
 async function updateLoggedSet(ex, s, kgRaw, repsRaw) {
@@ -2269,6 +2270,9 @@ async function finishSession() {
     <div><b>${mins}</b><span>${mins === 1 ? 'minuto' : 'minutos'}</span></div>
     <div><b>${n}</b><span>${n === 1 ? 'serie' : 'series'}</span></div>
     <div><b>${Math.round(vol).toLocaleString('es-CL')}</b><span>kg de volumen</span></div>`;
+  const before = records.filter((r) => !ids.has(r.id));
+  const ups = [overallRise(before, records)].concat(muscleRises(before, records)).filter(Boolean);
+  document.getElementById('summaryRises').innerHTML = weekDoneHtml(recs) + (ups.length ? `<p class="list-heading">Subiste de rango</p>${ups.map(riseRow).join('')}` : '');
   document.getElementById('summaryRecords').innerHTML = prs.length
     ? `<p class="list-heading">Récords</p>${prs.map((r) => `<p class="summary-pr"><span>${escapeHtml(r.ejercicio)}</span><span>${formatKg(r.peso)} kg × ${r.reps}</span></p>`).join('')}`
     : '';
@@ -2288,8 +2292,10 @@ async function finishSession() {
   askTendonPain(session.fecha, recs);
   await saveTrainNote(session.fecha, session.note);
   await closeSession();
+  document.getElementById('toast').classList.remove('show');   // lo del último aviso ya sale en el resumen
   openOverlay('modalSummary');
   haptic('success');
+  if (!await showRankUp(ups)) summaryMotion();
 }
 
 async function closeSession() {

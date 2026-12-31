@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.19.1';
+const APP_VERSION = '3.20.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -390,6 +390,7 @@ function showToast(msg, type = 'success', action = null) {
   const cb = typeof action === 'function' ? action : action && action.fn;
   txt.textContent = msg;
   toastUndoCallback = cb || null;
+  document.getElementById('toastIcon').innerHTML = '';
   act.textContent = (action && action.label) || 'Deshacer';
   act.classList.toggle('hidden', !cb);
 
@@ -2231,6 +2232,7 @@ async function init() {
   }
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
   initTraining(initRes.settings);
+  initCelebrate();
   syncScreen();
   initBody(initRes.settings);
   initFood(initRes.settings, initRes.food);
@@ -2390,7 +2392,12 @@ async function init() {
     void card.offsetWidth;
     card.classList.add('pulse-saved');
 
-    showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}${isTimed(selectedExerciseEntry) ? ' s' : ''}`);
+    const before = records.filter((r) => r !== rec);
+    const ups = muscleRises(before, records);
+    const general = overallRise(before, records);
+    if (general && !calmMotion()) showRankUp([general, ...ups]);
+    else if (ups.length) riseToast(ups);
+    else showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}${isTimed(selectedExerciseEntry) ? ' s' : ''}`);
     refreshAllViews();
     afterSetSaved(rec.ejercicio);
   });

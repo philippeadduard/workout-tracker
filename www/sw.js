@@ -5,12 +5,12 @@
  * internet. Cada versión se descarga entera antes de reemplazar a la anterior, así nunca se
  * mezclan archivos de dos versiones. Los datos del usuario no pasan por aquí (están en IndexedDB).
  */
-const VERSION = '3.19.1';
+const VERSION = '3.20.0';
 const CACHE = `wt-${VERSION}`;
 const READER = 'lector-1';       // lector de etiquetas (36 MB): se guarda la primera vez que se usa y no se baja en cada versión
 const FILES = [
   'index.html', 'styles.css', 'manifest.json',
-  'db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'tendons.js', 'health.js', 'sleep.js',
+  'db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'tendons.js', 'celebrate.js', 'health.js', 'sleep.js',
   'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'fitia.js', 'ai.js', 'home.js', 'welcome.js', 'web.js', 'app.js',
   'rangos/sin.svg', 'rangos/hierro.svg', 'rangos/bronce.svg', 'rangos/plata.svg', 'rangos/oro.svg', 'rangos/platino.svg', 'rangos/diamante.svg', 'rangos/maestro.svg', 'rangos/leyenda.svg',
   'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
