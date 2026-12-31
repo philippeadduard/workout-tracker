@@ -1,0 +1,28 @@
+name: Lista de productos (Open Food Facts)
+
+on:
+  push:
+    branches: [productos-datos]
+    paths: ['scripts/productos.py', '.github/workflows/productos.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Bajar la exportación oficial
+        run: |
+          df -h /tmp | tail -1
+          curl -fsSL --retry 3 -A "WorkoutTracker/3.11 (github.com/philippeadduard/workout-tracker)" -o /tmp/off.csv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
+          ls -la /tmp/off.csv.gz
+      - name: Filtrar
+        run: mkdir -p datos && python3 scripts/productos.py /tmp/off.csv.gz datos/candidatos.tsv.gz datos/resumen.json && cat datos/resumen.json && ls -la datos
+      - name: Dejarlo en esta rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos && git commit -m "datos: candidatos de Open Food Facts" && git push
