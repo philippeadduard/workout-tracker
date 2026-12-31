@@ -3539,6 +3539,8 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .fd-low p { margin: 0; color: var(--text-2); font-size: 1.05rem; line-height: 1.35; }
 .fd-low b { color: var(--text); }
 .fd-low button { min-height: 44px; }
-.wl-f b.rg { display: block; margin-top: 3px; font-size: 1.55rem; white-space: nowrap; }
+.wl-f b.rg { display: block; margin-top: 3px; font-size: clamp(1.15rem, 5.6vw, 1.45rem); white-space: nowrap; }
 #btnWelcome { margin-top: 16px; }
 .gn p span { text-align: center; }
+.fd-macro.plate { padding: 11px 16px 12px; }
+.fd-macro.plate > small { margin-top: 5px; }

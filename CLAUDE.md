@@ -8,6 +8,8 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 - **Cuida su uso de tokens.** No leas el repo entero: usa el mapa de abajo y busca lo puntual. No abras `www/foods.js` ni `www/productos.js` (son enormes) ni el historial del README.
 - **Cambios visuales: primero una foto** (`bash pruebas/todo.sh fotos`), espera su visto bueno y recién ahí prueba.
 - **Una sola pasada de pruebas** al final. Si algo falla y no es un arreglo evidente, avísale y ofrece la salida simple antes de investigar.
+- **Avísale cuándo cambiar de chat** (lo pidió él). No hay un contador exacto de tokens a la vista, así que guíate por esto: la conversación ya se resumió una vez, van unos 15 mensajes suyos, o se publicó una versión y viene otro tema. Dilo en una línea al final, una sola vez por señal, y antes deja anotado aquí lo que quede pendiente.
+- Si lo que pide es chico (textos, arreglos, sumar ejercicios) y el modelo es uno de los grandes, dile que con Sonnet alcanza.
 - Junta varios cambios en una versión. Trabaja en una rama; a `main` solo con las pruebas pasadas.
 - Pregunta antes de mover pantallas: la distribución de la v3.0 ya está acordada.
 
