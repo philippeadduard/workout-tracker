@@ -1598,6 +1598,7 @@ function settingsBackup() {
     exercise_meta: exerciseMeta,
     routines,
     tendon_routines: tendonRoutines,
+    tendon_pain: tendonPain,
     custom_exercises: customExercises,
     week_goal: weekGoal,
     train_notes: trainNotes,
@@ -1845,6 +1846,10 @@ async function applySettingsBackup(s, { exact = false } = {}) {
     routines = readRoutines(s.routines);
     if (Array.isArray(s.tendon_routines) && s.tendon_routines.length) tendonRoutines = readRoutines(s.tendon_routines);
     await saveRoutines();
+  }
+  if (s.tendon_pain) {
+    tendonPain = readTendonPain(s.tendon_pain);
+    await window.WTDB.setSetting('tendon_pain', tendonPain);
   }
   if (Array.isArray(s.equipment)) {
     settings.equipment = s.equipment.filter((id) => ALL_EQUIPMENT.includes(id));

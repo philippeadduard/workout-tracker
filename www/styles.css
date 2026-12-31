@@ -3603,3 +3603,25 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .hold-bar i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.2s linear; }
 .hold-bar u { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--chalk); }
 .hold-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+
+/* Rango de los tendones */
+#rankHead .td-title { font-size: clamp(3.6rem, 19vw, 5.4rem); }
+.td-row .mt-tier { display: grid; justify-items: end; line-height: 1.1; }
+.mt-row.ranked.td-row { min-height: 58px; grid-template-columns: 26px 116px 1fr 84px; }
+.td-src { font-style: normal; font-family: var(--font-body, inherit); font-weight: 600; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--text-2); white-space: nowrap; }
+.td-src.estimado { color: var(--text); border-bottom: 1px dashed var(--text-2); }
+.td-legend { margin: 18px 0 4px; display: grid; gap: 6px; color: var(--text-2); font-size: 0.95rem; }
+.td-legend p { margin: 0; }
+.td-legend .td-src { display: inline-block; margin-right: 8px; color: var(--text); font-size: 0.95rem; }
+.td-table { list-style: none; margin: 0; padding: 0; }
+.td-table li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 12px; min-height: 42px; border-top: 1px solid var(--line); }
+.td-table span:not(.rank-badge) { color: var(--tc); font-weight: 600; }
+.td-table b { font-family: var(--font-num); font-size: 1.15rem; }
+.td-table li.now { background: color-mix(in srgb, var(--tc) 16%, transparent); }
+.ms-body .caption a { color: var(--text); }
+.summary-pain { margin: 6px 0 14px; }
+.pain-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; margin: 8px 0; }
+.pain-row button { min-height: 44px; padding: 0; border: 0; background: var(--surface-3); color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.1rem; }
+.pain-row button.on { background: var(--text); color: var(--bg); }
+.pain-row button.high.on { background: var(--accent); color: #fff; }
+#muscleSheetHead .td-what { margin: 12px 0; }

@@ -1713,6 +1713,8 @@ function nextStep(ex, prev) {
   const kg = Math.max(...prev.map((r) => r.peso));
   const reps = prev.filter((r) => r.peso === kg).map((r) => r.reps);
   const best = Math.max(...reps);
+  const hurt = CAT().tendonsOf(ex.name).length && tendonPain[prev[0].fecha] > WTTendons.PAIN_MAX;   // molestó: se repite lo mismo
+  if (hurt) return { up: false, kg, reps: Math.min(best, top), even: false };
   if (kg > 0 && best >= top && Math.min(...reps) >= low) {
     return { up: true, kg: roundClean(kg + settings.weightStep), low };
   }
@@ -2141,6 +2143,7 @@ async function finishSession() {
       }))
     };
   }
+  askTendonPain(session.fecha, recs);
   await saveTrainNote(session.fecha, session.note);
   await closeSession();
   openOverlay('modalSummary');
@@ -2375,7 +2378,12 @@ function renderMuscles() {
     onSelect: (id) => onMuscleTap(id)
   });
 
-  if (!multiMode) { keepTendons(); renderWorkSummary(vol, range, weeks, perWeek); syncMuscleControls(); return; }
+  if (!multiMode) {
+    renderWorkSummary(vol, range, weeks, perWeek);
+    syncMuscleControls();
+    keepTendons();
+    return;
+  }
   document.getElementById('groupLegend').innerHTML = '';
 
   const list = document.getElementById('muscleList');
@@ -2457,13 +2465,21 @@ function renderWorkSummary(vol, range, weeks, perWeek) {
 
 /** Al redibujar la figura sigue en lo que estaba, sin repetir la animación. */
 function keepTendons() {
-  if (tendonView) window.WTBodyMap.showTendons(document.querySelector('#bodyMap svg'), true, false);
+  if (!tendonView) return;
+  window.WTBodyMap.showTendons(document.querySelector('#bodyMap svg'), true, false);
+  renderTendonRank();
 }
 
 function toggleTendons() {
   tendonView = !tendonView;
   haptic('tick');
-  window.WTBodyMap.showTendons(document.querySelector('#bodyMap svg'), tendonView, !calmMotion());
+  const svg = () => document.querySelector('#bodyMap svg');
+  if (tendonView) renderTendonRank();
+  else {
+    renderMuscles();
+    window.WTBodyMap.showTendons(svg(), true, false);
+  }
+  window.WTBodyMap.showTendons(svg(), tendonView, !calmMotion());
   renderHeader();
 }
 
@@ -2516,7 +2532,7 @@ function renderMusclesRank() {
     fill: (id) => rankFill(ranks.get(id)),
     onSelect: (id) => onMuscleTap(id)
   });
-  keepTendons();
+  if (tendonView) { syncMuscleControls(); keepTendons(); return; }
   requestAnimationFrame(fitRankFigure);          // cuando la pantalla ya tiene su forma final
   // La escalera es también la leyenda de colores de la figura
   const legend = document.getElementById('groupLegend');
@@ -2910,6 +2926,7 @@ function initTraining(initSettings) {
   tendonRoutines = Array.isArray(initSettings.tendon_routines) && initSettings.tendon_routines.length ? readRoutines(initSettings.tendon_routines) : null;
   if (initSettings.routines_version !== 2) window.WTDB.setSetting('routines_version', 2);
   trainNotes = readTrainNotes(initSettings.train_notes);
+  tendonPain = readTendonPain(initSettings.tendon_pain);
   const s = initSettings.active_session;
   // Un entrenamiento sigue abierto hasta 12 horas (cubre sesiones que cruzan la medianoche)
   session = s && Array.isArray(s.exercises) && s.exercises.every((ex) => ex && ex.name && Array.isArray(ex.sets)) && Date.now() - s.startedAt < 12 * 3600 * 1000 ? s : null;

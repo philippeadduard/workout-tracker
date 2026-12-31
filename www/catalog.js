@@ -335,7 +335,8 @@
     ['piernas', ['rodilla'], ['cuadriceps'], 'Espalda en la pared y rodillas dobladas entre 60 y 90 grados. El peso, sobre los muslos o a los lados.', [
       ['Pared Sostenida Con Mancuernas', ['mancuernas'], HOLD, 'dumbbell wall sit'],
       ['Pared Sostenida Con Pesa Rusa', ['pesarusa'], HOLD, 'kettlebell wall sit'],
-      ['Pared Sostenida A Una Pierna', ['corporal'], HOLD_BW, 'single leg wall sit', 'Espalda en la pared, rodilla doblada entre 60 y 90 grados y el otro pie en el aire. Las dos piernas son una serie.']]],
+      ['Pared Sostenida A Una Pierna', ['corporal'], HOLD_BW, 'single leg wall sit', 'Espalda en la pared, rodilla doblada entre 60 y 90 grados y el otro pie en el aire. Las dos piernas son una serie.'],
+      ['Pared Sostenida Sin Peso', ['corporal'], HOLD_BW, 'wall sit', 'Espalda en la pared y rodillas en 90 grados, con los dos pies en el suelo. Aguanta.']]],
     ['piernas', ['isquios'], ['isquios'], 'Acostado, con el peso en la cadera y los talones lejos de los glúteos. Sube la cadera y aguanta.', [
       ['Puente Largo Con Barra', ['barra'], HOLD, 'long lever glute bridge hold'],
       ['Puente Largo Con Mancuerna', ['mancuernas'], HOLD, 'long lever glute bridge hold'],

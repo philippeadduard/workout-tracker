@@ -50,7 +50,7 @@ function renderHeader() {
   document.querySelector('[data-subnav]').classList.toggle('hidden', navOf(activeTab) !== 'progreso' || picking);
   el('headerDate').classList.toggle('hidden', !today);
   if (today) el('headerDate').value = viewDate();
-  const menu = activeTab === 'musculos' && !multiMode;
+  const menu = activeTab === 'musculos' && !multiMode && !tendonView;
   el('headerMenu').classList.toggle('hidden', !menu);
   el('headerMenu').textContent = muscleRange === 'rank' ? 'Rango' : `${muscleRange} días`;
   if (!menu) toggleHeaderMenu(false);
