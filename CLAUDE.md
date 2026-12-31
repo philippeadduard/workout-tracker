@@ -17,7 +17,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 - Estilo gamer tipo Apex, oscuro, cohesivo y fácil de leer. Cada cosa en un solo lugar, ordenada, sin repetir. Nada de personajes con derechos.
 - Las dos figuras, hombre y mujer, ya están aprobadas (v3.7, retocadas músculo por músculo con él): afiladas, angulares y planas, sin metal ni brillo. No cambiar proporciones ni piezas; seis abdominales, tres serratos por lado (músculo propio, igual que los abductores), sin dedos en los pies, "Abdominales" y "Espalda baja" separados. La app muestra la del sexo del perfil (sin sexo, el hombre). Salen de las mismas piezas (`build` en `bodymap.js`): un cambio en una suele mover la otra, revisar las dos.
-- Equipo: barra, mancuernas, pesa rusa, press banca, barra de dominadas, polea, TRX y peso corporal. No proponer ejercicios con otro equipo. La banda elástica existe como opción para otras personas (tendones), apagada para él.
+- Equipo: barra, mancuernas, pesa rusa, press banca, barra de dominadas, polea, TRX y peso corporal. No proponer ejercicios con otro equipo. La banda elástica es un equipo más para elegir (solo tiene ejercicios de tendones); no asumir que él la tiene.
 - Rutinas Pull, Push y Legs al estilo Jeff Nippard: todo al fallo, máximo 3 series. No cambiar sus ejercicios (la polea no entra en ellas).
 - Todo ejercicio del catálogo tiene rango: con tabla propia o, si no hay, aproximado en `LIKE` (`standards.js`).
 - Rangos: Hierro, Bronce, Plata, Oro, Platino, Diamante, Maestro y Leyenda, con sus emblemas en `www/rangos/<id>.svg` (aprobados en la v3.8, los dibuja `rankBadge` en `body.js`). No volver a los nombres ni al estilo de Apex. `sin.svg` es el marco de "Sin rango".
@@ -67,7 +67,6 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - **Más equipo, después de la bienvenida (3.15):** máquinas de gimnasio, calistenia, y los típicos de CrossFit y Hyrox, cada pieza como opción de equipo para que solo le aparezca a quien la tiene. Aplazado por él el 31/12/2026. Ese mismo día insistió en que al catálogo le faltan ejercicios de este tipo: máquinas y voltear un neumático, entre otros.
 - **Animación al subir de rango:** ofrecida, sin respuesta.
 - **Quitar el + y crear la categoría Salud:** nada de lo que hace el + puede perderse. Hoy abre Comida, Escanear, Peso y Serie suelta (`openQuickAdd`), y las cuatro ya tienen otra entrada: cada comida del diario, el buscador de alimentos, Peso y Entrenar. Se perdería solo el atajo desde cualquier pestaña. Por definir: qué va en Salud y si ocupa el lugar del +.
-- **Tendones:** hecho en la rama `claude/project-thread-w7j9at`, son 144 ejercicios para 18 tendones; falta su visto bueno, las pruebas completas y publicar.
 - **Músculos de cada ejercicio:** en Progreso, Ejercicios, al elegir uno, mostrar qué músculos usa (hoy solo salen sus series, `openExerciseSets`). El catálogo ya trae principales y secundarios. Por definir: texto, imagen o ambos.
 - **IA, dos usos:** estimar gramos y porciones con una foto del plato, para cuando no hay báscula, y ser coach de ejercicios y optimizar rutinas.
 

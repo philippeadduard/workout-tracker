@@ -3606,8 +3606,8 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 
 /* Rango de los tendones */
 #rankHead .td-title { font-size: clamp(3.6rem, 19vw, 5.4rem); }
-.td-row .mt-tier { display: grid; justify-items: end; line-height: 1.1; }
-.mt-row.ranked.td-row { min-height: 58px; grid-template-columns: 26px 116px 1fr 84px; }
+.tendon-row .mt-tier { display: grid; justify-items: end; line-height: 1.1; }
+.mt-row.ranked.tendon-row { min-height: 58px; grid-template-columns: 26px 116px 1fr 84px; }
 .td-src { font-style: normal; font-family: var(--font-body, inherit); font-weight: 600; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--text-2); white-space: nowrap; }
 .td-src.estimado { color: var(--text); border-bottom: 1px dashed var(--text-2); }
 .td-legend { margin: 18px 0 4px; display: grid; gap: 6px; color: var(--text-2); font-size: 0.95rem; }

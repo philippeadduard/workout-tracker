@@ -279,7 +279,7 @@ function renderTendonRank() {
     const has = r.status === 'ok';
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'mt-row ranked td-row';
+    b.className = 'mt-row ranked tendon-row';
     b.innerHTML = `${rankBadge(has ? r.tier : null, 26)}<b>${escapeHtml(t.name)}</b><span class="mt-bar"><i style="width:${has ? Math.max(3, Math.min(100, r.score * 20)) : 0}%;background:${has ? r.tier.color : 'none'}"></i></span><span class="mt-tier"${has ? ` style="color:${r.tier.color}"` : ''}>${has ? r.tier.name : 'Sin rango'}${has ? srcTag(r.kind) : ''}</span>`;
     b.addEventListener('click', () => openTendonSheet(t.id));
     box.appendChild(b);
