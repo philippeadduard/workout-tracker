@@ -3305,7 +3305,7 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .sx-warm { margin-top: 12px; }
 .sx-row.warm { grid-template-columns: 1fr 62px 52px 36px 36px; gap: 7px; min-height: 42px; border-top: 0; }
 .sw-name { color: var(--muted); font-size: 0.95rem; }
-.sx-row.warm input { min-width: 0; width: 100%; height: 36px; min-height: 0; padding: 0; border-color: var(--line); background: none; color: var(--text-2); font-size: 1.1rem; font-weight: 600; }
+.sx-row.warm input { min-width: 0; width: 100%; height: 36px; min-height: 0; padding: 0; color: var(--text-2); font-size: 1.1rem; font-weight: 600; }
 .sx.current .sx-row.warm:not(.done) .sx-check, .sx-row.warm .sx-check { width: 36px; height: 36px; border-color: var(--line); background: none; color: var(--muted); }
 .sx-row.warm .sx-check svg { width: 16px; height: 16px; }
 .sx-row.warm.done { background: none; }
@@ -3324,3 +3324,111 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .bg-start input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
 .slab-view span { white-space: nowrap; }
 @media (max-width: 370px) { .slab-view { gap: 9px; padding-right: 13px; font-size: 1.2rem; } .slab-view b { width: 46px; } }
+
+/* Una sola línea para Comida, Músculos y Peso: un número grande arriba y placas negras abajo */
+:root { --pit: #000; --plate: #0e1013; }
+html[data-theme="charcoal"] { --pit: #0b0d11; --plate: #171a21; }
+html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
+.hero, .plate, .mc, .pb, .body-hero.pb { background: var(--plate); }
+.hero { position: relative; margin: 0 var(--bleed) 8px; padding: 18px 20px 20px; clip-path: none; }
+.plates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+.plate { display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; min-width: 0; min-height: 112px; padding: 13px 16px 15px; border: 0; color: var(--text); text-align: left; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+.plate.wide { grid-column: 1 / -1; }
+.plate > span { display: flex; justify-content: space-between; padding-right: 8px; color: var(--text-2); font-size: 1.1rem; font-weight: 600; }
+.plate > span i { font-style: normal; font-weight: 500; }
+.plate > p { margin: 0; color: var(--text-2); font-family: var(--font-num); font-size: 1.12rem; font-weight: 600; white-space: nowrap; }
+.plate > p b { color: var(--mc, var(--text)); font-weight: 700; font-size: 3.1rem; line-height: 1; letter-spacing: -0.01em; }
+.plate > p b.txt { font-size: 1.9rem; letter-spacing: 0; }
+.plate > small { margin-top: 7px; color: var(--text-2); font-size: 1.02rem; }
+/* Barra de celdas: el relleno corre por debajo de los cortes */
+.cells { --n: 10; --gap: 4px; position: relative; background: var(--surface-3) !important; transform: skewX(-16deg) !important; overflow: hidden;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc((100% + var(--gap)) / var(--n) - var(--gap)), transparent 0 calc((100% + var(--gap)) / var(--n)));
+  mask: repeating-linear-gradient(90deg, #000 0 calc((100% + var(--gap)) / var(--n) - var(--gap)), transparent 0 calc((100% + var(--gap)) / var(--n))); }
+.cells > i { display: block; height: 100%; background: var(--mc, var(--c, var(--zone))) !important; box-shadow: none; }
+.cells > i::after { display: none !important; }
+.plate .xp-bar.cells { height: 12px; margin: 6px 2px 0; --gap: 3px; }
+.hero .cells { height: 28px; margin: 14px 5px 12px; }
+.hero-foot, .fd-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; color: var(--text); font-size: 1.12rem; font-weight: 600; }
+.fd-foot .z { color: var(--text-2); }
+.fd-big { margin: 4px 0 0; font-size: 1.75rem; }
+.fd-big b { font-size: 6.4rem; line-height: 0.95; letter-spacing: -0.03em; }
+.fd-top { margin: 0; font-size: 1.12rem; }
+
+/* Comida */
+.fd-sum.hero { margin-bottom: 0; }
+.food-card { display: grid; gap: 8px; }
+.food-card > * { margin-bottom: 0; }
+.fd-macro span { font-size: 1.1rem; }
+.fd-macro p { color: var(--text-2); font-size: 1.12rem; }
+.fd-macro b { font-size: 3.1rem; line-height: 1; }
+.fd-track .fd-zone { position: absolute; inset: 0 0 0 auto; height: auto; border: 0; background: color-mix(in srgb, var(--food) 34%, var(--surface-3)) !important; }
+.fd-track .fd-fill { position: absolute; inset: 0 auto 0 0; background: var(--food) !important; }
+.fd-sum.over { background: var(--plate); }
+.fd-sum.over .fd-fill { background: var(--accent) !important; }
+.fd-sum.over .fd-big b { color: var(--accent); }
+.day-line { margin-top: 8px; }
+#foodMeals { gap: 8px; }
+.mc { border: 0; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+
+/* Peso */
+.body-hero.pb.hero { margin: 0 var(--bleed) 8px; padding: 18px 20px 20px; border: 0; clip-path: none; }
+#view-cuerpo { padding-top: 0; }
+.body-hero .fd-top .diff { color: var(--text-2); }
+.bh-track { margin-top: 0; }
+.hero .bh-track .cells { height: 28px; margin: 14px 5px 12px; }
+.pb .hero-foot { color: var(--text); }
+.body-hero.pb .mc-btn { margin-top: 18px; }
+.mus { --mc: var(--accent); }
+.gra { --mc: #c4c9d1; }
+.plate.add > p b { font-size: 2.2rem; }
+.plates .mc-btn.ask { grid-column: 1 / -1; min-height: 50px; margin: 0; background: color-mix(in srgb, var(--accent) 24%, var(--plate)); }
+.plate.more { display: block; min-height: 0; padding-block: 0; }
+.plate.more summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--text-2); font-size: 1.1rem; font-weight: 600; list-style: none; }
+.plate.more summary::-webkit-details-marker { display: none; }
+.plate.more summary::after { content: '+'; padding-right: 6px; font-size: 1.6rem; font-weight: 500; }
+.plate.more[open] summary::after { content: '−'; }
+.plate.more .pb-grid { margin: 0 0 16px; }
+.plate.more .nb { padding: 0; background: none; clip-path: none; }
+.plate.more .nb b { font-size: 1.8rem; }
+.plate.more .nb span { font-size: 1rem; }
+.pb, #view-cuerpo .chart-card.body-chart { margin: 0 0 8px; border: 0; background: var(--plate); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+.pb > .mc-head { min-height: 0; margin-bottom: 8px; padding-block: 13px 0; padding-right: 24px; }
+.pb > .mc-head::before, .pb > .mc-head::after { display: none; }
+.pb > .mc-head .mc-name { color: var(--text-2); font-family: var(--font-ui); font-size: 1.1rem; font-weight: 600; }
+.pb > .mc-head .mc-kcal { color: var(--text-2); font-family: var(--font-num); font-size: 1.12rem; font-weight: 600; }
+.pb > .mc-head .mc-kcal b { font-size: 2.4rem; }
+.bg-text.when b { display: block; font-family: var(--font-num); font-size: 2rem; line-height: 1.1; }
+.bg-text.when span { font-size: 1.05rem; }
+.bg-start { margin: 6px 0 10px; padding: 10px 0; border-block: 1px solid var(--line); background: none; }
+
+/* Un músculo */
+#sheetMuscle .sheet-panel { background: var(--pit); }
+#sheetMuscle .sheet-header { background: var(--pit); }
+.ms-hero { padding-top: 14px; }
+.ms-tier { display: flex; align-items: center; gap: 30px; padding-left: 20px; }
+.ms-tier .rank-badge { flex: none; }
+.ms-tier span:not(.rank-badge) { color: var(--text-2); font-size: 1.12rem; font-weight: 600; }
+.ms-tier b { display: block; color: var(--c, var(--text)); font-family: var(--font-num); font-weight: 700; font-size: 4.2rem; line-height: 0.95; letter-spacing: -0.02em; }
+.ms-tier p { margin: 4px 0 0; }
+.ladder.plate { display: block; margin: 0 0 14px; padding: 14px 16px 16px; border: 0; background: var(--plate); box-shadow: none; }
+.ladder-head { align-items: center; margin-bottom: 4px; padding-right: 8px; }
+.ladder-head h4 { font-size: 1.55rem; line-height: 1.1; }
+.ladder .ladder-lifts { margin: 8px 0 12px; }
+.ladder .ladder-lifts .chip-btn { min-height: 42px; font-size: 1rem; }
+.ladder .ladder-list { display: flex; gap: 0; margin: 8px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.ladder .ladder-list::-webkit-scrollbar { display: none; }
+.ladder .ladder-row, .ladder .ladder-row.next { flex: 0 0 84px; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 14px 0 8px; border: 0; background: none; box-shadow: none; clip-path: none; text-align: center; opacity: 0.62; }
+.ladder .ladder-row.next, .ladder .ladder-row.done { opacity: 1; }
+.ladder .ladder-row .rank-badge { margin-bottom: 12px; opacity: 1; }
+.ladder .lr-kg { min-width: 0; color: var(--text); font-size: 1.95rem; line-height: 1; text-align: center; }
+.ladder .lr-kg small { color: inherit; font-size: 1.1rem; }
+.ladder .lr-name { color: var(--text-2); font-size: 1.02rem; }
+.ladder .lr-tag { min-height: 1.3em; color: var(--text-2); font-size: 0.92rem; text-align: center; white-space: nowrap; }
+.ladder .ladder-row.next .lr-tag { color: var(--tc); }
+@media (max-width: 370px) {
+  .fd-big b { font-size: 5.6rem; }
+  .plate > p b, .fd-macro b { font-size: 2.7rem; }
+  .plate { padding-inline: 13px; }
+  .ms-tier { gap: 24px; padding-left: 14px; }
+  .ms-tier b { font-size: 3.6rem; }
+}

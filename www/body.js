@@ -290,20 +290,20 @@ function rankLadderHtml(muscleId) {
     const cls = done ? 'done' : isNext ? 'next' : '';
     const missing = isNext && mine ? Math.max(0, kg1 - mine.e1rm) : null;
     return `<li class="ladder-row ${cls}" style="--tc:${t.color}">
-      ${rankBadge(t, 24)}
+      ${rankBadge(t, 50)}
+      <span class="lr-kg">${inReps ? `${Math.ceil(kg1)}<small> ${repsText(kg1, liftId).split(' ')[1]}</small>` : `${formatKg(kg)}`}</span>
       <span class="lr-name">${t.name}</span>
-      <span class="lr-tag">${done ? 'Logrado' : isNext ? (missing !== null ? `Faltan ${missingText(liftId, missing)}` : 'Primera meta') : ''}</span>
-      <span class="lr-kg">${inReps ? `${Math.ceil(kg1)}<small> ${repsText(kg1, liftId).split(' ')[1]}</small>` : `${formatKg(kg)}<small> kg</small>`}</span>
+      <span class="lr-tag">${done ? 'Logrado' : isNext ? (missing !== null ? `+${missingText(liftId, missing)}` : 'Tu meta') : ''}</span>
     </li>`;
-  }).reverse().join('');
+  }).join('');
   // Hierro no tiene meta: es donde se parte, todo lo que está bajo Bronce
   const [start] = STD().TIERS;
   const kgBronze = STD().kgForScore(liftId, tiers[0].min, ctx.bw, ctx.sex, ctx.age);
   const startRow = `<li class="ladder-row ${myScore !== null && myScore >= tiers[0].min ? 'done' : ''}" style="--tc:${start.color}">
-      ${rankBadge(start, 24)}
+      ${rankBadge(start, 50)}
+      <span class="lr-kg"><small>&lt;</small>${inReps ? Math.ceil(kgBronze) : formatKg(roundPlate(forGoal(kgBronze)))}</span>
       <span class="lr-name">${start.name}</span>
-      <span class="lr-tag">${myScore === null ? 'Aquí se parte' : myScore < tiers[0].min ? 'Estás aquí' : 'Superado'}</span>
-      <span class="lr-kg"><small>menos de </small>${inReps ? Math.ceil(kgBronze) : formatKg(roundPlate(forGoal(kgBronze)))}<small> ${inReps ? repsText(kgBronze, liftId).split(' ')[1] : 'kg'}</small></span>
+      <span class="lr-tag">${myScore === null ? 'Aquí partes' : myScore < tiers[0].min ? 'Estás aquí' : 'Superado'}</span>
     </li>`;
 
   const youLine = mine && inReps
@@ -312,12 +312,13 @@ function rankLadderHtml(muscleId) {
     ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps}${mine.rec.reps === goalReps() ? '' : `, equivale a unos ${kgByReps(mine.e1rm)}`}.`
     : `Aún no anotas ${escapeHtml(STD().LIFTS[liftId].name)}. La primera meta es Bronce.`;
 
-  return `<section class="ladder">
+  const many = lifts.length > 1;
+  return `<section class="ladder plate wide">
     <div class="ladder-head">
-      <h4>Metas de rango</h4>
-      <span class="caption">${formatKg(ctx.bw)} kg${ctx.age ? `, ${ctx.age} años` : ''}</span>
+      <h4>${escapeHtml(STD().LIFTS[liftId].name)}</h4>
+      ${many ? `<button type="button" class="btn-text small" data-ladder-pick aria-expanded="${ladderPick}">${ladderPick ? 'Cerrar' : 'Cambiar'}</button>` : ''}
     </div>
-    ${lifts.length > 1 ? `<div class="chip-grid ladder-lifts">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : `<p class="ladder-lift-one">${escapeHtml(STD().LIFTS[liftId].name)}</p>`}
+    ${many ? `<div class="chip-grid ladder-lifts${ladderPick ? '' : ' hidden'}">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : ''}
     ${STD().LIFTS[liftId].near ? '<p class="caption ladder-db">Meta aproximada: no hay tabla de este ejercicio, se calcula con la de uno parecido.</p>' : ''}
     ${STD().LIFTS[liftId].dumbbell ? '<p class="caption ladder-db">Kilos de una mancuerna, no la suma de las dos. Anótalo igual en tus series.</p>' : ''}
     ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang || STD().LIFTS[liftId].load ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="rep-pick" role="group" aria-label="Repeticiones de la meta">
@@ -326,14 +327,23 @@ function rankLadderHtml(muscleId) {
       <b aria-live="polite">${goalReps()} ${goalReps() === 1 ? 'rep' : 'reps'}</b>
       <button type="button" data-ladder-step="1" aria-label="Una rep más"${goalReps() >= 12 ? ' disabled' : ''}>+</button>
     </div>`}
-    <ol class="ladder-list" aria-label="Meta de cada rango, ${repsLabel}">${rows}${startRow}</ol>
-    <p class="caption ladder-you">${youLine}</p>
+    <ol class="ladder-list" aria-label="Meta de cada rango, ${repsLabel}">${startRow}${rows}</ol>
+    ${rank.status === 'ok' && rank.liftId === liftId && !inReps ? '' : `<p class="caption ladder-you">${youLine}</p>`}
   </section>`;
 }
 
+let ladderPick = false;       // lista de ejercicios de la escalera abierta
+
 function bindRankLadder(root, muscleId, rerender) {
+  // La tira parte en tu próxima meta, con el rango anterior a la vista
+  const strip = root.querySelector('.ladder-list');
+  const next = strip && strip.querySelector('.next');
+  if (next) strip.scrollLeft = next.previousElementSibling.offsetLeft - strip.offsetLeft;
+  const pick = root.querySelector('[data-ladder-pick]');
+  if (pick) pick.addEventListener('click', () => { ladderPick = !ladderPick; haptic('tick'); rerender(); });
   root.querySelectorAll('[data-ladder-lift]').forEach((b) => b.addEventListener('click', () => {
     ladderLift[muscleId] = b.dataset.ladderLift;
+    ladderPick = false;
     haptic('tick');
     rerender();
   }));
@@ -424,27 +434,27 @@ function renderBodyComp() {
   const lean = f ? w.peso - fat : null;
   const imc = bmi(w.peso, profile.heightCm);
   const ffmi = lean && profile.heightCm ? lean / Math.pow(profile.heightCm / 100, 2) : null;
-  const moved = (field, unit) => { const d = changeOf(field); return d ? ` <i>${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}${unit}</i>` : ''; };
   const latest = latestBody();
   const old = m && latest.fecha > m.fecha;
   // % de músculo: con el peso de ese mismo día si lo hay
   const share = (e) => { const p = bodyLog.filter((x) => x.fecha <= e.fecha && Number.isFinite(x.peso)).sort(newestFirst)[0] || w; return (e.musculo / p.peso) * 100; };
   const [m1, m0] = bodyLog.filter((e) => Number.isFinite(e.musculo)).sort(newestFirst);
   const pct = m1 ? share(m1) : null;
-  const up = m0 ? round1(pct - share(m0)) : 0;
-  const boxes = [
-    m ? numBox(`${fmt1(m.musculo)} kg`, `Músculo${old ? `, ${formatDateShort(m.fecha)}` : moved('musculo', '')}`, 'main', 'data-muscle') : numBox('+ Anotar', 'Músculo', 'main add', 'data-muscle'),
-    f ? numBox(`${fmt1(f.grasa)} %`, `Grasa${moved('grasa', '')}`) : numBox('+ Anotar', '% de grasa', 'add', 'data-muscle'),
-    fat ? numBox(`${fmt1(fat)} kg`, 'Masa grasa') : '',
+  const moved = (d) => (d ? `<i>${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</i>` : '');
+  const plate = (cls, name, value, move, under) => `<button type="button" class="plate ${cls}" data-muscle><span>${name}${moved(move)}</span><p><b>${fmt1(value)}</b> %</p><div class="xp-bar cells"><i style="width:${Math.min(100, value)}%"></i></div><small>${under}</small></button>`;
+  const empty = (cls, name) => `<button type="button" class="plate ${cls} add" data-muscle><span>${name}</span><p><b>+</b> Anotar</p></button>`;
+  const more = [
     lean ? numBox(`${fmt1(lean)} kg`, 'Masa magra') : '',
     ffmi ? numBox(fmt1(ffmi), 'FFMI') : '',
     imc ? numBox(fmt1(imc), 'IMC') : ''
   ].filter(Boolean);
-  // Barra: músculo, resto sin grasa (huesos, agua, órganos) y grasa
-  const muscle = lean && m && m.musculo < lean ? m.musculo : 0;
-  const mix = lean ? `<div class="bh-mix" role="img" aria-label="${muscle ? `${fmt1(muscle)} kg de músculo, ` : ''}${fmt1(lean - muscle)} kg ${muscle ? 'del resto' : 'de masa magra'} y ${fmt1(fat)} kg de grasa">${muscle ? `<i class="m" style="flex:${muscle}"></i>` : ''}<i class="l" style="flex:${lean - muscle}"></i><i class="f" style="flex:${fat}"></i></div>
-    <p class="bh-key">${muscle ? '<span class="m">Músculo</span>' : ''}<span class="l">${muscle ? 'Resto sin grasa' : 'Masa magra'}</span><span class="f">Grasa</span></p>` : '';
-  el.innerHTML = `<section class="pb" aria-label="Composición">${blockHead('Músculo', pct ? `<b>${fmt1(pct)}</b> %` : '')}${up ? `<p class="bh-sub"><span class="diff ${up > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(up))} %</b></span>desde la medición anterior</p>` : ''}${old && Number.isFinite(latest.grasa) ? `<button type="button" class="mc-btn ask" data-muscle>Anota tu músculo del ${formatDateShort(latest.fecha)}</button>` : ''}${mix}<div class="pb-grid">${boxes.join('')}</div></section>`;
+  const names = [lean ? 'Masa magra' : '', ffmi ? 'FFMI' : '', imc ? 'IMC' : ''].filter(Boolean);
+  el.innerHTML = `<section class="plates" aria-label="Composición">
+    ${m ? plate('mus', 'Músculo', pct, m0 ? round1(pct - share(m0)) : 0, `${fmt1(m.musculo)} kg${old ? `, ${formatDateShort(m.fecha)}` : ''}`) : empty('mus', 'Músculo')}
+    ${f ? plate('gra', 'Grasa', f.grasa, changeOf('grasa'), `${fmt1(fat)} kg`) : empty('gra', '% de grasa')}
+    ${old && Number.isFinite(latest.grasa) ? `<button type="button" class="mc-btn ask" data-muscle>Anota tu músculo del ${formatDateShort(latest.fecha)}</button>` : ''}
+    ${more.length ? `<details class="plate wide more"><summary>${names.join(', ').replace(/, ([^,]*)$/, ' e $1')}</summary><div class="pb-grid">${more.join('')}</div></details>` : ''}
+  </section>`;
 }
 
 /** Abre la última medición con el cursor en el dato que falta. */
@@ -466,6 +476,8 @@ function goalStart() {
   return { fecha: e.fecha, kg: e.peso };
 }
 
+let goalPlates = '';          // lo avanzado y lo que falta, para el bloque de la meta
+
 /** Hacia dónde va tu peso según la meta guardada. */
 function renderBodyGoal() {
   const el = document.getElementById('bodyGoal');
@@ -477,10 +489,10 @@ function renderBodyGoal() {
   }
   if (!p || p.points.length < 2) { el.innerHTML = ''; return; }
   const text = p.reached
-    ? `A este ritmo llegas hacia el <b>${weeksAheadText(p.weeks)}</b>, en ${p.weeks < 1.5 ? 'una semana' : `unas ${Math.round(p.weeks)} semanas`}.`
+    ? `<b>${weeksAheadText(p.weeks)}</b><span>Llegas ${p.weeks < 1.5 ? 'en una semana' : `en unas ${Math.round(p.weeks)} semanas`}, a este ritmo</span>`
     : p.stuck ? `Con ${fmtInt(currentGoal().kcal)} kcal te estabilizas cerca de los <b>${formatKg(round1(p.kg))} kg</b>.` : 'A este ritmo tomaría más de 3 años.';
-  el.innerHTML = `<section class="pb">${blockHead('Tu meta', `<b>${formatKg(p.target)}</b> kg`)}
-    ${startRowHtml()}<p class="bg-text">${text}</p>${projectionSvg(p)}<button type="button" class="mc-btn" data-food-goal>Cambiar meta</button></section>`;
+  el.innerHTML = `${goalPlates}<section class="pb">${blockHead('Tu meta', `<b>${formatKg(p.target)}</b> kg`)}
+    <p class="bg-text${p.reached ? ' when' : ''}">${text}</p>${projectionSvg(p)}${startRowHtml()}<button type="button" class="mc-btn" data-food-goal>Cambiar meta</button></section>`;
 }
 
 function startRowHtml() {
@@ -520,16 +532,18 @@ function renderBody() {
     // Tu camino: desde donde partiste (el registro más lejano a la meta) hasta la meta
     const target = foodGoal && !foodGoal.reached && foodGoal.objective !== 'mantener' ? foodGoal.target : 0;
     let track = '';
+    goalPlates = '';
     if (target && Math.abs(lastW.peso - target) >= 0.1) {
       const done = Math.max(0, (goalStart().kg - lastW.peso) * (target < lastW.peso ? 1 : -1));
       const left = Math.abs(lastW.peso - target);
       track = `<div class="bh-track" aria-label="Camino a tu meta">
-        <div class="bh-bar"><i style="width:${Math.max(3, Math.round((done / (done + left)) * 100))}%"></i></div>
-        <div class="pb-grid two">${numBox(`${kg(done)} kg`, 'avanzados')}${numBox(`${kg(left)} kg`, `faltan para ${kg(target)}`)}</div>
+        <div class="bh-bar cells"><i style="width:${Math.max(3, Math.round((done / (done + left)) * 100))}%"></i></div>
+        <p class="hero-foot"><span>Partiste en ${kg(goalStart().kg)}</span><span>Meta ${kg(target)}</span></p>
       </div>`;
+      goalPlates = `<div class="plates"><div class="plate"><span>${target < lastW.peso ? 'Bajaste' : 'Subiste'}</span><p><b>${kg(done)}</b> kg</p></div><div class="plate"><span>Faltan</span><p><b>${kg(left)}</b> kg</p></div></div>`;
     }
-    hero.innerHTML = `${blockHead('Peso', `<b class="bh-num">${formatKg(lastW.peso)}</b> kg`)}
-      <p class="bh-sub">${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}${formatDateFriendly(lastW.fecha)}</p>
+    hero.innerHTML = `<p class="fd-top"><span>Tu peso, ${formatDateFriendly(lastW.fecha).toLowerCase()}</span>${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}</p>
+      <p class="fd-big"><b class="bh-num">${formatKg(lastW.peso)}</b> kg</p>
       ${track}`;
   }
   renderBodyComp();

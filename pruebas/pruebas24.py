@@ -21,7 +21,7 @@ a.wait(100); ev("document.querySelector('.goal-proj').scrollIntoView()"); a.shot
 for _ in range(20): P.click('[data-goal-kcal="50"]')
 a.check('a mano: avisa si no llega', 'no bajas' in P.inner_text('#goalLive') and 'a mano' in P.inner_text('#goalNow'), P.inner_text('.goal-proj')); P.click('[data-goal-reset]'); a.wait(150)
 P.click('[data-goal-objective="ganar"]'); a.wait(150); ev("document.querySelector('.goal-proj').scrollIntoView()"); a.shot('m5-ganar'); a.check('ganar: meta sobre el peso', ev('goalDraft.target>currentBodyweight() && goalDraft.kcal>suggestGoal(goalDraft).maintenance'))
-P.click('[data-goal-objective="bajar"]'); a.wait(100); P.click('[data-goal-save]'); a.wait(300); a.check('macros en el diario','Zona ideal' in P.inner_text('.fd-foot'),P.inner_text('.fd-foot')); a.shot('m6-diario')
+P.click('[data-goal-objective="bajar"]'); a.wait(100); P.click('[data-goal-save]'); a.wait(300); a.check('macros en el diario','Ideal' in P.inner_text('.fd-foot'),P.inner_text('.fd-foot')); a.shot('m6-diario')
 P.click('#headerStreak'); a.wait(300); a.check('rachas de comida, sin la de entrenos', P.locator('.streak-block').count()==2 and P.locator('[data-streak-kind="train"]').count()==0); P.click('[data-streak-kind="food"][data-streak-step="1"]'); a.wait(100); a.check('6 días corta la racha', ev('foodStreaks().log.streak')==0); P.click('[data-streak-kind="food"][data-streak-step="-1"]'); a.shot('m7-rachas'); ev('wtHandleBack()')
 P.reload(); a.wait(900); a.check('meta y días quedan guardados', ev("foodGoal.rates.bajar===0.5 && foodGoal.trainDays>0 && foodDays===5"))
 b=ev('foodBackup()'); a.check('respaldo incluye días y ayuno', b['days']==5 and b['fasting']['from']=='21:00')

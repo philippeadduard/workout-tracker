@@ -42,6 +42,8 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 
 - Pestañas: Comida (`comida`), Entrenar, +, Progreso, Perfil (`ajustes`). Comida y ejercicio van separados: no mezclarlos. Ayuno e Historial son subpantallas.
 - Color (v3): cada uno significa una sola cosa. `--accent` rojo = acciones y entrenar, `--gold` dorado = logros, `--food` verde = comida y ayuno; los rangos (`TIERS`) tienen los suyos, los macros también (`--prot` celeste, `--carb` ámbar, `--fat` rosado) y el resto va en grises. Los macros se llaman Prote, Carbs y Grasas.
+- Línea visual (v3.11, elegida por él): Comida, un músculo (`renderMuscleSheet`) y Peso usan las mismas piezas: `.hero` (un solo número gigante), `.cells` (barra de celdas) y `.plate` dentro de `.plates` (placas negras con la esquina cortada, un dato cada una). Lo nuevo de esas pantallas sale de ahí; pocos datos y grandes.
+- Sesión: `ex.warm` es el calentamiento (opcional, no crea registros); `settings.restBetween`, el descanso entre ejercicios.
 - Animaciones: `motion`, `countUp`, `growBar` y `enterMotion` (`app.js`); el cambio de rutina es `slabWheel` (`training.js`): siempre dibujado en `#slabStage`, y al mover solo cambian `transform` y `opacity` (crear o recortar capas ahí deja cuadros negros en el teléfono). Cortas, y ninguna con `prefers-reduced-motion`. Las pruebas corren sin animación; para verlas, `App(..., motion=True)`.
 - Datos en IndexedDB `wt_db_v1`. Nunca romper los datos guardados al actualizar.
 - Logo: sale de la figura del hombre con `python3 scripts/logo.py`, que reescribe `www/icon*` y `logo/res` (imágenes para Android, que copia `patch-android.mjs`).

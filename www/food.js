@@ -632,19 +632,24 @@ function goalZone(goal) {
   return { low: Math.min(Math.round(goal.kcal), near(Math.max(floor, goal.kcal * 0.9))), high: near(goal.kcal * 1.1) };
 }
 
-/** Lo que llevas del día contra tu meta. Rojo solo si pasas la zona ideal. */
+/** Lo que te queda del día, en grande, y los macros en placas. Rojo solo si pasas la zona ideal. */
 function renderFoodDay() {
   const iso = viewDate();
   const goal = currentGoal();
   const t = sumEntries(dayEntries(iso));
   const eaten = Math.round(t.kcal);
   const zone = goal && goalZone(goal);
-  const scale = goal ? goal.kcal * 1.17 : 1;
+  const scale = goal ? zone.high : 1;
   const over = Boolean(goal) && eaten > zone.high;
   const pct = (value, target) => Math.min(100, Math.round((value / target) * 100));
-  const bar = (name, value, target) => `<div class="xp-bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${pct(value, target)}%"></i></div>`;
-  const state = !goal ? '' : over ? `<b>${fmtInt(eaten - goal.kcal)}</b> sobre tu meta` : eaten >= zone.low ? '<b>Estás en tu zona</b>' : `Te quedan <b>${fmtInt(goal.kcal - eaten)}</b>`;
-  const when = { [todayISO()]: 'Comido hoy' }[iso] || (iso > todayISO() ? 'Planificado' : 'Comido');
+  const bar = (name, value, target) => `<div class="xp-bar cells" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.round(value)}"><i style="width:${pct(value, target)}%"></i></div>`;
+  const left = goal ? Math.round(goal.kcal) - eaten : 0;
+  // Los días que ya pasaron muestran lo comido; hoy y los planificados, lo que queda
+  const past = iso < todayISO();
+  const inZone = goal && eaten >= zone.low && !over;
+  const [label, big] = !goal || past ? [past ? 'Comiste' : iso === todayISO() ? 'Comido hoy' : 'Planificado', eaten]
+    : left >= 0 ? [inZone ? 'En tu zona, te quedan' : 'Te quedan', left]
+      : [over ? 'Sobre tu meta' : 'En tu zona, sobre la meta', -left];
   const box = document.getElementById('foodDay');
   const bars = () => [...box.querySelectorAll('.fd-fill, .fd-macro .xp-bar i')];
   const nums = () => [...box.querySelectorAll('.fd-big b, .fd-macro b')];
@@ -652,15 +657,15 @@ function renderFoodDay() {
   const wasNums = nums().map((el) => Number(el.textContent.replace(/\./g, '')) || 0);
   box.innerHTML = `
     <section class="food-card" aria-label="Resumen del día">
-      <div class="fd-sum${over ? ' over' : ''}">
-        <div class="fd-top"><span>${when}</span>${goal ? '<button type="button" class="btn-text small" data-food-goal>Meta</button>' : ''}</div>
-        <p class="fd-big"><b>${fmtInt(eaten)}</b> ${goal ? `/ ${fmtInt(goal.kcal)} ` : ''}kcal</p>
-        ${goal ? `<div class="fd-track" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="${Math.round(goal.kcal)}" aria-valuenow="${eaten}">
-          <i class="fd-fill" style="width:${pct(eaten, scale)}%"></i><i class="fd-zone" style="left:${(zone.low / scale) * 100}%;width:${((zone.high - zone.low) / scale) * 100}%"></i></div>
-        <p class="fd-foot"><span>${state}</span><span>Zona ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span></p>` : ''}
+      <div class="fd-sum hero${over ? ' over' : ''}">
+        <div class="fd-top"><span>${label}</span>${goal ? `<button type="button" class="btn-text small" data-food-goal>Meta ${fmtInt(goal.kcal)}</button>` : ''}</div>
+        <p class="fd-big"><b>${fmtInt(big)}</b> kcal</p>
+        ${goal ? `<div class="fd-track cells" style="--n:11" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="${Math.round(goal.kcal)}" aria-valuenow="${eaten}">
+          <i class="fd-zone" style="left:${(Math.round((zone.low / scale) * 11) / 11) * 100}%"></i><i class="fd-fill" style="width:${pct(eaten, scale)}%"></i></div>
+        <p class="fd-foot"><span>${past ? (left > 0 ? `Faltaron ${fmtInt(left)}` : 'Meta cumplida') : `Comiste ${fmtInt(eaten)}`}</span><span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span></p>` : ''}
       </div>
-      <div class="fd-macros">
-        ${MACROS.map(([cls, name, k, g]) => `<div class="fd-macro ${cls}"><span>${name}</span><p><b>${fmtInt(t[k])}</b>${goal && goal[g] ? ` / ${fmtInt(goal[g])}` : ''} g</p>${goal && goal[g] ? bar(name, t[k], goal[g]) : ''}</div>`).join('')}
+      <div class="plates fd-macros">
+        ${MACROS.map(([cls, name, k, g], i) => `<div class="plate fd-macro ${cls}${i ? '' : ' wide'}"><span>${name}</span><p><b>${fmtInt(t[k])}</b>${goal && goal[g] ? ` / ${fmtInt(goal[g])}` : ''} g</p>${goal && goal[g] ? bar(name, t[k], goal[g]) : ''}</div>`).join('')}
       </div>
       ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
@@ -1593,7 +1598,7 @@ function projectionSvg(p) {
     }
   }
   const down = last.kg < start;
-  const shown = marks.filter((m) => X(m.w) - X(0) > 34 && X(last.week) - X(m.w) > 50);
+  const shown = marks.filter((m) => X(m.w) - X(0) > 34 && X(last.week) - X(m.w) > 32);
   // Cuánto pesarías en cada fecha del eje
   const kgAt = (w) => {
     const i = Math.max(1, p.points.findIndex((q) => q.week >= w));
@@ -1622,7 +1627,7 @@ function projectionSvg(p) {
     <text class="pj-x" x="${X(0)}" y="${H - 8}" text-anchor="middle">Hoy</text>
     <path class="pj-line" d="${line(p.points)}"/>
     ${real.length && X(0) - X(real[0].week) > 14 ? `<path class="pj-real" d="${line(real.concat({ week: 0, kg: start }))}"/>` : ''}
-    ${shown.map((m) => `${hex(X(m.w), Y(kgAt(m.w)), 5, 'pj-end')}<text class="pj-v" x="${X(m.w) + 2}" y="${Y(kgAt(m.w)) + (down ? -11 : 21)}">${formatKg(round1(kgAt(m.w)))}</text>`).join('')}
+    ${shown.map((m) => `${hex(X(m.w), Y(kgAt(m.w)), 5, 'pj-end')}${X(last.week) - X(m.w) > 50 ? `<text class="pj-v" x="${X(m.w) + 2}" y="${Y(kgAt(m.w)) + (down ? -11 : 21)}">${formatKg(round1(kgAt(m.w)))}</text>` : ''}`).join('')}
     ${hex(X(0), Y(start), 7, 'pj-now')}${hex(X(last.week), Y(last.kg), 9, 'pj-end')}
     ${tag(X(0), Y(start) + (down ? 0 : -2), `${formatKg(round1(start))} kg`, 'pj-plate')}${tag(X(last.week), Y(last.kg), `${formatKg(round1(last.kg))} kg`, 'pj-plate end')}
   </svg>`;

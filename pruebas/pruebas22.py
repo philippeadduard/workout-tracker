@@ -108,7 +108,7 @@ try:
     for _ in range(40): P.click('[data-goal-kcal="-50"]')
     a.check('no baja de 1.500 kcal', '1.500' in P.inner_text('#goalNow'), P.inner_text('#goalNow').replace('\n', ' '))
     P.click('[data-goal-reset]'); P.click('[data-goal-objective="ganar"]'); P.click('[data-goal-save]'); a.wait()
-    a.check('meta guardada y visible', 'Zona ideal' in P.inner_text('.fd-sum'), P.inner_text('.fd-sum').replace('\n', ' '))
+    a.check('meta guardada y visible', 'Ideal' in P.inner_text('.fd-sum'), P.inner_text('.fd-sum').replace('\n', ' '))
     k0 = ev('currentGoal().kcal'); ev('async () => setTodayWeight(81)'); a.check('la meta sigue al peso', ev('currentGoal().kcal') > k0); ev('async () => setTodayWeight(90)'); a.check('al llegar a la meta pasa a mantener', ev("foodGoal.reached && currentGoal().kcal === suggestGoal(foodGoal).maintenance") and 'Llegaste a' in ev('goalRowHtml()'), ev('goalRowHtml()'))
 
     # --- 6. ayuno

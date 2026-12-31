@@ -2392,8 +2392,9 @@ function exTile(name, { role, sub, color, isNew }) {
 
 function openMuscleSheet(id) {
   muscleSheetId = id;
-  renderMuscleSheet();
+  ladderPick = false;
   openOverlay('sheetMuscle');
+  renderMuscleSheet();
 }
 
 function renderMuscleSheet() {
@@ -2404,21 +2405,20 @@ function renderMuscleSheet() {
   const rank = muscleRank(id);
   document.getElementById('muscleSheetTitle').textContent = mu.name;
 
-  const pct = Math.min(100, (vol.sets / WEEK_TARGET_SETS) * 100);
+  const ok = rank.status === 'ok';
+  const miss = ok && rank.next ? missingText(rank.liftId, rank.next.kgMissing) : '';
+  const mark = ok && byReps(rank.liftId) ? repsText(rank.e1rm, rank.liftId).split(' ') : ok ? [formatKg(rank.rec.peso), `kg × ${rank.rec.reps}`] : null;
   document.getElementById('muscleSheetHead').innerHTML = `
-    <div class="ms-stats">
-      <div class="ms-card ms-rank">
-        ${rankBadge(rank.status === 'ok' ? rank.tier : null, 40)}
-        <div class="ms-rank-text">${rankLineHtml(rank)}</div>
-      </div>
-      <div class="ms-card ms-week" style="--mc:${color}">
-        <span class="ms-big">${fmtSets(vol.sets)}<small> / ${WEEK_TARGET_SETS}</small></span>
-        <span class="caption">series en 7 días</span>
-        <span class="mr-bar"><span style="width:${pct}%"></span></span>
-        <span class="caption">Última vez: ${relativeDay(vol.last).toLowerCase()}</span>
-      </div>
+    <div class="ms-hero hero"${ok ? ` style="--c:${rank.tier.color}"` : ''}>
+      <div class="ms-tier">${rankBadge(ok ? rank.tier : null, 92)}
+        <div><span>Tu rango</span>${ok ? `<b>${rank.tier.name}</b>` : `<p>${rankLineHtml(rank)}</p>`}</div></div>
+      ${ok ? `<div class="xp-bar cells"><i style="width:${Math.round(rank.progress * 100)}%"></i></div>
+      <p class="hero-foot"><span>${rank.next ? `${/^(0,|1 )/.test(miss) ? 'Falta' : 'Faltan'} ${miss} para ${rank.next.tier.name}` : 'Rango máximo'}</span></p>` : ''}
     </div>
-    ${rank.status === 'ok' ? `<div class="ms-next"><span class="mr-bar tier"><span style="width:${Math.round(rank.progress * 100)}%;background:${rank.tier.color}"></span></span><p class="caption">${escapeHtml(nextTierText(rank))}</p></div>` : ''}
+    <div class="plates">
+      <div class="plate ms-week"><span>Esta semana</span><p><b>${fmtSets(vol.sets)}</b> / ${WEEK_TARGET_SETS} series</p></div>
+      <div class="plate"><span>${mark ? 'Tu marca' : 'Última vez'}</span><p>${mark ? `<b>${mark[0]}</b> ${mark[1]}` : `<b class="txt">${relativeDay(vol.last)}</b>`}</p></div>
+    </div>
     ${rankLadderHtml(id)}
     <div class="segmented slim ms-filter" role="group" aria-label="Qué ejercicios mostrar">
       <button class="seg-btn${muscleSheetFilter === 'principal' ? ' active' : ''}" type="button" data-ms-filter="principal">Lo trabajan como principal</button>
