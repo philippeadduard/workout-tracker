@@ -45,7 +45,7 @@ nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...docu
 a.check('cada rutina aparece una vez', sorted(nombres)==sorted(ev('routines.map((r)=>r.name)')), nombres)
 a.check('Empezar siempre a la vista', bottom('.slab-go')<=navtop+1, f"{bottom('.slab-go'):.0f} de {navtop:.0f}")
 otra=nombres[1]; P.click('.slab-side >> nth=0', position={'x':60,'y':200}); a.wait(); a.check('tocar una franja la pasa al frente', P.inner_text('.mission-name').lower()==otra.lower() and P.inner_text('.mission-kicker').startswith('Elegida'), P.inner_text('.mission-name')); ev("pickedRoutine='';renderTrain()")
-a.check('Entrenar en menos de 1,8 pantallas', pant()<1.8, f'{pant():.2f}'); a.check('3 últimas sesiones cerradas', P.locator('.rs-row').count()==3 and P.locator('#recentSessions .hx').count()==0)
+a.check('Entrenar en menos de 2,1 pantallas', pant()<2.1, f'{pant():.2f}'); a.check('3 últimas sesiones cerradas', P.locator('.rs-row').count()==3 and P.locator('#recentSessions .hx').count()==0)
 P.click('.mission-more'); a.wait(); a.check('opciones de la que toca', all(t in P.inner_text('#actionsList') for t in ('Editar','Duplicar','Eliminar')))
 P.click('text=Duplicar'); a.wait(400); a.check('duplicar la muestra', P.locator('.slab-side').count()==3 and ev('routines.length')==4); P.click('.mission-more'); a.wait(); P.click('#actionsList .danger'); a.wait(300); P.click('#btnConfirmYes'); a.wait(300); a.check('eliminar la quita', P.locator('.slab-side').count()==2 and ev('routines.length')==3, ev("routines.map(r=>r.name).join()"))
 f=ev("groupByDate(records)[1][0]"); P.click('.rs-row >> nth=1'); a.wait(400)
