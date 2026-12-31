@@ -12,6 +12,12 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.14.0
+
+- **Ver cómo se hace:** en cada ejercicio de la sesión, un botón busca su video en YouTube, con los de MuscleWiki primero.
+- **7 ejercicios de antebrazo:** extensión, giro y curl de muñeca, curl inverso con mancuernas y colgarse con toalla.
+- **Entrenar se ve igual con cualquier split:** misma figura, misma franja y el botón de ejercicios en el mismo lugar.
+
 ## Novedades de la v3.13.0
 
 - **Pasarse desde Fitia:** con una captura del resumen del día, la app llena sus calorías y macros. Viene apagado; se enciende en Perfil, Respaldo. La captura se lee en el teléfono y no se guarda.
