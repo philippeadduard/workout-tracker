@@ -1,0 +1,10 @@
+# Servidor de la IA
+
+Intermediario chico (Cloudflare Workers, plan gratis) entre la app y Gemini, para que la gente use la IA sin sacar una clave. La clave vive solo aquí, como el secreto `GEMINI_KEY`: nunca en el repositorio, el APK ni la web.
+
+- Cuenta los usos por día (persona, conexión y total) y corta al llegar al tope (`vars` en `wrangler.jsonc`).
+- No guarda ni registra mensajes ni fotos. De cada conexión guarda solo una huella, que se borra al día siguiente.
+- Con el plan gratis, los términos de Gemini no permiten ofrecerlo en Europa: ahí responde que no está disponible.
+- El proyecto de Google debe seguir **sin facturación**: así lo peor que puede pasar es que se acabe el cupo del día.
+
+Prueba: `npm i --no-save miniflare@4 && node prueba.mjs` (no llama a Google).

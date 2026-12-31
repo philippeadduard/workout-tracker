@@ -1,0 +1,12 @@
+{
+  "name": "workout-ia",
+  "main": "src/index.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": true,
+  // Sin registros: aquí pasan mensajes y fotos de personas
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "CUPO", "class_name": "Cupo" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cupo"] }],
+  // Usos por día: cada persona, cada conexión (en el celular muchos comparten una) y todos juntos
+  "vars": { "POR_PERSONA": "20", "POR_CONEXION": "100", "ENTRE_TODOS": "950" }
+}

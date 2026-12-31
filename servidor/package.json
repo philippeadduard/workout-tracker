@@ -1,0 +1,15 @@
+{
+  "name": "workout-ia",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node prueba.mjs" },
+  "devDependencies": { "wrangler": "4.177.0" },
+  "cloudflare": {
+    "bindings": {
+      "GEMINI_KEY": { "description": "Tu clave de Gemini, de aistudio.google.com/apikey. Queda guardada como secreto." },
+      "POR_PERSONA": { "description": "Usos por día de cada persona. Déjalo así." },
+      "POR_CONEXION": { "description": "Usos por día desde una misma conexión. Déjalo así." },
+      "ENTRE_TODOS": { "description": "Usos por día entre todos. Déjalo así." }
+    }
+  }
+}
