@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.20.0';
+const APP_VERSION = '3.21.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -606,12 +606,16 @@ function motion(el, frames, options) {
   if (el && el.animate && !calmMotion()) el.animate(frames, options);
 }
 
+const counting = new WeakMap();      // el número a medio subir y el valor al que va
+
 /** El número sube (o baja) hasta el valor que ya está escrito. */
 function countUp(el, from = 0) {
   if (!el || calmMotion() || el.childElementCount) return;
-  const text = el.textContent;
+  // Si ya venía subiendo, vale su valor final y no el de medio camino
+  const mid = counting.get(el);
+  const text = mid && mid.last === el.textContent ? mid.text : el.textContent;
   const m = text.match(/\d[\d.]*(,\d+)?/);
-  if (!m) return;
+  if (!m || /\d.*\s\d/.test(text)) return;   // "7 h 22 min" no sube a medias
   const to = Number(m[0].replace(/\./g, '').replace(',', '.'));
   if (!Number.isFinite(to) || to === from) return;
   const dec = m[1] ? m[1].length - 1 : 0;
@@ -619,11 +623,13 @@ function countUp(el, from = 0) {
   const start = performance.now();
   let last = write(from);
   el.textContent = last;
+  counting.set(el, { text, last });
   const step = (now) => {
     if (el.textContent !== last) return;   // la pantalla ya escribió otra cosa
     const t = Math.min(1, Math.max(0, (now - start) / 550));
     last = t === 1 ? text : write(from + (to - from) * (1 - (1 - t) ** 3));
     el.textContent = last;
+    counting.set(el, { text, last });
     if (t < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -635,13 +641,54 @@ function lightMuscles(root) {
   root.querySelectorAll('.sw-panel.now .slab-body .bm-muscle.worked, .slabs:not(.live) .slab-body .bm-muscle.worked').forEach((p) => motion(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }));
 }
 
+const POP = [{ transform: 'scale(0.6)' }, { transform: 'scale(1.16)', offset: 0.55 }, { transform: 'none' }];
+const popIn = (el, delay = 0) => motion(el, POP, { duration: 320, delay, easing: 'ease-out', fill: 'backwards' });
+
+/** Entra desde un lado: `dir` 1 es desde la derecha, -1 desde la izquierda. */
+const slideIn = (el, dir, delay = 0) => motion(el, [{ opacity: 0.15, transform: `translateX(${dir * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, delay, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' });
+
+/** Las columnas de un gráfico crecen desde abajo, de izquierda a derecha. */
+function growColumns(root) {
+  root.querySelectorAll('.st-bars, .ft-bars').forEach((box) => {
+    const list = box.querySelectorAll('em');
+    list.forEach((el, i) => motion(el, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, delay: (i / list.length) * 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' }));
+  });
+}
+
+/** La marca de la pestaña elegida se desliza desde la anterior. `rest` es su transform en reposo. */
+function slideMark(from, to, pseudoElement, rest) {
+  if (!from || !to || from === to || !from.offsetWidth || !to.offsetWidth) return;
+  const dx = from.offsetLeft + from.offsetWidth / 2 - to.offsetLeft - to.offsetWidth / 2;
+  motion(to, [{ transform: `translateX(${dx}px) ${rest}` }, { transform: rest }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', pseudoElement });
+}
+
+/** De qué lado entra una pantalla: el de su pestaña. Una subpantalla entra por la derecha y al volver, por la izquierda. */
+function enterSide(from, to, back) {
+  const nav = [...document.querySelectorAll('.nav-btn')].map((b) => b.dataset.tab);
+  const inner = ['musculos', 'progreso', 'nutricion', 'cuerpo'];
+  const order = navOf(from) === navOf(to) ? inner : nav;
+  const [a, b] = order === inner ? [inner.indexOf(from), inner.indexOf(to)] : [nav.indexOf(navOf(from)), nav.indexOf(navOf(to))];
+  return a < 0 || b < 0 || a === b ? (back ? -1 : 1) : Math.sign(b - a);
+}
+
+/** Lo que se abre en una hoja de rango: el emblema salta y la barra se llena. */
+function rankSheetMotion() {
+  const box = document.getElementById('muscleSheetHead');
+  popIn(box.querySelector('.ms-tier .rank-badge'), 120);
+  box.querySelectorAll('.xp-bar i').forEach((el) => growBar(el));
+}
+
 /** Al entrar a una pantalla: aparece, los números suben y las barras se llenan. */
-function enterMotion(view) {
+function enterMotion(view, dir = 0) {
   if (!view || calmMotion()) return;
-  motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-big b, .fd-macro b, .mc-kcal b, .pc-stat b, .bh-num').forEach((el) => countUp(el));
-  view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill, .bh-track i, .low-bar i').forEach((el) => growBar(el));
+  if (dir) slideIn(view, dir);
+  else motion(view, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  view.querySelectorAll('.kpi-value, .or-pts b, .progress-next b, .fd-big b, .fd-macro b, .mc-kcal b, .pc-stat b, .bh-num, .sl-big b, [data-go-steps] p b').forEach((el) => countUp(el));
+  view.querySelectorAll('.xp-bar i, .or-bar i, .mt-bar i, .fd-fill, .bh-track i, .low-bar i, .sl-fill').forEach((el) => growBar(el));
   view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
+  view.querySelectorAll('.bh-mix').forEach((el) => motion(el, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
+  growColumns(view);
+  popIn(view.querySelector('.or-ladder .now .rank-badge'), 140);
   lightMuscles(view);
 }
 
@@ -656,6 +703,9 @@ function switchTab(tabName, { back = false } = {}) {
   if (changed && activeTab === 'musculos') dropMuscleSelection();
   // Serie suelta es un atajo: al salir, Entrenar vuelve a la rutina
   if (changed && activeTab === 'entrenar') trainMode = 'rutinas';
+  const side = changed ? enterSide(activeTab, tabName, back) : 0;
+  const wasNav = document.querySelector('.nav-btn.active');
+  const wasSub = document.querySelector('.subnav-btn.active');
   activeTab = tabName;
 
   document.querySelectorAll('.view').forEach((v) => {
@@ -681,6 +731,7 @@ function switchTab(tabName, { back = false } = {}) {
   });
 
   if (changed) {
+    slideMark(wasNav, document.querySelector('.nav-btn.active'), '::before', 'translateX(-50%) skewX(-20deg)');
     haptic('tick');
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -713,7 +764,10 @@ function switchTab(tabName, { back = false } = {}) {
   renderHeader();
   if (changed || !enteredOnce) {
     enteredOnce = true;
-    requestAnimationFrame(() => enterMotion(document.getElementById(`view-${tabName}`)));
+    requestAnimationFrame(() => {
+      enterMotion(document.getElementById(`view-${tabName}`), side);
+      slideMark(wasSub, document.querySelector('.subnav-btn.active'), '::after', 'skewX(-20deg)');
+    });
   }
 }
 
@@ -2233,6 +2287,10 @@ async function init() {
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
   initTraining(initRes.settings);
   initCelebrate();
+  // Perfil: lo que se despliega baja desde su título
+  document.querySelectorAll('details.pf').forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open) [...d.children].slice(1).forEach((el) => motion(el, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }));
+  }));
   syncScreen();
   initBody(initRes.settings);
   initFood(initRes.settings, initRes.food);

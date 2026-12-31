@@ -12,6 +12,14 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.21.0
+
+- **Cambio de pestañas:** cada pantalla entra desde el lado de su pestaña y la marca de abajo se desliza.
+- **Comida:** lo que anotas entra en su comida y el total avanza desde donde estaba.
+- **Salud y Progreso:** las barras crecen y el emblema salta al abrir un músculo.
+- **Coach y Perfil:** los mensajes entran de a uno y las opciones se despliegan.
+- **Arreglo:** si un total cambiaba justo al entrar a Comida, podía quedar escrito el número anterior.
+
 ## Novedades de la v3.20.0
 
 - **Subir de rango se celebra:** al terminar el entrenamiento, tu emblema se rompe y cae el nuevo. Dura unos 3 segundos y se salta con un toque.

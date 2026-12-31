@@ -750,10 +750,17 @@ const PLUS_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" s
 const MORE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
 const MEAL_SHOWN = 6;        // alimentos a la vista en cada bloque; el resto, en su hoja
 
+let mealsSeen = { iso: '', ids: new Set() };      // lo que ya estaba a la vista, para animar solo lo nuevo
+
 /** Un bloque por comida: título sobre la franja, macros y alimentos. Tocar un alimento lo edita; el título o ⋯ abre la hoja. */
 function renderMeals() {
   const iso = viewDate();
-  document.getElementById('foodMeals').innerHTML = fitiaBlockHtml(iso) + MEALS.map((m) => {
+  const box = document.getElementById('foodMeals');
+  const kcals = () => [...box.querySelectorAll('.mc-kcal b')];
+  const was = kcals().map((el) => Number(el.textContent.replace(/\./g, '')) || 0);
+  const seen = mealsSeen;
+  mealsSeen = { iso, ids: new Set(dayEntries(iso).map((e) => e.id)) };
+  box.innerHTML = fitiaBlockHtml(iso) + MEALS.map((m) => {
     const list = dayEntries(iso, m.id);
     const t = sumEntries(list);
     const prev = list.length ? null : previousMeal(m.id, iso);
@@ -771,6 +778,10 @@ function renderMeals() {
       </div>
     </article>`;
   }).join('');
+  // Lo recién anotado entra en su comida y el total sube desde donde estaba
+  if (activeTab !== 'comida' || seen.iso !== iso) return;
+  box.querySelectorAll('[data-entry]').forEach((el) => { if (!seen.ids.has(el.dataset.entry)) slideIn(el, -1, 80); });
+  if (kcals().length === was.length) kcals().forEach((el, i) => countUp(el, was[i]));
 }
 
 /** Promedio de los días ya cerrados de la semana que se mira. */
@@ -854,9 +865,12 @@ function renderFoodTrend() {
 function setFoodDate(iso) {
   const max = shiftISO(todayISO(), FOOD_AHEAD);
   const next = iso > max ? max : iso;
+  const was = viewDate();
   foodDate = next === todayISO() ? '' : next;
   haptic('tick');
   renderFood();
+  const dir = Math.sign(next.localeCompare(was));
+  if (dir) for (const id of ['foodDay', 'foodMeals']) slideIn(document.getElementById(id), dir);
 }
 
 // --- Una comida del día ---
@@ -1926,6 +1940,8 @@ function initFood(initSettings, initLog) {
     trendDays = Number(b.dataset.trend);
     haptic('tick');
     renderFoodTrend();
+    growColumns(document.getElementById('foodTrend'));
+    document.querySelectorAll('#foodTrend .fd-big b, #foodTrend .fd-macro b').forEach((el) => countUp(el));
   });
   foodLog = (Array.isArray(initLog) ? initLog : []).map(normalizeFoodEntry).filter(Boolean);
   customFoods = (Array.isArray(initSettings.food_custom) ? initSettings.food_custom : []).map(normalizeFood).filter(Boolean);

@@ -2875,6 +2875,7 @@ function openMuscleSheet(id) {
   ladderPick = false;
   openOverlay('sheetMuscle');
   renderMuscleSheet();
+  rankSheetMotion();
 }
 
 function renderMuscleSheet() {

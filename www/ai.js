@@ -15,6 +15,7 @@ let aiKey = '';              // clave propia, opcional
 let aiId = '';               // número al azar para contar los usos del día; no dice quién es
 let aiUsed = { day: '', n: 0 };   // usos de hoy por el servidor, contados aquí con sus mismas reglas
 let aiAsked = false;         // ya aceptó mandar datos a Google
+let coachSeen = 0;            // mensajes que ya entraron a la pantalla
 let aiChat = [];             // [{ who: 'yo' | 'coach', text, photo, changes }], solo mientras la app está abierta
 let aiPhoto = null;          // foto lista para mandar al coach: { url, data }
 let coachJob = 0;            // al cambiar, la respuesta que venga en camino se bota
@@ -407,8 +408,14 @@ function renderCoach() {
   const busy = aiChat.length > 0 && aiChat[aiChat.length - 1].who === 'yo' && !aiChat[aiChat.length - 1].failed;
   log.innerHTML = aiChat.length ? aiChat.map((m, i) => `<div class="cm ${m.who}">${m.photo ? `<img src="${m.photo.url}" alt="Tu foto" />` : ''}${m.text ? `<p>${escapeHtml(m.text)}</p>` : ''}</div>`
     + (m.failed ? `<p class="label-status warn">${escapeHtml(m.failed)} <button type="button" class="btn-text small" data-coach-retry>Reintentar</button></p>` : '')
-    + (m.changes || []).map((c, k) => coachChangeHtml(c, `${i}-${k}`)).join('')).join('') + (busy ? '<div class="cm coach wait"><p>Pensando…</p></div>' : '')
+    + (m.changes || []).map((c, k) => coachChangeHtml(c, `${i}-${k}`)).join('')).join('') + (busy ? '<div class="cm coach wait"><p>Pensando<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>' : '')
     : '<p class="coach-hi">Conoce tus rutinas, tus series de los últimos 60 días y tu equipo. Propone y tú decides.</p>';
+  // Solo entra lo nuevo: lo tuyo por la derecha y lo del coach por la izquierda
+  if (activeTab === 'coach' && aiChat.length > coachSeen) {
+    const news = [...log.children].slice([...log.children].indexOf([...log.querySelectorAll('.cm:not(.wait)')].at(-1)));
+    news.forEach((el, i) => slideIn(el, el.classList.contains('yo') ? 1 : -1, Math.min(i, 4) * 70));
+  }
+  coachSeen = aiChat.length;
   document.getElementById('coachChips').innerHTML = aiChat.length ? '' : COACH_CHIPS.map((t) => `<button type="button" class="chip-btn" data-coach-ask>${t}</button>`).join('');
   document.getElementById('coachShot').classList.toggle('hidden', !aiPhoto);
   if (aiPhoto) document.getElementById('coachShotImg').src = aiPhoto.url;

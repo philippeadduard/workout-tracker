@@ -238,7 +238,16 @@ function sleepWeekHtml() {
 }
 
 function renderSalud() {
-  document.getElementById('saludMain').innerHTML = sleepHeroHtml() + todayPlatesHtml() + sleepStagesHtml() + sleepWeekHtml();
+  const box = document.getElementById('saludMain');
+  const nums = () => [...box.querySelectorAll('.sl-big b, .plates p b')];
+  const width = () => box.querySelector('.sl-fill')?.style.width;
+  const was = nums().map((el) => Number(el.textContent.replace(/\./g, '').replace(',', '.')) || 0);
+  const wasWidth = width();
+  box.innerHTML = sleepHeroHtml() + todayPlatesHtml() + sleepStagesHtml() + sleepWeekHtml();
+  // Al anotar algo, avanza desde donde estaba
+  if (!wasWidth || activeTab !== 'salud') return;
+  if (width() !== wasWidth) growBar(box.querySelector('.sl-fill'), wasWidth);
+  if (nums().length === was.length) nums().forEach((el, i) => countUp(el, was[i]));
 }
 
 // =====================================================================

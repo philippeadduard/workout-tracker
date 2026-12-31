@@ -333,6 +333,7 @@ function openTendonSheet(id) {
       <p class="caption">${data.note} <a href="${data.url}" target="_blank" rel="noopener">${data.from}</a>.</p></section>` : ''}
     <p class="caption">${ok && !compared ? 'Un punto por cada día con dos series o más, y dos extra si mejoras una marca. ' : ''}Cuentan hasta 3 días por semana, con uno de descanso entre medio. Si molestó más de ${WTTendons.PAIN_MAX} de 10, ese día no suma. No busques tu máximo en cada sesión: con una vez al mes basta.</p>`;
   openOverlay('sheetMuscle');
+  rankSheetMotion();
 }
 
 /** Al terminar un día con tendones, cuánto molestó. */
