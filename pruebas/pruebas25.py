@@ -38,6 +38,11 @@ P.fill('#headerDate', ev("shiftISO(todayISO(),-40)")); a.wait(); a.check('calend
 P.click('[data-add-meal="once"] >> nth=0'); a.wait(); a.check('escáner desde Agregar', P.is_visible('#btnScanPicker') and P.is_visible('#foodSearch')); back()
 nav('progreso'); P.click('[data-subtab="cuerpo"]'); a.wait(); P.click('#btnAddBodyEntry'); a.wait(); P.fill('#bodyPeso','78,2'); P.click('#btnSaveBodyEntry'); a.wait(); a.check('peso desde Progreso', ev('currentBodyweight()')==78.2)
 nav('entrenar'); P.click('.alt-row [data-train-mode]'); a.wait(); a.check('serie suelta desde Entrenar', P.is_visible('#formRegistro')); back(); a.check('atrás vuelve a las rutinas', P.is_visible('#paneRutinas'))
+P.click('.alt-row [data-train-mode]'); nav('comida'); nav('entrenar'); a.check('al salir, Entrenar vuelve a la rutina', P.is_visible('#paneRutinas'))
+nav('comida'); a.check('la primera comida se ve al entrar', bottom('.mc-head')<=navtop, f"{bottom('.mc-head'):.0f} de {navtop:.0f}")
+a.check('sin sesión no hay franja', not P.is_visible('#sessionBar')); nav('entrenar'); P.click('.slab-go'); a.wait(); nav('comida')
+a.check('sesión abierta: franja en las otras pestañas', P.is_visible('#sessionBar') and ' series' in P.inner_text('#sessionBarSets')); P.click('#sessionBar'); a.wait()
+a.check('la franja vuelve a la sesión', P.is_visible('#sessionView') and not P.is_visible('#sessionBar')); P.click('#btnDiscardSession'); P.click('#btnConfirmYes'); a.wait(500)
 
 # --- Entrenar
 nombres=[ev("document.querySelector('.mission-name').textContent")]+ev("[...document.querySelectorAll('.slab-side b')].map((e)=>e.textContent)")
