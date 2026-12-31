@@ -13,6 +13,7 @@
 let AI_SERVER = 'https://workout-ia.padduard.workers.dev';   // servidor/ en Cloudflare; vacía, cada persona pone su clave
 let aiKey = '';              // clave propia, opcional
 let aiId = '';               // número al azar para contar los usos del día; no dice quién es
+let aiUsed = { day: '', n: 0 };   // usos de hoy por el servidor, contados aquí con sus mismas reglas
 let aiAsked = false;         // ya aceptó mandar datos a Google
 let aiChat = [];             // [{ who: 'yo' | 'coach', text, photo, changes }], solo mientras la app está abierta
 let aiPhoto = null;          // foto lista para mandar al coach: { url, data }
@@ -21,6 +22,7 @@ let plateJob = 0;
 let plate = null;            // { photo, items, meal, fecha, picker }
 
 const AI_TIMEOUT = 60000;
+const AI_DAILY = 10;         // el mismo número que POR_PERSONA en servidor/wrangler.jsonc
 const AI_PHOTO = 1024;       // lado mayor; al redibujarla se van también el lugar y la fecha de la foto
 
 class AiError extends Error {
@@ -44,6 +46,25 @@ function aiRenews(now = new Date()) {
   const [h, m] = now.toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
   const at = new Date(now.getTime() + (1440 - (h * 60 + m)) * 60000);
   return `${at.getDate() === now.getDate() ? 'hoy' : 'mañana'} a las ${clockText(at)}`;
+}
+
+const aiDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+const aiLeft = () => Math.max(0, AI_DAILY - (aiUsed.day === aiDay() ? aiUsed.n : 0));
+
+async function noteAiUse(n) {
+  aiUsed = { day: aiDay(), n: Math.min(AI_DAILY, n) };
+  renderAiLeft();
+  await window.WTDB.setSetting('ai_used', aiUsed);
+}
+
+/** "Te quedan 7 de 10 usos hoy", en el coach y en la foto del plato. Con clave propia no hay tope que contar. */
+function renderAiLeft() {
+  const left = aiLeft();
+  const text = left ? `${left === 1 ? 'Te queda' : 'Te quedan'} <b>${left}</b> de ${AI_DAILY} usos hoy` : `Sin usos por hoy. Vuelve ${aiRenews()}`;
+  document.querySelectorAll('.ai-left').forEach((el) => {
+    el.classList.toggle('hidden', Boolean(aiKey) || !AI_SERVER);
+    el.innerHTML = `<span>${text}</span><i aria-hidden="true">${Array.from({ length: AI_DAILY }, (_, i) => `<u${i < left ? ' class="on"' : ''}></u>`).join('')}</i>`;
+  });
 }
 
 function aiErrorText(err) {
@@ -121,6 +142,9 @@ AI_PROVIDERS.servidor = {
     let { status, data } = await send();
     // Un tropiezo de Google no gasta cupo y casi siempre pasa a la segunda
     if (data.error === 'fallo') ({ status, data } = await send());
+    // Cuenta lo mismo que el servidor: lo respondido y lo que Google bloqueó, no los tropiezos
+    if (status === 200 || data.error === 'bloqueado') await noteAiUse(AI_DAILY - aiLeft() + 1);
+    else if (data.error === 'persona') await noteAiUse(AI_DAILY);
     if (status !== 200) throw new AiError(data.error === 'bloqueado' ? 'blocked' : data.error || 'fail');
     try { return JSON.parse(data.text); } catch { throw new AiError('fail'); }
   }
@@ -378,6 +402,7 @@ function renderCoach() {
     log.innerHTML = `<h2>${miss ? 'Falta un paso' : 'Antes de usar la IA'}</h2><p class="coach-hi">${gate.text}</p><button type="button" class="btn btn-primary btn-full btn-lg" data-coach-gate>${gate.label}</button>`;
     return;
   }
+  renderAiLeft();
   const busy = aiChat.length > 0 && aiChat[aiChat.length - 1].who === 'yo' && !aiChat[aiChat.length - 1].failed;
   log.innerHTML = aiChat.length ? aiChat.map((m, i) => `<div class="cm ${m.who}">${m.photo ? `<img src="${m.photo.url}" alt="Tu foto" />` : ''}${m.text ? `<p>${escapeHtml(m.text)}</p>` : ''}</div>`
     + (m.failed ? `<p class="label-status warn">${escapeHtml(m.failed)} <button type="button" class="btn-text small" data-coach-retry>Reintentar</button></p>` : '')
@@ -529,6 +554,7 @@ function renderPlate() {
       <span class="mini-stepper"><button type="button" data-plate-step="${i}" data-d="-10" aria-label="Menos">−</button><input type="text" inputmode="numeric" data-plate-qty="${i}" value="${it.amount}" aria-label="Cantidad de ${escapeHtml(it.food.name)}" /><i>${it.food.unit}</i><button type="button" data-plate-step="${i}" data-d="10" aria-label="Más">+</button></span>
       <button type="button" class="btn-icon danger" data-plate-del="${i}" aria-label="Quitar ${escapeHtml(it.food.name)}">✕</button>
     </div>`).join('');
+  renderAiLeft();
   document.getElementById('plateError').classList.toggle('hidden', Boolean(photo));
   document.getElementById('plateHint').classList.toggle('hidden', !photo);
   const again = document.getElementById('btnPlateAgain');
@@ -666,6 +692,7 @@ function initAi(initSettings) {
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
   aiKey = String(initSettings.ai_key || '');
   aiAsked = initSettings.ai_asked === true;
+  if (isObj(initSettings.ai_used)) aiUsed = { day: String(initSettings.ai_used.day || ''), n: Number(initSettings.ai_used.n) || 0 };
   aiId = String(initSettings.ai_id || '');
   if (!aiId) {
     aiId = crypto.randomUUID();

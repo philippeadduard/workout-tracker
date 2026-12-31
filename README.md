@@ -12,6 +12,17 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la próxima versión
+
+- **393 ejercicios** (antes 226): máquinas, máquina Smith, barra Z, barra hexagonal, paralelas, anillas, rueda abdominal, cajón, balón medicinal, saco, trineo, voltear neumático, cuerdas de batalla y cuerda para trepar. Todos con rango y video de la técnica.
+- **Equipo nuevo por grupos,** en Perfil y en la bienvenida. Lo que ya elegiste no cambia: marca lo nuevo que uses y aparecen sus ejercicios.
+- **Espalda baja en Tendones:** ya estaba en la figura y ahora se entrena. Son 154 ejercicios para 19 tendones.
+- **20 suplementos** de MuscleTech, Mutant, Nutrex y Optimum Nutrition, por nombre o código de barras.
+
+## Novedades de la v3.18.1
+
+- **Contador de usos de la IA:** el Coach y la foto del plato muestran cuántos de los 10 usos del día te quedan. Lo que falla no descuenta, y en cero dice a qué hora vuelve.
+
 ## Novedades de la v3.18.0
 
 - **Coach:** una pestaña nueva con IA que mira tus rutinas, tus series y tu equipo, y propone cambios que aceptas o no. También ve fotos.
