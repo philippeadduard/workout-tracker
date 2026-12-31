@@ -42,12 +42,13 @@ function renderHeader() {
   const today = activeTab === 'comida';
   // Eligiendo músculos para armar una sesión la pantalla es otra: sin secciones y con flecha
   const picking = activeTab === 'musculos' && multiMode;
+  const single = activeTab === 'entrenar' && trainMode === 'suelta' && !session;
   const t = today ? { main: meta.title, sub: foodDayTitle(viewDate()) }
-    : picking ? { main: 'Arma tu sesión', sub: '' }
+    : picking || single ? { main: picking ? 'Arma tu sesión' : 'Serie suelta', sub: '' }
       : { main: meta.title, sub: activeTab === 'entrenar' && session ? 'en curso' : '' };
   el('headerTitle').textContent = t.main;
   el('headerSubtitle').textContent = t.sub;
-  el('btnHeaderBack').classList.toggle('hidden', !meta.up && !picking);
+  el('btnHeaderBack').classList.toggle('hidden', !meta.up && !picking && !single);
   document.querySelector('[data-subnav]').classList.toggle('hidden', navOf(activeTab) !== 'progreso' || picking);
   el('headerDate').classList.toggle('hidden', !today);
   if (today) el('headerDate').value = viewDate();
@@ -55,7 +56,8 @@ function renderHeader() {
   el('headerMenu').classList.toggle('hidden', !menu);
   el('headerMenu').textContent = muscleRange === 'rank' ? 'Rango' : `${muscleRange} días`;
   if (!menu) toggleHeaderMenu(false);
-  const chip = headerChip();
+  renderSessionBar();
+  const chip = single ? null : headerChip();
   const b = el('headerStreak');
   b.classList.toggle('hidden', !chip);
   if (!chip) return;
@@ -186,6 +188,7 @@ function initHome() {
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
 
   paintEmblems();
+  on('sessionBar', 'click', () => switchTab('entrenar'));
   on('btnHeaderBack', 'click', () => { haptic('tick'); handleBack(); });
   on('headerMenu', 'click', () => toggleHeaderMenu(document.getElementById('headerMenuList').classList.contains('hidden')));
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#headerMenuList, #headerMenu')) toggleHeaderMenu(false); });

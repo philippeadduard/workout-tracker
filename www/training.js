@@ -1708,7 +1708,9 @@ function startClock() {
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
-    document.getElementById('sessionClock').textContent = h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+    const text = h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+    document.getElementById('sessionClock').textContent = text;
+    document.getElementById('sessionBarClock').textContent = text;
   };
   tick();
   clearInterval(clockTimer);
@@ -1718,6 +1720,18 @@ function startClock() {
 function stopClock() {
   clearInterval(clockTimer);
   clockTimer = null;
+}
+
+/** Con un entrenamiento abierto, las otras pestañas llevan una franja para volver a él. */
+function renderSessionBar() {
+  const show = Boolean(session) && activeTab !== 'entrenar';
+  document.getElementById('sessionBar').classList.toggle('hidden', !show);
+  document.body.classList.toggle('session-away', show);
+  if (!show) return;
+  const total = session.exercises.reduce((a, ex) => a + ex.sets.length, 0);
+  document.getElementById('sessionBarName').textContent = session.name;
+  document.getElementById('sessionBarSets').textContent = `${sessionSetCount()} de ${total} series`;
+  if (!clockTimer) startClock();
 }
 
 function renderSessionStats() {

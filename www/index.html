@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.18.1" />
+  <meta name="app-version" content="3.18.2" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -54,6 +54,7 @@
           <div id="foodMeals"></div>
           <div id="todayRows" class="td-rows"></div>
         </div>
+        <div id="foodLow"></div>
         <p id="foodAvg" class="caption fd-avg"></p>
       </section>
 
@@ -78,9 +79,6 @@
           </div>
 
           <div id="paneSuelta" class="pane hidden">
-            <button class="btn-back" type="button" data-train-mode="rutinas">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Volver a rutinas
-            </button>
             <p class="caption pane-intro">Para anotar una serie sin rutina.</p>
             <form id="formRegistro" autocomplete="off" novalidate>
               <button id="btnOpenExercisePicker" class="exercise-head" type="button">
@@ -447,7 +445,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.18.1</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.18.2</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -523,6 +521,9 @@
       <span id="toastText"></span>
       <button id="toastAction" class="toast-action hidden" type="button">Deshacer</button>
     </div>
+
+    <!-- Solo en las otras pestañas, mientras hay un entrenamiento abierto -->
+    <button id="sessionBar" class="session-bar hidden" type="button"><b id="sessionBarName"></b><span id="sessionBarClock"></span><span id="sessionBarSets"></span><i>Volver ›</i></button>
 
     <nav class="bottom-nav" aria-label="Navegación principal">
       <button class="nav-btn active" type="button" data-tab="comida" aria-current="page">

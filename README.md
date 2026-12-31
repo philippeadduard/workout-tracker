@@ -12,6 +12,12 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.18.2
+
+- **Comida más compacta:** proteínas, carbohidratos y grasas van en una fila, y tus comidas se ven al entrar.
+- **Entrenamiento abierto:** si cambias de pestaña, una franja roja te muestra el tiempo y las series, y te devuelve a él.
+- **Serie suelta:** usa la misma flecha de volver que las otras pantallas, y al cambiar de pestaña Entrenar vuelve a tu rutina.
+
 ## Novedades de la v3.18.1
 
 - **Contador de usos de la IA:** el Coach y la foto del plato muestran cuántos de los 10 usos del día te quedan. Lo que falla no descuenta, y en cero dice a qué hora vuelve.

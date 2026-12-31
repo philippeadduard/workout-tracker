@@ -722,10 +722,12 @@ function renderFoodDay() {
         <p class="fd-foot"><span>${past ? (left > 0 ? `Faltaron ${fmtInt(left)}` : 'Meta cumplida') : `Comiste ${fmtInt(eaten)}`}</span><span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span></p>` : ''}
       </div>
       <div class="plates fd-macros">
-        ${MACROS.map(([cls, name, k, g], i) => `<div class="plate fd-macro ${cls}${i ? '' : ' wide'}"><span>${name}</span><p><b>${fmtInt(t[k])}</b> g</p>${goal && goal.ranges ? `${zoneBar(name, t[k], goal.ranges[g])}<small>Ideal ${rangeText(goal.ranges[g])}</small>` : goal && goal[g] ? bar(name, t[k], goal[g]) : ''}</div>`).join('')}
+        ${MACROS.map(([cls, name, k, g]) => `<div class="plate fd-macro ${cls}"><span>${name}</span><p><b>${fmtInt(t[k])}</b> g</p>${goal && goal.ranges ? `${zoneBar(name, t[k], goal.ranges[g])}<small>Ideal ${rangeText(goal.ranges[g])}</small>` : goal && goal[g] ? bar(name, t[k], goal[g]) : ''}</div>`).join('')}
       </div>
-      ${goal ? goalAdjustHtml(goal) + (iso === todayISO() ? lowDaysHtml(goal) : '') : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
+      ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
+  // Debajo de las comidas: es para leerlo con calma, no antes de anotar
+  document.getElementById('foodLow').innerHTML = goal && iso === todayISO() ? lowDaysHtml(goal) : '';
   // El mismo resumen, chico, queda bajo el título al bajar por las comidas
   document.getElementById('foodSticky').innerHTML = [['kcal', 'kcal', eaten, goal && goal.kcal], ...MACROS.map(([cls, , k, g, short]) => [cls, short, t[k], goal && (goal.ranges ? goal.ranges[g][0] : goal[g])])]
     .map(([cls, name, value, target]) => `<div class="fs ${cls}"><span>${name}</span><p><b>${fmtInt(value)}</b>${target ? ` / ${fmtInt(target)}` : ''}</p>${target ? `<i><em style="width:${pct(value, target)}%"></em></i>` : ''}</div>`).join('');
@@ -1869,8 +1871,8 @@ function initFood(initSettings, initLog) {
     const day = e.target.closest('[data-food-day]');
     if (day) setFoodDate(day.dataset.foodDay);
   });
-  on('foodDay', 'click', async (e) => {
-    if (e.target.closest('[data-food-goal]')) openFoodGoal();
+  on('foodDay', 'click', (e) => { if (e.target.closest('[data-food-goal]')) openFoodGoal(); });
+  on('foodLow', 'click', async (e) => {
     if (!e.target.closest('[data-low-ok]')) return;
     foodLowSeen = todayISO();
     await window.WTDB.setSetting('food_low_seen', foodLowSeen);
