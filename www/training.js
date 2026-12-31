@@ -1760,14 +1760,13 @@ function renderSessionExercise(ex, exIdx) {
   return card;
 }
 
-/**
- * La técnica en YouTube: primero los videos de MuscleWiki (van con el nombre en inglés). Es una búsqueda y no
- * un video fijo: si ellos no tienen uno, salen los de otros, y no se rompe si alguien borra el suyo.
- */
+/** La técnica en YouTube: el video corto de MuscleWiki si se conoce; si no, la búsqueda con su nombre en inglés. */
 function videoLink(name) {
-  const english = CAT().ENGLISH[CAT().findExercise(name)?.name];
-  const q = encodeURIComponent(english ? `MuscleWiki ${english}` : `${name} técnica correcta`);
-  return `<a class="sx-video" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Ver cómo se hace</a>`;
+  const known = CAT().findExercise(name)?.name;
+  const url = CAT().VIDEOS[known]
+    ? `https://www.youtube.com/watch?v=${CAT().VIDEOS[known]}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(CAT().ENGLISH[known] ? `MuscleWiki ${CAT().ENGLISH[known]}` : `${name} técnica correcta`)}`;
+  return `<a class="sx-video" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Ver cómo se hace</a>`;
 }
 
 /** Lo sugerido para calentar: la mitad del peso de hoy, y un poco más en cada serie siguiente. */

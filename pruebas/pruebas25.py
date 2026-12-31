@@ -283,7 +283,7 @@ ev("setGoalSince(shiftISO(todayISO(),-20))"); a.wait(200); a.check('se cambia cu
 # --- v3.14: video de la técnica y Entrenar igual en todos los splits
 a.check('todos los ejercicios tienen nombre en inglés y rango', ev("WTCatalog.EXERCISES.every((e)=>WTCatalog.ENGLISH[e.name] && WTStandards.liftForSet(e.name,10,foldText))") and ev("Object.keys(WTCatalog.ENGLISH).length===WTCatalog.EXERCISES.length"))
 ev("async()=>{session=null;await saveSession();switchTab('entrenar');await startSession({name:'P',items:[{name:'Pullover Con Mancuerna',sets:1,reps:'10–12',rest:90}]})}"); a.wait(400)
-a.check('el botón busca el video en YouTube', P.is_visible('.sx.open .sx-video') and P.get_attribute('.sx.open .sx-video','href')=='https://www.youtube.com/results?search_query=MuscleWiki%20dumbbell%20pullover' and P.get_attribute('.sx.open .sx-video','target')=='_blank')
+a.check('el botón abre el video, o lo busca si no se conoce', P.is_visible('.sx.open .sx-video') and P.get_attribute('.sx.open .sx-video','href')=='https://www.youtube.com/watch?v=_SMllwNTV3g' and ev("videoLink('Press Banca').includes('results?search_query=MuscleWiki%20barbell%20bench%20press') && Object.keys(WTCatalog.VIDEOS).every((n)=>WTCatalog.findExercise(n))") and P.get_attribute('.sx.open .sx-video','target')=='_blank')
 ev("async()=>{stopRest();session=null;await saveSession();renderTrain()}"); medidas=[]
 for s_ in ev("WTCatalog.SPLITS.map((s)=>s.id)"):
     ev(f"applySplit(WTCatalog.SPLITS.find((s)=>s.id==='{s_}'),true)"); a.wait(400)

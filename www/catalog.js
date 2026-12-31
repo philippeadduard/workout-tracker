@@ -376,7 +376,15 @@
   const muscleById = new Map(MUSCLES.map((m) => [m.id, m]));
   const groupById = new Map(GROUPS.map((g) => [g.id, g]));
 
-  // Nombre en inglés: así se llaman en los videos de MuscleWiki
+  // Videos cortos de MuscleWiki en YouTube, para abrirlos directo
+  const VIDEOS = {
+    'Pullover Con Mancuerna': '_SMllwNTV3g', 'Curl Inclinado Con Mancuernas': 'mZRAbmsJwQc', 'Leñador En Polea': 'GhmJSUnJP98', 'Crunch En Polea': 'ASLUTrxV0E0',
+    'Press Pallof': 'fDKZtozsPws', 'Plancha': 'Py9IzdE0oTk', 'Sentadilla Goblet': 'HGpX9UrYpe4', 'Remo Con Barra': 'KdT0ROQLGD8', 'Peso Muerto': 'uWmeUB9aeJU',
+    'Pájaros En Banco Inclinado': '1ma44QZzLuo', 'Sentadilla TRX': 'lFFwHKY92BE', 'Y-T TRX': 'FJaVBH7K3f8', 'Remo TRX': 'Oj9GjYg5r4k', 'Aperturas TRX': 'm-eEBhPOHvM',
+    'Remo Ancho TRX': 'UKU9ItdNbcc', 'Almeja': 'LDEaeyVeGvg', 'Giros Rusos': 'j_0I-O9qQiA', 'Buenos Días': 'cdKJtnEUfrg', 'Curl Martillo': 'tvRlfjjH5NA'
+  };
+
+  // Nombre en inglés: así se busca el video de los demás
   const ENGLISH = {
     'Press Banca': 'barbell bench press', 'Press Banca Inclinado': 'incline barbell bench press', 'Press Cerrado': 'close grip bench press', 'Press Militar': 'barbell overhead press',
     'Remo Con Barra': 'barbell bent over row', 'Peso Muerto': 'barbell deadlift', 'Peso Muerto Rumano': 'barbell romanian deadlift', 'Sentadilla Con Barra': 'barbell squat',
@@ -440,6 +448,7 @@
 
   global.WTCatalog = {
     ENGLISH,
+    VIDEOS,
     GROUPS,
     MUSCLES,
     EQUIPMENT,
