@@ -1,10 +1,12 @@
 /** El servidor en el simulador de Cloudflare, con un Gemini inventado. Uso: npm i --no-save miniflare@4 && node prueba.mjs */
 import { Miniflare, Response } from 'miniflare';
+import fs from 'node:fs';
 let mode = 'ok'; const seen = [];
-const mf = new Miniflare({
-  modules: true, scriptPath: 'src/index.js', compatibilityDate: '2026-07-01',
+const persist = fs.mkdtempSync('/tmp/cupo-');
+const options = (extra = {}, code = fs.readFileSync('src/index.js', 'utf8')) => ({
+  modules: true, script: code, durableObjectsPersist: persist, compatibilityDate: '2026-07-01',
   durableObjects: { CUPO: { className: 'Cupo', useSQLite: true } },
-  bindings: { GEMINI_KEY: 'secreta', POR_PERSONA: '3', POR_CONEXION: '6', ENTRE_TODOS: '8' },
+  bindings: { GEMINI_KEY: 'secreta', POR_PERSONA: '3', POR_CONEXION: '6', ENTRE_TODOS: '8', ...extra },
   async outboundService(req) {
     seen.push([req.url, req.headers.get('x-goog-api-key'), await req.json()]);
     if (mode === 'dia') return new Response('{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}', { status: 429 });
@@ -12,6 +14,7 @@ const mf = new Miniflare({
     return Response.json({ candidates: [{ content: { parts: [{ text: 'x', thought: true }, { text: '{"respuesta":"hola"}' }] } }] });
   }
 });
+const mf = new Miniflare(options());
 let bad = 0;
 const check = (label, ok, extra = '') => { console.log(ok ? 'OK   ' : 'FALLA', label, ok ? '' : extra); if (!ok) bad += 1; };
 const send = async (id, { origin = 'https://localhost', ip = '1.1.1.1', country, body = {} } = {}) => {
@@ -35,5 +38,23 @@ check('Europa no', (await send('persona-diez', { country: 'ES' }))[1].error === 
 check('otra página no', (await send('persona-diez', { origin: 'https://otra.com' }))[0] === 403);
 check('algo mal armado no', (await send('persona-diez', { body: { turns: [] } }))[0] === 400 && (await send('x'))[0] === 400);
 check('nada de eso llegó a Google', seen.length === n);
-await mf.dispose();
+
+const panel = async (key) => { const res = await mf.dispatchFetch('https://ia.test/admin', { headers: key ? { authorization: `Bearer ${key}` } : {} }); return [res.status, await res.json()]; };
+const KEY = 'clave-de-prueba-larga';
+r = await panel(KEY); check('panel: sin clave guardada no entrega nada', r[0] === 503 && !r[1].hoy);
+await mf.setOptions(options({ ADMIN_KEY: 'corta' })); check('panel: una clave corta no sirve', (await panel('corta'))[0] === 503);
+await mf.setOptions(options({ ADMIN_KEY: `${KEY}\n` }));
+check('panel: clave mala o sin clave', (await panel('otra'))[0] === 401 && (await panel())[0] === 401 && !(await panel('otra'))[1].hoy);
+r = await panel(KEY);
+check('panel: cuenta de hoy', r[0] === 200 && r[1].hoy.usos === 8 && r[1].hoy.personas === 6 && r[1].hoy.llenos === 1 && r[1].hoy.google === 1 && r[1].topes.todos === 8, JSON.stringify(r[1]));
+check('panel: sin huellas', !/p:|c:/.test(JSON.stringify(r[1])));
+const left = r[1].renueva - Date.now();
+check('panel: se renueva a medianoche en California', left > 0 && left <= 25 * 3600000 && new Date(r[1].renueva).toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles' }) === '00:00:00');
+// Al día siguiente: el mismo código con la fecha adelantada, sobre los datos ya guardados
+const later = fs.readFileSync('src/index.js', 'utf8').replace('const quotaDay = () => new Date()', 'const quotaDay = () => new Date(Date.now() + 86400000)');
+await mf.setOptions(options({ ADMIN_KEY: KEY }, later));
+check('otro día: el cupo vuelve', (await send('persona-uno'))[0] === 200);
+const [, next] = await panel(KEY);
+check('otro día: ayer queda en el historial, una vez', next.hoy.usos === 1 && next.historial.length === 1 && next.historial[0].usos === 8 && next.historial[0].personas === 6 && next.historial[0].llenos === 1, JSON.stringify(next));
+await mf.dispose(); fs.rmSync(persist, { recursive: true });
 console.log(bad ? `${bad} fallas` : 'Todo OK'); process.exit(bad ? 1 : 0);
