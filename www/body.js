@@ -625,15 +625,18 @@ const rankPoints = (score) => Math.round(Math.max(0, score) * 1000);
 
 /** El nombre de tu rango, gigante, detrás de la figura. */
 function rankHeadHtml(o) {
-  if (!o.ok.length) {
-    return '<p class="caption or-empty">Anota series de press banca, sentadilla, remo, curl u otro ejercicio de referencia y aquí verás tu rango.</p>';
-  }
+  if (!o.ok.length) return '<h2 class="or-tier none" aria-label="Todavía sin rango">Sin rango</h2>';
   return `<h2 class="or-tier" style="--tc:${o.tier.color}" aria-label="Tu rango es ${o.tier.name}">${o.tier.name}</h2>`;
 }
 
 /** Tus puntos y cuánto falta para el siguiente. */
-function rankPointsHtml(o) {
-  if (!o.ok.length) return '';
+function rankPointsHtml(o, hint = 'anota una serie de press banca, sentadilla o remo') {
+  if (!o.ok.length) {
+    return `<section class="or-hero none" aria-label="Puntos de rango">
+    <p class="or-pts"><b>0</b><span>${hint}</span></p>
+    <div class="or-bar"><i style="width:0"></i></div>
+  </section>`;
+  }
   const pts = rankPoints(o.avg);
   const span = o.next ? o.next.min - o.tier.min : 1;
   const pct = o.next ? Math.max(3, Math.min(100, Math.round(((o.avg - o.tier.min) / span) * 100))) : 100;

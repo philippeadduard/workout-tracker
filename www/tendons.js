@@ -263,18 +263,27 @@ function renderTendonRank() {
     const x = ok.find((y) => y.t.figs.includes(p.dataset.tendon));
     if (x) p.style.setProperty('--tendon', x.r.tier.color); else p.style.removeProperty('--tendon');
   });
-  document.getElementById('rankHead').innerHTML = '<h2 class="or-tier work td-title">Tendones</h2>';
-  document.getElementById('bodyMap').style.width = '';
-  document.querySelector('.bodymap-wrap').style.setProperty('--rk', '');
-  ['rankPts', 'rankLow', 'groupLegend'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
-  document.getElementById('groupLegend').className = 'group-legend';
+  // Las mismas piezas que en Músculos, en su mismo lugar: al cambiar no se mueve nada
+  const avg = ok.length ? ok.reduce((a, x) => a + x.r.score, 0) / ok.length : null;
+  const o = c && { ok, avg, tier: avg === null ? null : STD().tierFor(avg), next: avg === null ? null : STD().TIERS.find((t) => t.min > avg) || null };
+  const head = document.getElementById('rankHead');
+  head.innerHTML = o ? rankHeadHtml(o) : '';
+  document.getElementById('rankPts').innerHTML = o ? rankPointsHtml(o, 'haz un día de tendones para empezar') : '';
+  const title = head.querySelector('.or-tier');
+  if (title) title.style.fontSize = `${slabTitleSize(title.textContent, head.clientWidth, 104)}px`;
+  document.getElementById('bodyMap').style.setProperty('--tc', o && o.tier ? o.tier.color : '#8b94a0');
+  document.querySelector('.bodymap-wrap').style.setProperty('--rk', o && o.tier ? o.tier.color : '');
+  document.getElementById('rankLow').innerHTML = '';
+  const legend = document.getElementById('groupLegend');
+  legend.className = 'or-legend';
+  legend.innerHTML = rankLadderListHtml(o);
   document.getElementById('muscleHelp').classList.add('hidden');
   const note = document.getElementById('rankNote');
   note.classList.toggle('hidden', Boolean(c));
   if (!c) { note.className = 'note rank-note-prompt'; note.innerHTML = rankProfilePromptHtml(); bindRankProfilePrompt(note, () => {}); }
 
   const box = document.getElementById('muscleList');
-  box.innerHTML = `<p class="caption">${ok.length ? `${ok.length} de ${list.length} con rango.` : 'Haz un día de tendones en Entrenar y aquí verás tu rango.'}</p>`;
+  box.innerHTML = '<div class="section-head"><h2>Tus tendones</h2></div>';
   list.sort((a, b) => (b.r.status === 'ok' ? b.r.score : -1) - (a.r.status === 'ok' ? a.r.score : -1)).forEach(({ t, r }) => {
     const has = r.status === 'ok';
     const b = document.createElement('button');

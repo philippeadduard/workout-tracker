@@ -711,11 +711,10 @@ function muscleFill(items) {
 function paintMiniBody(el, items, tendon = false) {
   window.WTBodyMap.render(el, {
     labels: false,
-    tendons: tendon,
+    tendons: tendon ? 'only' : false,
     lit: tendon ? tendonFigs(items) : null,
     fill: muscleFill(items)
   });
-  if (tendon) window.WTBodyMap.showTendons(el.firstElementChild, true, false);
   el.firstElementChild.setAttribute('aria-hidden', 'true');
 }
 
@@ -723,37 +722,29 @@ function paintMiniBody(el, items, tendon = false) {
 const tendonFigs = (items) => [...new Set(items.flatMap((it) => CAT().tendonsOf(it.name)).flatMap((t) => t.figs))];
 
 /**
- * Entrenar pasa de los músculos a los tendones y de vuelta. La rutina nueva se dibuja de una vez,
- * con la figura todavía en lo de antes: así solo cambia el cuerpo mientras baja la franja.
+ * Entrenar pasa de los músculos a los tendones y de vuelta. Los textos cambian de una vez y en el
+ * mismo lugar; en la figura baja la franja (`showTendons`).
  */
 async function switchTrainKind() {
-  const from = heroRoutine;
   const toTendon = trainKind !== 'tendon';
   if (toTendon && !tendonRoutines) {
     tendonRoutines = splitsNow('tendon')[0].routines;
     await saveRoutines();
   }
+  const from = heroRoutine;
+  const row = slabRow;
   trainKind = toTendon ? 'tendon' : 'muscle';
   pickedRoutine = '';
   haptic('light');
-  renderTrainHero();
+  renderTrainHero(Boolean(from));
   renderAltRow();
-  if (calmMotion() || !from) return;
-  const hero = document.getElementById('trainHero');
-  const root = document.querySelector('#slabStage .sw-panel.now') || hero;
-  const box = root.querySelector('.slab-body');
-  if (!box || !heroRoutine) return;
-  const [muscle, tendon] = toTendon ? [from, heroRoutine] : [heroRoutine, from];
-  paintMiniBody(box, muscle.items, true);
-  const svg = box.firstElementChild;
-  window.WTBodyMap.paint(svg, { fill: muscleFill(muscle.items), lit: tendonFigs(tendon.items) });
-  window.WTBodyMap.showTendons(svg, !toTendon, false);
-  svg.getBoundingClientRect();                       // que parta de lo de antes, sin saltarse el cambio
-  window.WTBodyMap.showTendons(svg, toTendon);
-  const slide = [{ opacity: 0, transform: `translateX(${toTendon ? 36 : -36}px)` }, { opacity: 1, transform: 'none' }];
-  root.querySelectorAll('.mission-name, .mission-kicker').forEach((x) => motion(x, slide, { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
-  document.querySelectorAll('#slabStage .sw-panel:not(.now) > b').forEach((x) => motion(x, [{ opacity: 0 }, { opacity: 1 }], { duration: 420 }));
-  motion(hero.querySelector('.slab-go span'), slide, { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  // Con otra cantidad de días la fila se arma de nuevo: la figura parte igual desde lo de antes
+  if (!from || !heroRoutine || (row && row === slabRow)) return;
+  const box = document.querySelector('#slabStage .sw-panel.now .slab-body, #trainHero .slabs:not(.live) .slab-body');
+  if (!box?.firstElementChild) return;
+  window.WTBodyMap.paint(box, toTendon ? { fill: muscleFill(from.items) } : { lit: tendonFigs(from.items) });
+  window.WTBodyMap.showTendons(box, !toTendon, false);
+  window.WTBodyMap.showTendons(box, toTendon, !calmMotion());
 }
 
 /** Tamaño del nombre para que quepa en la franja: en una línea o, si es largo, por palabras. */
@@ -800,7 +791,16 @@ function slabMainHtml(r, next) {
 /** Título al ancho disponible y figura con sus músculos. */
 function dressSlab(main, r, width) {
   main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, width)}px`;
-  if (r.items.length) paintMiniBody(main.querySelector('.slab-body'), r.items, Boolean(r.tendon));
+  slabFigure(main.querySelector('.slab-body'), r, false);
+}
+
+/** La figura de una franja: trae las dos, músculos y tendones, y muestra la de su rutina. Si ya está, solo se pinta. */
+function slabFigure(box, r, animate) {
+  const tendon = Boolean(r.tendon);
+  const paint = tendon ? { lit: tendonFigs(r.items) } : { fill: muscleFill(r.items) };
+  if (box.firstElementChild) window.WTBodyMap.paint(box, paint);
+  else window.WTBodyMap.render(box, { labels: false, tendons: true, fill: () => ({ color: 'transparent', opacity: 0 }), ...paint });
+  if (box.classList.contains('bm-on') !== tendon) window.WTBodyMap.showTendons(box, tendon, animate && !calmMotion());
 }
 
 /** Alto libre entre el título de la rutina y el botón Empezar, para que la lista no quede debajo. */
@@ -832,6 +832,8 @@ function renderTrainHero(moved = false) {
   const tendon = trainKind === 'tendon';
   const kind = `<button class="sp-kind${tendon ? ' on' : ''}" type="button"><span>${tendon ? 'Músculos' : 'Tendones'}</span></button>`;
   const next = nextRoutine();
+  const bar = `<div class="sp-bar"><button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
+      ${kind}</div>`;
   if (!next) {
     heroRoutine = null;
     el.innerHTML = `${tendon ? `<div class="sp-bar"><span></span>${kind}</div>` : ''}<h2 class="sp-title">¿Cómo entrenas?</h2><p class="sp-sub">Elige una división. Después la cambias como quieras.</p><div class="sp-list"></div>`;
@@ -846,8 +848,7 @@ function renderTrainHero(moved = false) {
   const rest = others.length - side.length;
   const left = Math.max(0, weekGoal - w.trained);
   const html = `
-    <div class="sp-bar"><button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
-      ${kind}</div>
+    ${bar}
     <section class="slabs n${side.length + (rest ? 1 : 0)}" aria-label="Tus rutinas">
       <div class="slab-main mission">${slabMainHtml(r, next)}</div>
       ${side.map((x, i) => `<button class="slab-side s${i}" type="button" data-slab="${escapeHtml(x.id)}" aria-label="Elegir ${escapeHtml(x.name)}"><i aria-hidden="true">‹</i><b>${escapeHtml(x.name)}</b></button>`).join('')}
@@ -864,6 +865,9 @@ function renderTrainHero(moved = false) {
     fresh.innerHTML = html;
     el.querySelector('.slabs').replaceWith(fresh.querySelector('.slabs'));
     if (kept.lastElementChild.textContent !== r.name) kept.lastElementChild.textContent = r.name;
+    el.querySelector('.sp-switch b').textContent = fresh.querySelector('.sp-switch b').textContent;
+    el.querySelector('.sp-kind').classList.toggle('on', tendon);
+    el.querySelector('.sp-kind span').textContent = fresh.querySelector('.sp-kind span').textContent;
   } else {
     el.innerHTML = html;
     el.querySelector('.sp-switch').addEventListener('click', openSplitSheet);
@@ -880,7 +884,7 @@ function renderTrainHero(moved = false) {
   const main = slabs.querySelector('.slab-main');
   // Al terminar de deslizar, la fila ya muestra todo: aquí solo se ponen los botones, sin volver a dibujar
   const same = kept && slabRow && slabRow.current() === r.id;
-  if (!same) dressSlab(main, r, titleRoom);
+  if (!others.length) dressSlab(main, r, titleRoom);   // con varias, la figura que se ve es la de la fila
   const wheel = same ? slabRow : keepWheel(slabs, r, others.length ? { vis: side.length + (rest ? 1 : 0), rest, next, titleRoom } : null);
   if (same) wheel.attach(slabs);
   if (wheel) {
@@ -927,15 +931,21 @@ function keepWheel(slabs, r, o) {
   const html = dayList().map((x) => slabMainHtml(x, o.next));
   const room = slabRoom(slabs);
   const key = JSON.stringify([room, profile.sex, dayList().map((x) => [x.id, x.name, x.items.map((it) => it.name)]), html, width, o.vis, o.rest]);
-  if (!slabRow || slabRow.key !== key || slabRow.current() !== r.id) {
+  const shape = JSON.stringify([room, profile.sex, dayList().length, width, o.vis, o.rest]);
+  if (slabRow && slabRow.shape === shape && (slabRow.key !== key || slabRow.current() !== r.id)) {
+    slabRow.update(r, o.next);                     // misma fila con otras rutinas: solo cambia lo escrito y la figura
+    slabRow.key = key;
+  } else if (!slabRow || slabRow.shape !== shape) {
     slabRow = slabWheel(stage, dayList().slice(dayList().indexOf(r)).concat(dayList().slice(0, dayList().indexOf(r))), { ...o, width, room });
     slabRow.key = key;
+    slabRow.shape = shape;
   }
   slabRow.attach(slabs);
   return slabRow;
 }
 
-function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
+function slabWheel(stage, firstOrder, { vis, rest, next, titleRoom, width, room }) {
+  let order = firstOrder;
   const N = order.length;
   const K = N * Math.ceil((vis + 3) / N);          // con pocas rutinas se repiten: la que sale también entra
   const SKEW = 60;
@@ -954,7 +964,10 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
   let frame = 0;
   let running = false;
 
-  stage.replaceChildren();
+  // La fila anterior queda debajo hasta que la nueva está pintada: así no hay un cuadro en negro
+  const old = [...stage.children];
+  old.forEach((x) => { x.style.zIndex = '0'; });
+  setTimeout(() => old.forEach((x) => x.remove()), 300);
   stage.style.width = `${width}px`;
   const drawn = order.map((r) => {
     const main = document.createElement('div');
@@ -978,14 +991,17 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
       body.append(drawn[i].main);
       dressSlab(drawn[i].main, drawn[i].r, titleRoom);
     }
-    return { el, body, cover, shade, label, arrow, was: {} };
+    return { el, body, cover, main: null, shade, label, arrow, was: {} };
   });
   const fit = fitSlabs(drawn, room);
   fit.bodyHeight = drawn[0].main.querySelector('.slab-body').offsetHeight;
   const height = Math.ceil(Math.max(room, ...drawn.map((d) => d.main.offsetHeight)));
   drawn.forEach((d) => { d.main.style.height = `${height}px`; });   // el botón de ejercicios, siempre abajo
   fit.height = height;
-  panels.slice(N).forEach((p, i) => p.body.append(drawn[i % N].main.cloneNode(true)));
+  panels.forEach((p, i) => {
+    if (i >= N) p.body.append(drawn[i % N].main.cloneNode(true));
+    p.main = p.body.firstElementChild;
+  });
   stage.style.height = `${height}px`;
   if (rest) {
     const el = document.createElement('div');
@@ -1022,7 +1038,42 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
   }
   const at = (i) => order[((i % N) + N) % N];
 
+  /** Lo escrito en una franja y su figura, sobre las piezas que ya están. */
+  function fill(p, r, upTo, animate) {
+    const from = document.createElement('div');
+    from.innerHTML = slabMainHtml(r, upTo);
+    ['.mission-kicker', '.mission-name', '.slab-view'].forEach((q) => { p.main.querySelector(q).innerHTML = from.querySelector(q).innerHTML; });
+    p.main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, titleRoom)}px`;
+    slabFigure(p.main.querySelector('.slab-body'), r, animate);
+  }
+  // Las franjas de canto van tapadas: su figura se pone después, para no frenar la del frente
+  let later = null;
+  let timer = 0;
+  function flush() {
+    clearTimeout(timer);
+    const work = later;
+    later = null;
+    if (work) work();
+  }
+
+  /** Otras rutinas en la misma fila, sin crear ni quitar piezas. `r` queda al frente. */
+  function update(r, upTo) {
+    flush();
+    cancelAnimationFrame(frame);
+    running = false;
+    t = Math.round(t);
+    const list = dayList();
+    const front = ((t % K) + K) % K;
+    order = Array.from({ length: N }, (_, i) => list[(((list.indexOf(r) + i - t) % N) + N) % N]);
+    panels.forEach((p, i) => { p.label.textContent = order[i % N].name; });
+    fill(panels[front], r, upTo, true);
+    later = () => panels.forEach((p, i) => { if (i !== front) fill(p, order[i % N], upTo, false); });
+    timer = setTimeout(flush, 1100);
+    draw();
+  }
+
   function settle(target, ms) {
+    flush();
     cancelAnimationFrame(frame);
     const from = t;
     const start = performance.now();
@@ -1049,6 +1100,7 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
   draw();
   return {
     fit,
+    update,
     current: () => at(Math.round(t)).id,
     go(steps) { if (!running) settle(Math.round(t) + steps, 380 + 90 * (steps - 1)); },
     attach(slabs) {
@@ -1059,6 +1111,7 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
       let moved = false;
       slabs.addEventListener('pointerdown', (e) => {
         if (!e.isPrimary) return;
+        flush();
         moved = running;                           // tomarla a medio camino sigue desde ahí
         cancelAnimationFrame(frame);
         grab = { x: e.clientX, y: e.clientY, id: e.pointerId, t, home: Math.round(t), lastX: e.clientX, lastAt: e.timeStamp, v: 0 };
@@ -2386,8 +2439,9 @@ function fmtSets(n) {
  * Una sola figura para dos preguntas: tu rango por músculo o cuánto lo trabajaste en 7 o 30 días.
  * Armando una sesión siempre se ve la semana, que es lo que ayuda a elegir.
  */
-function renderMuscles() {
-  if (muscleRange === 'rank' && !multiMode) return renderMusclesRank();
+/** `drawn`: la figura ya está dibujada y no cambió (al volver de los tendones). */
+function renderMuscles(drawn = false) {
+  if (muscleRange === 'rank' && !multiMode) return renderMusclesRank(drawn === true);
   const range = muscleRange === 'rank' ? 7 : muscleRange;
   ['rankHead', 'rankPts', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('bodyMap').style.setProperty('--tc', '#8b94a0');
@@ -2401,9 +2455,10 @@ function renderMuscles() {
   const selected = new Set(multiMode ? multiSelected : []);
   if (choosingTendons()) { renderTendonChoice(); return; }
 
-  window.WTBodyMap.render(document.getElementById('bodyMap'), {
+  if (drawn !== true) window.WTBodyMap.render(document.getElementById('bodyMap'), {
     stage: true,
     tendons: !multiMode,
+    onTendon: onTendonTap,
     fill: (id) => {
       const lv = workLevel(perWeek(id));
       return { color: lv.color, opacity: lv.min ? 1 : 0 };
@@ -2458,12 +2513,10 @@ function renderTendonChoice() {
   const map = document.getElementById('bodyMap');
   window.WTBodyMap.render(map, {
     stage: true,
-    tendons: true,
+    tendons: 'only',
     lit: figs.length ? figs : null,
-    fill: () => ({ color: '#8b94a0', opacity: 0 }),
     onTendon: (fig) => { const t = TENDONS.find((x) => x.figs[0] === fig) || TENDONS.find((x) => x.figs.includes(fig)); if (t) onMuscleTap(t.id); }
   });
-  window.WTBodyMap.showTendons(map.firstElementChild, true, false);
   document.getElementById('groupLegend').innerHTML = '';
   const from = shiftISO(todayISO(), -6);
   const list = document.getElementById('muscleList');
@@ -2561,20 +2614,23 @@ function renderWorkSummary(vol, range, weeks, perWeek) {
 /** Al redibujar la figura sigue en lo que estaba, sin repetir la animación. */
 function keepTendons() {
   if (!tendonView) return;
-  window.WTBodyMap.showTendons(document.querySelector('#bodyMap svg'), true, false);
+  window.WTBodyMap.showTendons(document.getElementById('bodyMap'), true, false);
   renderTendonRank();
+  requestAnimationFrame(fitRankFigure);
+}
+
+/** Tocar un tendón en la figura de Progreso abre su ficha. */
+function onTendonTap(fig) {
+  const t = CAT().TENDONS.find((x) => x.figs[0] === fig) || CAT().TENDONS.find((x) => x.figs.includes(fig));
+  if (t) openTendonSheet(t.id);
 }
 
 function toggleTendons() {
   tendonView = !tendonView;
   haptic('tick');
-  const svg = () => document.querySelector('#bodyMap svg');
   if (tendonView) renderTendonRank();
-  else {
-    renderMuscles();
-    window.WTBodyMap.showTendons(svg(), true, false);
-  }
-  window.WTBodyMap.showTendons(svg(), tendonView, !calmMotion());
+  else renderMuscles(true);
+  window.WTBodyMap.showTendons(document.getElementById('bodyMap'), tendonView, !calmMotion());
   renderHeader();
 }
 
@@ -2609,7 +2665,7 @@ function lowRow(id, r) {
   return b;
 }
 
-function renderMusclesRank() {
+function renderMusclesRank(drawn = false) {
   const ctx = rankContext();
   const o = overallRank(ctx);
   const best = bestByLift();
@@ -2618,17 +2674,18 @@ function renderMusclesRank() {
   head.innerHTML = o ? rankHeadHtml(o) : '';
   document.getElementById('rankPts').innerHTML = o ? rankPointsHtml(o) : '';
   const tierName = head.querySelector('.or-tier');
-  if (tierName) tierName.style.fontSize = `${slabTitleSize(o.tier.name, head.clientWidth, 104)}px`;
-  document.getElementById('bodyMap').style.setProperty('--tc', o && o.tier ? o.tier.color : '');
+  if (tierName) tierName.style.fontSize = `${slabTitleSize(tierName.textContent, head.clientWidth, 104)}px`;
+  document.getElementById('bodyMap').style.setProperty('--tc', o && o.tier ? o.tier.color : '#8b94a0');
   document.querySelector('.bodymap-wrap').style.setProperty('--rk', o && o.tier ? o.tier.color : '');
-  window.WTBodyMap.render(document.getElementById('bodyMap'), {
+  if (!drawn) window.WTBodyMap.render(document.getElementById('bodyMap'), {
     stage: true,
     tendons: true,
+    onTendon: onTendonTap,
     fill: (id) => rankFill(ranks.get(id)),
     onSelect: (id) => onMuscleTap(id)
   });
   if (tendonView) { syncMuscleControls(); keepTendons(); return; }
-  requestAnimationFrame(fitRankFigure);          // cuando la pantalla ya tiene su forma final
+  if (!drawn) requestAnimationFrame(fitRankFigure);          // cuando la pantalla ya tiene su forma final
   // La escalera es también la leyenda de colores de la figura
   const legend = document.getElementById('groupLegend');
   legend.className = 'or-legend';

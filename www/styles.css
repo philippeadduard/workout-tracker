@@ -3560,24 +3560,18 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 #btnNewRoutine span { color: var(--accent); font-family: var(--font-num); font-weight: 700; font-size: 2.3rem; line-height: 1; }
 @media (max-width: 370px) { .alt-row b { font-size: 1.6rem; } #btnGoBuildSession b { font-size: 1.95rem; } #altBody { width: 146px; } }
 
-/* Tendones: marfil sobre los músculos apagados. Cada pieza cambia cuando pasa la franja (--d) */
-
+/* Tendones: marfil. Con `.bm-duo` hay dos figuras, una sobre otra; showTendons (bodymap.js) pasa de una a otra */
 .bodymap-svg { --tendon: #f0e6d2; }
-.bm-tendons { pointer-events: none; }
-.bm-tendon { fill: var(--tendon); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; cursor: pointer; opacity: 0; transform: scaleY(0.1); transform-box: fill-box; transform-origin: center; transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) var(--d, 0ms), opacity 0.14s linear var(--d, 0ms); }
+.bm-tendon { fill: var(--tendon); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; }
 .bm-tendon:nth-child(even) { fill: color-mix(in srgb, var(--tendon) 80%, var(--map-body)); }
-.bodymap-svg.tendons .bm-tendons { pointer-events: auto; }
-.bodymap-svg.tendons .bm-tendon { opacity: 1; transform: none; }
-.bodymap-svg:has(.bm-tendons) :is(.bm-muscle, .bm-facet *) { transition: fill 0.18s, opacity 0.3s var(--d, 0ms); }
-.bm-bones { pointer-events: none; }
-.bm-bone { fill: color-mix(in srgb, var(--map-edge) 46%, var(--map-body)); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
-.bodymap-svg.tendons .bm-bone { opacity: 1; }
-.bodymap-svg.tendons :is(.bm-muscle, .bm-facet *) { opacity: 0; pointer-events: none; }
-.bm-scan { fill: var(--tendon); opacity: 0; pointer-events: none; }
-.bodymap-svg.still * { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .bodymap-svg * { transition: none !important; } .bm-scan { display: none; } }
-
-/* En Entrenar: rojo lo que trabaja ese día, los demás tendones apagados */
+.bm-bone { fill: color-mix(in srgb, var(--map-edge) 46%, var(--map-body)); stroke: var(--bg); stroke-width: 0.9; stroke-linejoin: round; }
+#bodyMap .bm-tendon { cursor: pointer; }
+.bm-duo { position: relative; }
+.bm-wipe { position: absolute; inset: -14px 0; overflow: hidden; visibility: hidden; }
+.bm-in { height: 100%; padding: 14px 0; box-sizing: border-box; }
+.bm-line { position: absolute; top: -15px; left: 0; right: 0; height: 3px; background: #f0e6d2; visibility: hidden; pointer-events: none; }
+.bm-on > .bm-wipe, .bm-arm > :is(.bm-wipe, .bm-line) { visibility: visible; }
+.bm-arm > :is(.bm-wipe, .bm-line), .bm-arm .bm-in { will-change: transform; }
 .bodymap-svg.picked .bm-tendon { fill: color-mix(in srgb, var(--tendon) 56%, var(--map-body)); stroke-width: 0.45; }
 .bodymap-svg.picked .bm-tendon.lit { fill: var(--lit, var(--accent)); }
 .bodymap-svg.picked .bm-tendon.lit:nth-child(even) { fill: color-mix(in srgb, var(--lit, var(--accent)) 80%, #fff); }
@@ -3605,7 +3599,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .hold-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 
 /* Rango de los tendones */
-#rankHead .td-title { font-size: clamp(3.6rem, 19vw, 5.4rem); }
+#rankHead .or-tier.none { color: var(--text-2); }
 .tendon-row .mt-tier { display: grid; justify-items: end; line-height: 1.1; }
 .mt-row.ranked.tendon-row { min-height: 58px; grid-template-columns: 26px 116px 1fr 84px; }
 .td-src { font-style: normal; font-family: var(--font-body, inherit); font-weight: 600; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--text-2); white-space: nowrap; }
@@ -3626,3 +3620,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .pain-row button.high.on { background: var(--accent); color: #fff; }
 #muscleSheetHead .td-what { margin: 12px 0; }
 #altBody .bodymap-svg { --tendon: #fff; }
+
+/* v3.17.1: el nombre y la escalera ocupan siempre lo mismo, sea cual sea el rango: al pasar a tendones no se mueve nada */
+#rankHead .or-tier { display: flex; align-items: flex-end; height: 88px; }
+.or-legend .or-ladder:not(.work) li { grid-template-rows: 32px 1.1rem auto; align-items: center; }
