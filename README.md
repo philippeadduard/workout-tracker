@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.22.0
+
+- **Salud con color:** violeta para el sueño, turquesa para los pasos y coral para el peso, también en Progreso.
+- **Más ordenada:** el sueño va arriba con sus etapas en la misma barra; después pasos y peso, y al final tu semana.
+- **Títulos claros:** Sueño, Pasos, Peso y Tu semana, grandes y con su icono.
+- **Pasos y Peso:** muestran tus últimos 7 días y lo que llevas de tu meta.
+
 ## Novedades de la v3.21.0
 
 - **Cambio de pestañas:** cada pantalla entra desde el lado de su pestaña y la marca de abajo se desliza.

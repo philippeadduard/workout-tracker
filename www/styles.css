@@ -3343,7 +3343,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 /* Peso */
 .body-hero.pb.hero { margin: 0 var(--bleed) 8px; padding: 18px 20px 20px; border: 0; clip-path: none; }
 #view-cuerpo { padding-top: 0; }
-.body-hero .fd-top .diff { color: var(--text-2); }
+.body-hero .diff { margin-left: auto; }
 .bh-track { margin-top: 0; }
 .hero .bh-track .cells { height: 28px; margin: 14px 5px 12px; }
 .pb .hero-foot { color: var(--text); }
@@ -3677,7 +3677,7 @@ body.session-away { --nav-h: calc(var(--tabs-h) + 54px); }
 }
 
 /* v3.19: Salud, Progreso en tres y Perfil arriba */
-html[data-zone="salud"] { --zone: var(--chalk); --zone-2: var(--chalk); background: var(--pit); }
+html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); background: var(--pit); }
 .hd-user { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -6px; padding: 0; border: 0; background: none; color: var(--text-2); }
 .hd-user::before { content: ''; position: absolute; inset: -4px; }
 .hd-user svg { width: 25px; height: 25px; }
@@ -3690,31 +3690,67 @@ html[data-zone="salud"] { --zone: var(--chalk); --zone-2: var(--chalk); backgrou
 .subnav-in button.active { background: var(--surface-3); color: var(--text); }
 
 #view-salud { padding-top: 0; }
-#view-salud .plate > span .go { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .sl-hero { margin-top: 0; }
 .sl-big { font-size: 1.75rem; white-space: nowrap; }
 .sl-total { text-align: center; }
 .sl-total .caption { margin: 4px 0 0; }
 #sleepFormTotal b { font-size: 3.6rem; }
 .sl-none { margin: 10px 0 0; color: var(--text-2); font-family: var(--font-num); font-weight: 700; font-size: 2.6rem; line-height: 1.1; }
-.sl-hero .cells .mz { position: absolute; inset: 0 0 0 auto; height: auto; background: color-mix(in srgb, var(--chalk) 26%, var(--surface-3)) !important; }
-.sl-hero .cells .sl-fill { position: absolute; inset: 0 auto 0 0; }
 .hero-foot .z { color: var(--text-2); }
 .sl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .sl-acts .mc-btn { color: var(--text); }
+.sl-acts .mc-btn.link { background: var(--sleep); color: #0b0c0e; }
 .sl-hint { flex: 1 0 100%; margin: 4px 0 0; }
-.sl-stages .nb { padding: 0; background: none; clip-path: none; }
-.sl-stages .nb::before { content: ''; display: block; width: 18px; height: 5px; margin: 4px 0 7px; background: #7d8794; transform: skewX(-14deg); }
-.sl-stages .nb.l::before { background: var(--chalk); }
-.sl-stages .nb.m::before, .sl-stages .bh-mix i.m { background: #aeb4bd; }
-.sl-stages .bh-mix i { background-image: none; }
-.sl-stages .bh-mix i.f, .sl-stages .nb.f::before { background: #565d67; }
-.sl-stages .caption { margin: 10px 0 0; }
 .st-bars button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-.st-bars.eight { grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.st-bars.eight span { white-space: nowrap; font-size: 0.84rem; }
-#view-salud .pb .mc-btn, #bodySleep .caption { margin-top: 12px; }
-#bodySleep .caption { margin-bottom: 0; }
+
+/* Salud: cada dato con su color y su título. Violeta sueño, turquesa pasos, coral peso */
+:root { --sleep: #8f8aff; --sleep-deep: #5a52d6; --sleep-light: #c6c3ff; --steps: #2fd0d8; --weight: #ff9670; }
+.hl-head { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--hc); }
+.hl-head.sleep { --hc: var(--sleep); }
+.hl-head.steps { --hc: var(--steps); }
+.hl-head.weight { --hc: var(--weight); }
+.hl-head svg { flex: none; }
+.hl-head h2 { margin: 0; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; line-height: 1.1; white-space: nowrap; }
+.hl-head > span { color: var(--text-2); font-size: 1.05rem; font-weight: 600; transform: translateY(2px); }
+.hl-head .btn-text { margin-left: auto; }
+.sl-hero .hl-head svg { width: 26px; height: 26px; }
+.sl-hero .hl-head h2 { font-size: 2rem; }
+.sl-hero .sl-big { margin-top: 8px; }
+.sl-hero .sl-big b { color: var(--sleep); font-size: 5.6rem; }
+.sl-hero .cells .mz { position: absolute; inset: 0 0 0 auto; height: auto; background: color-mix(in srgb, var(--sleep) 30%, var(--surface-3)) !important; }
+.sl-hero .cells .sl-fill { position: absolute; inset: 0 auto 0 0; display: flex; }
+.cells .deep, .sl-stages .deep::before { background: var(--sleep-deep); }
+.cells .rem, .sl-stages .rem::before { background: var(--sleep); }
+.cells .light, .sl-stages .light::before { background: var(--sleep-light); }
+.sl-stages, .hl-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.sl-stages p, .hl-facts p { min-width: 0; margin: 0; }
+.sl-stages p::before { content: ''; display: block; height: 5px; margin: 0 14px 7px 2px; transform: skewX(-14deg); }
+.sl-stages span, .hl-facts span { display: block; color: var(--text-2); font-size: 0.98rem; line-height: 1.25; }
+.sl-stages b, .hl-facts b { display: block; font-family: var(--font-num); font-weight: 700; font-size: 1.45rem; line-height: 1.15; white-space: nowrap; }
+.plate.hl { justify-content: flex-start; gap: 8px; }
+.plate.hl.steps { --mc: var(--steps); }
+.plate.hl.weight { --mc: var(--weight); }
+.plate.hl .hl-head h2 { font-size: 1.4rem; }
+.plate.hl .go { margin-left: auto; padding-right: 6px; color: var(--text); font-size: 1rem; font-style: normal; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.plate.hl .xp-bar.cells { height: 20px; margin: 0 3px; }
+.plate.hl > small { margin: 0; }
+.hl-mini { display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 4px; height: 20px; }
+.hl-mini i { transform-origin: bottom; background: color-mix(in srgb, var(--steps) 45%, var(--surface-3)); }
+.hl-mini i:last-child { background: var(--steps); }
+.pb.hl-block { padding-top: 14px; }
+.hl-block > .hl-head { margin-bottom: 12px; padding-right: 6px; }
+.hl-block .hl-facts { padding-top: 14px; border-top: 1px solid var(--line); }
+.hl-block .st-bars { --bc: var(--sleep); }
+.hl-block.steps .st-bars { --bc: var(--steps); }
+.hl-block .st-bars em { background: color-mix(in srgb, var(--bc) 55%, var(--surface-3)); }
+.hl-block .st-bars .now em { background: var(--bc); }
+.sl-bars { grid-template-columns: repeat(var(--cols), 1fr); gap: 5px; }
+.sl-bars i { height: 104px; background: linear-gradient(0deg, transparent calc(var(--low) * 100%), color-mix(in srgb, var(--sleep) 24%, var(--surface-2)) 0 calc(var(--high) * 100%), transparent 0), var(--surface-2); }
+.sl-bars span { white-space: nowrap; }
+#bodySleep .sl-bars span { font-size: 0.84rem; }
+#bodySleep .caption { margin: 10px 0 0; }
+#view-cuerpo .body-hero { --zone: var(--weight); }
+#view-cuerpo .bh-num { color: var(--weight); }
 
 #view-nutricion { --zone: var(--food); }
 #view-nutricion .segmented { margin: 4px 0 8px; }

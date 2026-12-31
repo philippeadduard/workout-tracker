@@ -174,50 +174,64 @@ function deleteSleepEntry() {
 function sleepLinkHtml() {
   const st = sleepStatus();
   if (st === 'no') return '';
-  if (!health.on || st === 'ask') return '<button type="button" class="mc-btn" data-sleep-link>Traerlo de mi reloj</button>';
+  if (!health.on || st === 'ask') return '<button type="button" class="mc-btn link" data-sleep-link>Traerlo de mi reloj</button>';
   if (health.at && !sleepLog.some((e) => e.hc)) return '<p class="caption sl-hint">Aún no llega tu sueño: en Samsung Health entra a Ajustes, Health Connect, y deja activado Sueño.</p>';
   return '';
 }
 
-/** Anoche: un solo número grande y una celda por hora; la parte marcada es la recomendada. */
+/** Título de un bloque de Salud, con su icono: el color dice de qué es (violeta sueño, turquesa pasos, coral peso). */
+const healthHead = (cls, icon, name, side = '') => `<div class="hl-head ${cls}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMBLEM_ICONS[icon]}</svg><h2>${name}</h2>${side}</div>`;
+
+const STAGES = [['deep', 'Profundo'], ['rem', 'REM'], ['light', 'Ligero']];
+
+/** Anoche: un solo número grande y una celda por hora, pintada con las etapas; la parte marcada es la recomendada. */
 function sleepHeroHtml() {
   const e = sleepOf(todayISO());
   const [low, high] = sleepIdeal();
   const acts = (e ? '' : `<button type="button" class="mc-btn add" data-sleep-add>${PLUS_ICON}Anotar</button>`) + sleepLinkHtml();
   const total = e ? sleepTotal(e) : 0;
+  const staged = e ? e.deep + e.rem + e.light : 0;
   return `<section class="hero sl-hero" aria-label="Sueño de anoche">
-    <p class="fd-top"><span>${e ? 'Dormiste anoche' : 'Sueño de anoche'}</span>${e ? '<button type="button" class="btn-text small" data-sleep-add>Corregir</button>' : ''}</p>
+    ${healthHead('sleep', 'luna', 'Sueño', `<span>anoche</span>${e ? '<button type="button" class="btn-text small" data-sleep-add>Corregir</button>' : ''}`)}
     ${e ? `<p class="fd-big sl-big">${sleepBig(total)}</p>` : '<p class="sl-none">Sin datos</p>'}
-    <div class="cells" style="--n:${high}"><i class="mz" style="left:${(low / high) * 100}%"></i><i class="sl-fill" style="width:${Math.min(100, (total / 60 / high) * 100)}%"></i></div>
+    <div class="cells" style="--n:${high}"><i class="mz" style="left:${(low / high) * 100}%"></i><i class="sl-fill" style="width:${Math.min(100, (total / 60 / high) * 100)}%">${staged ? STAGES.map(([k]) => `<em class="${k}" style="flex:${e[k]}"></em>`).join('') : ''}</i></div>
     <p class="hero-foot"><span>${e ? `De ${clockText(e.start)} a ${clockText(e.end)}${e.nap ? `, y ${sleepText(e.nap)} de siesta` : ''}` : ''}</span><span class="z">Ideal ${low} a ${high} h</span></p>
+    ${staged ? `<div class="sl-stages">${STAGES.map(([k, name]) => `<p class="${k}"><span>${name}</span><b>${sleepText(e[k])}</b></p>`).join('')}</div>` : ''}
     ${acts ? `<div class="sl-acts">${acts}</div>` : ''}
   </section>`;
 }
 
-/** Pasos y peso de hoy, en placas. */
+/** Pasos y peso de hoy, en placas: los pasos con tus últimos 7 días y el peso con lo que llevas de tu meta. */
 function todayPlatesHtml() {
-  const steps = health.steps[todayISO()] || 0;
-  const w = latestWith('peso');
+  const today = todayISO();
   const link = healthStatus() !== 'no';
-  const past = Object.entries(health.steps).filter(([d]) => d < todayISO() && d >= shiftISO(todayISO(), -7)).map(([, n]) => n);
+  const days = Array.from({ length: 7 }, (_, i) => health.steps[shiftISO(today, i - 6)] || 0);
+  const past = days.slice(0, 6).filter(Boolean);
+  const top = Math.max(1, ...days);
   const stepsPlate = !link ? ''
-    : healthReady() ? `<button type="button" class="plate" data-go-steps><span>Pasos de hoy</span><p><b>${fmtInt(steps)}</b></p><small>${past.length ? `Promedio ${fmtInt(past.reduce((a, n) => a + n, 0) / past.length)}` : 'Aún sin promedio'}</small></button>`
-      : '<button type="button" class="plate add" data-health-link><span>Pasos</span><p><b>+</b> Conectar</p></button>';
-  const weight = w ? `<button type="button" class="plate${link ? '' : ' wide'}" data-weigh><span>Peso<i class="go">Anotar</i></span><p><b>${formatKg(w.peso)}</b> kg</p><small>${escapeHtml(formatDateFriendly(w.fecha))}</small></button>`
-    : `<button type="button" class="plate add${link ? '' : ' wide'}" data-weigh><span>Peso</span><p><b>+</b> Anotar</p></button>`;
+    : healthReady() ? `<button type="button" class="plate hl steps" data-go-steps>${healthHead('steps', 'pasos', 'Pasos')}<p><b>${fmtInt(days[6])}</b></p>
+        <div class="hl-mini" aria-hidden="true">${days.map((n) => `<i style="height:${n ? Math.max(8, Math.round((n / top) * 100)) : 0}%"></i>`).join('')}</div><small>${past.length ? `Promedio ${fmtInt(past.reduce((a, n) => a + n, 0) / past.length)}` : 'Aún sin promedio'}</small></button>`
+      : `<button type="button" class="plate hl steps add" data-health-link>${healthHead('steps', 'pasos', 'Pasos')}<p><b>+</b> Conectar</p></button>`;
+  const w = latestWith('peso');
+  const wide = link ? '' : ' wide';
+  const goal = w && weightTrack(w.peso);
+  const when = w && formatDateFriendly(w.fecha);
+  const weight = w ? `<button type="button" class="plate hl weight${wide}" data-weigh>${healthHead('weight', 'balanza', 'Peso', '<i class="go">Anotar</i>')}<p><b>${formatKg(w.peso)}</b> kg</p>
+      ${goal ? `<div class="xp-bar cells"><i style="width:${goal.pct}%"></i></div>` : ''}<small>${goal ? `${when}, meta ${formatKg(goal.target)}` : when}</small></button>`
+    : `<button type="button" class="plate hl weight add${wide}" data-weigh>${healthHead('weight', 'balanza', 'Peso')}<p><b>+</b> Anotar</p></button>`;
   return `<div class="plates">${stepsPlate}${weight}</div>`;
 }
 
-function sleepStagesHtml() {
-  const e = sleepOf(todayISO());
-  const sum = e ? e.deep + e.rem + e.light : 0;
-  if (!sum) return '';
-  const parts = [['l', 'Profundo', e.deep], ['m', 'REM', e.rem], ['f', 'Ligero', e.light]];
-  return `<section class="pb sl-stages" aria-label="Etapas de anoche">${blockHead('Etapas de anoche', '')}
-    <div class="bh-mix">${parts.map(([cls, , min]) => `<i class="${cls}" style="width:${(min / sum) * 100}%"></i>`).join('')}</div>
-    <div class="pb-grid">${parts.map(([cls, name, min]) => `<div class="nb ${cls}"><b>${sleepText(min)}</b><span>${name}</span></div>`).join('')}</div>
-    <p class="caption">Las calcula tu reloj: son aproximadas.</p></section>`;
+/** Barras de sueño en horas, con la franja recomendada detrás. cols: [{ min, label, now, attr, aria }] */
+function sleepBarsHtml(cols) {
+  const [low, high] = sleepIdeal();
+  const max = Math.max(high * 60, ...cols.map((c) => c.min));
+  const tag = cols[0].attr ? 'button type="button"' : 'div';
+  return `<div class="st-bars sl-bars" style="--cols:${cols.length};--low:${low * 60 / max};--high:${high * 60 / max}">${cols.map((c) => `<${tag} class="${c.now ? 'now' : ''}" ${c.attr || ''}><b>${c.min ? fmt1(c.min / 60) : ''}</b><i><em style="height:${c.min ? Math.max(4, Math.round((c.min / max) * 100)) : 0}%"></em></i><span>${c.label}</span></${tag.split(' ')[0]}>`).join('')}</div>`;
 }
+
+const sleepAvg = (list) => (list.length ? list.reduce((a, e) => a + sleepTotal(e), 0) / list.length : 0);
+const sleepFactsHtml = (list) => `<div class="hl-facts">${[['Promedio', sleepText(sleepAvg(list))], ['Te duermes', usualClock(list.map((e) => e.start))], ['Despiertas', usualClock(list.map((e) => e.end))]].map(([name, v]) => `<p><span>${name}</span><b>${v}</b></p>`).join('')}</div>`;
 
 /** Los últimos 7 días. Tocar uno abre esa noche. */
 function sleepWeekHtml() {
@@ -225,16 +239,12 @@ function sleepWeekHtml() {
   const days = Array.from({ length: 7 }, (_, i) => shiftISO(today, i - 6));
   const list = days.map(sleepOf).filter(Boolean);
   if (!list.length) return '';
-  const max = Math.max(sleepIdeal()[1] * 60, ...list.map(sleepTotal));
-  const avg = list.reduce((a, e) => a + sleepTotal(e), 0) / list.length;
-  return `<section class="pb" aria-label="Sueño de los últimos 7 días">${blockHead('Promedio en 7 días', `<b>${sleepText(avg)}</b>`)}
-    <div class="st-bars">${days.map((d) => {
+  return `<section class="pb hl-block" aria-label="Sueño de los últimos 7 días">${healthHead('sleep', 'luna', 'Tu semana', '<span>de sueño</span><button type="button" class="btn-text small" data-go-sleep>Ver evolución</button>')}
+    ${sleepBarsHtml(days.map((d) => {
       const e = sleepOf(d);
-      const t = e ? sleepTotal(e) : 0;
-      return `<button type="button" class="${d === today ? 'now' : ''}" data-sleep-day="${d}" aria-label="${weekdayOf(d)}, ${e ? sleepText(t) : 'sin datos'}"><b>${t ? fmt1(t / 60) : ''}</b><i><em style="height:${t ? Math.max(4, Math.round((t / max) * 100)) : 0}%"></em></i><span>${DAY_LETTERS[(parseISODate(d).getDay() + 6) % 7]}</span></button>`;
-    }).join('')}</div>
-    <div class="pb-grid two">${numBox(usualClock(list.map((e) => e.start)), 'te duermes')}${numBox(usualClock(list.map((e) => e.end)), 'despiertas')}</div>
-    <button type="button" class="mc-btn" data-go-sleep>Ver evolución</button></section>`;
+      return { min: e ? sleepTotal(e) : 0, label: DAY_LETTERS[(parseISODate(d).getDay() + 6) % 7], now: d === today, attr: `data-sleep-day="${d}" aria-label="${weekdayOf(d)}, ${e ? sleepText(sleepTotal(e)) : 'sin datos'}"` };
+    }))}
+    ${sleepFactsHtml(list)}</section>`;
 }
 
 function renderSalud() {
@@ -243,7 +253,7 @@ function renderSalud() {
   const width = () => box.querySelector('.sl-fill')?.style.width;
   const was = nums().map((el) => Number(el.textContent.replace(/\./g, '').replace(',', '.')) || 0);
   const wasWidth = width();
-  box.innerHTML = sleepHeroHtml() + todayPlatesHtml() + sleepStagesHtml() + sleepWeekHtml();
+  box.innerHTML = sleepHeroHtml() + todayPlatesHtml() + sleepWeekHtml();
   // Al anotar algo, avanza desde donde estaba
   if (!wasWidth || activeTab !== 'salud') return;
   if (width() !== wasWidth) growBar(box.querySelector('.sl-fill'), wasWidth);
@@ -261,17 +271,13 @@ function renderSleepProgress() {
   const weeks = Array.from({ length: 8 }, (_, i) => {
     const to = shiftISO(today, (i - 7) * 7);
     const list = sleepLog.filter((e) => e.fecha <= to && e.fecha > shiftISO(to, -7));
-    return { to, avg: list.length ? list.reduce((a, e) => a + sleepTotal(e), 0) / list.length : 0 };
+    return { to, avg: sleepAvg(list) };
   });
   const month = sleepLog.filter((e) => e.fecha > shiftISO(today, -30) && e.fecha <= today);
   if (!weeks.some((w) => w.avg)) { el.innerHTML = ''; return; }
-  const [low, high] = sleepIdeal();
-  const max = Math.max(high * 60, ...weeks.map((w) => w.avg));
-  const avg = month.length ? month.reduce((a, e) => a + sleepTotal(e), 0) / month.length : 0;
-  el.innerHTML = `<section class="pb" aria-label="Sueño por semana">${blockHead('Sueño', avg ? `<b>${sleepText(avg)}</b>` : '')}
-    <div class="st-bars eight">${weeks.map((w, i) => `<div class="${i === 7 ? 'now' : ''}"><b>${w.avg ? fmt1(w.avg / 60) : ''}</b><i><em style="height:${w.avg ? Math.max(4, Math.round((w.avg / max) * 100)) : 0}%"></em></i><span>${i === 7 ? 'Ahora' : i % 2 ? formatDateShort(w.to).replace(/\.$/, '') : ''}</span></div>`).join('')}</div>
-    ${month.length ? `<div class="pb-grid">${numBox(`${month.filter((e) => sleepTotal(e) >= low * 60).length} de ${month.length}`, `noches de ${low} h o más`)}${numBox(usualClock(month.map((e) => e.start)), 'te duermes')}${numBox(usualClock(month.map((e) => e.end)), 'despiertas')}</div>` : ''}
-    <p class="caption">Horas promedio por semana. Los números son de los últimos 30 días.</p></section>`;
+  el.innerHTML = `<section class="pb hl-block" aria-label="Sueño por semana">${healthHead('sleep', 'luna', 'Sueño', '<span>por semana</span>')}
+    ${sleepBarsHtml(weeks.map((w, i) => ({ min: w.avg, label: i === 7 ? 'Ahora' : i % 2 ? formatDateShort(w.to) : '', now: i === 7 })))}
+    ${month.length ? `${sleepFactsHtml(month)}<p class="caption">En los últimos 30 días.</p>` : ''}</section>`;
 }
 
 /** Progreso, Salud, con un bloque a la vista. */

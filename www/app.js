@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.21.0';
+const APP_VERSION = '3.22.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -649,8 +649,8 @@ const slideIn = (el, dir, delay = 0) => motion(el, [{ opacity: 0.15, transform: 
 
 /** Las columnas de un gráfico crecen desde abajo, de izquierda a derecha. */
 function growColumns(root) {
-  root.querySelectorAll('.st-bars, .ft-bars').forEach((box) => {
-    const list = box.querySelectorAll('em');
+  root.querySelectorAll('.st-bars, .ft-bars, .hl-mini').forEach((box) => {
+    const list = box.querySelectorAll(box.className === 'hl-mini' ? 'i' : 'em');
     list.forEach((el, i) => motion(el, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, delay: (i / list.length) * 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' }));
   });
 }

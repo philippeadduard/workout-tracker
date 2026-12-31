@@ -532,6 +532,15 @@ function syncProfileInputs() {
   document.getElementById('profileHeight').value = profile.heightCm || '';
 }
 
+/** Lo que llevas de tu meta de peso, o null sin una meta en curso. */
+function weightTrack(kg) {
+  const target = foodGoal && !foodGoal.reached && foodGoal.objective !== 'mantener' ? foodGoal.target : 0;
+  if (!target || Math.abs(kg - target) < 0.1) return null;
+  const done = Math.max(0, (goalStart().kg - kg) * (target < kg ? 1 : -1));
+  const left = Math.abs(kg - target);
+  return { target, done, left, pct: Math.max(3, Math.round((done / (done + left)) * 100)) };
+}
+
 function renderBody() {
   const last = latestBody();
   const lastW = latestWith('peso');
@@ -539,23 +548,22 @@ function renderBody() {
 
   const kg = (v) => formatKg(round1(v));
   if (!lastW) {
-    hero.innerHTML = `${blockHead('Peso', '')}<p class="caption">Con tu peso se calculan tu meta de calorías y el rango de cada músculo.</p>`;
+    hero.innerHTML = `${healthHead('weight', 'balanza', 'Peso')}<p class="caption">Con tu peso se calculan tu meta de calorías y el rango de cada músculo.</p>`;
   } else {
     const diff = changeOf('peso');
     // Tu camino: desde donde partiste (el registro más lejano a la meta) hasta la meta
-    const target = foodGoal && !foodGoal.reached && foodGoal.objective !== 'mantener' ? foodGoal.target : 0;
+    const way = weightTrack(lastW.peso);
     let track = '';
     goalPlates = '';
-    if (target && Math.abs(lastW.peso - target) >= 0.1) {
-      const done = Math.max(0, (goalStart().kg - lastW.peso) * (target < lastW.peso ? 1 : -1));
-      const left = Math.abs(lastW.peso - target);
+    if (way) {
+      const { target, done, left } = way;
       track = `<div class="bh-track" aria-label="Camino a tu meta">
-        <div class="bh-bar cells"><i style="width:${Math.max(3, Math.round((done / (done + left)) * 100))}%"></i></div>
+        <div class="bh-bar cells"><i style="width:${way.pct}%"></i></div>
         <p class="hero-foot"><span>Partiste en ${kg(goalStart().kg)}</span><span>Meta ${kg(target)}</span></p>
       </div>`;
       goalPlates = `<div class="plates"><div class="plate"><span>${target < lastW.peso ? 'Bajaste' : 'Subiste'}</span><p><b>${kg(done)}</b> kg</p></div><div class="plate"><span>Faltan</span><p><b>${kg(left)}</b> kg</p></div></div>`;
     }
-    hero.innerHTML = `<p class="fd-top"><span>Tu peso, ${formatDateFriendly(lastW.fecha).toLowerCase()}</span>${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}</p>
+    hero.innerHTML = `${healthHead('weight', 'balanza', 'Peso', `<span>${formatDateFriendly(lastW.fecha).toLowerCase()}</span>${diff ? `<span class="diff ${diff > 0 ? 'more' : 'less'}"><b>${fmt1(Math.abs(diff))} kg</b></span>` : ''}`)}
       <p class="fd-big"><b class="bh-num">${formatKg(lastW.peso)}</b> kg</p>
       ${track}`;
   }

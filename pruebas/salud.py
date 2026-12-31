@@ -50,7 +50,7 @@ P.click('[data-sleep-day] >> nth=3'); a.wait(); P.click('#btnDeleteSleep'); a.wa
 ev("""takeSleep([{s:t(-1,'23:10'),e:t(-1,'23:10')+7.5*3600000,aw:0,de:3600000,re:3600000,li:5.5*3600000}])"""); ev("renderSalud()")
 a.check('anoche con sus etapas', P.inner_text('.sl-hero .fd-big') == '7 h 30 min' and P.is_visible('.sl-stages'), P.inner_text('.sl-hero'))
 a.check('menores: otra recomendación', ev("(() => { const p=profile; profile={...p,age:15,ageOn:todayISO()}; const r=sleepIdeal().join(); profile=p; return r+'|'+sleepIdeal().join(); })()") == '8,10|7,9')
-P.click('[data-go-sleep]'); a.wait(400); a.check('evolución en Progreso, Salud', tab() == 'cuerpo' and 'de' in P.inner_text('#bodySleep .nb >> nth=0')); a.shot('salud-progreso')
+P.click('[data-go-sleep]'); a.wait(400); a.check('evolución en Progreso, Salud', tab() == 'cuerpo' and 'Te duermes' in P.inner_text('#bodySleep')); a.shot('salud-progreso')
 
 # --- Respaldo y datos dañados
 n = ev("sleepLog.length"); ev("window.copia=JSON.parse(JSON.stringify(settingsBackup()))")
