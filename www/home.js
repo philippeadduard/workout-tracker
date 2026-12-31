@@ -144,7 +144,7 @@ function profileText() {
 function goalRowHtml() {
   const goal = currentGoal();
   const p = goal && !foodGoal.reached ? projectWeight(foodGoal) : null;
-  const text = goal && foodGoal.reached ? `Llegaste a ${formatKg(foodGoal.target)} kg. Ahora ${fmtInt(goal.kcal)} kcal` : goal ? `${fmtInt(goal.kcal)} kcal, ${fmtInt(goal.protein)} g de proteína${p ? `, hacia ${formatKg(p.target)} kg` : ''}` : 'Calcula tus calorías y tu proteína';
+  const text = goal && foodGoal.reached ? `Llegaste a ${formatKg(foodGoal.target)} kg. Ahora ${fmtInt(goal.kcal)} kcal` : goal ? `${fmtInt(goal.kcal)} kcal, ${goal.ranges ? rangeText(goal.ranges.protein) : fmtInt(goal.protein)} g de proteína${p ? `, hacia ${formatKg(p.target)} kg` : ''}` : 'Calcula tus calorías y tu proteína';
   return `<button type="button" class="pf pf-link" data-food-goal>${emblem('plato', 'var(--food)', 38)}<span class="pf-t">${goal ? 'Mi meta' : 'Calcular mi meta'}</span><span class="pf-s">${text}</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>`;
 }
 

@@ -37,4 +37,12 @@ P.click('#btnFastAdd'); a.wait(250); P.click('#btnSaveFastEdit'); a.wait(250); a
 P.click('[data-fast-item]'); a.wait(250); P.click('text=Corregir horas'); a.wait(250); a.check('abre la corrección', P.is_visible('#fastEditStart') and P.inner_text('#fastEditTitle')=='Corregir ayuno'); ev('wtHandleBack()'); a.wait(200)
 ev("async()=>{profile.birthYear=new Date().getFullYear()-16;await saveProfile();renderFast()}"); a.check('a los 16 máximo 12 h', ev('fastPlan()')==12)
 ev("openFoodGoal()"); a.wait(200); a.check('a los 16 sin déficit ni proyección', P.is_disabled('[data-goal-objective="bajar"]')); P.click('[data-goal-objective="ganar"]'); a.wait(100); a.check('sin proyección', P.locator('.proj').count()==0)
+
+# --- v3.15.1: rangos de macros y aviso de varios días bajos
+ev("""async()=>{bodyLog=[{id:'x',fecha:todayISO(),peso:93,grasa:null,musculo:null,cintura:null,createdAt:1}];profile={sex:'male',birthYear:2003,heightCm:183};await saveProfile();await saveBodyLog();foodGoal=normalizeGoal({objective:'bajar',daily:'sentado',trainDays:3,trainMin:60,rates:{bajar:0.8},target:75})}""")
+r=ev("currentGoal().ranges"); a.check('la proteína va por el peso meta', r['protein']==[130,165], r)
+a.check('los rangos tienen sentido con cualquier meta', ev("""()=>{for(const sex of ['male','female'])for(const bw of [50,70,93,140])for(const objective of ['bajar','mantener','ganar'])for(const manual of [false,true]){const x={sex,bw,age:30,cm:170,fat:null};const g={...fitGoal(normalizeGoal({objective,daily:'sentado',trainDays:3,rates:{bajar:1}}),x),manual,me:x};const s=suggestGoal(g),m=macrosFor(s.kcal,s.protein,x,g),r=macroRanges(s.kcal,s.protein,x,g);for(const [k,v] of [['protein',s.protein],['fat',m.fat],['carb',m.carb]])if(!(r[k][0]>0&&r[k][0]<=v&&v<=r[k][1]))return false}return true}"""))
+bajo=lambda dias: P.evaluate("(ds)=>{foodLog=ds.map((d,i)=>({id:'l'+i,fecha:shiftISO(todayISO(),-d),meal:'almuerzo',name:'x',amount:1,unit:'g',qty:1,kcal:1300,p:60,c:100,f:50,createdAt:i}));switchTab('comida');setFoodDate(todayISO());renderFoodDay()}",dias)
+ev("()=>{while(overlayStack.length)closeOverlay(overlayStack.at(-1))}"); bajo([1,2]); a.check('dos días bajos no avisan', not P.is_visible('.fd-low')); bajo([0,1,2]); a.check('hoy no cuenta', not P.is_visible('.fd-low'))
+bajo([1,2,4]); a.check('tres sí', 'calorías y proteína' in P.inner_text('.fd-low')); P.click('[data-low-ok]'); a.wait(150); a.check('y se puede cerrar', not P.is_visible('.fd-low')); a.check('macros sin desborde', ev('document.documentElement.scrollWidth-innerWidth')<=0)
 a.end()

@@ -14,7 +14,7 @@ pant=lambda: ev("document.documentElement.scrollHeight/innerHeight")
 # --- Hoy
 a.check('sin meta ofrece calcularla', P.is_visible('#foodDay [data-food-goal]'))
 ev(SEED); a.wait(250)
-a.check('Comida en menos de 2,3 pantallas', pant()<2.3, f'{pant():.2f}')
+ev("()=>{foodLowSeen=todayISO();renderFoodDay()}"); a.check('Comida en menos de 2,3 pantallas', pant()<2.3, f'{pant():.2f}')
 a.check('las 4 comidas y el ayuno, sin ejercicio', P.locator('.mc').count()==4 and P.locator('.td-row').count()==1 and P.locator('#view-comida .up, #view-comida [data-today="train"]').count()==0, P.inner_text('#todayRows').replace('\n',' | '))
 n=ev('foodLog.length'); P.click('[data-add-meal="almuerzo"] >> nth=-1'); a.wait(); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(); P.click('#btnFoodPickerDone'); a.wait()
 a.check('almuerzo en 3 toques', ev('foodLog.length')==n+1 and ev("dayEntries(todayISO(),'almuerzo').length")==1 and ev('overlayStack.length')==0)

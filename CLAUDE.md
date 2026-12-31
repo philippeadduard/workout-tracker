@@ -8,6 +8,8 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 - **Cuida su uso de tokens.** No leas el repo entero: usa el mapa de abajo y busca lo puntual. No abras `www/foods.js` ni `www/productos.js` (son enormes) ni el historial del README.
 - **Cambios visuales: primero una foto** (`bash pruebas/todo.sh fotos`), espera su visto bueno y recién ahí prueba.
 - **Una sola pasada de pruebas** al final. Si algo falla y no es un arreglo evidente, avísale y ofrece la salida simple antes de investigar.
+- **Avísale cuándo cambiar de chat** (lo pidió él). No hay un contador exacto de tokens a la vista, así que guíate por esto: la conversación ya se resumió una vez, van unos 15 mensajes suyos, o se publicó una versión y viene otro tema. Dilo en una línea al final, una sola vez por señal, y antes deja anotado aquí lo que quede pendiente.
+- Si lo que pide es chico (textos, arreglos, sumar ejercicios) y el modelo es uno de los grandes, dile que con Sonnet alcanza.
 - Junta varios cambios en una versión. Trabaja en una rama; a `main` solo con las pruebas pasadas.
 - Pregunta antes de mover pantallas: la distribución de la v3.0 ya está acordada.
 
@@ -67,6 +69,7 @@ No hacer ninguno sin que lo pida.
 
 ## No tocar sin hablarlo
 
+- Macros por rango (v3.15.1, `macroRanges` en `food.js`): proteína por kilo sobre el peso meta al bajar, grasas 20 a 35 % de las calorías, carbohidratos lo que queda. El aviso de días bajos (`lowDays`) es solo si se repite, sin rachas ni retos.
 - Límites de salud: ayuno de 8 a 16 h (12 h máximo en menores de 18), sin rachas de ayuno ni de calorías, sin déficit en menores de 18 ni con peso al límite saludable, mínimo de calorías, meta con IMC de 18,5 o más, ritmo máximo de 1 % por semana.
 - Capacitor fijo en 8.7.1. No pasar a la 9.
 - No copiar bases de datos de Yazio o Fitia.
