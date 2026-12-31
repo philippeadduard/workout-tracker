@@ -26,7 +26,11 @@ a.check('queda todo guardado', not P.is_visible('#welcome') and ev("profile.sex=
 P.reload(); a.wait(900); a.check('no vuelve a salir y los datos siguen', not P.is_visible('#welcome') and ev("currentAge()===28&&routines.length===2&&settings.equipment.join()==='mancuernas,banco,corporal'"))
 ev("()=>{profile.ageOn=(+todayISO().slice(0,4)-2)+todayISO().slice(4)}"); a.check('la edad sube sola', ev('currentAge()') == 30)
 ev("openWelcome()"); a.wait(150); ev("()=>{wl.page='rutina';renderWelcome()}"); a.check('al repetirla se queda con tu rutina', ev("wl.pick==='keep'") and P.is_visible('[data-wl-split="keep"]')); ev('closeWelcome()')
-malos = ev(f"""()=>{{const q=settings.equipment,out=[];for(const eq of [[],['barra'],['mancuernas'],['trx'],['polea'],['dominadas'],['mancuernas','banco'],['barra','banco']]){{settings.equipment=['corporal',...eq];
+ev("openWelcome()"); ev("()=>{wl.objective='';wl.pick='full';wl.routines=null;routines[0].name='Mía';wl.page='plan';renderWelcome()}"); P.click('[data-wl-go]'); a.wait(200)
+a.check('avisa antes de reemplazar tus rutinas', P.is_visible('#modalConfirm') and ev("routines[0].name")=='Mía'); a.shot(n+'b9'); ev('handleBack()'); a.wait(100); a.check('y se puede arrepentir', page()=='plan' and ev("routines[0].name")=='Mía')
+P.click('[data-wl-go]'); a.wait(150); P.click('#btnConfirmYes'); a.wait(400); a.check('si confirma, las cambia', not P.is_visible('#welcome') and ev("routines[0].name")!='Mía')
+a.check('la pesa rusa arma un día de cada parte', ev("()=>{const q=settings.equipment;settings.equipment=['corporal','pesarusa'];const ok=SPLIT_PARTS.every(([n])=>splitDayItems({name:'',parts:[n]}).length);settings.equipment=q;return ok}"))
+malos = ev(f"""()=>{{const q=settings.equipment,out=[];for(const eq of [[],['barra'],['mancuernas'],['trx'],['polea'],['dominadas'],['mancuernas','banco'],['barra','banco'],['pesarusa']]){{settings.equipment=['corporal',...eq];
   openWelcome();wl.goal.trainDays=6;wl.pick='';wl.page='rutina';renderWelcome();for(const b of document.querySelectorAll('[data-wl-split]')){{const id=b.dataset.wlSplit;if(WL_SPLITS[id]&&!({libre})(wlRoutines(id),eq))out.push(eq+':'+id)}}closeOverlay('welcome')}}settings.equipment=q;return out}}""")
 a.check('ninguna rutina ofrecida queda vacía ni pide equipo que falta', malos == [], malos)
 a.check('con todo el equipo las rutinas no cambian', ev("()=>{const q=settings.equipment;settings.equipment=ALL_EQUIPMENT.slice();const ok=WTCatalog.SPLITS.every(s=>s.routines.every(r=>JSON.stringify(fitRoutine(r))===JSON.stringify(r)));settings.equipment=q;return ok}"))
@@ -40,5 +44,5 @@ ev('openWelcome()'); a.wait(100); P.click('[data-wl-sex="female"]'); P.fill('#wl
 # Quien ya la usaba
 a = App(U, O, w=W, h=H, welcome=True); P, ev = a.page, a.ev
 a.check('a quien ya la usaba solo le pregunta el equipo', P.is_visible('#welcome') and ev('wl.only&&wl.equipment.has("dominadas")')); a.shot(n+'b8'); r = ev('records.length')
-P.click('[data-wl-eq="trx"]'); P.click('[data-wl-go]'); a.wait(200); P.reload(); a.wait(900); a.check('una sola vez, sin tocar sus datos', not P.is_visible('#welcome') and ev("!settings.equipment.includes('trx')") and ev('records.length') == r); a.end(); f += a.fails
+a.check('la pesa rusa viene apagada', not ev('wl.equipment.has("pesarusa")')); P.click('[data-wl-eq="trx"]'); P.click('[data-wl-go]'); a.wait(200); P.reload(); a.wait(900); a.check('una sola vez, sin tocar sus datos', not P.is_visible('#welcome') and ev("!settings.equipment.includes('trx')") and ev('records.length') == r); a.end(); f += a.fails
 sys.exit(bool(f))

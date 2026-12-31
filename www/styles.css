@@ -3485,6 +3485,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .wl-t.nock .wl-ck { display: none; }
 .wl-t.wl-eq { min-height: 62px; padding: 8px 12px 8px 14px; }
 .wl-t.wl-eq b { font-size: 1.18rem; }
+.wl-eq:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .wl-body > .wl-who { flex: 1 0 200px; min-height: 200px; }
 .wl-t.wl-sx { flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 0; padding: 10px; }
 .wl-fig { flex: 1; width: 100%; min-height: 0; position: relative; }

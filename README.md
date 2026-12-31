@@ -16,6 +16,7 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 
 - **Bienvenida:** al instalar, la app pregunta tus datos, qué buscas, cómo es tu semana y qué equipo tienes, y con eso arma tu rutina y tus calorías. Todo se puede saltar, y repetir desde Perfil.
 - **Rutinas según tu equipo:** cada split cambia los ejercicios que no puedes hacer por otros parecidos.
+- **Pesa rusa (kettlebell)** como equipo aparte, con 22 ejercicios: swing, goblet, clean, snatch, levantamiento turco y más.
 - **Barra de dominadas** como equipo aparte. A quien ya usaba la app le pregunta su equipo una vez, sin tocar sus rutinas.
 - **Edad** en vez de año de nacimiento, y opciones más claras para describir tu día.
 
