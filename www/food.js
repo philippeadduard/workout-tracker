@@ -428,7 +428,7 @@ function goalStepsHtml(draft, p) {
     return '<p class="caption">Con las calorías puestas a mano, la meta queda fija y no baja con tu peso. <button type="button" class="btn-text small" data-goal-reset>Que se ajuste sola</button></p>';
   }
   return `<p class="form-label">Tus calorías a medida que cambias de peso</p>
-    <table class="steps"><thead><tr><th>Cuándo</th><th>Peso</th><th>Calorías</th><th>Prote</th></tr></thead><tbody>
+    <table class="steps"><thead><tr><th>Cuándo</th><th>Peso</th><th>Calorías</th><th>Proteína</th></tr></thead><tbody>
     ${goalSteps(draft, p).map((r) => `<tr${r.end ? ' class="end"' : ''}><td>${r.when}</td><td>${formatKg(round1(r.kg))} kg</td><td><b>${fmtInt(r.kcal)}</b></td><td>${r.protein} g</td></tr>`).join('')}
     </tbody></table>
     <p class="caption">Cambia con el peso que registres, no con el calendario: anótalo cada semana.${p.reached ? ' Al llegar son las calorías para mantenerte.' : ''}</p>`;
@@ -622,7 +622,7 @@ function renderFoodWeek() {
   el.scrollLeft = weeks.indexOf(monday) * el.clientWidth;
 }
 
-const MACROS = [['prot', 'Prote', 'p', 'protein'], ['carb', 'Carbs', 'c', 'carb'], ['fat', 'Grasas', 'f', 'fat']];
+const MACROS = [['prot', 'Proteínas', 'p', 'protein', 'Prote'], ['carb', 'Carbohidratos', 'c', 'carb', 'Carbos'], ['fat', 'Grasas', 'f', 'fat', 'Grasas']];   // el nombre corto, solo donde no cabe el completo
 
 /** Zona ideal: 10 % alrededor de la meta, sin bajar nunca del gasto en reposo ni del mínimo de calorías. */
 function goalZone(goal) {
@@ -670,7 +670,7 @@ function renderFoodDay() {
       ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
   // El mismo resumen, chico, queda bajo el título al bajar por las comidas
-  document.getElementById('foodSticky').innerHTML = [['kcal', 'kcal', eaten, goal && goal.kcal], ...MACROS.map(([cls, name, k, g]) => [cls, name, t[k], goal && goal[g]])]
+  document.getElementById('foodSticky').innerHTML = [['kcal', 'kcal', eaten, goal && goal.kcal], ...MACROS.map(([cls, , k, g, short]) => [cls, short, t[k], goal && goal[g]])]
     .map(([cls, name, value, target]) => `<div class="fs ${cls}"><span>${name}</span><p><b>${fmtInt(value)}</b>${target ? ` / ${fmtInt(target)}` : ''}</p>${target ? `<i><em style="width:${pct(value, target)}%"></em></i>` : ''}</div>`).join('');
   // Al anotar algo, las barras y los números avanzan desde donde estaban
   if (wasBars.length === bars().length) bars().forEach((el, i) => { if (el.style.width !== wasBars[i]) growBar(el, wasBars[i]); });
@@ -695,7 +695,7 @@ function renderMeals() {
     const rest = list.length - shown.length;
     return `<article class="mc${list.length ? '' : ' empty'}">
       <button type="button" class="mc-head" ${list.length ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b class="mc-name">${m.name}</b><span class="mc-kcal"><b>${fmtInt(t.kcal)}</b> kcal</span></button>
-      ${list.length ? `<p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmtInt(t[k])}</b> ${name.toLowerCase()}</i></span>`).join('')}</p>
+      ${list.length ? `<p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmtInt(t[k])}</b>${name}</i></span>`).join('')}</p>
       <div class="mc-list">${shown.map((e) => `<button type="button" class="mc-food" data-entry="${escapeHtml(e.id)}"><span>${escapeHtml(e.name)} <small>${escapeHtml(amountText(e))}</small></span><b>${fmtInt(e.kcal)}</b></button>`).join('')}
         ${rest ? `<button type="button" class="mc-food more" data-meal="${m.id}">Ver ${rest} más</button>` : ''}</div>` : ''}
       <div class="mc-acts">
@@ -716,7 +716,7 @@ function renderFoodAverage() {
   const days = new Set(list.map((e) => e.fecha)).size;
   const t = sumEntries(list);
   document.getElementById('foodAvg').textContent = days
-    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal al día, con ${fmtInt(t.p / days)} g de prote, ${fmtInt(t.c / days)} de carbs y ${fmtInt(t.f / days)} de grasas.` : '';
+    ? `Promedio de la semana: ${fmtInt(t.kcal / days)} kcal al día, con ${fmtInt(t.p / days)} g de proteínas, ${fmtInt(t.c / days)} de carbohidratos y ${fmtInt(t.f / days)} de grasas.` : '';
 }
 
 function renderFood() {
@@ -764,12 +764,12 @@ function renderMealSheet() {
       <button type="button" class="fe" data-entry="${escapeHtml(e.id)}">
         <span class="fe-left"><span class="fe-name">${escapeHtml(e.name)}</span>
         <span class="fe-sub">${escapeHtml([e.brand, amountText(e)].filter(Boolean).join(', '))}</span></span>
-        <span class="fe-right"><b>${fmtInt(e.kcal)}</b><small>${fmtInt(e.p)} g prote</small></span>
+        <span class="fe-right"><b>${fmtInt(e.kcal)}</b><small>${fmtInt(e.p)} g proteína</small></span>
       </button>`).join('');
   const again = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
   const what = !list.length && prev ? `<p class="caption">${escapeHtml(prev.list.map((e) => e.name).join(', '))}</p>` : '';
   document.getElementById('mealBody').innerHTML = list.length ? `
-    <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de prote, ${fmtInt(t.c)} de carbs y ${fmtInt(t.f)} de grasas${mealTime(list, iso)}</p>
+    <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de proteínas, ${fmtInt(t.c)} de carbohidratos y ${fmtInt(t.f)} de grasas${mealTime(list, iso)}</p>
     <div class="fm-list">${rows}</div>
     <div class="stack">
       <button type="button" class="btn btn-primary btn-full" data-add-meal="${meal}">Agregar alimento</button>
@@ -866,7 +866,7 @@ function foodRowHtml(food, { brand = true, tag = true } = {}) {
       <span class="fp-name">${escapeHtml(food.name)}${tag ? foodTag(food) : ''}</span>
       <span class="fp-sub">${escapeHtml([brand ? food.brand : '', amountText({ unit: food.unit, ...a })].filter(Boolean).join(', '))}</span>
     </button>
-    <span class="fp-num"><b>${fmtInt(n.kcal)}</b><small>${fmtInt(n.p)} g prote</small></span>
+    <span class="fp-num"><b>${fmtInt(n.kcal)}</b><small>${fmtInt(n.p)} g proteína</small></span>
     <button type="button" class="picker-add${times ? ' added' : ''}" data-quick="${id}" aria-label="Agregar ${escapeHtml(food.name)}">${times ? (times > 1 ? times : '✓') : '+'}</button>
   </div>`;
 }
@@ -1098,7 +1098,7 @@ function syncFoodDetail() {
   const n = ok ? nutrientsFor(fd.food, amount) : { kcal: 0, p: 0, c: 0, f: 0 };
   document.getElementById('foodDetailNums').innerHTML = `
     <div class="fdn-main"><b>${fmtInt(n.kcal)}</b><span>kcal</span></div>
-    <p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmt1(n[k])}</b> ${name.toLowerCase()}</i></span>`).join('')}</p>`;
+    <p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmt1(n[k])}</b>${name}</i></span>`).join('')}</p>`;
   document.querySelectorAll('[data-detail-meal]').forEach((b) => b.classList.toggle('active', b.dataset.detailMeal === fd.meal));
   const save = document.getElementById('btnFoodSave');
   save.disabled = !ok;

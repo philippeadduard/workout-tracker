@@ -3432,3 +3432,7 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
   .ms-tier { gap: 24px; padding-left: 14px; }
   .ms-tier b { font-size: 3.6rem; }
 }
+/* Macros de una comida: el número y, debajo, su nombre completo */
+.mc-macros span { padding: 6px 10px 7px; font-size: 0.92rem; line-height: 1.15; }
+.mc-macros b { display: block; font-size: 1.45rem; line-height: 1.05; }
+@media (max-width: 370px) { .mc-macros { gap: 6px; } .mc-macros span { padding-inline: 7px; font-size: 0.84rem; } }

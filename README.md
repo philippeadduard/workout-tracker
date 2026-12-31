@@ -20,6 +20,7 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Calentamiento** opcional en cada ejercicio. No cuenta como serie, ni para récords ni para el rango.
 - **Descanso entre ejercicios**, aparte del descanso entre series (3 minutos, se cambia al tocarlo).
 - **Tu meta** muestra cuándo empezaste y con cuánto peso.
+- **Proteínas, carbohidratos y grasas** con su nombre completo.
 - **Cantidad de un alimento:** −5 y +5 siempre a la vista; con una porción elegida pasan a gramos.
 
 ## Novedades de la v3.10.0
