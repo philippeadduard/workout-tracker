@@ -3625,3 +3625,4 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .pain-row button.on { background: var(--text); color: var(--bg); }
 .pain-row button.high.on { background: var(--accent); color: #fff; }
 #muscleSheetHead .td-what { margin: 12px 0; }
+#altBody .bodymap-svg { --tendon: #fff; }

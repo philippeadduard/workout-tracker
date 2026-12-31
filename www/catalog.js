@@ -581,20 +581,85 @@
       [versions('Colgado Sostenido'), 3, 90],
       [versions('Curl Sostenido Con Barra'), 3, 90],
       [versions('Extensión De Tríceps Lenta En Polea'), 3, 150]
+    ],
+    // Un solo día, con las zonas de la rutina de BoxLife
+    completo: [
+      [versions('Talones Arriba Con Barra'), 3, 60],
+      [versions('Pared Sostenida Con Mancuernas'), 3, 60],
+      [versions('Puente Largo Con Barra'), 3, 60],
+      [['Pierna Arriba De Lado'], 2, 60],
+      [['Flexión Sostenida'], 3, 60],
+      [versions('Rotación Externa Sostenida En Polea'), 2, 60],
+      [versions('Curl Sostenido Con Barra'), 3, 60],
+      [versions('Muñeca Arriba Con Mancuerna'), 2, 60]
+    ],
+    // Pocos minutos al terminar de entrenar, como el mantenimiento de Built With Science (30 s, 3 series)
+    'corto-arriba': [
+      [['Flexión Sostenida'], 3, 45],
+      [versions('Curl Sostenido Con Barra'), 3, 45],
+      [versions('Tríceps Sostenido En Polea').slice(0, 4), 3, 45]
+    ],
+    'corto-piernas': [
+      [versions('Pared Sostenida Con Mancuernas').concat('Pared Sostenida Sin Peso'), 3, 45],
+      [versions('Puente Largo Con Barra'), 3, 45],
+      [versions('Talones Arriba Con Barra'), 3, 45]
+    ],
+    // Todo lento y con peso, como los programas HSR: 3 series y 2 minutos de descanso
+    'lento-piernas': [
+      [versions('Sentadilla Lenta Con Barra'), 3, 120],
+      [versions('Peso Muerto Rumano Lento Con Barra').slice(0, 3).concat('Deslizamiento De Talones Lento'), 3, 120],
+      [versions('Talones Lentos Con Barra'), 3, 120]
+    ],
+    'lento-brazos': [
+      [['Press Banca Lento Con Barra', 'Press Banca Lento Con Mancuernas', 'Flexión Sostenida'], 3, 120],
+      [['Remo Lento Con Barra', 'Jalón Lento En Polea', 'Remo Sostenido TRX', 'Brazos Contra El Piso'], 3, 120],
+      [['Curl Lento Con Barra', 'Curl Lento Con Mancuernas', 'Curl Lento En Polea', 'Curl Sostenido Con Toalla'], 3, 120],
+      [versions('Extensión De Tríceps Lenta En Polea'), 3, 120],
+      [versions('Muñeca Arriba Lenta Con Mancuerna').concat('Muñeca Arriba Sin Peso'), 3, 120]
     ]
   };
 
-  /** Los días de tendones con lo que se puede hacer con ese equipo: la primera versión que calce de cada uno. */
-  function tendonDays(equipment) {
+  // Zonas para elegir tendones: agrupan la lista de "Por tendones" y son las partes de "Haz tu split"
+  const TENDON_ZONES = [
+    { name: 'Pecho y hombro', ids: ['pecho', 'deltoides', 'manguito', 'dorsal'], sets: [4, 3, 2, 1], slots: [
+      ['Flexión Sostenida'], versions('Rotación Externa Sostenida En Polea'),
+      ['Colgado Sostenido', 'Brazo Recto Sostenido En Polea', 'Remo Sostenido TRX', 'Pullover Sostenido Con Mancuerna', 'Brazos Contra El Piso'],
+      versions('Elevación Lateral Sostenida Con Mancuernas')] },
+    { name: 'Codo y brazo', ids: ['biceps', 'triceps', 'codoFuera', 'codoDentro'], sets: [4, 3, 2, 2], slots: [
+      versions('Curl Sostenido Con Barra'), versions('Extensión De Tríceps Lenta En Polea'),
+      versions('Muñeca Arriba Con Mancuerna'), versions('Agarre Sostenido Con Mancuerna')] },
+    { name: 'Cadera', ids: ['gluteo', 'psoas', 'aductor'], sets: [3, 3, 2, 1], slots: [
+      ['Pierna Arriba De Lado'], versions('Copenhagen Sostenida').slice(0, 2),
+      ['Rodilla Arriba Con Pesa Rusa', 'Rodilla Arriba En Polea', 'Rodilla Arriba De Pie']] },
+    { name: 'Rodilla', ids: ['rodilla', 'isquios'], sets: [3, 3, 2, 2], slots: [
+      versions('Pared Sostenida Con Mancuernas'), versions('Puente Largo Con Barra'), versions('Sentadilla Lenta Con Barra')] },
+    { name: 'Tobillo y pie', ids: ['aquiles', 'planta', 'peroneos', 'tibialPost', 'tibial'], sets: [5, 4, 2, 1], slots: [
+      versions('Talones Arriba Con Barra'), ['Talón Lento Con Toalla Y Mancuerna', 'Talón Lento Con Toalla'],
+      TENDON_PLAN.tobillos[1][0], TENDON_PLAN.tobillos[2][0], ['Puntas Arriba Contra La Pared']] }
+  ];
+
+  const WEEKLY = 'Hazlo 2 o 3 veces por semana, con al menos un día de por medio.';
+
+  /** Los splits de tendones con lo que se puede hacer con ese equipo: la primera versión que calce de cada ejercicio. */
+  function tendonSplits(equipment) {
     const can = (n) => TENDON_EXERCISES.find((e) => e.name === n).equipment.every((x) => x === 'corporal' || equipment.includes(x));
     const day = (id, name, what) => ({
-      id: `tendon-${id}`, tendon: true, name, desc: `${what} Hazlo 2 o 3 veces por semana, con al menos un día de por medio.`,
+      id: `tendon-${id}`, tendon: true, name, desc: `${what} ${WEEKLY}`,
       items: TENDON_PLAN[id].map(([names, sets, rest]) => ({ name: names.find(can), sets, reps: TENDON_EXERCISES.find((e) => e.name === names.find(can))?.dose.reps, rest })).filter((it) => it.name)
     });
     return [
-      day('piernas', 'Piernas', 'Aquiles, rodilla, isquiotibiales, aductores, glúteo medio y psoas.'),
-      day('brazos', 'Brazos', 'Pecho, hombro, dorsal, codo, bíceps y tríceps.'),
-      day('tobillos', 'Tobillos', 'Planta del pie, peroneos y tibiales.')
+      { id: 't-zonas', name: 'Por zonas', days: '3 días, cada uno 2 veces por semana', routines: [
+        day('piernas', 'Piernas', 'Aquiles, rodilla, isquiotibiales, aductores, glúteo medio y psoas.'),
+        day('brazos', 'Brazos', 'Pecho, hombro, dorsal, codo, bíceps y tríceps.'),
+        day('tobillos', 'Tobillos', 'Planta del pie, peroneos y tibiales.')] },
+      { id: 't-completo', name: 'Todo en un día', days: '2 o 3 días por semana', routines: [
+        day('completo', 'Cuerpo completo', 'Los tendones principales en una sesión.')] },
+      { id: 't-corto', name: 'Corto', days: '13 minutos, al terminar de entrenar', routines: [
+        day('corto-arriba', 'Arriba', 'Pecho, bíceps y tríceps. Para el final de Push o Pull.'),
+        day('corto-piernas', 'Abajo', 'Rodilla, isquiotibiales y Aquiles. Para el final de Legs.')] },
+      { id: 't-lento', name: 'Lento y pesado', days: '2 o 3 días por semana', routines: [
+        day('lento-piernas', 'Piernas lento', 'Rodilla, isquiotibiales y Aquiles, 3 segundos al bajar y 3 al subir.'),
+        day('lento-brazos', 'Brazos lento', 'Pecho, dorsal, codo, bíceps y tríceps, 3 segundos al bajar y 3 al subir.')] }
     ];
   }
 
@@ -886,7 +951,8 @@
     TENDON_SLOTS,
     HARDER,
     TENDON_EXERCISES,
-    tendonDays,
+    tendonSplits,
+    TENDON_ZONES,
     tendonsOf: (name) => (byFold.get(foldName(name))?.tendons || []).map((id) => TENDONS.find((t) => t.id === id)),
     ROUTINES,
     SPLITS,

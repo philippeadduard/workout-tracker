@@ -510,6 +510,8 @@
     el.addEventListener('click', (e) => {
       const p = e.target.closest('.bm-muscle');
       if (p && opts.onSelect) opts.onSelect(p.dataset.muscle);
+      const t = e.target.closest('.bm-tendon');
+      if (t && opts.onTendon) opts.onTendon(t.dataset.tendon);
     });
     return el;
   }
