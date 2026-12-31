@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.10.0" />
+  <meta name="app-version" content="3.11.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -197,7 +197,7 @@
 
       <!-- ==================== PESO (dentro de Progreso) ==================== -->
       <section id="view-cuerpo" class="view" aria-label="Peso">
-        <div class="body-hero pb">
+        <div class="body-hero pb hero">
           <div id="bodyHero"></div>
           <button id="btnAddBodyEntry" class="mc-btn add" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
         </div>
@@ -392,7 +392,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.10.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.11.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -445,7 +445,7 @@
     <div id="restTimer" class="rest-timer hidden" role="timer" aria-live="off">
       <div class="rest-track"><div id="restFill" class="rest-fill"></div></div>
       <div class="rest-body">
-        <span class="rest-label">Descanso</span>
+        <span id="restLabel" class="rest-label">Descanso</span>
         <span id="restTime" class="rest-time">1:30</span>
         <button id="btnRestMinus" class="chip-btn" type="button">−15 s</button>
         <button id="btnRestPlus" class="chip-btn" type="button">+15 s</button>
@@ -493,7 +493,11 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="pickerSearch" type="search" placeholder="Buscar o escribir uno nuevo" autocomplete="off" />
       </div>
-      <div id="pickerFilters" class="filter-row" role="group" aria-label="Filtrar por grupo"></div>
+      <div id="pickerFilters" class="filter-row" role="group" aria-label="Filtrar por músculo"></div>
+      <div id="pickerSort" class="segmented slim hidden" role="group" aria-label="Ordenar">
+        <button class="seg-btn" type="button" data-sort="reciente">Recientes</button>
+        <button class="seg-btn" type="button" data-sort="rango">Mejor rango</button>
+      </div>
       <button id="btnCreateFromSearch" class="btn btn-primary btn-full hidden" type="button"></button>
       <div id="pickerList" class="sheet-list"></div>
     </div>

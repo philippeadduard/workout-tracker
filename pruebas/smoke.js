@@ -173,26 +173,26 @@ const check = (label, cond, extra = '') => {
   check('sesión abierta con 6 ejercicios', !$('sessionView').classList.contains('hidden') && ev('session.exercises.length') === 6);
   const nBefore = ev('records.length');
   const firstCard = () => window.document.querySelector('#sessionExercises .sx');
-  let row = firstCard().querySelectorAll('.sx-row:not(.sx-hdr)')[0];
+  let row = firstCard().querySelectorAll('.sx-grid .sx-row:not(.sx-hdr)')[0];
   row.querySelector('.sx-kg').value = '0';
   row.querySelector('.sx-reps').value = '12';
   row.querySelector('.sx-check').click();
   await sleep(120);
   check('marcar ✓ guarda la serie', ev('records.length') === nBefore + 1 && ev('session.exercises[0].sets[0].done') === true);
   check('descanso arranca al marcar', !$('restTimer').classList.contains('hidden'));
-  row = firstCard().querySelectorAll('.sx-row:not(.sx-hdr)')[1];
+  row = firstCard().querySelectorAll('.sx-grid .sx-row:not(.sx-hdr)')[1];
   check('segunda serie propone reps', /^\d+$/.test(row.querySelector('.sx-reps').placeholder), row.querySelector('.sx-reps').placeholder);
   row.querySelector('.sx-check').click();
   await sleep(120);
   check('✓ con placeholder usa los valores propuestos', ev('records.length') === nBefore + 2);
   // editar una serie ya marcada actualiza el registro
-  row = firstCard().querySelectorAll('.sx-row:not(.sx-hdr)')[1];
+  row = firstCard().querySelectorAll('.sx-grid .sx-row:not(.sx-hdr)')[1];
   row.querySelector('.sx-reps').value = '10';
   row.querySelector('.sx-reps').dispatchEvent(new window.Event('change'));
   await sleep(100);
   check('editar serie marcada actualiza reps', ev("records.find(r => r.id === session.exercises[0].sets[1].recordId).reps") === 10);
   // desmarcar borra
-  firstCard().querySelectorAll('.sx-row:not(.sx-hdr)')[1].querySelector('.sx-check').click();
+  firstCard().querySelectorAll('.sx-grid .sx-row:not(.sx-hdr)')[1].querySelector('.sx-check').click();
   await sleep(100);
   check('desmarcar borra la serie', ev('records.length') === nBefore + 1);
   // agregar ejercicio
@@ -272,7 +272,7 @@ const check = (label, cond, extra = '') => {
   check('guardar gemelos y remo mueve su rango', ev(`(() => { const keep = records; const st = (e, kg, reps, m) => { records = [{ id: 'gx', fecha: '2026-12-01', ejercicio: e, peso: kg, reps }]; return muscleRank(m).status === 'ok'; };
     const out = WTCatalog.EXERCISES.filter((e) => e.primary.includes('gemelos')).every((e) => st(e.name, e.equipment.includes('corporal') || e.equipment.includes('trx') ? 0 : 20, 15, 'gemelos')) && st('Elevación De Gemelos', 0, 25, 'gemelos') && st('Remo Con Barra', 44, 6, 'trapecio') && st('Encogimientos Con Barra', 60, 15, 'trapecio'); records = keep; return out; })()`));
   check('más de 12 reps cuentan como 12', ev(`${S}.mark('calf', 60, 20, 80, calcular1RM) === calcular1RM(60, 12)`));
-  check('rango por reps sin peso', ev(`(() => { const keep = records; records = [{ id: 'dx', fecha: '2026-12-01', ejercicio: 'Dominadas', peso: 0, reps: 10 }, { id: 'lx', fecha: '2026-12-01', ejercicio: 'Elevación De Piernas Colgado', peso: 0, reps: 12 }]; const a = muscleRank('dorsales'), b = muscleRank('abdominales'); const t = nextTierText(a), l = rankLadderHtml('dorsales'); records = keep; return a.status === 'ok' && a.tier.id === 'plata' && b.status === 'ok' && t.includes('3 reps') && !t.includes('kg') && l.includes('Faltan 3 reps'); })()`));
+  check('rango por reps sin peso', ev(`(() => { const keep = records; records = [{ id: 'dx', fecha: '2026-12-01', ejercicio: 'Dominadas', peso: 0, reps: 10 }, { id: 'lx', fecha: '2026-12-01', ejercicio: 'Elevación De Piernas Colgado', peso: 0, reps: 12 }]; const a = muscleRank('dorsales'), b = muscleRank('abdominales'); const t = nextTierText(a), l = rankLadderHtml('dorsales'); records = keep; return a.status === 'ok' && a.tier.id === 'plata' && b.status === 'ok' && t.includes('3 reps') && !t.includes('kg') && l.includes('+3 reps'); })()`));
 
   ev("muscleRange = 'rank'; switchTab('musculos')");
   await sleep(80);
@@ -298,13 +298,13 @@ const check = (label, cond, extra = '') => {
   ev("settings.rankReps = 1; openMuscleSheet('pectoral')");
   await sleep(60);
   const rows = [...window.document.querySelectorAll('#muscleSheetHead .ladder-row')];
-  check('escalera con los 7 rangos y Hierro abajo', rows.length === 8 && rows[7].textContent.includes('Hierro'), String(rows.length));
-  check('escalera ordenada de Leyenda a Bronce', rows[0].textContent.includes('Leyenda') && rows[6].textContent.includes('Bronce'));
+  check('escalera con los 7 rangos y Hierro primero', rows.length === 8 && rows[0].textContent.includes('Hierro'), String(rows.length));
+  check('escalera ordenada de Bronce a Leyenda', rows[7].textContent.includes('Leyenda') && rows[1].textContent.includes('Bronce'));
   const platinoKg = rows.find(r => r.textContent.includes('Platino')).querySelector('.lr-kg').textContent;
   check('platino pectoral 80 kg ≈ 115–125 kg', /^1[12]\d/.test(platinoKg), platinoKg);
   for (let i = 0; i < 7; i++) window.document.querySelector('[data-ladder-step="1"]').click();
   await sleep(40);
-  const platino8 = window.document.querySelector('#muscleSheetHead .ladder-row:nth-child(4) .lr-kg').textContent;
+  const platino8 = window.document.querySelector('#muscleSheetHead .ladder-row:nth-child(5) .lr-kg').textContent;
   check('elegir 8 reps baja los kg y se guarda', parseFloat(platino8) < parseFloat(platinoKg) && ev('settings.rankReps') === 8, platino8);
   window.document.querySelector('[data-ladder-lift="dbBench"]').click();
   await sleep(40);

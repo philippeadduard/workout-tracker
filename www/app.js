@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.10.0';
+const APP_VERSION = '3.11.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -1259,6 +1259,7 @@ function openExercisePicker(mode) {
   const searchEl = document.getElementById('pickerSearch');
   searchEl.value = '';
   searchEl.placeholder = mode === 'filter' ? 'Buscar ejercicio' : 'Buscar o escribir uno nuevo';
+  renderPickerFilters();
   renderExercisePickerList('');
   openOverlay('sheetExercisePicker');
 }
@@ -1277,10 +1278,11 @@ function renderExercisePickerList(rawQuery) {
       if (!statFolds.has(foldText(c.name))) statsList.push({ name: c.name, last: null, bestRM: null });
     });
   }
+  if (pickerMode === 'filter') { renderProgressList(listEl, statsList, qFold); createBtn.classList.add('hidden'); return; }
   let filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
   // Al elegir para entrenar: arriba solo los 5 recientes; el resto aparece ordenado por
   // músculo más abajo (sin búsqueda). Con búsqueda se muestran todos los que coinciden.
-  if (pickerMode !== 'filter') filtered = filtered.filter((st) => st.last).slice(0, qFold ? 999 : 5);
+  filtered = filtered.filter((st) => st.last).slice(0, qFold ? 999 : 5);
   const exactExists = statsList.some((s) => foldText(s.name) === qFold) ||
     (pickerMode !== 'filter' && Boolean(window.WTCatalog.findExercise(trimmed)));
 
@@ -1298,7 +1300,6 @@ function renderExercisePickerList(rawQuery) {
   }
 
   listEl.innerHTML = '';
-  document.getElementById('pickerFilters').classList.toggle('hidden', pickerMode === 'filter');
 
   const currentSel = pickerMode === 'filter' ? selectedExerciseFilter : pickerMode === 'entry' ? selectedExerciseEntry : '';
   filtered.forEach((st) => {
@@ -1328,6 +1329,30 @@ function renderExercisePickerList(rawQuery) {
   if (filtered.length === 0 && catalogCount === 0) {
     listEl.innerHTML = `<div class="empty-inline">${pickerMode !== 'filter' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
   }
+}
+
+let progressSort = 'reciente';   // orden de "Ver progreso de": reciente | rango
+
+/** Tus ejercicios, uno por línea: rango, última serie y 1RM. Se filtran por músculo y se ordenan por fecha o rango. */
+function renderProgressList(listEl, statsList, qFold) {
+  const ctx = rankContext();
+  const best = bestByLift();
+  const items = statsList
+    .filter((st) => (!qFold || foldText(st.name).includes(qFold)) && (progressMuscle === 'all' || getExerciseMuscles(st.name).primary.includes(progressMuscle)))
+    .map((st) => ({ st, rank: exerciseRank(st.name, ctx, best) }));
+  if (progressSort === 'rango') items.sort((x, y) => (y.rank ? y.rank.score : -1) - (x.rank ? x.rank.score : -1));
+  listEl.innerHTML = items.length ? '' : '<div class="empty-inline">No hay ejercicios que coincidan.</div>';
+  items.forEach(({ st, rank }) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `pl-row${st.name === selectedExerciseFilter ? ' selected' : ''}`;
+    if (rank) btn.style.setProperty('--tc', rank.tier.color);
+    btn.innerHTML = `${rankBadge(rank ? rank.tier : null, 38)}
+      <span class="pl-text"><b>${escapeHtml(st.name)}</b><small>${rank ? `<em>${rank.tier.name}</em>` : ''}${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</small></span>
+      ${st.bestRM ? `<span class="pl-rm"><b>${st.bestRM.rm.toFixed(0)}</b><small>1RM</small></span>` : ''}`;
+    btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
+    listEl.appendChild(btn);
+  });
 }
 
 async function selectExerciseFromPicker(name, isNew) {
@@ -1565,6 +1590,7 @@ function settingsBackup() {
     github_repo: settings.github_repo,
     weightStep: settings.weightStep,
     rankReps: settings.rankReps,
+    restBetween: settings.restBetween,
     equipment: settings.equipment,
     exercise_meta: exerciseMeta,
     routines,
@@ -1818,6 +1844,10 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   if (Array.isArray(s.equipment)) {
     settings.equipment = s.equipment.filter((id) => ALL_EQUIPMENT.includes(id));
     await save('equipment', settings.equipment);
+  }
+  if (Number(s.restBetween) >= 30 && Number(s.restBetween) <= 600) {
+    settings.restBetween = Number(s.restBetween);
+    await save('restBetween', settings.restBetween);
   }
   if (Number(s.rankReps) >= 1 && Number(s.rankReps) <= 12) {
     settings.rankReps = Math.round(Number(s.rankReps));

@@ -10,6 +10,8 @@
 
 const ALL_EQUIPMENT = ['barra', 'mancuernas', 'banco', 'polea', 'trx', 'corporal'];
 const DEFAULT_REST = 90;
+const REST_BETWEEN = 180;     // entre un ejercicio y otro
+const WARM_REST = 60;         // después de calentar
 const WEEK_TARGET_SETS = 4;
 const REST_OPTIONS = [45, 60, 90, 120, 150, 180, 240];
 
@@ -400,18 +402,29 @@ function exerciseMatchesGroup(name) {
   return m.primary.some((id) => CAT().muscle(id)?.group === pickerGroupFilter);
 }
 
+let progressMuscle = 'all';    // músculo elegido en "Ver progreso de"
+
 function renderPickerFilters() {
   const wrap = document.getElementById('pickerFilters');
-  const opts = [{ id: 'all', name: 'Todos', color: '' }].concat(CAT().GROUPS);
+  const mine = pickerMode === 'filter';
+  // En Progreso, solo los músculos que ya entrenaste; al elegir para entrenar, los grupos
+  const done = mine ? new Set(records.flatMap((r) => getExerciseMuscles(r.ejercicio).primary)) : null;
+  if (mine && progressMuscle !== 'all' && !done.has(progressMuscle)) progressMuscle = 'all';
+  const opts = [{ id: 'all', name: 'Todos', color: '' }].concat(mine ? CAT().MUSCLES.filter((m) => done.has(m.id)) : CAT().GROUPS);
+  const chosen = mine ? progressMuscle : pickerGroupFilter;
+  const sort = document.getElementById('pickerSort');
+  sort.classList.toggle('hidden', !mine);
+  sort.querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('active', b.dataset.sort === progressSort));
   wrap.innerHTML = '';
   opts.forEach((g) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `filter-chip${pickerGroupFilter === g.id ? ' active' : ''}`;
+    b.className = `filter-chip${chosen === g.id ? ' active' : ''}`;
     if (g.color) b.style.setProperty('--mc', g.color);
     b.innerHTML = `${g.color ? '<i class="gdot"></i>' : ''}${escapeHtml(g.name)}`;
     b.addEventListener('click', () => {
-      pickerGroupFilter = g.id;
+      if (mine) progressMuscle = g.id;
+      else pickerGroupFilter = g.id;
       haptic('tick');
       renderPickerFilters();
       renderExercisePickerList(document.getElementById('pickerSearch').value);
@@ -677,18 +690,7 @@ function slabTitleSize(name, width, max = 108) {
   return Math.floor(Math.max(28, Math.min(max, size)));
 }
 
-/** Lo que toca en un ejercicio: el peso nuevo o lo de la última vez. */
-function slabDoseHtml(it) {
-  const prev = previousSets(it.name, '9999');
-  const step = nextStep({ name: it.name, target: it }, prev);
-  if (!step) return `<span>${it.sets} × ${escapeHtml(it.reps)}</span>`;
-  if (step.up) return `<span class="up-kg">Sube a ${formatKg(step.kg)} kg</span>`;
-  return `<span>${step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} reps`}</span>`;
-}
-
 let pickedRoutine = '';      // franja elegida a mano; vacío = la que toca
-
-const SLAB_MAX = 3;          // ejercicios a la vista en la franja
 
 /** La división que usas ahora, si tus rutinas son justo las de una. */
 function currentSplit() {
@@ -706,16 +708,11 @@ function openSplitSheet() {
 function slabMainHtml(r, next) {
   const due = r === next.routine;
   const last = lastDoneDate(r);
-  const more = r.items.length - SLAB_MAX;
-  const names = r.items.slice(0, SLAB_MAX);
   return `<div class="slab-top"><button class="btn-icon mission-more" type="button" aria-label="Opciones de ${escapeHtml(r.name)}">⋯</button>
     <p class="mission-kicker">${due ? (next.prev ? 'Te toca' : 'Para empezar') : 'Elegida'}<span>${routineMinutes(r)} min${last ? `, ${relativeDay(last).toLowerCase()}` : ''}</span></p>
     <h2 class="mission-name">${escapeHtml(r.name)}</h2></div>
     <div class="slab-body"></div>
-    <button class="slab-list mission-view" type="button" aria-label="Ver ${escapeHtml(r.name)}">
-      ${names.map((it) => `<span class="slab-ex"><b>${escapeHtml(it.name)}</b>${slabDoseHtml(it)}</span>`).join('') || '<span class="slab-ex"><b>Sin ejercicios todavía</b></span>'}
-      ${more > 0 ? `<span class="slab-more">y ${more} más</span>` : ''}
-    </button>`;
+    <button class="slab-view mission-view" type="button" aria-label="Ver los ejercicios de ${escapeHtml(r.name)}"><b>${r.items.length}</b><span>${r.items.length === 1 ? 'Ver ejercicio' : 'Ver ejercicios'}</span><i aria-hidden="true">›</i></button>`;
 }
 
 /** Título al ancho disponible y figura con sus músculos. */
@@ -733,38 +730,16 @@ function slabRoom(slabs) {
 }
 const GO_OVERLAP = 14;       // lo que la punta inclinada del botón tapa de la franja
 
-/** Deja la franja con esa figura y esa cantidad de ejercicios a la vista. */
-function trimSlab(main, r, fit) {
-  main.querySelector('.slab-body').style.width = fit.figure ? `${fit.figure}px` : '';
-  const list = main.querySelector('.slab-list');
-  [...list.querySelectorAll('.slab-ex')].slice(fit.count).forEach((x) => x.remove());
-  const hidden = r.items.length - Math.min(fit.count, r.items.length);
-  let more = list.querySelector('.slab-more');
-  if (hidden && !more) {
-    more = document.createElement('span');
-    more.className = 'slab-more';
-    list.append(more);
-  }
-  if (more) more.textContent = `y ${hidden} más`;
-}
-
-/** Todas las rutinas con la misma figura: primero se achica (hasta el 65 %) y, si no basta, va un ejercicio menos. */
+/** La figura, lo más grande que quepa en todas las rutinas (nunca menos de la mitad del ancho). */
 function fitSlabs(list, room) {
-  const fit = { figure: 0, count: SLAB_MAX };
-  if (!room) return fit;
   const body = list[0].main.querySelector('.slab-body');
   const full = body.offsetWidth;
   const ratio = list.reduce((m, x) => Math.max(m, x.main.querySelector('.slab-body').offsetHeight / full), 0);
-  if (!full || !ratio) return fit;
-  for (;;) {
-    fit.figure = full;
-    list.forEach((x) => trimSlab(x.main, x.r, fit));
-    const over = Math.max(...list.map((x) => x.main.offsetHeight)) - room;
-    if (over > 0) fit.figure = Math.floor(Math.max(full * 0.65, full - over / ratio));
-    list.forEach((x) => trimSlab(x.main, x.r, fit));
-    if (fit.count === 2 || over <= (full - fit.figure) * ratio + 1) return fit;
-    fit.count -= 1;
-  }
+  if (!room || !full || !ratio) return { figure: 0 };
+  const over = Math.max(...list.map((x) => x.main.offsetHeight)) - room;
+  const figure = over > 0 ? Math.floor(Math.max(full * 0.5, full - over / ratio)) : full;
+  list.forEach((x) => { x.main.querySelector('.slab-body').style.width = `${figure}px`; });
+  return { figure };
 }
 
 /** Entrenar: la rutina elegida en una franja grande y las demás de canto, al lado. */
@@ -821,7 +796,7 @@ function renderTrainHero(moved = false) {
   const wheel = same ? slabRow : keepWheel(slabs, r, others.length ? { vis: side.length + (rest ? 1 : 0), rest, next, titleRoom } : null);
   if (same) wheel.attach(slabs);
   if (wheel) {
-    trimSlab(main, r, wheel.fit);
+    main.querySelector('.slab-body').style.width = wheel.fit.figure ? `${wheel.fit.figure}px` : '';
     main.querySelector('.slab-body').style.height = `${wheel.fit.bodyHeight}px`;
     main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, titleRoom)}px`;
   } else {
@@ -1562,6 +1537,8 @@ function renderSession() {
     if (exIdx === current) card.classList.add('current');
     if (ex === (session.exercises.includes(sxFocus) ? sxFocus : session.exercises[current])) card.classList.add('open');
     wrap.appendChild(card);
+    const next = session.exercises[exIdx + 1];
+    if (card.classList.contains('open') && next) wrap.appendChild(restBetweenRow(next));
   });
 }
 
@@ -1694,6 +1671,7 @@ function renderSessionExercise(ex, exIdx) {
       <div><div class="muscle-tags">${tags}</div><p>${stepHint(ex, prev, step)}</p></div>
     </div>
     ${planHtml(ex, step)}
+    <div class="sx-warm"></div>
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
         <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
@@ -1712,6 +1690,7 @@ function renderSessionExercise(ex, exIdx) {
   } else zone.remove();
 
   const grid = card.querySelector('.sx-grid');
+  renderWarmup(card, ex, prev, step);
   ex.sets.forEach((s, i) => {
     const ph = placeholderFor(ex, i, prev, step);
     const p = prev[i];
@@ -1778,6 +1757,69 @@ function renderSessionExercise(ex, exIdx) {
   return card;
 }
 
+/** Lo sugerido para calentar: la mitad del peso de hoy, y un poco más en cada serie siguiente. */
+function warmupHint(i, prev, step) {
+  const work = step && step.kg > 0 ? step.kg : prev.length ? Math.max(...prev.map((r) => r.peso)) : 0;
+  const share = Math.min(0.85, 0.5 + i * 0.2);
+  return { kg: work > 0 ? formatKg(Math.round((work * share) / 2.5) * 2.5) : '', reps: String([10, 6, 4][Math.min(i, 2)]) };
+}
+
+/** Calentamiento: opcional. Queda en la sesión, pero no cuenta como serie, ni para récords ni para el rango. */
+function renderWarmup(card, ex, prev, step) {
+  const box = card.querySelector('.sx-warm');
+  const list = ex.warm && ex.warm.length ? ex.warm : [{ kg: '', reps: '', done: false }];
+  box.innerHTML = '';
+  list.forEach((w, i) => {
+    const hint = warmupHint(i, prev, step);
+    const row = document.createElement('div');
+    row.className = `sx-row warm${w.done ? ' done' : ''}`;
+    row.innerHTML = `
+      <span class="sw-name">${i ? '' : 'Calentar'}</span>
+      <input class="sx-kg" type="text" inputmode="decimal" aria-label="Kilos de calentamiento ${i + 1}" placeholder="${escapeHtml(hint.kg || 'kg')}" value="${escapeHtml(w.kg)}" />
+      <input class="sx-reps" type="number" inputmode="numeric" min="1" max="${MAX_REPS}" aria-label="Repeticiones de calentamiento ${i + 1}" placeholder="${hint.reps}" value="${escapeHtml(w.reps)}" />
+      <button class="sx-check" type="button" aria-pressed="${w.done}" aria-label="${w.done ? 'Desmarcar' : 'Marcar'} calentamiento ${i + 1}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      </button>
+      ${i === list.length - 1 ? '<button class="sw-add" type="button" aria-label="Otra serie de calentamiento">+</button>' : '<span></span>'}`;
+    const [kgEl, repsEl] = row.querySelectorAll('input');
+    const keep = async () => { w.kg = kgEl.value; w.reps = repsEl.value; ex.warm = list; await saveSession(); };
+    kgEl.addEventListener('change', keep);
+    repsEl.addEventListener('change', keep);
+    row.querySelector('.sx-check').addEventListener('click', async () => {
+      w.done = !w.done;
+      if (w.done) { kgEl.value = kgEl.value || hint.kg; repsEl.value = repsEl.value || hint.reps; }
+      sxFocus = ex;
+      haptic(w.done ? 'success' : 'light');
+      await keep();
+      if (w.done) startRest(WARM_REST);
+      renderSession();
+    });
+    const add = row.querySelector('.sw-add');
+    if (add) add.addEventListener('click', async () => {
+      await keep();
+      ex.warm.push({ kg: '', reps: '', done: false });
+      sxFocus = ex;
+      haptic('tick');
+      await saveSession();
+      renderSession();
+    });
+    box.appendChild(row);
+  });
+}
+
+/** Entre un ejercicio y otro: cuánto descansas. Se toca para cambiarlo. */
+function restBetweenRow(next) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sx-between';
+  b.innerHTML = `<span>Descanso antes de ${escapeHtml(next.name)}</span><b>${formatRest(settings.restBetween)}</b>`;
+  b.addEventListener('click', () => openActions('Descanso entre ejercicios', REST_OPTIONS.concat(300).map((s) => ({
+    label: `${formatRest(s)}${s === settings.restBetween ? ', el de ahora' : ''}`,
+    fn: async () => { settings.restBetween = s; await window.WTDB.setSetting('restBetween', s); renderSession(); }
+  }))));
+  return b;
+}
+
 function bestRmBefore(name) {
   let best = null;
   for (const r of records) {
@@ -1823,7 +1865,10 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   if (rm !== null && prevBest !== null && rm > prevBest + 0.01) {
     showToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
   }
-  startRest((ex.target && ex.target.rest) || settings.restDefault || DEFAULT_REST);
+  // Con la última serie toca cambiar de ejercicio: ese descanso va aparte
+  const next = ex.sets.every((x) => x.done) && session.exercises.find((x) => x !== ex && (!x.sets.length || x.sets.some((y) => !y.done)));
+  if (next) startRest(settings.restBetween, next.name);
+  else startRest((ex.target && ex.target.rest) || settings.restDefault || DEFAULT_REST);
   renderSession();
 }
 
@@ -1976,7 +2021,10 @@ function formatRest(secs) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function startRest(secs) {
+/** `next`: el ejercicio que viene, cuando el descanso es entre dos. */
+function startRest(secs, next = '') {
+  document.getElementById('restLabel').textContent = next ? `Sigue ${next}` : 'Descanso';
+  document.getElementById('restTimer').classList.toggle('between', Boolean(next));
   rest.total = secs;
   rest.end = Date.now() + secs * 1000;
   document.getElementById('restTimer').classList.remove('hidden');
@@ -2344,8 +2392,9 @@ function exTile(name, { role, sub, color, isNew }) {
 
 function openMuscleSheet(id) {
   muscleSheetId = id;
-  renderMuscleSheet();
+  ladderPick = false;
   openOverlay('sheetMuscle');
+  renderMuscleSheet();
 }
 
 function renderMuscleSheet() {
@@ -2356,21 +2405,20 @@ function renderMuscleSheet() {
   const rank = muscleRank(id);
   document.getElementById('muscleSheetTitle').textContent = mu.name;
 
-  const pct = Math.min(100, (vol.sets / WEEK_TARGET_SETS) * 100);
+  const ok = rank.status === 'ok';
+  const miss = ok && rank.next ? missingText(rank.liftId, rank.next.kgMissing) : '';
+  const mark = ok && byReps(rank.liftId) ? repsText(rank.e1rm, rank.liftId).split(' ') : ok ? [formatKg(rank.rec.peso), `kg × ${rank.rec.reps}`] : null;
   document.getElementById('muscleSheetHead').innerHTML = `
-    <div class="ms-stats">
-      <div class="ms-card ms-rank">
-        ${rankBadge(rank.status === 'ok' ? rank.tier : null, 40)}
-        <div class="ms-rank-text">${rankLineHtml(rank)}</div>
-      </div>
-      <div class="ms-card ms-week" style="--mc:${color}">
-        <span class="ms-big">${fmtSets(vol.sets)}<small> / ${WEEK_TARGET_SETS}</small></span>
-        <span class="caption">series en 7 días</span>
-        <span class="mr-bar"><span style="width:${pct}%"></span></span>
-        <span class="caption">Última vez: ${relativeDay(vol.last).toLowerCase()}</span>
-      </div>
+    <div class="ms-hero hero"${ok ? ` style="--c:${rank.tier.color}"` : ''}>
+      <div class="ms-tier">${rankBadge(ok ? rank.tier : null, 92)}
+        <div><span>Tu rango</span>${ok ? `<b>${rank.tier.name}</b>` : `<p>${rankLineHtml(rank)}</p>`}</div></div>
+      ${ok ? `<div class="xp-bar cells"><i style="width:${Math.round(rank.progress * 100)}%"></i></div>
+      <p class="hero-foot"><span>${rank.next ? `${/^(0,|1 )/.test(miss) ? 'Falta' : 'Faltan'} ${miss} para ${rank.next.tier.name}` : 'Rango máximo'}</span></p>` : ''}
     </div>
-    ${rank.status === 'ok' ? `<div class="ms-next"><span class="mr-bar tier"><span style="width:${Math.round(rank.progress * 100)}%;background:${rank.tier.color}"></span></span><p class="caption">${escapeHtml(nextTierText(rank))}</p></div>` : ''}
+    <div class="plates">
+      <div class="plate ms-week"><span>Esta semana</span><p><b>${fmtSets(vol.sets)}</b> / ${WEEK_TARGET_SETS} series</p></div>
+      <div class="plate"><span>${mark ? 'Tu marca' : 'Última vez'}</span><p>${mark ? `<b>${mark[0]}</b> ${mark[1]}` : `<b class="txt">${relativeDay(vol.last)}</b>`}</p></div>
+    </div>
     ${rankLadderHtml(id)}
     <div class="segmented slim ms-filter" role="group" aria-label="Qué ejercicios mostrar">
       <button class="seg-btn${muscleSheetFilter === 'principal' ? ' active' : ''}" type="button" data-ms-filter="principal">Lo trabajan como principal</button>
@@ -2591,6 +2639,7 @@ function initTraining(initSettings) {
     window.WTDB.setSetting('equipment_version', 2);
   }
   settings.restDefault = Number(initSettings.restDefault) || DEFAULT_REST;
+  settings.restBetween = Number(initSettings.restBetween) || REST_BETWEEN;
   // Siempre se abre en las rutinas; la serie suelta es un atajo, no un modo guardado
   trainMode = 'rutinas';
   const wg = Number(initSettings.week_goal);
@@ -2714,5 +2763,11 @@ function initTraining(initSettings) {
   }));
 
   renderPickerFilters();
+  document.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
+    progressSort = b.dataset.sort;
+    haptic('tick');
+    renderPickerFilters();
+    renderExercisePickerList(document.getElementById('pickerSearch').value);
+  }));
   renderEquipmentChips();
 }

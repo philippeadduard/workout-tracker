@@ -12,6 +12,17 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.11.0
+
+- **Comida, Músculos y Peso más fáciles de leer:** un número grande arriba, barras de celdas y cada dato en su placa.
+- **Ver progreso de:** tus ejercicios en una línea con su rango, con filtro por músculo y orden por mejor rango.
+- **Entrenar:** la figura más grande y un botón para ver los ejercicios.
+- **Calentamiento** opcional en cada ejercicio. No cuenta como serie, ni para récords ni para el rango.
+- **Descanso entre ejercicios**, aparte del descanso entre series (3 minutos, se cambia al tocarlo).
+- **Tu meta** muestra cuándo empezaste y con cuánto peso.
+- **Proteínas, carbohidratos y grasas** con su nombre completo.
+- **Cantidad de un alimento:** −5 y +5 siempre a la vista; con una porción elegida pasan a gramos.
+
 ## Novedades de la v3.10.0
 
 - **Músculo directo de Samsung Health**, junto con el peso y la grasa, si está instalada la app acompañante. Sin ella todo sigue igual: Health Connect y el músculo a mano.
