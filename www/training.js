@@ -1768,12 +1768,13 @@ function warmupHint(i, prev, step) {
 function renderWarmup(card, ex, prev, step) {
   const box = card.querySelector('.sx-warm');
   const list = ex.warm && ex.warm.length ? ex.warm : [{ kg: '', reps: '', done: false }];
-  box.innerHTML = `<p class="sw-title"><b>Calentamiento</b><span>Opcional</span></p>`;
+  box.innerHTML = '';
   list.forEach((w, i) => {
     const hint = warmupHint(i, prev, step);
     const row = document.createElement('div');
     row.className = `sx-row warm${w.done ? ' done' : ''}`;
     row.innerHTML = `
+      <span class="sw-name">${i ? '' : 'Calentar'}</span>
       <input class="sx-kg" type="text" inputmode="decimal" aria-label="Kilos de calentamiento ${i + 1}" placeholder="${escapeHtml(hint.kg || 'kg')}" value="${escapeHtml(w.kg)}" />
       <input class="sx-reps" type="number" inputmode="numeric" min="1" max="${MAX_REPS}" aria-label="Repeticiones de calentamiento ${i + 1}" placeholder="${hint.reps}" value="${escapeHtml(w.reps)}" />
       <button class="sx-check" type="button" aria-pressed="${w.done}" aria-label="${w.done ? 'Desmarcar' : 'Marcar'} calentamiento ${i + 1}">
