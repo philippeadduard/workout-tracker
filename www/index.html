@@ -478,6 +478,16 @@
       </div>
     </div>
 
+    <div id="holdTimer" class="hold-timer hidden" role="timer" aria-live="off">
+      <p id="holdLabel"></p>
+      <b id="holdTime">0</b>
+      <div class="hold-bar"><i id="holdFill"></i><u id="holdLow"></u></div>
+      <div class="hold-btns">
+        <button id="btnHoldCancel" class="btn btn-secondary" type="button">Cancelar</button>
+        <button id="btnHoldDone" class="btn btn-primary" type="button">Listo</button>
+      </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite">
       <span id="toastText"></span>
       <button id="toastAction" class="toast-action hidden" type="button">Deshacer</button>

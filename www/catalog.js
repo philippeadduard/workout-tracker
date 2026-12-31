@@ -377,7 +377,7 @@
       ['Extensión De Tríceps Lenta Con Pesa Rusa', ['pesarusa'], SLOW, 'tempo kettlebell overhead triceps extension'],
       ['Extensión De Tríceps Lenta TRX', ['trx'], SLOW, 'tempo TRX triceps extension'],
       ['Flexiones Diamante Lentas', ['corporal'], SLOW, 'tempo diamond push up', 'Manos juntas bajo el pecho. Baja en 3 segundos y sube en 3. Si es mucho, apoya las rodillas.']]]
-  ].map(([day, tendons, muscles, how, list]) => ({ day, list: list.map(([name, eq, dose, en, own]) => ({ name, equipment: eq, primary: muscles, secondary: [], tendons, how: own || how, dose, english: en, ...(dose.unit ? { unit: dose.unit } : {}) })) }));
+  ].map(([day, tendons, muscles, how, list]) => ({ day, list: list.map(([name, eq, dose, en, own]) => ({ name, equipment: eq, primary: muscles, secondary: [], tendons, how: own || how, sides: (own || how).includes('son una serie'), dose, english: en, ...(dose.unit ? { unit: dose.unit } : {}) })) }));
   const TENDON_EXERCISES = TENDON_SLOTS.flatMap((s) => s.list);
 
   /** Los dos días de tendones con lo que se puede hacer con ese equipo: la primera versión que calce de cada casilla. */

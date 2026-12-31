@@ -1814,6 +1814,7 @@ function renderSessionExercise(ex, exIdx) {
       <div><div class="muscle-tags">${tags}</div>${CAT().findExercise(ex.name)?.how ? `<p class="td-how">${CAT().findExercise(ex.name).how}</p>` : ''}${tendonNote(ex.name)}<p>${stepHint(ex, prev, step)}</p>${videoLink(ex.name)}</div>
     </div>
     ${planHtml(ex, step)}
+    ${isTimed(ex.name) && CAT().tendonsOf(ex.name).length && ex.sets.some((s) => !s.done) ? `<button class="sx-hold" type="button">Aguantar <span>serie ${ex.sets.findIndex((s) => !s.done) + 1}</span></button>` : ''}
     <div class="sx-warm"></div>
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
@@ -1874,6 +1875,7 @@ function renderSessionExercise(ex, exIdx) {
     haptic('tick');
     renderSession();
   });
+  card.querySelector('.sx-hold')?.addEventListener('click', () => startHold(ex));
   card.querySelector('.sx-add').addEventListener('click', async () => {
     sxFocus = ex;
     ex.sets.push({ kg: '', reps: '', done: false, recordId: null });
@@ -2015,7 +2017,7 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   await saveSession();
   haptic('success');
 
-  const rm = calcular1RM(rec.peso, rec.reps);
+  const rm = isTimed(ex.name) ? null : calcular1RM(rec.peso, rec.reps);   // los segundos no son repeticiones
   if (rm !== null && prevBest !== null && rm > prevBest + 0.01) {
     showToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
   }
@@ -2205,6 +2207,76 @@ function tickRest() {
     try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch {}
     showToast('Descanso terminado');
   }
+}
+
+// ---------- Cronómetro de aguantar ----------
+// Cuenta hacia arriba con 5 s para acomodarse. Avisa al llegar al mínimo y al tope, y anota la
+// serie al tocar "Listo". Si es de un lado a la vez, corre dos veces y vale el lado que aguantó menos.
+const HOLD_READY = 5;
+const hold = { timer: null };
+
+const buzz = (pattern) => { haptic('success'); try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {} };
+
+function startHold(ex) {
+  const s = ex.sets.find((x) => !x.done);
+  if (!s) return;
+  // Con peso, primero se anota cuánto: si no, la serie quedaría en 0 kg
+  const prev = previousSets(ex.name, session.fecha);
+  if (!isBodyweightExercise(ex.name) && !s.kg && !placeholderFor(ex, ex.sets.indexOf(s), prev, nextStep(ex, prev)).kg) {
+    showToast('Anota primero el peso de la serie', 'error');
+    document.querySelector('.sx.open .sx-grid .sx-row:not(.done):not(.sx-hdr) .sx-kg')?.focus();
+    return;
+  }
+  const nums = String(ex.target ? ex.target.reps : sessionItemFor(ex.name).reps).match(/\d+/g) || [30];
+  stopRest();
+  Object.assign(hold, { ex, s, low: Number(nums[0]), top: Number(nums[nums.length - 1]), sides: Boolean(CAT().findExercise(ex.name)?.sides), first: null, mark: 0 });
+  armHold();
+  document.getElementById('holdTimer').classList.remove('hidden');
+  haptic('light');
+}
+
+function armHold() {
+  hold.start = Date.now() + HOLD_READY * 1000;
+  hold.mark = 0;
+  clearInterval(hold.timer);
+  hold.timer = setInterval(tickHold, 200);
+  tickHold();
+}
+
+const holdSeconds = () => Math.floor((Date.now() - hold.start) / 1000);
+
+function tickHold() {
+  const el = (id) => document.getElementById(id);
+  const secs = holdSeconds();
+  const ready = secs < 0;
+  const side = hold.sides ? (hold.first === null ? 'Primer lado. ' : 'Otro lado. ') : '';
+  el('holdTimer').classList.toggle('ready', ready);
+  el('holdLabel').textContent = side + (ready ? 'Prepárate' : secs >= hold.top ? 'Llegaste a la meta' : secs >= hold.low ? `Ya cuenta, sigue hasta ${hold.top}` : `Aguanta al menos ${hold.low} s`);
+  el('holdTime').textContent = String(Math.abs(secs));
+  el('holdFill').style.transform = `scaleX(${ready ? 0 : Math.min(1, secs / hold.top)})`;
+  el('holdLow').style.left = `${(hold.low / hold.top) * 100}%`;
+  el('btnHoldDone').disabled = secs < 1;
+  const mark = ready ? 0 : secs >= hold.top ? 3 : secs >= hold.low ? 2 : 1;
+  if (mark > hold.mark) { hold.mark = mark; buzz([0, [80], [120], [160, 80, 160]][mark]); }
+}
+
+function closeHold() {
+  clearInterval(hold.timer);
+  hold.timer = null;
+  document.getElementById('holdTimer').classList.add('hidden');
+}
+
+async function finishHold() {
+  const secs = Math.min(MAX_REPS, holdSeconds());
+  if (!hold.timer || secs < 1) return;
+  if (hold.sides && hold.first === null) { hold.first = secs; armHold(); return; }
+  const { ex, s } = hold;
+  closeHold();
+  if (!session || !session.exercises.includes(ex) || s.done) return;
+  const prev = previousSets(ex.name, session.fecha);
+  const i = ex.sets.indexOf(s);
+  sxFocus = ex.sets.every((x) => x === s || x.done) ? null : ex;
+  await toggleSet(ex, s, s.kg || placeholderFor(ex, i, prev, nextStep(ex, prev)).kg, String(hold.sides ? Math.min(hold.first, secs) : secs));
 }
 
 /** Serie suelta: después de guardar, solo arranca el descanso. */
@@ -2922,6 +2994,8 @@ function initTraining(initSettings) {
     closeOverlay('modalSummary');
   });
 
+  on('btnHoldCancel', 'click', () => { haptic('tick'); closeHold(); });
+  on('btnHoldDone', 'click', finishHold);
   on('btnRestSkip', 'click', () => { haptic('tick'); stopRest(); });
   on('btnRestPlus', 'click', () => { rest.end += 15000; rest.total += 15; haptic('tick'); tickRest(); });
   on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); tickRest(); });
