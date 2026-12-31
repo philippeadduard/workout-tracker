@@ -679,7 +679,7 @@ function paintMiniBody(el, items) {
 }
 
 /** Tamaño del nombre para que quepa en la franja: en una línea o, si es largo, por palabras. */
-function slabTitleSize(name, width, max = 108) {
+function slabTitleSize(name, width, max = 86) {
   const ctx = document.createElement('canvas').getContext('2d');
   if (!ctx) return 64;
   ctx.font = "700 100px 'Barlow Condensed'";
@@ -798,6 +798,7 @@ function renderTrainHero(moved = false) {
   if (wheel) {
     main.querySelector('.slab-body').style.width = wheel.fit.figure ? `${wheel.fit.figure}px` : '';
     main.querySelector('.slab-body').style.height = `${wheel.fit.bodyHeight}px`;
+    main.style.height = `${wheel.fit.height}px`;
     main.querySelector('.mission-name').style.fontSize = `${slabTitleSize(r.name, titleRoom)}px`;
   } else {
     const room = slabRoom(slabs);
@@ -894,6 +895,8 @@ function slabWheel(stage, order, { vis, rest, next, titleRoom, width, room }) {
   const fit = fitSlabs(drawn, room);
   fit.bodyHeight = drawn[0].main.querySelector('.slab-body').offsetHeight;
   const height = Math.ceil(Math.max(room, ...drawn.map((d) => d.main.offsetHeight)));
+  drawn.forEach((d) => { d.main.style.height = `${height}px`; });   // el botón de ejercicios, siempre abajo
+  fit.height = height;
   panels.slice(N).forEach((p, i) => p.body.append(drawn[i % N].main.cloneNode(true)));
   stage.style.height = `${height}px`;
   if (rest) {
@@ -1668,7 +1671,7 @@ function renderSessionExercise(ex, exIdx) {
     </header>
     <div class="sx-info">
       <div class="sx-zone"></div>
-      <div><div class="muscle-tags">${tags}</div><p>${stepHint(ex, prev, step)}</p></div>
+      <div><div class="muscle-tags">${tags}</div><p>${stepHint(ex, prev, step)}</p>${videoLink(ex.name)}</div>
     </div>
     ${planHtml(ex, step)}
     <div class="sx-warm"></div>
@@ -1755,6 +1758,15 @@ function renderSessionExercise(ex, exIdx) {
     { label: 'Quitar del entrenamiento', danger: true, fn: () => removeSessionExercise(exIdx) }
   ]));
   return card;
+}
+
+/** La técnica en YouTube: el video corto de MuscleWiki si se conoce; si no, la búsqueda con su nombre en inglés. */
+function videoLink(name) {
+  const known = CAT().findExercise(name)?.name;
+  const url = CAT().VIDEOS[known]
+    ? `https://www.youtube.com/watch?v=${CAT().VIDEOS[known]}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(CAT().ENGLISH[known] ? `MuscleWiki ${CAT().ENGLISH[known]}` : `${name} técnica correcta`)}`;
+  return `<a class="sx-video" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Ver cómo se hace</a>`;
 }
 
 /** Lo sugerido para calentar: la mitad del peso de hoy, y un poco más en cada serie siguiente. */
