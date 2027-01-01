@@ -89,6 +89,7 @@ ev("aiUsed={day:aiDay(),n:3};switchTab('coach')"); ev("closeOverlay('sheetPlate'
 # El teléfono al que Workout Admin le quitó el tope ve el cupo de todos
 n = len(sent); a.check('sin la app de admin no pregunta el cupo', ev("(async()=>{await checkAiPool();return aiPool})()") is None and len(sent) == n)
 ev("window.AndroidNative={healthStatus:()=>'no',bodyApp:()=>true}"); reply['server'] = {'cupo': {'quedan': 929, 'de': 950}}; ev("switchTab('coach')"); a.wait(400); a.check('sin tope: ve el cupo de todos', 'Quedan 929 de 950 hoy' in P.inner_text('#coachFoot') and sent[-1][1] == {'id': ev('aiId')}, P.inner_text('#coachFoot')); a.shot('ia-sin-tope')
+ev("window.AndroidNative.aiPhone=(id)=>{window._tel=id};document.dispatchEvent(new Event('visibilitychange'))"); a.check('al volver a la app le dice a la de admin cuál es este teléfono', ev('_tel===aiId'))
 reply['server'] = {}; ev('checkAiPool()'); a.wait(300); a.check('si se lo devuelven, vuelven sus 10', 'quedan 7 de 10' in P.inner_text('#coachFoot')); ev("delete window.AndroidNative;switchTab('comida')")
 # Un código de Workout Admin sube a 30
 ev("switchTab('ajustes')"); a.wait(300); a.check('el código va cerrado en Perfil', P.is_visible('#pfCodigo') and not P.is_visible('#aiCodeInput')); P.locator('#pfCodigo').scroll_into_view_if_needed(); a.shot('ia-codigo-cerrado'); ev("openPerfilSection('pfCodigo')"); a.wait(400); P.fill('#aiCodeInput', 'abcd'); n = len(sent); P.click('#btnAiCode'); a.check('un código incompleto no se manda', len(sent) == n)

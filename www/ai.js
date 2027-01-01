@@ -772,7 +772,10 @@ function initAi(initSettings) {
     aiId = crypto.randomUUID();
     window.WTDB.setSetting('ai_id', aiId);
   }
-  try { healthBridge()?.aiPhone?.(aiId); } catch { /* sin la app Workout Admin todo sigue igual */ }
+  // También al volver a la app: Workout Admin se pudo instalar o actualizar con esta abierta
+  const tellPhone = () => { try { healthBridge()?.aiPhone?.(aiId); } catch { /* sin la app Workout Admin todo sigue igual */ } };
+  tellPhone();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tellPhone(); });
   renderAi();
 
   on('btnAiCode', 'click', useAiCode);
