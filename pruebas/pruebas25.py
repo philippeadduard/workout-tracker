@@ -211,6 +211,10 @@ ev("()=>{selectedExerciseFilter='Press Banca';switchTab('progreso')}"); a.wait(1
 P.emulate_media(reduced_motion='reduce'); ev("async()=>{await applySplit(WTCatalog.SPLITS.find(s=>s.id==='ppl'),true)}")
 # --- v3.3.1: editar las series de un ejercicio desde Progreso
 ev("""async()=>{const mk=(k,r,n)=>({id:'v331'+n,fecha:shiftISO(todayISO(),-1),ejercicio:'Press Banca',peso:k,reps:r,createdAt:n});records=[mk(40,4,1),mk(40,4,2),mk(40,3,3)];await WTDB.replaceAllRecords(records);selectedExerciseFilter='Press Banca';switchTab('entrenar');switchTab('progreso')}"""); a.wait(250)
+ev("()=>{window._f=selectedExerciseFilter; selectedExerciseFilter='Press Banca'; renderProgressMuscles('Press Banca')}")
+a.check('músculos del ejercicio', ev("[...document.querySelectorAll('#progressMuscles dd')].map(x=>x.textContent).join()")=='Pectoral,Tríceps,Hombro frontal' and ev("[...new Set([...document.querySelectorAll('#progressMuscles .bm-muscle.worked')].map(x=>x.dataset.muscle))].sort().join()")=='deltFront,pectoral,triceps')
+ev("renderProgressMuscles('Inventado Mío')"); a.check('sin músculos, se pueden elegir', P.locator('#progressMuscles .px-ask').count()==1)
+ev("()=>{selectedExerciseFilter=window._f; renderProgressMuscles(window._f)}")
 P.click('#btnExerciseSets'); a.wait(200); KG='.es-row >> nth=%d >> .es-kg'
 P.fill(KG%0,'20'); P.click(KG%1); a.wait(200); a.check('editar guarda sin quitarte el campo siguiente', ev("records.find(r=>r.id==='v3311').peso")==20 and ev("document.activeElement.closest('.es-row').dataset.set")=='v3312')
 P.fill(KG%1,'22,5'); P.keyboard.press('Enter'); a.wait(200); a.check('acepta coma', ev("records.find(r=>r.id==='v3312').peso")==22.5)

@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.22.0';
+const APP_VERSION = '3.22.2';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -917,6 +917,7 @@ function renderProgress() {
     selectedExerciseFilter = exercises.includes(selectedExerciseEntry) ? selectedExerciseEntry : exercises[0];
   }
   document.getElementById('filterExerciseLabel').textContent = selectedExerciseFilter;
+  renderProgressMuscles(selectedExerciseFilter);
 
   const filtered = records
     .filter((r) => r.ejercicio === selectedExerciseFilter)
@@ -1031,6 +1032,34 @@ function renderProgress() {
 
 /** Rango del ejercicio elegido (si tiene tabla) y cuánto falta para el siguiente. */
 let progressGoal = null;       // próximo rango del ejercicio a la vista: { name, color, rm, kg }
+
+/** Qué trabaja el ejercicio, en la franja de su nombre: la figura en blanco, los secundarios más apagados. */
+function renderProgressMuscles(name) {
+  const el = document.getElementById('progressMuscles');
+  const tendons = window.WTCatalog.tendonsOf(name);
+  const m = getExerciseMuscles(name);
+  const key = JSON.stringify([name, profile.sex, m]);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  const names = (ids) => ids.map((id) => window.WTCatalog.muscle(id)?.name).filter(Boolean);
+  const main = tendons.length ? tendons.map((t) => t.name) : names(m.primary);
+  const second = tendons.length ? [] : names(m.secondary);
+  if (!main.length && !second.length) {
+    el.innerHTML = '<button type="button" class="px-ask">Elegir sus músculos</button>';
+    el.firstElementChild.addEventListener('click', () => openMuscleEditor(name));
+    return;
+  }
+  const block = (title, list) => (list.length ? `<div><dt>${title}</dt>${list.map((n) => `<dd>${escapeHtml(n)}</dd>`).join('')}</div>` : '');
+  el.innerHTML = `<dl>${block(tendons.length ? 'Tendones' : main.length > 1 ? 'Principales' : 'Principal', main)}${block(second.length > 1 ? 'Secundarios' : 'Secundario', second)}</dl><div class="px-body"></div>`;
+  const fig = el.lastElementChild;
+  window.WTBodyMap.render(fig, {
+    labels: false,
+    tendons: tendons.length ? 'only' : false,
+    lit: tendons.length ? tendons.flatMap((t) => t.figs) : null,
+    fill: (id) => ({ color: 'var(--lit)', opacity: m.primary.includes(id) ? 1 : m.secondary.includes(id) ? 0.42 : 0 })
+  });
+  fig.firstElementChild.setAttribute('aria-hidden', 'true');
+}
 
 function renderProgressRank(exName) {
   progressGoal = null;
