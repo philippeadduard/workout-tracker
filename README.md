@@ -12,6 +12,12 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.22.2
+
+- **Músculos de cada ejercicio:** en Progreso, Ejercicios, la figura marca en rojo los que trabaja, con sus nombres: principales y secundarios. En los de tendones, sus tendones.
+- **Durante el entrenamiento:** salen todos los músculos del ejercicio, no solo dos, y la figura marca también los secundarios de esa zona.
+- **Figura gris:** la de "Por músculos" y "Por tendones" ya no va en rojo sobre rojo.
+
 ## Novedades de la v3.22.0
 
 - **Salud con color:** violeta para el sueño, turquesa para los pasos y coral para el peso, también en Progreso.
