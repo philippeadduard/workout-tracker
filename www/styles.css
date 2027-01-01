@@ -3972,3 +3972,16 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .cc-food h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; }
 .cc-left { margin: 2px 0 0; color: var(--text-2); line-height: 1.4; }
 .cc-left b { color: var(--text); }
+
+/* Recuperación por músculo: misma forma que 7 y 30 días, con tres niveles */
+.or-ladder.work.rest { grid-template-columns: repeat(3, 1fr); }
+.or-ladder.work.rest li span { font-size: 0.95rem; }
+
+/* Nota fija de un ejercicio: se escribe ahí mismo */
+.ex-note[hidden], .ex-note-add[hidden] { display: none; }
+.ex-note { display: grid; gap: 2px; margin-top: 12px; padding: 8px 12px 9px; background: var(--surface-3); border-left: 3px solid var(--chalk); }
+.ex-note span { color: var(--text-2); font-size: 0.8rem; }
+.ex-note textarea { width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.05rem; line-height: 1.35; resize: none; overflow: hidden; }
+.ex-note textarea:focus { outline: none; }
+.ex-note:focus-within { border-left-color: var(--accent); }
+.ex-note-add { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
