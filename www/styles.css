@@ -2854,7 +2854,18 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 #view-comida .day-line::before { background: color-mix(in srgb, var(--food-deep) 75%, var(--bg)); }
 #view-comida .day-line .emblem .hex { stroke: var(--food-deep); fill: color-mix(in srgb, var(--food-deep) 30%, var(--bg)); }
 #view-comida .td-row.ok .emblem .hex { fill: var(--food); stroke: var(--food); }
-#btnOpenFilterPicker { width: calc(100% - 2 * var(--bleed)); margin: 0 var(--bleed) 14px; padding: 16px 20px 30px; background: var(--slab); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
+/* Ejercicios: el nombre y los músculos que trabaja, en la misma franja */
+.px-head { margin: 0 var(--bleed) 14px; padding-bottom: 26px; background: var(--slab); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%); }
+#btnOpenFilterPicker { width: 100%; margin: 0; padding: 16px 20px 10px; background: none; color: #fff; }
+.px-muscles { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 4px 14px 0 20px; }
+.px-muscles dl { display: grid; gap: 12px; min-width: 0; margin: 0; }
+.px-muscles dt { font-size: 0.95rem; line-height: 1.3; }
+.px-muscles dd { margin: 0; font-family: var(--font-num); font-weight: 700; font-size: 1.5rem; line-height: 1.12; }
+.px-muscles div + div dd { font-weight: 600; font-size: 1.2rem; line-height: 1.2; }
+.px-body { flex: 0 0 180px; --lit: #fff; --map-idle: #a82330; --map-body: #8d1c28; --map-edge: #5f111a; }
+.px-body .bodymap-svg { --tendon: #b5444f; }
+@media (max-width: 370px) { .px-body { flex-basis: 160px; } }
+.px-ask { min-height: 44px; margin: 0 0 4px; padding: 0; border: 0; background: none; color: #fff; font-weight: 600; font-size: 1.05rem; text-decoration: underline; text-underline-offset: 4px; }
 #btnOpenFilterPicker .exercise-name { font-size: 2.3rem; line-height: 1; }
 #btnOpenFilterPicker .exercise-meta, #btnOpenFilterPicker .exercise-chevron { color: #fff; }
 .progress-next.go b { color: var(--gold); }
