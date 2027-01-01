@@ -135,7 +135,7 @@ function pulseHtml() {
   const min = Math.round((Date.now() - last.t) / 60000);
   const ago = min < 2 ? 'ahora' : min < 60 ? `hace ${min} min` : localISOFromTs(last.t) === today ? `a las ${clockText(last.t)}` : formatDateFriendly(localISOFromTs(last.t)).toLowerCase();
   const facts = [Number.isFinite(d.rest) && ['Durmiendo', d.rest], Number.isFinite(d.lo) && ['Mínimo', d.lo], Number.isFinite(d.hi) && ['Máximo', d.hi]].filter(Boolean);
-  return `<section class="pb hl-block heart" aria-label="Pulso">${healthHead('heart', 'corazon', 'Pulso', `<span>${ago}</span>`)}
+  return `<section class="pb hl-block heart" style="--beat:${(60 / Math.min(120, Math.max(45, last.v))).toFixed(2)}s" aria-label="Pulso">${healthHead('heart', 'corazon', 'Pulso', `<span>${ago}</span>`)}
     <p class="vt-big"><b>${last.v}</b> lpm</p>
     ${real.length ? `<div class="vt-day" role="img" aria-label="Pulso de hoy por hora, entre ${d.lo} y ${d.hi}">${hours.map((h, i) => `<i>${h ? `<em class="${night && h[0] < night.end && h[0] + 3600000 > night.start ? 'zz' : ''}" style="bottom:${((h[1] - lo) / (hi - lo)) * 100}%;height:${Math.max(5, ((h[2] - h[1]) / (hi - lo)) * 100)}%"></em>` : ''}</i>`).join('')}</div>
     <p class="vt-hours"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></p>` : ''}

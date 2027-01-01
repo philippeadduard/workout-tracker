@@ -44,6 +44,7 @@ let settings = {
   autoSnapshot: null,
   keepAwake: true,
   haptics: true,
+  ambient: true,
   theme: 'oled',
   github_repo: DEFAULT_REPO,
   weightStep: 2.5,
@@ -685,6 +686,7 @@ function lightMuscles(root) {
 }
 
 const POP = [{ transform: 'scale(0.6)' }, { transform: 'scale(1.16)', offset: 0.55 }, { transform: 'none' }];
+// En un emblema va en su img: dos movimientos sobre la misma pieza sacan al constante (ambient.js) de la GPU
 const popIn = (el, delay = 0) => motion(el, POP, { duration: 320, delay, easing: 'ease-out', fill: 'backwards' });
 
 /** Entra desde un lado: `dir` 1 es desde la derecha, -1 desde la izquierda. */
@@ -692,7 +694,7 @@ const slideIn = (el, dir, delay = 0) => motion(el, [{ opacity: 0.15, transform: 
 
 /** Las columnas de un gráfico crecen desde abajo, de izquierda a derecha. */
 function growColumns(root) {
-  root.querySelectorAll('.st-bars, .ft-bars, .hl-mini').forEach((box) => {
+  root.querySelectorAll('.st-bars, .ft-bars, .hl-mini, .vt-day').forEach((box) => {
     const list = box.querySelectorAll(box.className === 'hl-mini' ? 'i' : 'em');
     list.forEach((el, i) => motion(el, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, delay: (i / list.length) * 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' }));
   });
@@ -717,7 +719,7 @@ function enterSide(from, to, back) {
 /** Lo que se abre en una hoja de rango: el emblema salta y la barra se llena. */
 function rankSheetMotion() {
   const box = document.getElementById('muscleSheetHead');
-  popIn(box.querySelector('.ms-tier .rank-badge'), 120);
+  popIn(box.querySelector('.ms-tier .rank-badge img'), 120);
   box.querySelectorAll('.xp-bar i').forEach((el) => growBar(el));
 }
 
@@ -731,7 +733,7 @@ function enterMotion(view, dir = 0) {
   view.querySelectorAll('.canvas-box canvas').forEach((el) => motion(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: 'ease-out' }));
   view.querySelectorAll('.bh-mix').forEach((el) => motion(el, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
   growColumns(view);
-  popIn(view.querySelector('.or-ladder .now .rank-badge'), 140);
+  popIn(view.querySelector('.or-ladder .now .rank-badge img'), 140);
   lightMuscles(view);
 }
 
@@ -1509,6 +1511,7 @@ function renderSettingsStats() {
   document.getElementById('dbStatsText').textContent =
     `${records.length} ${records.length === 1 ? 'serie guardada' : 'series guardadas'} en ${exCount} ${exCount === 1 ? 'ejercicio' : 'ejercicios'}${foodLog.length ? ` y ${foodLog.length} ${foodLog.length === 1 ? 'registro' : 'registros'} de comida` : ''}, solo en este teléfono.`;
   document.getElementById('toggleHaptics').checked = Boolean(settings.haptics);
+  document.getElementById('toggleAmbient').checked = Boolean(settings.ambient);
   document.getElementById('toggleKeepAwake').checked = Boolean(settings.keepAwake);
   renderBackupStatus();
 }
@@ -1877,6 +1880,7 @@ function settingsBackup() {
   return {
     keepAwake: settings.keepAwake,
     haptics: settings.haptics,
+    ambient: settings.ambient,
     theme: settings.theme,
     github_repo: settings.github_repo,
     weightStep: settings.weightStep,
@@ -2108,6 +2112,11 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   if (typeof s.haptics === 'boolean') {
     settings.haptics = s.haptics;
     await save('haptics', settings.haptics);
+  }
+  if (typeof s.ambient === 'boolean') {
+    settings.ambient = s.ambient;
+    await save('ambient', settings.ambient);
+    syncAmbient();
   }
   if (s.exercise_meta && typeof s.exercise_meta === 'object') {
     exerciseMeta = readExerciseMeta(s.exercise_meta);
@@ -2418,6 +2427,7 @@ async function init() {
   settings = {
     keepAwake: initRes.settings.keepAwake !== false,
     haptics: initRes.settings.haptics !== false,
+    ambient: initRes.settings.ambient !== false,
     theme: initRes.settings.theme === 'charcoal' ? 'charcoal' : 'oled',
     github_repo: initRes.settings.github_repo || DEFAULT_REPO,
     weightStep: Number(initRes.settings.weightStep) || 2.5,
@@ -2490,6 +2500,7 @@ async function init() {
   selectedExerciseFilter = selectedExerciseEntry || (recents[0] ? recents[0].name : '');
   initTraining(initRes.settings);
   initCelebrate();
+  initAmbient();
   // Perfil: lo que se despliega baja desde su título
   document.querySelectorAll('details.pf').forEach((d) => d.addEventListener('toggle', () => {
     if (d.open) [...d.children].slice(1).forEach((el) => motion(el, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }));

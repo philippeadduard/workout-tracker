@@ -595,7 +595,7 @@ function renderCoach() {
     + (m.food ? coachFoodHtml(m.food, i) : '')
     + (m.meals?.length ? dishesLeftHtml(m.left) + m.meals.map((f, k) => coachFoodHtml(f, `${i}-${k}`)).join('') : '')
     + (m.changes || []).map((c, k) => coachChangeHtml(c, `${i}-${k}`)).join('')).join('') + (busy ? '<div class="cm coach wait"><p>Pensando<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>' : '')
-    : '<p class="coach-hi">Conoce tus rutinas, tus series de los últimos 60 días y tu equipo. También calcula lo que comiste: mándale una foto o cuéntaselo. Con fotos de tu refrigerador y tu despensa, te arma comidas. Propone y tú decides.</p>';
+    : coachOrbHtml() + '<p class="coach-hi">Conoce tus rutinas, tus series de los últimos 60 días y tu equipo. También calcula lo que comiste: mándale una foto o cuéntaselo. Con fotos de tu refrigerador y tu despensa, te arma comidas. Propone y tú decides.</p>';
   // Solo entra lo nuevo: lo tuyo por la derecha y lo del coach por la izquierda
   if (activeTab === 'coach' && aiChat.length > coachSeen) {
     const news = [...log.children].slice([...log.children].indexOf([...log.querySelectorAll('.cm:not(.wait)')].at(-1)));

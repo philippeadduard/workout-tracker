@@ -196,6 +196,7 @@ function sleepHeroHtml() {
   const staged = e ? e.deep + e.rem + e.light : 0;
   return `<section class="hero sl-hero" aria-label="Sueño de anoche">
     ${healthHead('sleep', 'luna', 'Sueño', `<span>anoche</span>${e ? '<button type="button" class="btn-text small" data-sleep-add>Corregir</button>' : ''}`)}
+    ${e ? starsHtml() : ''}
     ${e ? `<p class="fd-big sl-big">${sleepBig(total)}</p>` : '<p class="caption sl-none">Anota a qué hora te dormiste y a qué hora despertaste.</p>'}
     <div class="cells" style="--n:${high}"><i class="mz" style="left:${(low / high) * 100}%"></i><i class="sl-fill" style="width:${Math.min(100, (total / 60 / high) * 100)}%">${staged ? STAGES.map(([k]) => `<em class="${k}" style="flex:${e[k]}"></em>`).join('') : ''}</i></div>
     <p class="hero-foot"><span>${e ? `De ${clockText(e.start)} a ${clockText(e.end)}${e.nap ? `, y ${sleepText(e.nap)} de siesta` : ''}` : ''}</span><span class="z">Ideal ${low} a ${high} h</span></p>

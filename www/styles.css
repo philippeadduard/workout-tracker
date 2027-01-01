@@ -2883,7 +2883,7 @@ html[data-zone="comida"], html[data-zone="ayuno"] { --zone: var(--food); --zone-
 .scan-screen.live video { opacity: 1; }
 
 .slabs { touch-action: pan-y; }
-.nav-btn.active svg { animation: navPop 0.24s ease-out; }
+.nav-btn.active svg { animation: navPop 0.3s ease-out; }
 @keyframes navPop { from { transform: scale(0.8); } 60% { transform: scale(1.1); } to { transform: none; } }
 
 /* Entrenar: rojo arriba con el nombre, oscuro abajo para que se enciendan los músculos */
@@ -4115,3 +4115,77 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .vt-two .add-btn { margin-top: 8px; }
 .sl-none.caption { margin: 10px 0 0; color: var(--text-2); font-family: inherit; font-weight: 400; font-size: 1.05rem; line-height: 1.35; }
 .empty-state .btn { margin-top: 18px; }
+
+/* Movimiento constante (ambient.js). Solo transform y opacity; `--amb` lo echa a andar y lo detiene donde va */
+:root { --amb: paused; }
+body.live { --amb: running; }
+body.live.has-overlay, body.live.keyboard-open { --amb: paused; }
+body.live.has-overlay #sheetMuscle { --amb: running; }
+.dust { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.bodymap-wrap > .dust { position: absolute; z-index: 0; inset: -60px 0 22px; }
+.dust i { position: absolute; bottom: 0; width: var(--s); height: var(--s); background: var(--rk, var(--accent)); opacity: 0; transform: rotate(45deg); will-change: transform, opacity; animation: dustUp var(--t) linear var(--d) infinite; animation-play-state: var(--amb); }
+@keyframes dustUp {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(45deg); }
+  18% { opacity: 0.85; }
+  60% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate3d(var(--dx), -330px, 0) rotate(225deg); }
+}
+#bodyMap { transform-origin: 50% 94%; will-change: transform; animation: breathe 3.8s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes breathe { 0%, 100% { transform: none; } 45% { transform: scale(1.008, 1.016); } }
+.hd-chip.on svg { animation: spark 2.2s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes spark { 0%, 62%, 100% { opacity: 1; transform: none; } 70% { opacity: 0.55; transform: scale(0.9) rotate(-7deg); } 78% { opacity: 1; transform: scale(1.28) rotate(7deg); } 86% { opacity: 0.75; transform: scale(1.02); } }
+
+.pc-top { position: relative; }
+.pc-top::before { content: ''; position: absolute; left: -44px; top: 50%; width: 180px; height: 180px; margin-top: -90px; background: radial-gradient(closest-side, color-mix(in srgb, var(--tc, #8b94a0) 60%, transparent), transparent); opacity: 0.3; animation: halo 3.6s ease-in-out infinite; animation-play-state: var(--amb); }
+.pc-top > * { position: relative; }
+@keyframes halo { 0%, 100% { opacity: 0.25; transform: scale(0.9); } 50% { opacity: 0.85; transform: scale(1.08); } }
+.pc-top .rank-badge, .ms-tier .rank-badge { will-change: transform; animation: floatUp 3.6s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes floatUp { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-4px); } }
+.or-ladder li.now .rank-badge { will-change: transform; animation: nowBeat 2.6s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes nowBeat { 0%, 100% { transform: none; } 50% { transform: scale(1.14); } }
+
+.wa-wave { position: absolute; z-index: -1; inset: 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%); }
+.wa-wave > span { position: absolute; inset: 0; }
+.wa-wave i { position: absolute; left: 0; top: 42%; width: calc(100% + 120px); height: 130%; background: linear-gradient(#fff, #fff) 0 13px / 100% 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 14V7C20-2 40-2 60 7s40 9 60 0v7z' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x; opacity: 0.16; will-change: transform; animation: wave 4s linear infinite; animation-play-state: var(--amb); }
+.wa-wave i + i { top: 56%; opacity: 0.14; animation-duration: 6.5s; animation-direction: reverse; }
+@keyframes wave { to { transform: translateX(-120px); } }
+
+.sl-sky { position: absolute; right: 16px; top: 62px; width: 92px; height: 78px; pointer-events: none; }
+.sl-sky i { position: absolute; width: var(--s); height: var(--s); background: var(--sleep); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0.35; animation: twinkle 3.4s ease-in-out var(--d) infinite; animation-play-state: var(--amb); }
+@keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.25) rotate(20deg); } }
+.big-text .sl-sky { display: none; }
+.hl-head svg { will-change: transform; }
+.hl-head.sleep svg { animation: rock 5s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes rock { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+.hl-head.steps svg { animation: walk 1.8s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes walk { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-2px) rotate(-7deg); } 75% { transform: translateY(-2px) rotate(7deg); } }
+.hl-head.heart svg { animation: beat var(--beat, 1s) ease-out infinite; animation-play-state: var(--amb); }
+@keyframes beat { 0%, 60%, 100% { transform: none; } 14% { transform: scale(1.24); } 28% { transform: scale(1); } 40% { transform: scale(1.12); } }
+
+.coach-orb { position: relative; width: 104px; height: 104px; margin: 14px auto 6px; }
+.coach-orb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.coach-orb svg:first-child { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 46 12; animation: turn 16s linear infinite; animation-play-state: var(--amb); }
+.coach-orb svg + svg { inset: 26px; width: 52px; height: 52px; fill: var(--accent); animation: orbBeat 2.8s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes orbBeat { 0%, 100% { opacity: 0.75; transform: scale(0.86); } 50% { opacity: 1; transform: scale(1.1) rotate(12deg); } }
+@media (max-height: 700px) { .coach-orb { display: none; } }
+.big-text .coach-orb { display: none; }
+
+.session-bar::before { content: ''; flex: none; width: 9px; height: 9px; background: #fff; transform: rotate(45deg); animation: dot 1.8s ease-in-out infinite; animation-play-state: var(--amb); }
+@keyframes dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+/* Al tocar una pestaña, su icono hace lo suyo */
+.nav-btn[data-tab="comida"].active svg { animation: navFork 0.5s ease-out; }
+.nav-btn[data-tab="entrenar"].active svg { animation: navLift 0.55s ease-out; }
+.nav-btn[data-tab="salud"].active svg { animation: beat 0.7s ease-out; }
+.nav-btn[data-tab="progreso"].active svg { transform-origin: 50% 90%; animation: navGrow 0.45s ease-out; }
+.nav-btn[data-tab="coach"].active svg { animation: navSpin 0.55s ease-out; }
+@keyframes navFork { 20% { transform: rotate(-16deg); } 50% { transform: rotate(13deg); } 75% { transform: rotate(-6deg); } }
+@keyframes navLift { 15% { transform: translateY(2px); } 50% { transform: translateY(-7px) rotate(-4deg); } 82% { transform: translateY(1px); } }
+@keyframes navGrow { 0% { transform: scaleY(0.25); } 65% { transform: scaleY(1.16); } }
+@keyframes navSpin { 0% { transform: scale(0.5) rotate(-120deg); } 70% { transform: scale(1.15) rotate(12deg); } }
+
+/* Apagado en Perfil o con menos movimiento en el teléfono: todo en su lugar, quieto */
+body.still :is(.dust i, #bodyMap, .hd-chip svg, .rank-badge, .wa-wave i, .sl-sky i, .hl-head svg, .coach-orb svg), body.still .pc-top::before, body.still .session-bar::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .dust i, #bodyMap, .hd-chip.on svg, .pc-top::before, .pc-top .rank-badge, .ms-tier .rank-badge, .or-ladder li.now .rank-badge, .wa-wave i, .sl-sky i, .hl-head svg, .coach-orb svg, .session-bar::before { animation: none !important; } }
+.vt-day em { transform-origin: bottom; }

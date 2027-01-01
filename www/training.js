@@ -1256,6 +1256,7 @@ function slabWheel(stage, firstOrder, { vis, rest, next, titleRoom, width, room 
       slabs.classList.add('live');
       slabs.style.height = `${height}px`;
       stage.style.top = `${slabs.offsetTop + slabs.offsetParent.offsetTop}px`;
+      sparksOver(stage);
       let grab = null;
       let moved = false;
       slabs.addEventListener('pointerdown', (e) => {
@@ -2560,6 +2561,7 @@ function stopRest() {
 
 function tickRest() {
   const left = Math.max(0, (rest.end - Date.now()) / 1000);
+  beatRest(left);
   document.getElementById('restTime').textContent = formatRest(Math.ceil(left));
   document.getElementById('restFill').style.transform = `scaleX(${rest.total ? Math.min(1, left / rest.total) : 0})`;
   if (left <= 0) {

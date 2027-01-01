@@ -62,7 +62,7 @@
         <!-- Inicio: rutinas o serie suelta -->
         <div id="trainHome">
           <div id="paneRutinas" class="pane">
-            <div class="hero-wrap"><div id="trainHero" class="train-hero"></div><div id="slabStage" class="slab-stage" aria-hidden="true" inert></div></div>
+            <div class="hero-wrap"><div id="trainHero" class="train-hero"></div><div id="slabStage" class="slab-stage" aria-hidden="true" inert></div><div class="dust" aria-hidden="true"></div></div>
             <div class="section-head"><h2>Otro entrenamiento</h2><button id="btnNewRoutine" class="btn-text small" type="button">Crear rutina</button></div>
             <div class="alt-row" role="group" aria-label="Otro entrenamiento">
               <button id="btnGoBuildSession" type="button"><span><b>Por músculos</b><small>Eliges qué trabajar</small></span><i id="altBody" aria-hidden="true"></i></button>
@@ -182,6 +182,7 @@
         </div>
         <div id="rankHead"></div>
         <div class="bodymap-wrap">
+          <div class="dust" aria-hidden="true"></div>
           <div id="bodyMap" class="bodymap"></div>
         </div>
         <div id="rankNote" class="note hidden"></div>
@@ -497,6 +498,13 @@
                 <span class="setting-desc">No se apaga mientras descansas entre series</span>
               </div>
               <label class="switch"><input id="toggleKeepAwake" type="checkbox" checked /><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-text">
+                <span class="setting-title">Movimiento constante</span>
+                <span class="setting-desc">Figura, emblemas y agua se mueven solos. Descansan si no tocas la pantalla</span>
+              </div>
+              <label class="switch"><input id="toggleAmbient" type="checkbox" checked /><span class="slider"></span></label>
             </div>
             <div class="setting-row vibra-row">
               <div class="setting-text">
@@ -1372,6 +1380,7 @@
   <script src="body.js"></script>
   <script src="tendons.js"></script>
   <script src="celebrate.js"></script>
+  <script src="ambient.js"></script>
   <script src="health.js"></script>
   <script src="sleep.js"></script>
   <script src="vitals.js"></script>
