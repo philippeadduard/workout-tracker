@@ -48,6 +48,12 @@ check('panel: clave mala o sin clave', (await panel('otra'))[0] === 401 && (awai
 r = await panel(KEY);
 check('panel: cuenta de hoy', r[0] === 200 && r[1].hoy.usos === 8 && r[1].hoy.personas === 6 && r[1].hoy.llenos === 1 && r[1].hoy.google === 1 && r[1].topes.todos === 8, JSON.stringify(r[1]));
 check('panel: sin huellas', !/p:|c:/.test(JSON.stringify(r[1])));
+const HASH = (await import('node:crypto')).createHash('sha256').update(KEY).digest('hex');
+await mf.setOptions(options({ ADMIN_HASH: 'no-es-una-huella' })); check('panel: una huella mala no sirve', (await panel(KEY))[0] === 503 && (await panel('no-es-una-huella'))[0] === 503);
+await mf.setOptions(options({ ADMIN_HASH: HASH }));
+check('panel: con la huella entra la clave', (await panel(KEY))[1].hoy?.usos === 8);
+check('panel: la huella sola no entra', (await panel(HASH))[0] === 401 && (await panel('otra'))[0] === 401 && (await panel())[0] === 401);
+await mf.setOptions(options({ ADMIN_KEY: 'otra-clave-bien-larga', ADMIN_HASH: HASH })); check('panel: sirven las dos', (await panel(KEY))[0] === 200 && (await panel('otra-clave-bien-larga'))[0] === 200);
 const left = r[1].renueva - Date.now();
 check('panel: se renueva a medianoche en California', left > 0 && left <= 25 * 3600000 && new Date(r[1].renueva).toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles' }) === '00:00:00');
 // Al día siguiente: el mismo código con la fecha adelantada, sobre los datos ya guardados
