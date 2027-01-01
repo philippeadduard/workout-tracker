@@ -150,6 +150,7 @@ try:
     a.check('todos los productos son válidos', ev("WTFoods.products().length > 5000 && WTFoods.products().every((x) => x.name && x.kcal >= 0 && x.kcal <= 910 && x.p + x.c + x.f <= 104.5 && x.portions.every((y) => y.label && y.g > 0))"))
     a.check('ids sin repetir', ev("new Set(WTFoods.products().map((x) => x.id)).size === WTFoods.products().length"))
     a.check('el escáner los reconoce sin internet', ev("(async () => { const f = window.fetch; window.fetch = () => { throw new Error('red'); }; const r = await lookupBarcode('7801620009694'); window.fetch = f; return r.status + ' ' + r.food.name; })()") == 'ok Cachantun')
+    a.check('los sacados de la etiqueta: con código y sin él', ev("(async () => { const h = await lookupBarcode('7801220701011'); const m = WTFoods.search(WTFoods.products(), 'minuto verde pizza americana')[0]; return [h.food.name, sourceText(h.food), m.name, m.barcode].join('|'); })()") == 'Habas|Valores de la etiqueta del producto|Pizza Americana|')
     filas('super 8'); k = ev('foodLog.length'); P.click('#foodPickerList [data-quick] >> nth=0'); a.wait(300)
     a.check('se agrega y queda guardado como tuyo', ev('foodLog.length') == k + 1 and ev("customFoods.length === 1 && customFoods[0].source === 'off' && customFoods[0].packed === undefined"))
     r = filas('super 8'); a.check('no sale dos veces', len([x for x in r if x == 'Super 8']) <= 2, r); ev("async () => { await removeEntries([foodLog.at(-1).id]); customFoods = []; await saveCustomFoods(); closeOverlay('sheetFoodPicker'); }"); a.wait()

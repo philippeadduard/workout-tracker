@@ -98,7 +98,7 @@ for r in out: r[0] = ','.join(c for c in r[0].split(',') if c not in codes)
 out = [r for r in out if r[0]]
 for code, name, brand, g, *v, _ in mine:
     out.append([code, name, brand, *(n(float(x) * 100 / float(g)) for x in v), '', f'porción:{g}', 0, fiber(name, *(float(x) * 100 / float(g) for x in v), '')])
-for code, name, brand, k, p, c, f, fib, ml, portions, _ in labels: out.append([code, name, brand, k, p, c, f, ml, portions, 0, fib])
+for code, name, brand, k, p, c, f, fib, ml, portions, _ in labels: out.append([code, name, brand, k, p, c, f, ml, portions, 0, fib, 'e'])
 text = '\n'.join('\t'.join(map(str, r[:9] + r[10:])).rstrip('\t') for r in out)
 with open(sys.argv[2], 'w', encoding='utf-8') as fh:
     fh.write("""'use strict';
@@ -110,7 +110,7 @@ with open(sys.argv[2], 'w', encoding='utf-8') as fh:
  * (https://opendatacommons.org/licenses/odbl/1-0/). Esta lista se comparte con la misma licencia.
  *
  * Una línea por producto, separada por tabulaciones:
- *   códigos, nombre, marca, kcal, proteína, carbohidratos y grasa por 100 g o ml, 'l' si es líquido, porciones y fibra (vacía si no hay dato)
+ *   códigos, nombre, marca, kcal, proteína, carbohidratos y grasa por 100 g o ml, 'l' si es líquido, porciones, fibra (vacía si no hay dato) y 'e' si los valores son de la etiqueta
  */
 window.WTProductos = """ + json.dumps(text, ensure_ascii=False).replace('\\t', '\\t') + ';\n')
 print(len(out), 'productos;', sum(r[0].count(',') + 1 for r in out), 'códigos;', drop)

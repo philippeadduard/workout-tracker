@@ -217,6 +217,7 @@ function normalizeFood(raw) {
     alias: '',
     source: String(raw.source || 'propio'),
     barcode: raw.barcode ? String(raw.barcode) : '',
+    ...(raw.fromLabel ? { fromLabel: true } : {}),   // tabla sacada de la etiqueta, no de Open Food Facts
     createdAt: Number(raw.createdAt) || Date.now()
   };
 }
@@ -1357,6 +1358,7 @@ function sourceText(food) {
   if (food.source === 'u') return 'Valores de la tabla del USDA';
   if (food.source === 'a') return 'Valor aproximado: cambia según la receta';
   if (food.source === 'm') return 'Valores publicados por la marca';
+  if (food.fromLabel) return 'Valores de la etiqueta del producto';
   if (food.source === 'off') return 'Datos de Open Food Facts, subidos por usuarios: compáralos con la etiqueta';
   if (food.source === 'propio') return 'Creado por ti';
   return '';
