@@ -3943,3 +3943,19 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .cc-food li i.doubt { color: var(--gold); }
 .cc-food li b { font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; text-align: right; }
 .cc-food.closed ul { display: none; }
+
+/* Fibra del día y crudo o cocido */
+.plate.fd-fiber { --mc: var(--food); min-height: 0; margin-bottom: 8px; padding: 8px 14px 11px; }
+.fd-fiber > div:first-child { display: flex; align-items: baseline; gap: 9px; }
+.fd-fiber span { color: var(--text-2); font-size: 1.05rem; font-weight: 600; }
+.fd-fiber p { margin: 0; color: var(--text-2); font-family: var(--font-num); font-size: 1.12rem; font-weight: 600; }
+.fd-fiber p b { color: var(--mc); font-size: 1.75rem; line-height: 1; }
+.fd-fiber small { margin-left: auto; color: var(--text-2); font-size: 0.95rem; }
+.fd-fiber small.gap { margin: 6px 0 0; }
+.plate.fd-fiber .xp-bar.cells { height: 9px; margin: 5px 2px 0; }
+.fd-fiber .xp-bar i { background: var(--mc); box-shadow: none; }
+.fd-fiber .xp-bar i::after { display: none; }
+.fdn-fib { margin: 7px 4px 0; color: var(--text-2); font-size: 1rem; }
+.fdn-fib b { color: var(--text); font-weight: 600; }
+#foodWeighed .segmented { margin: 0; }
+#foodWeighedText { margin: 7px 2px 0; }

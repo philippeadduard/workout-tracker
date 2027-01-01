@@ -896,6 +896,14 @@
         <button id="btnFoodQtyPlus" class="stepper-btn" type="button" aria-label="Más">+</button>
         <button class="stepper-btn small by5" type="button" data-qty-step="5" aria-label="5 más">+5</button>
       </div>
+      <div id="foodWeighed" class="hidden">
+        <p class="form-label">¿Cómo lo pesaste?</p>
+        <div class="segmented" role="group" aria-label="Cómo lo pesaste">
+          <button class="seg-btn" type="button" data-weighed="crudo">Crudo</button>
+          <button class="seg-btn" type="button" data-weighed="cocido">Cocido</button>
+        </div>
+        <p id="foodWeighedText" class="caption hidden" aria-live="polite"></p>
+      </div>
       <p class="form-label">Comida</p>
       <div id="foodDetailMeals" class="chip-grid"></div>
       <div class="stack">
@@ -987,9 +995,12 @@
           <div class="field"><label for="foodFormF">Grasas totales (g)</label><input id="foodFormF" type="text" inputmode="decimal" autocomplete="off" /></div>
         </div>
         <p id="foodFormHint" class="caption form-hint hidden"></p>
-        <div class="field">
-          <label id="foodFormGramsLabel" for="foodFormGrams">Una porción pesa (g)</label>
-          <input id="foodFormGrams" type="text" inputmode="decimal" placeholder="Opcional" autocomplete="off" />
+        <div class="grid-2">
+          <div class="field"><label for="foodFormFib">Fibra (g)</label><input id="foodFormFib" type="text" inputmode="decimal" placeholder="Opcional" autocomplete="off" /></div>
+          <div class="field">
+            <label id="foodFormGramsLabel" for="foodFormGrams">Una porción pesa (g)</label>
+            <input id="foodFormGrams" type="text" inputmode="decimal" placeholder="Opcional" autocomplete="off" />
+          </div>
         </div>
         <button id="btnSaveFood" class="btn btn-primary btn-full btn-lg" type="button">Crear alimento</button>
         <button id="btnDeleteFood" class="btn btn-danger-soft btn-full hidden" type="button">Eliminar alimento</button>

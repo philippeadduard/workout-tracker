@@ -24,7 +24,8 @@ const FOOD_STAPLES = [
 
 const MAX_AMOUNT = { g: 5000, ml: 5000, u: 50 };
 
-let foodLog = [];        // [{ id, fecha, meal, foodId, name, brand, unit, amount, portion, qty, kcal, p, c, f, createdAt }]
+let foodLog = [];        // [{ id, fecha, meal, foodId, name, brand, unit, amount, portion, qty, kcal, p, c, f, fib, weighed, createdAt }]
+                         // fib: null si no hay dato. weighed: 'crudo' o 'cocido' si se pesó al revés de como está el alimento; ahí qty son los gramos pesados y amount, los convertidos
 let customFoods = [];    // creados por ti y productos escaneados que ya usaste
 let foodFavs = [];       // ids
 let foodGoal = null;     // { objective, daily, trainDays, trainMin, rates, target, manual, kcal, protein }
@@ -73,15 +74,36 @@ function portionText(label, qty) {
   return `${qtyText(qty)} ${parts.join(' ')}`;
 }
 
-function amountText({ unit, amount, portion, qty }) {
+function amountText({ unit, amount, portion, qty, weighed }) {
   if (unit === 'u') return portionText(portion ? portion.label : 'unidad', qty);
+  if (weighed) return `${formatKg(round1(qty))} ${unit} ${WEIGHED[weighed]}`;
   const total = `${formatKg(round1(amount))} ${unit}`;
   return portion ? `${portionText(portion.label, qty)}, ${total}` : total;
 }
 
 function nutrientsFor(food, amount) {
   const k = amount / food.basis;
-  return { kcal: Math.round(food.kcal * k), p: round1(food.p * k), c: round1(food.c * k), f: round1(food.f * k) };
+  return { kcal: Math.round(food.kcal * k), p: round1(food.p * k), c: round1(food.c * k), f: round1(food.f * k), fib: hasFib(food) ? round1(food.fib * k) : null };
+}
+
+/** Sin dato no es cero: la fibra va en null y se avisa. */
+const hasFib = (x) => typeof x.fib === 'number';
+
+/** Fibra de un registro. Los anotados antes de que existiera la buscan en su alimento. */
+function fibOf(e) {
+  if (hasFib(e)) return e.fib;
+  let food = e.foodId ? findFood(e.foodId) : null;
+  // Los productos guardados antes no la traían: se mira en la lista de la app
+  if (food && !hasFib(food) && food.source === 'off') food = FOODS().findProduct(food.barcode || e.foodId.slice(4));
+  return food && hasFib(food) && food.unit === e.unit ? round1((food.fib * e.amount) / food.basis) : null;
+}
+
+const WEIGHED = { crudo: 'en crudo', cocido: 'ya cocido' };
+
+/** Gramos pesados en `how` (crudo o cocido) → gramos del alimento como está en la lista. */
+function fromWeighed(food, g, how) {
+  if (!food.cook || !how || how === food.cook.own) return g;
+  return food.cook.own === 'cocido' ? g * food.cook.k : g / food.cook.k;
 }
 
 function findFood(id) {
@@ -96,7 +118,7 @@ function allFoods() {
 function foodFromEntry(e) {
   return {
     id: e.foodId, name: e.name, brand: e.brand || '', cat: '', kcal: e.kcal, p: e.p, c: e.c, f: e.f,
-    unit: e.unit, basis: e.amount || 1, portions: e.portion ? [e.portion] : [], source: '', orphan: true
+    fib: fibOf(e), unit: e.unit, basis: e.amount || 1, portions: e.portion ? [e.portion] : [], source: '', orphan: true
   };
 }
 
@@ -112,14 +134,14 @@ function lastEntryOf(foodId) {
 function defaultAmount(food) {
   const last = lastEntryOf(food.id);
   if (last && last.unit === food.unit && last.amount > 0) {
-    return { amount: last.amount, portion: last.portion || null, qty: last.qty };
+    return { amount: last.amount, portion: last.portion || null, qty: last.qty, weighed: last.weighed || '' };
   }
   const por = food.portions[0];
   if (por) return { amount: por.g, portion: por, qty: 1 };
   return { amount: food.basis, portion: null, qty: food.basis };
 }
 
-function makeEntry(food, { fecha, meal, amount, portion, qty }, base = {}) {
+function makeEntry(food, { fecha, meal, amount, portion, qty, weighed }, base = {}) {
   return {
     id: base.id || uid(),
     fecha,
@@ -131,6 +153,7 @@ function makeEntry(food, { fecha, meal, amount, portion, qty }, base = {}) {
     amount,
     portion: portion ? { label: portion.label, g: portion.g } : null,
     qty,
+    ...(weighed ? { weighed } : {}),
     ...nutrientsFor(food, amount),
     createdAt: base.createdAt || Date.now()
   };
@@ -162,9 +185,13 @@ function normalizeFoodEntry(raw) {
     p: num(raw.p),
     c: num(raw.c),
     f: num(raw.f),
+    fib: readFib(raw.fib),
+    ...(['crudo', 'cocido'].includes(raw.weighed) && !portion && unit === 'g' ? { weighed: raw.weighed } : {}),
     createdAt: Number(raw.createdAt) || Date.now()
   };
 }
+
+const readFib = (v) => (v !== null && v !== undefined && v !== '' && Number(v) >= 0 ? round1(Number(v)) : null);
 
 function normalizeFood(raw) {
   if (!raw || typeof raw !== 'object' || !raw.id || !String(raw.name || '').trim()) return null;
@@ -181,6 +208,7 @@ function normalizeFood(raw) {
     p: num(raw.p),
     c: num(raw.c),
     f: num(raw.f),
+    fib: readFib(raw.fib),
     unit,
     basis: unit === 'u' ? 1 : 100,
     portions: (Array.isArray(raw.portions) ? raw.portions : [])
@@ -212,7 +240,10 @@ function dayEntries(iso, meal) {
 }
 
 function sumEntries(list) {
-  return list.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+  return list.reduce((a, e) => {
+    const fib = fibOf(e);
+    return { kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f, fib: a.fib + (fib || 0), noFib: a.noFib + (fib === null ? 1 : 0), n: a.n + 1 };
+  }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0, noFib: 0, n: 0 });
 }
 
 function mealForNow() {
@@ -729,6 +760,15 @@ const macroPlatesHtml = (t, goal) => `<div class="plates fd-macros">
         ${MACROS.map(([cls, name, k, g]) => `<div class="plate fd-macro ${cls}"><span>${name}</span><p><b>${fmtInt(t[k])}</b> g</p>${goal && goal.ranges ? `${zoneBar(name, t[k], goal.ranges[g])}<small>Ideal ${rangeText(goal.ranges[g])}</small>` : goal && goal[g] ? foodBar(name, t[k], goal[g]) : ''}</div>`).join('')}
       </div>`;
 
+const FIBER_MIN = 25;        // gramos al día desde los 10 años, según la OMS (2023)
+
+/** La fibra, en una franja bajo los macros. `t.noFib` son los alimentos sin dato: la fibra real puede ser mayor. */
+function fiberHtml(t) {
+  const none = t.n > 0 && t.noFib === t.n;
+  const gap = t.noFib ? `<small class="gap">${none ? 'Ninguno de estos alimentos trae el dato' : `Puede ser más: ${t.noFib} ${t.noFib === 1 ? 'alimento' : 'alimentos'} sin dato`}</small>` : '';
+  return `<div class="plate fd-fiber"><div><span>Fibra</span><p>${none ? 'Sin dato' : `<b>${fmtInt(t.fib)}</b> g`}</p><small>Ideal ${FIBER_MIN} o más</small></div>${none ? '' : foodBar('Fibra', t.fib, FIBER_MIN)}${gap}</div>`;
+}
+
 /** Lo que te queda del día, en grande, y los macros en placas. Rojo solo si pasas la zona ideal. */
 function renderFoodDay() {
   const iso = viewDate();
@@ -745,8 +785,8 @@ function renderFoodDay() {
     : left >= 0 ? [inZone ? 'En tu zona, te quedan' : 'Te quedan', left]
       : [over ? 'Sobre tu meta' : 'En tu zona, sobre la meta', -left];
   const box = document.getElementById('foodDay');
-  const bars = () => [...box.querySelectorAll('.fd-fill, .fd-macro .xp-bar i:not(.mz)')];
-  const nums = () => [...box.querySelectorAll('.fd-big b, .fd-macro b')];
+  const bars = () => [...box.querySelectorAll('.fd-fill, .fd-macro .xp-bar i:not(.mz), .fd-fiber .xp-bar i')];
+  const nums = () => [...box.querySelectorAll('.fd-big b, .fd-macro b, .fd-fiber b')];
   const wasBars = bars().map((el) => el.style.width);
   const wasNums = nums().map((el) => Number(el.textContent.replace(/\./g, '')) || 0);
   box.innerHTML = `
@@ -758,6 +798,7 @@ function renderFoodDay() {
         <p class="fd-foot"><span>${past ? (left > 0 ? `Faltaron ${fmtInt(left)}` : 'Meta cumplida') : `Comiste ${fmtInt(eaten)}`}</span><span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span></p>` : ''}
       </div>
       ${macroPlatesHtml(t, goal)}
+      ${fiberHtml(t)}
       ${goal ? goalAdjustHtml(goal) : '<button type="button" class="btn btn-primary btn-full" data-food-goal>Calcular mi meta</button>'}
     </section>`;
   // Debajo de las comidas: es para leerlo con calma, no antes de anotar
@@ -857,7 +898,8 @@ function renderFoodTrend() {
     return;
   }
   const sums = new Map([...days].map(([d, list]) => [d, sumEntries(list)]));
-  const avg = Object.fromEntries(['kcal', 'p', 'c', 'f'].map((k) => [k, [...sums.values()].reduce((a, t) => a + t[k], 0) / sums.size]));
+  const avg = Object.fromEntries(['kcal', 'p', 'c', 'f', 'fib'].map((k) => [k, [...sums.values()].reduce((a, t) => a + t[k], 0) / sums.size]));
+  for (const k of ['n', 'noFib']) avg[k] = [...sums.values()].reduce((a, t) => a + t[k], 0);
   // Una barra por día; en 90 días, una por semana con su promedio
   const size = trendDays > 30 ? 7 : 1;
   const cols = Math.ceil(trendDays / size);
@@ -877,6 +919,7 @@ function renderFoodTrend() {
         <p class="fd-foot"><span>Anotaste ${sums.size} de ${trendDays} días</span>${goal ? `<span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span>` : ''}</p>
       </div>
       ${macroPlatesHtml(avg, goal)}
+      ${fiberHtml(avg)}
       <section class="pb" aria-label="Calorías ${size > 1 ? 'por semana' : 'por día'}">${blockHead(size > 1 ? 'Calorías por semana' : 'Calorías por día', '')}
         <div class="ft-bars${few ? ' few' : ''}" style="--cols:${cols}">
           ${zone ? `<u style="bottom:${(zone.low / max) * 100}%;height:${((zone.high - zone.low) / max) * 100}%"></u>` : ''}
@@ -983,7 +1026,7 @@ function onMealClick(e) {
 
 function saveMealAsFood(meal) {
   const t = sumEntries(dayEntries(viewDate(), meal));
-  openFoodForm({ basis: 'porcion', values: { kcal: t.kcal, p: round1(t.p), c: round1(t.c), f: round1(t.f) } });
+  openFoodForm({ basis: 'porcion', values: { kcal: t.kcal, p: round1(t.p), c: round1(t.c), f: round1(t.f), fib: t.noFib ? null : round1(t.fib) } });
 }
 
 // =====================================================================
@@ -1224,7 +1267,9 @@ function quickAddFood(id) {
 // =====================================================================
 
 function openFoodDetail(food, entry = null) {
-  const a = entry ? { portion: entry.portion, qty: entry.qty } : defaultAmount(food);
+  const a = entry ? { portion: entry.portion, qty: entry.qty, weighed: entry.weighed, amount: entry.amount } : defaultAmount(food);
+  // Si el alimento ya no está, no hay con qué convertir: se muestran los gramos que se guardaron
+  if (a.weighed && !food.cook) Object.assign(a, { qty: a.amount, weighed: '' });
   const portions = food.portions.slice();
   let idx = -1;
   if (a.portion) {
@@ -1234,7 +1279,7 @@ function openFoodDetail(food, entry = null) {
       idx = 0;
     }
   }
-  fd = { food, entry, meal: entry ? entry.meal : fp ? fp.meal : mealForNow(), fecha: entry ? entry.fecha : fp ? fp.fecha : viewDate(), portions, idx, qty: a.qty };
+  fd = { food, entry, meal: entry ? entry.meal : fp ? fp.meal : mealForNow(), fecha: entry ? entry.fecha : fp ? fp.fecha : viewDate(), portions, idx, qty: a.qty, how: a.weighed || (food.cook ? food.cook.own : '') };
 
   document.getElementById('foodDetailTitle').textContent = food.name;
   document.getElementById('foodDetailBrand').textContent = [food.brand, sourceText(food)].filter(Boolean).join('. ');
@@ -1273,16 +1318,47 @@ function renderFoodPortions() {
 }
 
 function detailAmount() {
-  return fd.idx === -1 ? fd.qty : fd.qty * fd.portions[fd.idx].g;
+  return fd.idx === -1 ? fromWeighed(fd.food, fd.qty, fd.how) : fd.qty * fd.portions[fd.idx].g;
+}
+
+/** Crudo o cocido: lo que ya se escribió se respeta; una cantidad propuesta se pasa a su equivalente. */
+function setWeighed(how) {
+  if (how === fd.how) return;
+  const typed = fd.own && fd.idx === -1;
+  const amount = detailAmount();
+  if (!typed && amount > 0) fd.qty = Math.round(how === fd.food.cook.own ? amount : amount / fromWeighed(fd.food, 1, how));
+  fd.idx = -1;
+  fd.how = how;
+  showFoodQty(typed);
+  haptic('tick');
+  renderFoodPortions();
+  syncFoodDetail();
+}
+
+function syncWeighed(amount, ok) {
+  const { cook } = fd.food;
+  const box = document.getElementById('foodWeighed');
+  box.classList.toggle('hidden', !cook);
+  if (!cook) return;
+  box.querySelectorAll('[data-weighed]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.weighed === fd.how);
+    b.setAttribute('aria-pressed', b.dataset.weighed === fd.how ? 'true' : 'false');
+  });
+  const text = document.getElementById('foodWeighedText');
+  const other = fd.how !== cook.own;
+  text.classList.toggle('hidden', !other || !ok);
+  if (other && ok) text.textContent = `${formatKg(round1(fd.qty))} g ${WEIGHED[fd.how]} equivalen a unos ${fmtInt(amount)} g ${WEIGHED[cook.own]}.`;
 }
 
 function syncFoodDetail() {
   const amount = detailAmount();
   const ok = Number.isFinite(amount) && amount > 0 && amount <= MAX_AMOUNT[fd.food.unit];
-  const n = ok ? nutrientsFor(fd.food, amount) : { kcal: 0, p: 0, c: 0, f: 0 };
+  const n = ok ? nutrientsFor(fd.food, amount) : { kcal: 0, p: 0, c: 0, f: 0, fib: hasFib(fd.food) ? 0 : null };
+  syncWeighed(amount, ok);
   document.getElementById('foodDetailNums').innerHTML = `
     <div class="fdn-main"><b>${fmtInt(n.kcal)}</b><span>kcal</span></div>
-    <p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmt1(n[k])}</b>${name}</i></span>`).join('')}</p>`;
+    <p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmt1(n[k])}</b>${name}</i></span>`).join('')}</p>
+    <p class="fdn-fib">Fibra <b>${n.fib === null ? 'sin dato' : `${fmt1(n.fib)} g`}</b></p>`;
   document.querySelectorAll('[data-detail-meal]').forEach((b) => b.classList.toggle('active', b.dataset.detailMeal === fd.meal));
   const save = document.getElementById('btnFoodSave');
   save.disabled = !ok;
@@ -1328,6 +1404,7 @@ function pickPortion(i) {
   // De porción a gramos se conserva la cantidad; de gramos a porción se parte de 1
   fd.qty = i === -1 ? round1(Number.isFinite(detailAmount()) ? detailAmount() : 100) : 1;
   fd.idx = i;
+  if (fd.food.cook) fd.how = fd.food.cook.own;
   showFoodQty(false);
   haptic('tick');
   renderFoodPortions();
@@ -1338,7 +1415,7 @@ async function saveFoodDetail() {
   const amount = detailAmount();
   const { food, entry, meal, fecha } = fd;
   const portion = fd.idx === -1 ? null : fd.portions[fd.idx];
-  const next = makeEntry(food, { fecha, meal, amount: roundClean(amount), portion, qty: fd.qty }, entry || {});
+  const next = makeEntry(food, { fecha, meal, amount: roundClean(amount), portion, qty: fd.qty, weighed: !portion && food.cook && fd.how !== food.cook.own ? fd.how : '' }, entry || {});
   if (!entry) {
     closeOverlay('sheetFoodDetail');
     await addToMeal(next, food);
@@ -1395,7 +1472,7 @@ const FOOD_BASES = {
   porcion: { chip: 'Por porción', portionLabel: 'La porción pesa (g)', ph: 'Opcional' }
 };
 
-/** values: { kcal, p, c, f } en la base elegida. Con `food` se edita uno existente. */
+/** values: { kcal, p, c, f, fib } en la base elegida. Con `food` se edita uno existente. */
 function openFoodForm({ food = null, name = '', brand = '', basis = 'g', values = null, portionG = '', barcode = '', note = '', onSaved = null } = {}) {
   ff = { food, barcode: food ? food.barcode : barcode, basis, onSaved };
   let v = values || {};
@@ -1416,6 +1493,7 @@ function openFoodForm({ food = null, name = '', brand = '', basis = 'g', values 
   set('foodFormP', v.p);
   set('foodFormC', v.c);
   set('foodFormF', v.f);
+  set('foodFormFib', v.fib);
   set('foodFormGrams', grams);
   document.getElementById('btnDeleteFood').classList.toggle('hidden', !food || !customFoods.some((x) => x.id === food.id));
   document.getElementById('btnSaveFood').textContent = food ? 'Guardar cambios' : fp || barcode ? 'Crear y elegir cantidad' : 'Crear alimento';
@@ -1436,6 +1514,7 @@ function readFoodForm() {
     p: num('foodFormP'),
     c: num('foodFormC'),
     f: num('foodFormF'),
+    fib: num('foodFormFib'),
     grams: num('foodFormGrams')
   };
 }
@@ -1460,7 +1539,7 @@ function syncFoodForm() {
 function validateFoodForm() {
   const v = readFoodForm();
   if (!v.name) return { error: 'Ponle un nombre al alimento' };
-  for (const [k, label] of [['kcal', 'las calorías'], ['p', 'la proteína'], ['c', 'los carbohidratos'], ['f', 'las grasas'], ['grams', 'el peso de la porción']]) {
+  for (const [k, label] of [['kcal', 'las calorías'], ['p', 'la proteína'], ['c', 'los carbohidratos'], ['f', 'las grasas'], ['fib', 'la fibra'], ['grams', 'el peso de la porción']]) {
     if (v[k] !== null && (!Number.isFinite(v[k]) || v[k] < 0)) return { error: `Revisa ${label}` };
   }
   const p = v.p || 0;
@@ -1470,20 +1549,21 @@ function validateFoodForm() {
   if (v.kcal === null && !(p || c || f)) return { error: 'Anota al menos las calorías' };
   const per100 = ff.basis !== 'porcion';
   if (per100 && kcal > 905) return { error: 'Ningún alimento pasa de 900 kcal por 100 g. Revisa si es por porción' };
+  if (per100 && v.fib > 100) return { error: 'Revisa la fibra' };
   if (per100 && p + c + f > 106) return { error: 'Los macros suman más de 100 g. Revisa los números' };
   if (!per100 && kcal > 6000) return { error: 'Revisa las calorías de la porción' };
   if (v.grams !== null && (v.grams <= 0 || v.grams > 5000)) return { error: 'Revisa el peso de la porción' };
 
   const base = { name: v.name, brand: v.brand };
   if (per100) {
-    return { value: { ...base, unit: ff.basis, kcal, p, c, f, portions: v.grams ? [{ label: 'porción', g: v.grams }] : [] } };
+    return { value: { ...base, unit: ff.basis, kcal, p, c, f, fib: v.fib, portions: v.grams ? [{ label: 'porción', g: v.grams }] : [] } };
   }
   if (v.grams) {
     // Con el peso de la porción queda por 100 g y se puede anotar también en gramos
     const k = 100 / v.grams;
-    return { value: { ...base, unit: 'g', kcal: kcal * k, p: p * k, c: c * k, f: f * k, portions: [{ label: 'porción', g: v.grams }] } };
+    return { value: { ...base, unit: 'g', kcal: kcal * k, p: p * k, c: c * k, f: f * k, fib: v.fib === null ? null : v.fib * k, portions: [{ label: 'porción', g: v.grams }] } };
   }
-  return { value: { ...base, unit: 'u', kcal, p, c, f, portions: [{ label: 'porción', g: 1 }] } };
+  return { value: { ...base, unit: 'u', kcal, p, c, f, fib: v.fib, portions: [{ label: 'porción', g: 1 }] } };
 }
 
 async function saveFoodForm() {
@@ -2053,6 +2133,10 @@ function initFood(initSettings, initLog) {
   on('foodPortions', 'click', (e) => {
     const b = e.target.closest('[data-portion]');
     if (b) pickPortion(Number(b.dataset.portion));
+  });
+  on('foodWeighed', 'click', (e) => {
+    const b = e.target.closest('[data-weighed]');
+    if (b) setWeighed(b.dataset.weighed);
   });
   on('foodQty', 'focus', (e) => {
     if (!fd) return;

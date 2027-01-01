@@ -29,7 +29,7 @@ with gzip.open(sys.argv[1], 'rt', encoding='utf-8', errors='replace', newline=''
             if scans >= n: stats[f'{where} escaneos>={n}'] += 1
         if not (cl or (where != 'xx' and scans >= 3) or scans >= 60): continue
         g = lambda v: ('%.1f' % v).rstrip('0').rstrip('.')
-        rows.append([r['code'], name[:90], (r.get('brands') or '').split(',')[0].strip()[:40], (r.get('quantity') or '')[:24], g(k), g(p), g(c), g(f), (r.get('serving_size') or '')[:40], r.get('serving_quantity') or '', str(scans), where, (r.get('categories_tags') or '')[-160:], (r.get('last_modified_datetime') or '')[:10]])
+        rows.append([r['code'], name[:90], (r.get('brands') or '').split(',')[0].strip()[:40], (r.get('quantity') or '')[:24], g(k), g(p), g(c), g(f), (r.get('serving_size') or '')[:40], r.get('serving_quantity') or '', str(scans), where, (r.get('categories_tags') or '')[-160:], (r.get('last_modified_datetime') or '')[:10], '' if num(r.get('fiber_100g')) is None else g(num(r.get('fiber_100g')))])
 rows.sort(key=lambda x: (x[11] != 'cl', -int(x[10])))
 with gzip.open(sys.argv[2], 'wt', encoding='utf-8', compresslevel=9) as out:
     for x in rows: out.write('\t'.join(v.replace('\t', ' ') for v in x) + '\n')
