@@ -1,11 +1,12 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.22.2';
+const APP_VERSION = '3.23.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
 const MAX_REPS = 200;
+const MAX_MINUTES = 600;     // cardio
 // Brzycki deja de ser fiable con muchas reps: sobre este límite no se estima 1RM.
 const MAX_REPS_1RM = 12;
 // Si la app vuelve del segundo plano en otro día y la última serie es más antigua que esto,
@@ -226,8 +227,23 @@ function formatVolume(val) {
 
 /** Dominadas y fondos asistidos: los kilos son lo que ayuda la máquina, así que menos es mejor y no hay 1RM ni volumen. */
 const isAssisted = (name) => Boolean(window.WTCatalog.findExercise(name)?.help);
-const setRm = (r) => (isAssisted(r.ejercicio) ? null : calcular1RM(r.peso, r.reps));
-const setVolume = (r) => (isAssisted(r.ejercicio) ? 0 : r.peso * r.reps);
+/** Cardio: `reps` son los minutos y `peso` los kilómetros (0 si no los anotó). Sin 1RM, volumen ni rango. */
+const isCardio = (name) => Boolean(window.WTCatalog.findExercise(name)?.cardio);
+const setRm = (r) => (isAssisted(r.ejercicio) || isCardio(r.ejercicio) ? null : calcular1RM(r.peso, r.reps));
+const setVolume = (r) => (isAssisted(r.ejercicio) || isCardio(r.ejercicio) ? 0 : r.peso * r.reps);
+const cardioMinutes = (rows) => rows.reduce((a, r) => a + (isCardio(r.ejercicio) ? r.reps : 0), 0);
+/** Una serie en texto: "60 kg × 8", "30 s" o, en cardio, "20 min, 3,5 km". */
+function setText(r) {
+  if (isCardio(r.ejercicio)) return `${r.reps} min${r.peso > 0 ? `, ${formatKg(r.peso)} km` : ''}`;
+  return `${formatKg(r.peso)} kg × ${r.reps}${isTimed(r.ejercicio) ? ' s' : ''}`;
+}
+/** "6 series, 20 min de cardio, 3.200 kg": lo que suma un grupo de series. */
+function setsText(rows) {
+  const min = cardioMinutes(rows);
+  const n = rows.filter((r) => !isCardio(r.ejercicio)).length;
+  const vol = rows.reduce((a, r) => a + setVolume(r), 0);
+  return [n || !min ? `${n} ${n === 1 ? 'serie' : 'series'}` : '', min ? `${min} min de cardio` : '', vol > 0 ? formatVolume(vol) : ''].filter(Boolean).join(', ');
+}
 /** Si `a` es una marca más dura que `b`, en kilos. */
 const harderKg = (name, a, b) => (isAssisted(name) ? a < b : a > b);
 
@@ -246,13 +262,16 @@ function calcular1RM(peso, reps) {
 function validarSerie(raw) {
   const fecha = normalizeDate(raw.fecha);
   const ejercicio = toTitleCase(raw.ejercicio || '');
-  const peso = roundClean(parseNumberFlexible(raw.peso));
+  const cardio = isCardio(ejercicio);
+  // En cardio la distancia es opcional
+  const peso = roundClean(parseNumberFlexible(cardio && !String(raw.peso ?? '').trim() ? 0 : raw.peso));
   const reps = Math.round(parseNumberFlexible(raw.reps));
   if (!fecha) return { ok: false, error: 'fecha inválida' };
   if (!ejercicio) return { ok: false, error: 'falta el ejercicio' };
-  if (!Number.isFinite(peso) || peso < 0) return { ok: false, error: 'peso inválido' };
-  if (!Number.isFinite(reps) || reps < 1 || reps > MAX_REPS) {
-    return { ok: false, error: `reps deben estar entre 1 y ${MAX_REPS}` };
+  if (!Number.isFinite(peso) || peso < 0) return { ok: false, error: cardio ? 'distancia inválida' : 'peso inválido' };
+  const max = cardio ? MAX_MINUTES : MAX_REPS;
+  if (!Number.isFinite(reps) || reps < 1 || reps > max) {
+    return { ok: false, error: `${cardio ? 'los minutos' : 'reps'} deben estar entre 1 y ${max}` };
   }
   return { ok: true, value: { fecha, ejercicio, peso, reps } };
 }
@@ -694,9 +713,19 @@ function enterMotion(view, dir = 0) {
 
 let enteredOnce = false;
 
-function switchTab(tabName, { back = false } = {}) {
+/** Dónde quedó cada pantalla, para volver ahí. Una sesión, Serie suelta y elegir músculos son otra pantalla. */
+const tabScroll = new Map();
+const scrollKey = () => {
+  if (activeTab === 'entrenar') return `entrenar ${session ? session.startedAt : trainMode} ${session ? '' : trainKind}`;
+  if (activeTab === 'musculos') return multiMode ? 'armar' : `musculos ${tendonView}`;
+  return activeTab === 'comida' ? `comida ${viewDate()}` : activeTab;
+};
+
+/** `keep`: se vuelve a la pestaña donde estaba (barra de abajo, secciones, atrás). Los accesos directos abren arriba. */
+function switchTab(tabName, { back = false, keep = back } = {}) {
   if (!TAB_META[tabName]) return;
   const changed = tabName !== activeTab;
+  if (changed) tabScroll.set(scrollKey(), window.scrollY);
   if (changed && !back) rememberTab(activeTab, tabName);
   if (changed && back && tabName === HOME_TAB) tabHistory.length = 0;
   // Salir de Músculos deja la selección de "Armar sesión" a medias: se descarta
@@ -762,9 +791,14 @@ function switchTab(tabName, { back = false } = {}) {
     if (aiChat.length) requestAnimationFrame(coachToEnd);
   }
   renderHeader();
+  // El coach abre siempre en lo último de la conversación
+  const spot = changed && keep && tabName !== 'coach' ? tabScroll.get(scrollKey()) || 0 : 0;
+  const toSpot = () => { if (spot && activeTab === tabName) window.scrollTo({ top: spot, behavior: 'instant' }); };
+  toSpot();
   if (changed || !enteredOnce) {
     enteredOnce = true;
     requestAnimationFrame(() => {
+      toSpot();                                    // Ejercicios y Salud se dibujan recién en este cuadro
       enterMotion(document.getElementById(`view-${tabName}`), side);
       slideMark(wasSub, document.querySelector('.subnav-btn.active'), '::after', 'skewX(-20deg)');
     });
@@ -777,9 +811,16 @@ function syncLiveRmPreview() {
   const peso = parseNumberFlexible(document.getElementById('pesoInput').value);
   const reps = Math.round(parseNumberFlexible(document.getElementById('repsInput').value));
   const timed = isTimed(selectedExerciseEntry);
-  const rm = timed || isAssisted(selectedExerciseEntry) ? null : calcular1RM(peso, reps);
-  document.querySelector('label[for="repsInput"]').textContent = timed ? 'Segundos' : 'Repeticiones';
-  document.getElementById('liveRmPreview').classList.toggle('hidden', timed || isAssisted(selectedExerciseEntry));
+  const cardio = isCardio(selectedExerciseEntry);
+  const noRm = timed || cardio || isAssisted(selectedExerciseEntry);
+  const rm = noRm ? null : calcular1RM(peso, reps);
+  document.querySelector('label[for="repsInput"]').textContent = cardio ? 'Minutos' : timed ? 'Segundos' : 'Repeticiones';
+  document.querySelector('label[for="pesoInput"]').innerHTML = cardio ? 'Distancia <span class="unit">km, opcional</span>' : 'Peso <span class="unit">kg</span>';
+  const entry = document.querySelector('.entry-card');
+  entry.classList.toggle('cardio', cardio);
+  entry.classList.toggle('no-km', cardio && !CAT().findExercise(selectedExerciseEntry).km);
+  document.getElementById('btnGuardarSerie').textContent = cardio ? 'Guardar cardio' : 'Guardar serie';
+  document.getElementById('liveRmPreview').classList.toggle('hidden', noRm);
   let txt = '1RM est.: —';
   if (rm !== null) txt = `1RM est.: ${fmt1(rm)} kg`;
   else if (reps > MAX_REPS_1RM) txt = `1RM est.: — (más de ${MAX_REPS_1RM} reps)`;
@@ -830,7 +871,7 @@ function renderEntryPanel() {
     const st = stats.get(selectedExerciseEntry);
     if (st) {
       const rmTxt = st.bestRM ? `, mejor 1RM ${fmt1(st.bestRM.rm)} kg` : '';
-      metaEl.textContent = `Última vez ${formatKg(st.last.peso)} kg × ${st.last.reps}${isTimed(selectedExerciseEntry) ? ' s' : rmTxt}`;
+      metaEl.textContent = `Última vez ${setText(st.last)}${isTimed(selectedExerciseEntry) ? '' : rmTxt}`;
     } else {
       metaEl.textContent = 'Primera vez con este ejercicio';
     }
@@ -840,7 +881,7 @@ function renderEntryPanel() {
   }
 
   renderSelectedExerciseMuscles();
-  document.getElementById('btnEditMuscles').classList.toggle('hidden', window.WTCatalog.tendonsOf(selectedExerciseEntry).length > 0);
+  document.getElementById('btnEditMuscles').classList.toggle('hidden', !selectedExerciseEntry || window.WTCatalog.tendonsOf(selectedExerciseEntry).length > 0 || isCardio(selectedExerciseEntry));
   updateFechaChipLabel();
   syncLiveRmPreview();
   renderTodaySets();
@@ -856,8 +897,7 @@ function renderTodaySets() {
     .filter((r) => r.fecha === selectedDate)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-  const totalVol = daySets.reduce((acc, r) => acc + setVolume(r), 0);
-  summaryEl.textContent = `${daySets.length} ${daySets.length === 1 ? 'serie' : 'series'}, ${formatVolume(totalVol)}`;
+  summaryEl.textContent = setsText(daySets);
 
   if (daySets.length === 0) {
     container.innerHTML = '<div class="empty-inline">Aún no hay series registradas para esta fecha.</div>';
@@ -874,7 +914,7 @@ function renderTodaySets() {
     div.innerHTML = `
       <div class="set-row-main">
         <div class="set-row-title">${escapeHtml(r.ejercicio)}${prBadge}</div>
-        <div class="set-row-metrics">${formatKg(r.peso)} kg × ${r.reps}${timed ? ' s' : ''}${rm !== null ? `<span class="set-row-rm">1RM ${fmt1(rm)}</span>` : ''}</div>
+        <div class="set-row-metrics">${setText(r)}${rm !== null ? `<span class="set-row-rm">1RM ${fmt1(rm)}</span>` : ''}</div>
       </div>
       <div class="set-row-actions">
         <button class="btn-icon btn-dup" type="button" title="Duplicar serie" aria-label="Duplicar serie">＋</button>
@@ -923,6 +963,12 @@ function renderProgress() {
     .filter((r) => r.ejercicio === selectedExerciseFilter)
     .map((r) => ({ ...r, rm: setRm(r), ts: parseISODate(r.fecha)?.getTime() || 0 }))
     .sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : (a.createdAt || 0) - (b.createdAt || 0)));
+
+  const cardio = isCardio(selectedExerciseFilter);
+  document.getElementById('progresoContent').classList.toggle('cardio', cardio);
+  if (cardio) { renderCardioProgress(filtered); return; }
+  document.querySelector('#kpi1RM').previousElementSibling.textContent = '1RM estimado';
+  document.querySelector('#kpiTotalSets').previousElementSibling.textContent = 'Series';
 
   let bestRM = null;
   let maxPesoRow = null;
@@ -1030,6 +1076,53 @@ function renderProgress() {
   }
 }
 
+let cardioMode = 'min';        // el gráfico de un cardio: 'min' | 'km'
+
+/** Un cardio en Progreso: minutos y distancia por día, sin rango ni 1RM. */
+function renderCardioProgress(rows) {
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  const days = new Map();
+  rows.forEach((r) => {
+    const d = days.get(r.fecha) || { ts: r.ts, fecha: r.fecha, min: 0, km: 0, kmMin: 0, count: 0 };
+    d.min += r.reps;
+    if (r.peso > 0) d.kmMin += r.reps;   // la velocidad, solo con lo que trae distancia
+    d.km = roundClean(d.km + r.peso);
+    d.count += 1;
+    days.set(r.fecha, d);
+  });
+  const list = [...days.values()].sort((a, b) => a.ts - b.ts);
+  const km = rows.some((r) => r.peso > 0);
+  const mode = km ? cardioMode : 'min';
+  const top = list.reduce((m, d) => (d[mode] > m[mode] ? d : m), list[0]);
+  const total = list.reduce((a, d) => a + d.min, 0);
+  const far = roundClean(list.reduce((a, d) => a + d.km, 0));
+  const unit = mode === 'km' ? 'km' : 'min';
+  set('kpiMaxPesoLabel', mode === 'km' ? 'Más lejos en un día' : 'Más largo en un día');
+  set('kpiMaxPeso', `${formatKg(top[mode])} ${unit}`);
+  set('kpiMaxPesoSub', formatDateFriendly(top.fecha));
+  const delta = document.getElementById('kpiDelta');
+  delta.classList.toggle('hidden', list.length < 2);
+  if (list.length > 1) {
+    // Menos minutos no es peor: puede ser un día más intenso. Va sin color
+    const diff = list.at(-1)[mode] - list.at(-2)[mode];
+    delta.className = 'diff';
+    delta.innerHTML = `<b>${Math.abs(diff) < 0.05 ? 'Igual' : `${diff > 0 ? '+' : '−'}${formatKg(Math.abs(diff))} ${unit}`}</b><span>vs anterior</span>`;
+  }
+  document.querySelector('#kpi1RM').previousElementSibling.textContent = km ? 'Distancia total' : 'Tiempo total';
+  set('kpi1RM', km ? `${formatKg(far)} km` : `${total} min`);
+  set('kpi1RMSub', km ? `en ${total} min` : 'desde que lo anotas');
+  document.querySelector('#kpiTotalSets').previousElementSibling.textContent = 'Veces';
+  set('kpiTotalSets', String(rows.length));
+  set('kpiDeltaSub', `en ${list.length} ${list.length === 1 ? 'día' : 'días'}`);
+  ['progressNext', 'progressRank', 'rmInfo'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('cardioMode').classList.toggle('hidden', !km);
+  document.querySelectorAll('[data-cardio-mode]').forEach((b) => b.classList.toggle('active', b.dataset.cardioMode === mode));
+  progressChart?.setData({
+    mode, unit, goal: null, bySession: true, noPr: true, fromZero: true,
+    points: list.map((d) => ({ ...d, y: d[mode], mode: 'cardio', shortDate: formatDateShort(d.fecha) }))
+  });
+}
+
 /** Rango del ejercicio elegido (si tiene tabla) y cuánto falta para el siguiente. */
 let progressGoal = null;       // próximo rango del ejercicio a la vista: { name, color, rm, kg }
 
@@ -1104,7 +1197,9 @@ function updateChartReadout(point, vibrar) {
   }
   if (vibrar) haptic('tick');
 
-  if (point.mode === 'volumen_dia') {
+  if (point.mode === 'cardio') {
+    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${point.min} min${point.km > 0 ? `, ${formatKg(point.km)} km, a ${fmt1(point.km / (point.kmMin / 60))} km/h` : ''}</span>`;
+  } else if (point.mode === 'volumen_dia') {
     el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatVolume(point.y)} en ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
   } else {
     const rmTxt = point.rm !== null ? `1RM ${fmt1(point.rm)}` : '1RM N/D';
@@ -1141,7 +1236,6 @@ function trainingDay(fecha, rows, prIds) {
     byEx.get(r.ejercicio).push(r);
   });
   const d = parseISODate(fecha);
-  const vol = rows.reduce((acc, r) => acc + setVolume(r), 0);
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   return {
     fecha, byEx,
@@ -1149,7 +1243,7 @@ function trainingDay(fecha, rows, prIds) {
     month: d ? MONTHS_SHORT[d.getMonth()] : '',
     title: fecha === todayISO() ? 'Hoy' : fecha === yesterdayISO() ? 'Ayer' : d ? DAY_NAMES[d.getDay()] : fecha,
     routine: routineForDay(new Set(byEx.keys())),
-    meta: `${count(byEx.size, 'ejercicio', 'ejercicios')}, ${count(rows.length, 'serie', 'series')}${vol > 0 ? `, ${formatVolume(vol)}` : ''}`,
+    meta: `${count(byEx.size, 'ejercicio', 'ejercicios')}, ${setsText(rows)}`,
     color: sessionColor(new Set(byEx.keys())),
     hasPr: rows.some((r) => prIds.has(r.id))
   };
@@ -1203,8 +1297,8 @@ function dayBodyEl(t, prIds) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `hx-set history-item${prIds.has(r.id) ? ' pr' : ''}`;
-      btn.setAttribute('aria-label', `${name}: ${formatKg(r.peso)} kilos por ${r.reps}. Editar`);
-      btn.innerHTML = `${prIds.has(r.id) ? '<i>★</i>' : ''}<b>${formatKg(r.peso)}</b><span>×${r.reps}</span>`;
+      btn.setAttribute('aria-label', `${name}: ${setText(r)}. Editar`);
+      btn.innerHTML = `${prIds.has(r.id) ? '<i>★</i>' : ''}${isCardio(name) ? `<b>${r.reps}</b><span>min${r.peso > 0 ? `, ${formatKg(r.peso)} km` : ''}</span>` : `<b>${formatKg(r.peso)}</b><span>×${r.reps}</span>`}`;
       btn.addEventListener('click', () => openEditSetSheet(r));
       setsEl.appendChild(btn);
     });
@@ -1276,11 +1370,12 @@ function weekEl(monday, days, prIds) {
   const sunday = shiftISO(monday, 6);
   const range = `${Number(monday.slice(8))}${monday.slice(5, 7) === sunday.slice(5, 7) ? '' : ` ${MONTHS_SHORT[Number(monday.slice(5, 7)) - 1]}`} al ${Number(sunday.slice(8))} ${MONTHS_SHORT[Number(sunday.slice(5, 7)) - 1]}${sunday.slice(0, 4) === today.slice(0, 4) ? '' : ` ${sunday.slice(0, 4)}`}`;
   const name = monday === thisMonday ? 'Esta semana' : monday === shiftISO(thisMonday, -7) ? 'Semana pasada' : '';
+  const goal = weekGoalOn(monday);
   const el = document.createElement('section');
   el.className = 'hw';
   el.dataset.week = monday;
   el.innerHTML = `
-    <header class="hw-head"><h3>${name || range}</h3>${name ? `<span>${range}</span>` : ''}<b class="${days.size >= weekGoal ? 'met' : ''}">${days.size > weekGoal ? days.size : `${days.size} de ${weekGoal}`} ${weekGoal === 1 && days.size <= 1 ? 'día' : 'días'}</b></header>
+    <header class="hw-head"><h3>${name || range}</h3>${name ? `<span>${range}</span>` : ''}<b class="${days.size >= goal ? 'met' : ''}">${days.size > goal ? days.size : `${days.size} de ${goal}`} ${goal === 1 && days.size <= 1 ? 'día' : 'días'}</b></header>
     <div class="hw-days">${DAY_LETTERS.map((letter, i) => {
       const d = shiftISO(monday, i);
       const t = days.get(d);
@@ -1366,7 +1461,7 @@ function renderSettingsStats() {
 
 // --- SELECTOR BOTTOM SHEET ---
 
-function openExercisePicker(mode) {
+function openExercisePicker(mode, group = '') {
   pickerMode = mode;
   const titles = {
     filter: 'Ver progreso de',
@@ -1378,6 +1473,9 @@ function openExercisePicker(mode) {
   const searchEl = document.getElementById('pickerSearch');
   searchEl.value = '';
   searchEl.placeholder = mode === 'filter' ? 'Buscar ejercicio' : 'Buscar o escribir uno nuevo';
+  // El equipo elegido no se recuerda: la próxima vez parecería que faltan ejercicios
+  pickerPiece = 'all';
+  if (group || pickerGroupFilter === 'cardio') pickerGroupFilter = group || 'all';
   renderPickerFilters();
   renderExercisePickerList('');
   openOverlay('sheetExercisePicker');
@@ -1398,14 +1496,16 @@ function renderExercisePickerList(rawQuery) {
     });
   }
   if (pickerMode === 'filter') { renderProgressList(listEl, statsList, qFold); createBtn.classList.add('hidden'); return; }
-  let filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name));
+  let filtered = statsList.filter((s) => (!qFold || foldText(s.name).includes(qFold)) && exerciseMatchesGroup(s.name) && matchesPiece(CAT().findExercise(s.name) || findCustom(s.name)));
   // Al elegir para entrenar: arriba solo los 5 recientes; el resto aparece ordenado por
   // músculo más abajo (sin búsqueda). Con búsqueda se muestran todos los que coinciden.
   filtered = filtered.filter((st) => st.last).slice(0, qFold ? 999 : 5);
   const exactExists = statsList.some((s) => foldText(s.name) === qFold) ||
     (pickerMode !== 'filter' && Boolean(window.WTCatalog.findExercise(trimmed)));
 
-  if (pickerMode !== 'filter' && !exactExists) {
+  // Crear pide músculos: no sirve para un cardio
+  const canCreate = pickerMode !== 'filter' && pickerGroupFilter !== 'cardio';
+  if (canCreate && !exactExists) {
     const cleanName = trimmed ? toTitleCase(trimmed) : '';
     createBtn.textContent = cleanName ? `Crear "${cleanName}"` : 'Crear un ejercicio nuevo';
     createBtn.classList.remove('hidden');
@@ -1426,11 +1526,11 @@ function renderExercisePickerList(rawQuery) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `picker-item${st.name === currentSel ? ' selected' : ''}`;
-    const tags = muscleTagsHtml(st.name, { max: 3, compact: true });
+    const tags = pickerGroupFilter === 'cardio' ? '' : muscleTagsHtml(st.name, { max: 3, compact: true });
     btn.innerHTML = `
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(st.name)}</span>
-        <span class="picker-item-sub">${st.last ? `${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : 'Creado por ti, sin series todavía'}</span>
+        <span class="picker-item-sub">${st.last ? `${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : 'Creado por ti, sin series todavía'}</span>
         ${tags ? `<span class="muscle-tags">${tags}</span>` : ''}
       </div>
       ${st.bestRM ? `<span class="picker-rm">${st.bestRM.rm.toFixed(0)}<small> kg 1RM</small></span>` : ''}
@@ -1446,9 +1546,9 @@ function renderExercisePickerList(rawQuery) {
   });
 
   const catalogCount = pickerMode !== 'filter' ? appendCatalogToPicker(listEl, qFold, filtered.map((s) => s.name), statsList) : 0;
-  const missing = pickerMode !== 'filter' && qFold ? appendMissingEquipment(listEl, qFold) : 0;
+  const missing = pickerMode !== 'filter' && (qFold || pickerGroupFilter === 'cardio') && pickerPiece === 'all' ? appendMissingEquipment(listEl, qFold) : 0;
   if (filtered.length === 0 && catalogCount === 0 && !missing) {
-    listEl.innerHTML = `<div class="empty-inline">${pickerMode !== 'filter' ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
+    listEl.innerHTML = `<div class="empty-inline">${canCreate ? 'No hay coincidencias. Puedes crearlo con el botón de arriba.' : 'No hay ejercicios que coincidan.'}</div>`;
   }
 }
 
@@ -1459,7 +1559,7 @@ function renderProgressList(listEl, statsList, qFold) {
   const ctx = rankContext();
   const best = bestByLift();
   const items = statsList
-    .filter((st) => (!qFold || matchesSearch({ name: st.name, equipment: [] }, qFold)) && (progressMuscle === 'all' || getExerciseMuscles(st.name).primary.includes(progressMuscle)))
+    .filter((st) => (!qFold || matchesSearch({ name: st.name, equipment: [] }, qFold)) && (progressMuscle === 'all' || (progressMuscle === 'cardio' ? isCardio(st.name) : getExerciseMuscles(st.name).primary.includes(progressMuscle))))
     .map((st) => ({ st, rank: exerciseRank(st.name, ctx, best) }));
   if (progressSort === 'rango') items.sort((x, y) => (y.rank ? y.rank.score : -1) - (x.rank ? x.rank.score : -1));
   listEl.innerHTML = items.length ? '' : '<div class="empty-inline">No hay ejercicios que coincidan.</div>';
@@ -1469,7 +1569,7 @@ function renderProgressList(listEl, statsList, qFold) {
     btn.className = `pl-row${st.name === selectedExerciseFilter ? ' selected' : ''}`;
     if (rank) btn.style.setProperty('--tc', rank.tier.color);
     btn.innerHTML = `${rankBadge(rank ? rank.tier : null, 38)}
-      <span class="pl-text"><b>${escapeHtml(st.name)}</b><small>${rank ? `<em>${rank.tier.name}</em>` : ''}${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</small></span>
+      <span class="pl-text"><b>${escapeHtml(st.name)}</b><small>${rank ? `<em>${rank.tier.name}</em>` : ''}${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</small></span>
       ${st.bestRM ? `<span class="pl-rm"><b>${st.bestRM.rm.toFixed(0)}</b><small>1RM</small></span>` : ''}`;
     btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
     listEl.appendChild(btn);
@@ -1485,12 +1585,19 @@ async function selectExerciseFromPicker(name, isNew) {
     renderProgress();
     enterMotion(document.getElementById('view-progreso'));
   } else {
+    const before = selectedExerciseEntry;
     selectedExerciseEntry = name;
     settings.selectedExercise = name;
     await window.WTDB.setSetting('selectedExercise', name);
     if (!isNew) {
       fillLastSetValues(name);
+    } else if (isCardio(name) || isCardio(before)) {
+      // Los números que había eran de otra cosa: kilos o minutos
+      document.getElementById('pesoInput').value = '0';
+      document.getElementById('repsInput').value = String(parseInt(sessionItemFor(name).reps, 10) || 8);
     }
+    // Desde "Cardio" en Entrenar se llega aquí sin haber pasado por Serie suelta
+    if (trainMode !== 'suelta') { trainMode = 'suelta'; renderTrain(); window.scrollTo({ top: 0 }); }
     renderEntryPanel();
     // Un ejercicio nuevo que no está en el catálogo: pedir sus músculos de inmediato
     if (isNew && !window.WTCatalog.findExercise(name) && !exerciseMeta[name]) {
@@ -1507,6 +1614,9 @@ function openEditSetSheet(record) {
   document.getElementById('editFecha').value = record.fecha;
   document.getElementById('editPeso').value = formatKg(record.peso);
   document.getElementById('editReps').value = String(record.reps);
+  document.querySelector('label[for="editPeso"]').textContent = isCardio(record.ejercicio) ? 'Distancia (km)' : 'Peso (kg)';
+  document.querySelector('label[for="editReps"]').textContent = isCardio(record.ejercicio) ? 'Minutos' : 'Reps';
+  document.getElementById('editReps').max = isCardio(record.ejercicio) ? MAX_MINUTES : MAX_REPS;
   openOverlay('sheetEditSet');
 }
 
@@ -1522,7 +1632,7 @@ async function duplicateSet(record) {
   records.push(copy);
   await window.WTDB.putRecord(copy, records);
   haptic('success');
-  showToast(`Serie duplicada: ${formatKg(copy.peso)} kg × ${copy.reps}`);
+  showToast(`Serie duplicada: ${setText(copy)}`);
   refreshAllViews();
 }
 
@@ -1557,7 +1667,7 @@ function renderExerciseSets() {
   }
   list.dataset.key = key;
   list.innerHTML = [...days].map(([fecha, rows]) => `<section class="es-day" data-day="${fecha}">
-      <header><h4>${formatDateFriendly(fecha)}</h4><span>kg</span><span>Reps</span></header>
+      <header><h4>${formatDateFriendly(fecha)}</h4><span>${isCardio(setsExercise) ? 'km' : 'kg'}</span><span>${isCardio(setsExercise) ? 'Min' : 'Reps'}</span></header>
       ${rows.map((r, i) => `<div class="es-row" data-set="${escapeHtml(r.id)}"><b>Serie ${i + 1}</b>
         <input class="es-kg" type="text" inputmode="decimal" enterkeyhint="done" value="${formatKg(r.peso)}" aria-label="Peso de la serie ${i + 1}" />
         <input class="es-reps" type="text" inputmode="numeric" enterkeyhint="done" value="${r.reps}" aria-label="Reps de la serie ${i + 1}" />
@@ -1597,7 +1707,7 @@ async function fixSet(id, row) {
   };
   await save({ ...old, peso: v.value.peso, reps: v.value.reps });
   haptic('success');
-  showToast(`Quedó en ${formatKg(v.value.peso)} kg × ${v.value.reps}`, 'success', () => save(old));
+  showToast(`Quedó en ${setText(v.value)}`, 'success', () => save(old));
 }
 
 async function deleteSingleSet(id) {
@@ -1720,6 +1830,7 @@ function settingsBackup() {
     tendon_pain: tendonPain,
     custom_exercises: customExercises,
     week_goal: weekGoal,
+    week_goals: weekGoals,
     train_notes: trainNotes,
     profile,
     body_log: bodyLog,
@@ -1952,7 +2063,9 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   }
   if (Number(s.week_goal) >= 1 && Number(s.week_goal) <= 7) {
     weekGoal = Number(s.week_goal);
+    weekGoals = readWeekGoals(s.week_goals);
     await save('week_goal', weekGoal);
+    await save('week_goals', weekGoals);
   }
   if (s.profile && typeof s.profile === 'object') {
     profile = readProfile({ ...profile, ...s.profile });
@@ -1977,7 +2090,7 @@ async function applySettingsBackup(s, { exact = false } = {}) {
     await window.WTDB.setSetting('tendon_pain', tendonPain);
   }
   if (Array.isArray(s.equipment)) {
-    settings.equipment = s.equipment.filter((id) => ALL_EQUIPMENT.includes(id));
+    settings.equipment = CAT().splitMachines(s.equipment).filter((id) => ALL_EQUIPMENT.includes(id));
     if (!(s.equipment_version >= 3)) settings.equipment = withPullBar(settings.equipment);
     await save('equipment', settings.equipment);
   }
@@ -2186,6 +2299,7 @@ let seenDay = todayISO();
 function checkNewDay() {
   if (seenDay === todayISO()) return;
   seenDay = todayISO();
+  tabScroll.clear();
   refreshStaleDate();
   if (activeTab === 'comida') renderFood();
   if (activeTab === 'ayuno') renderFast();
@@ -2329,6 +2443,7 @@ async function init() {
   initAi(initRes.settings);
   initHome();
   initSleep(initRes.settings);
+  initVitals(initRes.settings);
   initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 
@@ -2349,12 +2464,15 @@ async function init() {
   // --- EVENTOS ---
 
   // Bottom tabs
-  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab === 'entreno' ? lastTrainSection : b.dataset.subtab)));
+  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab === 'entreno' ? lastTrainSection : b.dataset.subtab, { keep: true })));
   document.querySelectorAll('.nav-btn, .hd-user').forEach((btn) => {
     // Progreso vuelve a la última sección que usaste
     btn.addEventListener('click', () => {
-      if (activeTab === 'musculos') dropMuscleSelection();
-      switchTab(lastSection[btn.dataset.tab] || btn.dataset.tab);
+      const to = lastSection[btn.dataset.tab] || btn.dataset.tab;
+      if (activeTab === 'musculos' && to === activeTab) dropMuscleSelection();
+      // Tocar la pestaña en la que ya estás sube al comienzo
+      if (to === activeTab && to !== 'coach') window.scrollTo({ top: 0, behavior: calmMotion() ? 'instant' : 'smooth' });
+      switchTab(to, { keep: !btn.classList.contains('hd-user') });
     });
   });
 
@@ -2402,7 +2520,7 @@ async function init() {
       return;
     }
     haptic('light');
-    showToast('Último peso y reps cargados.');
+    showToast(isCardio(selectedExerciseEntry) ? 'Último cardio cargado.' : 'Último peso y reps cargados.');
   });
 
   // Incremento de peso
@@ -2421,7 +2539,7 @@ async function init() {
     const input = document.getElementById('pesoInput');
     const cur = parseNumberFlexible(input.value);
     const base = Number.isFinite(cur) ? cur : 0;
-    const next = Math.max(0, roundClean(base + dir * settings.weightStep));
+    const next = Math.max(0, roundClean(base + dir * (isCardio(selectedExerciseEntry) ? 0.5 : settings.weightStep)));
     input.value = formatKg(next);
     syncLiveRmPreview();
     haptic('tick');
@@ -2433,7 +2551,7 @@ async function init() {
     const input = document.getElementById('repsInput');
     const cur = Math.round(parseNumberFlexible(input.value));
     const base = Number.isFinite(cur) ? cur : 1;
-    const next = Math.min(MAX_REPS, Math.max(1, base + dir));
+    const next = isCardio(selectedExerciseEntry) ? Math.min(MAX_MINUTES, Math.max(5, base + dir * 5)) : Math.min(MAX_REPS, Math.max(1, base + dir));
     input.value = String(next);
     syncLiveRmPreview();
     haptic('tick');
@@ -2466,8 +2584,6 @@ async function init() {
       showToast(`Revisa la serie: ${v.error}.`, 'error');
       return;
     }
-    const { peso, reps } = v.value;
-
     const rec = { id: uid(), ...v.value, ejercicio: selectedExerciseEntry, createdAt: Date.now() };
     records.push(rec);
     await window.WTDB.putRecord(rec, records);
@@ -2484,15 +2600,20 @@ async function init() {
     const general = overallRise(before, records);
     if (general && !calmMotion()) showRankUp([general, ...ups]);
     else if (ups.length) riseToast(ups);
-    else showToast(`${selectedExerciseEntry}: ${formatKg(peso)} kg × ${reps}${isTimed(selectedExerciseEntry) ? ' s' : ''}`);
+    else showToast(`${selectedExerciseEntry}: ${setText(rec)}`);
     refreshAllViews();
-    afterSetSaved(rec.ejercicio);
+    if (!isCardio(rec.ejercicio)) afterSetSaved(rec.ejercicio);
   });
 
   // Modos gráfico
-  document.querySelectorAll('#view-progreso .seg-btn').forEach((btn) => {
+  document.querySelectorAll('[data-cardio-mode]').forEach((b) => b.addEventListener('click', () => {
+    cardioMode = b.dataset.cardioMode;
+    haptic('tick');
+    renderProgress();
+  }));
+  document.querySelectorAll('#view-progreso [data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#view-progreso .seg-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('#view-progreso [data-mode]').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       chartMode = btn.dataset.mode;
       haptic('tick');

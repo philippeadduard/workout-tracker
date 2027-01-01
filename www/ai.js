@@ -254,10 +254,11 @@ function coachContext() {
   records.filter((r) => r.fecha >= since && !tendon.has(r.ejercicio)).forEach((r) => {
     if (!days.has(r.ejercicio)) days.set(r.ejercicio, new Map());
     const by = days.get(r.ejercicio);
-    by.set(r.fecha, (by.get(r.fecha) || []).concat(`${r.peso}x${r.reps}`));
+    by.set(r.fecha, (by.get(r.fecha) || []).concat(isCardio(r.ejercicio) ? setText(r).replace(', ', ' ') : `${r.peso}x${r.reps}`));
   });
   // La cuenta va hecha: un modelo liviano se equivoca comparando fechas y series
   const trend = (name) => {
+    if (isCardio(name)) return 'cardio, en minutos y km';
     if (isAssisted(name)) return 'los kilos son la ayuda de la máquina: menos es mejor';
     const best = new Map();
     records.filter((r) => r.ejercicio === name && r.fecha >= since && r.peso > 0).forEach((r) => best.set(r.fecha, Math.max(best.get(r.fecha) || 0, calcular1RM(r.peso, r.reps) || 0)));
@@ -280,7 +281,7 @@ function coachContext() {
   return [
     `Hoy: ${todayISO()}. Meta: ${weekGoal} entrenos por semana.`,
     'RUTINAS (id | nombre, y sus ejercicios con series x reps y descanso en segundos):',
-    ...routines.map((r) => `${r.id} | ${r.name}: ${r.items.map((it) => `${it.name} ${it.sets}x${it.reps} ${it.rest || DEFAULT_REST}s`).join('; ')}`),
+    ...routines.map((r) => `${r.id} | ${r.name}: ${r.items.map((it) => (isCardio(it.name) ? `${it.name} ${doseText(it)} (cardio)` : `${it.name} ${it.sets}x${it.reps} ${it.rest || DEFAULT_REST}s`)).join('; ')}`),
     'HISTORIAL (ejercicio: fecha kg x reps de cada serie, hasta 6 días recientes):',
     ...[...days].map(([name, by]) => `${name} (${trend(name)}): ${[...by].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 6).map(([d, s]) => `${d.slice(5)} ${s.join(' ')}`).join(', ')}`),
     'EJERCICIOS DISPONIBLES (músculos: ejercicios):',
@@ -565,6 +566,9 @@ function renderPlate() {
   renderAiLeft();
   document.getElementById('plateError').classList.toggle('hidden', Boolean(photo));
   document.getElementById('plateHint').classList.toggle('hidden', !photo);
+  const shoot = document.getElementById('btnPlateCamera');
+  shoot.className = `btn btn-full plate-cam ${photo ? 'btn-secondary' : 'btn-primary btn-lg'}`;
+  shoot.querySelector('span').textContent = photo ? 'Otra foto' : 'Sacar foto';
   const again = document.getElementById('btnPlateAgain');
   again.classList.toggle('hidden', !photo);
   again.disabled = Boolean(busy);
@@ -716,14 +720,8 @@ function initAi(initSettings) {
     showToast('Clave borrada de este teléfono');
   });
 
-  const picked = (id, fn) => on(id, 'change', () => {
-    const [file] = el(id).files;
-    el(id).value = '';
-    if (file) fn(file);
-  });
-
   on('btnCoachSend', 'click', () => sendCoach(el('coachText').value));
-  on('btnCoachPhoto', 'click', () => el('inputCoach').click());
+  on('btnCoachPhoto', 'click', () => takePhoto(useCoachPhoto));
   on('btnCoachShotDel', 'click', () => { aiPhoto = null; renderCoach(); });
   on('coachChips', 'click', (e) => { const b = e.target.closest('[data-coach-ask]'); if (b) sendCoach(b.textContent); });
   on('coachLog', 'click', (e) => {
@@ -742,17 +740,14 @@ function initAi(initSettings) {
     if (b.dataset.coachYes) applyCoachChange(c);
     else { c.state = 'no'; haptic('tick'); renderCoach(); }
   });
-  picked('inputCoach', async (file) => {
+  const useCoachPhoto = async (file) => {
     try { aiPhoto = await aiPhotoFrom(file); renderCoach(); coachToEnd(); } catch (err) { showToast(aiErrorText(err), 'error'); }
-  });
+  };
 
   on('btnPlate', 'click', () => aiReady(openPlate));
-  on('btnPlateCamera', 'click', () => el('inputPlateCamera').click());
-  on('btnPlateGallery', 'click', () => el('inputPlate').click());
+  on('btnPlateCamera', 'click', () => takePhoto(usePlatePhoto));
   on('btnPlateAgain', 'click', askPlate);
   on('btnPlateSave', 'click', savePlate);
-  picked('inputPlateCamera', usePlatePhoto);
-  picked('inputPlate', usePlatePhoto);
   on('plateList', 'click', (e) => {
     const step = e.target.closest('[data-plate-step]');
     const del = e.target.closest('[data-plate-del]');

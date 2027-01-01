@@ -39,6 +39,11 @@ for raw, marca, cant, esperado in [('Colun • Yoghurt Protein Plus Sabor Frutil
 for raw, esperado in [(['xx:soprole'], 'Soprole'), ('McKay', 'McKay'), ('COLUN, Protein', 'Colun'), (None, ''), ('la crianza', 'La Crianza')]:
     r = a.page.evaluate('(b) => tidyOffBrand(b)', raw); a.check(f'marca: {raw}', r == esperado, r)
 P.click('.nav-btn[data-tab="comida"]'); a.shot('s1-diario')
+# La cámara con galería: se ve, saca la foto y se apaga
+ev("window.__foto=null;takePhoto((f)=>{window.__foto=f})"); P.wait_for_selector('#camScreen.live'); a.wait(400); P.screenshot(path=f'{a.out}/camara.png')
+ev("window.__pista=cam.stream.getTracks()[0]"); P.click('#btnCamShoot'); a.wait(500)
+a.check('saca la foto y suelta la cámara', ev("Boolean(__foto&&__foto.size>1000)&&__pista.readyState==='ended'&&cam===null&&!overlayStack.includes('camScreen')"))
+ev("takePhoto(()=>{})"); P.wait_for_selector('#camScreen.live'); ev('wtHandleBack()'); a.wait(200); a.check('atrás la cierra', ev("cam===null&&!overlayStack.includes('camScreen')"))
 ev('openScanner()'); a.wait(700); P.screenshot(path=f'{a.out}/s2-camara.png')
 P.wait_for_function("document.getElementById('scanScreen').classList.contains('hidden') && !document.getElementById('sheetFoodDetail').classList.contains('hidden')", timeout=15000)
 a.check('lee el código con la cámara y abre el producto', 'Protein Plus' in P.inner_text('#foodDetailTitle'), P.inner_text('#foodDetailTitle'))

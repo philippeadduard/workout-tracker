@@ -52,6 +52,32 @@ a.check('anoche con sus etapas', P.inner_text('.sl-hero .fd-big') == '7 h 30 min
 a.check('menores: otra recomendación', ev("(() => { const p=profile; profile={...p,age:15,ageOn:todayISO()}; const r=sleepIdeal().join(); profile=p; return r+'|'+sleepIdeal().join(); })()") == '8,10|7,9')
 P.click('[data-go-sleep]'); a.wait(400); a.check('evolución en Progreso, Salud', tab() == 'cuerpo' and 'Te duermes' in P.inner_text('#bodySleep')); a.shot('salud-progreso')
 
+# --- Lo que mide el reloj (vitals.js), por Health Connect y por la app acompañante
+ev("switchTab('salud')"); a.wait(200)
+ev("""async()=>{ const t0=parseISODate(todayISO()).getTime(), h=3600000, y=t0-24*h; window.t0=t0; window.y=y; window.noches=JSON.stringify(sleepLog);
+ await takeSleep([{s:y-h,e:y+6*h,aw:0}]); sleepLog=sleepLog.filter((e)=>e.fecha!==yesterdayISO()); await takeSleep([{s:y-h,e:y+6*h,aw:0}]);
+ window.pulso=[-1,0,1,2,3,4,5].map((i)=>({t:y+i*h,min:50,max:60,avg:54})).concat([{t:y+12*h,min:70,max:141,avg:90},{t:y+13*h,min:5,max:900,avg:90}]);
+ await wtHealth({steps:[{d:todayISO(),n:5000}],pulse:pulso,last:{t:Date.now()-5*60000,v:72},oxygen:[{t:y+2*h,v:94},{t:y+5*h,v:97},{t:y+5*h,v:0}],pressure:[{t:y+9*h,s:118,d:76},{t:y+8*h,s:140,d:90}]}); renderSalud(); }""")
+v = ev("vitals.days[yesterdayISO()]")
+a.check('pulso del día y durmiendo, sin valores imposibles', [v.get(k) for k in ('lo','hi','rest')] == [50,141,54], v)
+a.check('oxígeno promediado y la presión más nueva', [v.get(k) for k in ('ox','oxLo','sys','dia')] == [95.5,94,118,76], v)
+a.check('en pantalla', all(x in P.inner_text('#saludMain') for x in ('Pulso','72','hace 5 min','118/76')) and 'Energía' not in P.inner_text('#saludMain'), P.inner_text('#saludMain')[:300])
+ev("""async()=>{ st='part'; AndroidNative.vitalsStatus=()=>'ask'; AndroidNative.bodyApp=()=>true; AndroidNative.bodyOpen=()=>{window.abrio=(window.abrio||0)+1}; renderSalud(); }""")
+P.click('[data-vitals-link]'); a.check('sin el permiso ofrece traerlo', ev('ajustes===2 || pidio===2'), ev('[pidio,ajustes]'))
+ev("""wtHealth({body:{state:'ok',data:JSON.stringify([{t:t0,peso:79,grasa:20,musculo:36}])}})"""); a.wait(150)
+a.check('con Workout Admin antigua: llega el cuerpo y avisa', ev("vitals.missing==='version' && latestWith('musculo').musculo===36") and 'Actualizar Workout Admin' in P.inner_text('#saludMain')); ev("closeOverlay && 0")
+ev("""wtHealth({body:{state:'ok',data:JSON.stringify({body:[{t:t0,peso:79,grasa:20,musculo:36,agua:46.9,basal:1762}],missing:true})}})"""); a.wait(150)
+a.check('sin permisos del reloj los ofrece', ev("vitals.missing==='permiso'")); P.click('[data-vitals-app]'); a.check('y abre la app acompañante', ev('abrio===1'))
+ev("""wtHealth({body:{state:'ok',data:JSON.stringify({body:[],missing:false,pulse:[{t:t0,min:48,max:60,avg:55}],last:{t:Date.now(),v:66},oxygen:[],skin:[{t:y+6*3600000,v:34.2}],energy:[{d:todayISO(),v:81}],activity:[{d:todayISO(),km:5.44,min:64,kcal:412,floors:0}],vo2:{t:y,v:43.52}})}})"""); a.wait(150)
+t = P.inner_text('#saludMain')
+a.check('lo directo completo', all(x in t for x in ('66','81','34,2','5,4 km','1 h 4 min','43,5','46,9 L','1.762 kcal','Masa magra')) and 'Pisos' not in t and not P.locator('.vt-link').count(), t)
+ev("wtHealth({pulse:[{t:t0,min:30,max:200,avg:99}],last:{t:Date.now(),v:99},oxygen:[{t:t0,v:92}]})"); a.wait(150)
+a.check('manda lo directo; lo que no trae sí entra por Health Connect', ev("vitals.last.v===66 && vitals.days[todayISO()].hi===60 && vitals.days[todayISO()].ox===92"))
+ev("switchTab('cuerpo')"); a.wait(200); a.check('pulso en Progreso, Salud', '14 días' in P.inner_text('#bodyVitals'), P.inner_text('#bodyVitals'))
+a.check('no va en el respaldo', 'vitals' not in ev("Object.keys(settingsBackup()).join()"))
+ev("async()=>{ await WTDB.setSetting('vitals',{days:{x:1,'2026-01-01':null},hours:[[1,2],'a'],last:{t:1,v:'<b>'},vo2:5}); initVitals({vitals:{days:{x:1,'2026-01-01':null},hours:[[1,2],'a'],last:{t:1,v:'<b>'},vo2:5}}); }"); a.check('un dato dañado no entra', ev("JSON.stringify([vitals.days,vitals.hours,vitals.last,vitals.vo2])") == '[{},[],null,null]', ev("JSON.stringify(vitals)"))
+ev("async()=>{ await saveVitals(); AndroidNative.bodyApp=()=>false; health.direct=''; st='ok'; sleepLog=JSON.parse(noches); await saveSleepLog(); switchTab('salud'); }"); a.wait(200)
+
 # --- Respaldo y datos dañados
 n = ev("sleepLog.length"); ev("window.copia=JSON.parse(JSON.stringify(settingsBackup()))")
 ev("(async () => { const d=yesterdayISO(); sleepLog=sleepLog.filter((e)=>e.fecha===d).map((e)=>({...e,min:300})); await applySettingsBackup(copia); })()")

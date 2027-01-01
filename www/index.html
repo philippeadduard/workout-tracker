@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.22.2" />
+  <meta name="app-version" content="3.23.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -76,6 +76,7 @@
               <button id="btnGoBuildSession" type="button"><b>Por músculos</b><i id="altBody" aria-hidden="true"></i></button>
               <button id="btnFreeSession" type="button"><b>Libre</b></button>
               <button type="button" data-train-mode="suelta"><b>Serie suelta</b></button>
+              <button id="btnCardio" type="button"><b>Cardio</b></button>
               <button id="btnNewRoutine" type="button"><b>Nueva rutina</b><span aria-hidden="true">+</span></button>
             </div>
             <div class="section-head">
@@ -222,6 +223,7 @@
         </div>
 
         <div id="bodySleep"></div>
+        <div id="bodyVitals"></div>
         <div id="bodySteps"></div>
 
         <div class="section-head bl-head">
@@ -272,6 +274,10 @@
               <button class="seg-btn" type="button" data-mode="volumen_dia">Volumen</button>
               <button class="seg-btn" type="button" data-mode="todas">Todas</button>
             </div>
+            <div id="cardioMode" class="segmented hidden" role="group" aria-label="Qué muestra el gráfico">
+              <button class="seg-btn" type="button" data-cardio-mode="min">Minutos</button>
+              <button class="seg-btn" type="button" data-cardio-mode="km">Distancia</button>
+            </div>
             <div id="chartReadout" class="chart-readout">
               <span class="readout-muted">Desliza sobre el gráfico para ver cada día</span>
             </div>
@@ -320,7 +326,7 @@
           <div class="table-scroll">
             <table class="data-table">
               <thead>
-                <tr><th>Fecha</th><th>Ejercicio</th><th>Peso</th><th>Reps</th><th class="col-action"></th></tr>
+                <tr><th>Fecha</th><th>Ejercicio</th><th>Peso o km</th><th>Reps o min</th><th class="col-action"></th></tr>
               </thead>
               <tbody id="tablaBody"></tbody>
             </table>
@@ -348,7 +354,6 @@
             <textarea id="coachText" rows="1" maxlength="600" placeholder="Pregúntale algo" aria-label="Mensaje para el coach"></textarea>
             <button id="btnCoachSend" type="button" aria-label="Enviar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
           </div>
-          <input id="inputCoach" type="file" accept="image/*" hidden />
         </div>
       </section>
 
@@ -465,7 +470,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.22.2</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.23.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -584,6 +589,7 @@
         <input id="pickerSearch" type="search" placeholder="Buscar o escribir uno nuevo" autocomplete="off" />
       </div>
       <div id="pickerFilters" class="filter-row" role="group" aria-label="Filtrar por músculo"></div>
+      <div id="pickerPieces" class="filter-row pieces hidden" role="group" aria-label="Filtrar por equipo"></div>
       <div id="pickerSort" class="segmented slim hidden" role="group" aria-label="Ordenar">
         <button class="seg-btn" type="button" data-sort="reciente">Recientes</button>
         <button class="seg-btn" type="button" data-sort="rango">Mejor rango</button>
@@ -915,6 +921,20 @@
     </div>
   </div>
 
+  <!-- ============ CÁMARA CON GALERÍA ============ -->
+  <div id="camScreen" class="scan-screen cam-screen hidden" role="dialog" aria-modal="true" aria-label="Sacar foto">
+    <video id="camVideo" playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+    <div class="scan-top"><button id="btnCamClose" class="scan-tool" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="scan-bottom">
+      <p id="camStatus" class="scan-status" role="status"></p>
+      <div class="cam-bar">
+        <button id="btnCamGallery" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3z"/><path d="m3 17 5.5-6 4.5 5 2.5-2.5L21 18"/><circle cx="16" cy="8.5" r="1.5"/></svg><span>Galería</span></button>
+        <button id="btnCamShoot" type="button" aria-label="Sacar la foto"></button>
+      </div>
+      <input id="inputGallery" type="file" accept="image/*" hidden />
+    </div>
+  </div>
+
   <!-- ============ SHEET: ALIMENTO PROPIO ============ -->
   <div id="sheetFoodForm" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="foodFormTitle">
     <div class="sheet-panel tall">
@@ -995,14 +1015,9 @@
         <h3 id="plateTitle">Foto del plato</h3>
         <button class="sheet-close" type="button" data-close-sheet="sheetPlate" aria-label="Cerrar">✕</button>
       </div>
-      <div class="grid-2">
-        <button id="btnPlateCamera" class="btn btn-secondary" type="button">Sacar foto</button>
-        <button id="btnPlateGallery" class="btn btn-secondary" type="button">Elegir foto</button>
-      </div>
+      <button id="btnPlateCamera" class="btn btn-primary btn-full btn-lg plate-cam" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l1.5-3h7L17 8h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Sacar foto</span></button>
       <p class="ai-left"></p>
       <p id="plateError" class="label-status warn">Los gramos son aproximados: puede fallar cerca de un <b>30 %</b> en cada alimento y un <b>12 %</b> en el peso total, que suele quedarse corto. Lo medimos con 8 platos pesados.</p>
-      <input id="inputPlateCamera" type="file" accept="image/*" capture="environment" hidden />
-      <input id="inputPlate" type="file" accept="image/*" hidden />
       <div id="plateShot" class="label-shot hidden"><img id="plateImg" alt="Tu plato" /></div>
       <p id="plateStatus" class="label-status hidden" role="status"></p>
       <div id="plateList"></div>
@@ -1315,12 +1330,14 @@
   <script src="celebrate.js"></script>
   <script src="health.js"></script>
   <script src="sleep.js"></script>
+  <script src="vitals.js"></script>
   <script src="foods.js"></script>
   <script src="productos.js"></script>
   <script src="food.js"></script>
   <script src="fasting.js"></script>
   <script src="scan.js"></script>
   <script src="label.js"></script>
+  <script src="camera.js"></script>
   <script src="fitia.js"></script>
   <script src="ai.js"></script>
   <script src="home.js"></script>

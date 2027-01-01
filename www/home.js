@@ -159,7 +159,7 @@ function renderPerfil() {
   card.style.setProperty('--tc', overallRank()?.tier?.color || '');
   set('pfDatosSub', profileText());
   set('pfSemanaSub', `${weekGoal} ${weekGoal === 1 ? 'entreno' : 'entrenos'}, ${foodDays} ${foodDays === 1 ? 'día' : 'días'} de registro`);
-  set('pfEquipoSub', CAT().EQUIPMENT.filter((e) => settings.equipment.includes(e.id)).map((e) => e.name).join(', ') || 'Nada elegido');
+  set('pfEquipoSub', equipmentText() || 'Nada elegido');
   set('pfRutinasSub', `${routines.length} ${routines.length === 1 ? 'rutina' : 'rutinas'}, ${getExerciseStats().size || 0} ejercicios con series`);
   set('pfAyunoSub', `${planName(fastPlan())}${fasting.remind ? `, recordatorio a las ${fasting.from}` : ', sin recordatorio'}`);
   set('pfUpdateSub', isWeb() ? `Versión ${APP_VERSION}, se actualiza sola` : `Versión instalada ${APP_VERSION}`);
@@ -189,7 +189,7 @@ function initHome() {
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
 
   paintEmblems();
-  on('sessionBar', 'click', () => switchTab('entrenar'));
+  on('sessionBar', 'click', () => switchTab('entrenar', { keep: true }));
   on('btnHeaderBack', 'click', () => { haptic('tick'); handleBack(); });
   on('headerMenu', 'click', () => toggleHeaderMenu(document.getElementById('headerMenuList').classList.contains('hidden')));
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#headerMenuList, #headerMenu')) toggleHeaderMenu(false); });
