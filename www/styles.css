@@ -3666,12 +3666,12 @@ body.keyboard-open .coach-foot { bottom: 0; }
 .coach-bar textarea:focus { outline: none; border-color: var(--accent); }
 #plateList:not(:empty) { margin: 12px 0; border-top: 1px solid var(--line); }
 #plateHint { margin-top: 12px; }
-.pl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; align-items: center; gap: 8px; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.pl-row .fe-sub b { font-weight: 500; }
-.pl-row .fe-sub.doubt { color: var(--gold); }
-.pl-row .btn-icon { width: 36px; height: 40px; }
-.pl-row input { width: 42px; padding: 0; border: 0; background: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; text-align: right; }
-.pl-row .mini-stepper i { margin-left: 3px; color: var(--muted); font-style: normal; font-size: 0.9rem; }
+#plateList .pl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; align-items: center; gap: 8px; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#plateList .pl-row .fe-sub b { font-weight: 500; }
+#plateList .pl-row .fe-sub.doubt { color: var(--gold); }
+#plateList .pl-row .btn-icon { width: 36px; height: 40px; }
+#plateList .pl-row input { width: 42px; padding: 0; border: 0; background: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; text-align: right; }
+#plateList .pl-row .mini-stepper i { margin-left: 3px; color: var(--muted); font-style: normal; font-size: 0.9rem; }
 
 /* Comida deja ver las comidas al entrar */
 .fd-macros.plates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -3923,7 +3923,7 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .sheet-close, .fav-btn, .fp-item .picker-add, .btn-icon { width: 44px; height: 44px; }
 .toast-action { min-height: 44px; padding-inline: 8px; }
 .re-move .btn-icon { width: 40px; height: 44px; }
-.pl-row .btn-icon { width: 36px; height: 44px; }
+#plateList .pl-row .btn-icon { width: 36px; height: 44px; }
 .sx-row input, .sx-check { height: 44px; }
 .sx-check { width: 46px; }
 .sx-row.warm { grid-template-columns: 1fr 60px 50px 42px 42px; gap: 5px; min-height: 44px; }
@@ -3943,3 +3943,9 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .cc-food li i.doubt { color: var(--gold); }
 .cc-food li b { font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; text-align: right; }
 .cc-food.closed ul { display: none; }
+
+/* Un ejercicio de tendones en Progreso: segundos y molestia, sin 1RM */
+#progresoContent:not(.tendon) #tendonMode, #progresoContent.tendon .segmented:not(#tendonMode) { display: none; }
+.pr-link { position: relative; justify-self: start; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: 1rem; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
+.pr-link::before { content: ''; position: absolute; inset: -8px -10px; }
+.td-mine { border-top: 1px solid var(--line); }

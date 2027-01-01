@@ -483,11 +483,12 @@ function renderPickerFilters() {
   const wrap = document.getElementById('pickerFilters');
   const mine = pickerMode === 'filter';
   // En Progreso, solo los músculos que ya entrenaste; al elegir para entrenar, los grupos
-  const done = mine ? new Set(records.flatMap((r) => (isCardio(r.ejercicio) ? ['cardio'] : getExerciseMuscles(r.ejercicio).primary))) : null;
+  const done = mine ? new Set(records.flatMap((r) => (isCardio(r.ejercicio) ? ['cardio'] : isTendon(r.ejercicio) ? ['tendon'] : getExerciseMuscles(r.ejercicio).primary))) : null;
   if (mine && progressMuscle !== 'all' && !done.has(progressMuscle)) progressMuscle = 'all';
   const opts = [{ id: 'all', name: 'Todos', color: '' }].concat(mine ? CAT().MUSCLES.filter((m) => done.has(m.id)) : pickingTendons() ? CAT().TENDONS : CAT().GROUPS);
   // Cardio va al lado de "Todos": al final de la fila no se vería
   if (mine ? done.has('cardio') : !pickingTendons()) opts.splice(1, 0, { id: 'cardio', name: 'Cardio' });
+  if (mine && done.has('tendon')) opts.splice(1, 0, { id: 'tendon', name: 'Tendones' });
   if (!mine && !opts.some((o) => o.id === pickerGroupFilter)) pickerGroupFilter = 'all';
   const chosen = mine ? progressMuscle : pickerGroupFilter;
   const sort = document.getElementById('pickerSort');
@@ -3131,6 +3132,10 @@ async function trainExercise(name, isNew) {
   settings.selectedExercise = name;
   await window.WTDB.setSetting('selectedExercise', name);
   if (!isNew) fillLastSetValues(name);
+  else if (isTendon(name)) {
+    document.getElementById('pesoInput').value = '0';
+    document.getElementById('repsInput').value = isTimed(name) ? '30' : '8';
+  }
   switchTab('entrenar');
   renderEntryPanel();
   haptic('light');
