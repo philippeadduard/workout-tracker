@@ -74,10 +74,11 @@ export class Cupo extends DurableObject {
   }
 }
 
-async function fingerprint(text) {
+async function sha256(text) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(hash)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+const fingerprint = async (text) => (await sha256(text)).slice(0, 24);
 
 /** Lo que manda la app → lo que pide Gemini, o null si no tiene la forma esperada. */
 function toGemini(body) {
@@ -122,13 +123,18 @@ const perPerson = (env) => Number(env.POR_PERSONA) || 10;
 const perDay = (env) => Number(env.ENTRE_TODOS) || 950;
 const counter = (env) => env.CUPO.get(env.CUPO.idFromName('uno'));
 
-/** El panel de la app privada: solo totales, y solo con ADMIN_KEY. Sin clave guardada no entrega nada. */
+/**
+ * El panel de la app privada: solo totales, y solo con su clave. Aquí se guarda la clave (ADMIN_KEY, secreto) o solo su
+ * huella SHA-256 (ADMIN_HASH): la crea la app con 192 bits al azar, así que de la huella no se puede volver a ella.
+ */
 async function admin(req, env) {
   const say = (status, data) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
   const key = (env.ADMIN_KEY || '').trim();
-  if (key.length < 16) return say(503, { error: 'sin-clave' });
+  const hash = (env.ADMIN_HASH || '').trim().toLowerCase();
+  const keys = [key.length >= 16 && await sha256(key), /^[0-9a-f]{64}$/.test(hash) && hash].filter(Boolean);
+  if (!keys.length) return say(503, { error: 'sin-clave' });
   const sent = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-  if (await fingerprint(sent) !== await fingerprint(key)) return say(401, { error: 'clave' });
+  if (!keys.includes(await sha256(sent))) return say(401, { error: 'clave' });
   const day = quotaDay();
   return say(200, { ...await counter(env).summary(day, perPerson(env)), topes: { todos: perDay(env), persona: perPerson(env) }, renueva: quotaRenews(day) });
 }
