@@ -12,6 +12,15 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.24.0
+
+- **Fibra:** la del día va bajo los macros, y también sale en cada alimento, en Progreso y al crear uno tuyo. Si a un alimento le falta el dato, la app lo avisa y no lo cuenta como cero. En los platos preparados es aproximada.
+- **Crudo o cocido:** en arroz, fideos, legumbres, carnes y pescados eliges cómo lo pesaste y la app convierte los gramos.
+- **Comidas con lo que tienes:** mándale al Coach fotos de tu refrigerador y despensa, hasta 5 por mensaje, y te propone comidas con su preparación. Cada foto gasta un uso.
+- **Nota fija por ejercicio:** aparece cada vez que lo haces.
+- **Recuperación:** en Progreso, Músculos, Listos muestra qué músculos ya descansaron, estimado según tus series.
+- **Tendones en Progreso:** sus ejercicios en segundos, con rango, gráfico y molestia.
+
 ## Novedades de la v3.23.3
 
 - **Músculos de cada ejercicio:** en Progreso, Ejercicios, se ve de cerca solo la zona que trabaja, igual que en el entrenamiento. Si los principales no caben en una vista, salen dos.
