@@ -97,6 +97,12 @@ a.check('rango, escalera y lo que te frena', P.is_visible('.or-tier') and P.loca
 h1=ev("document.getElementById('bodyMap').innerHTML"); rango('7'); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and P.locator('.or-ladder.work li').count()==4 and P.is_visible('#muscleHelp') and ev(vista))
 a.check('meta de 4 series por semana', ev("[0,1.5,2,3.5,4,9].map((n)=>workLevel(n).name).join()")=='Nada,Poco,Casi,Casi,Bien,Bien' and '4 series o más' in P.inner_text('.or-pts'), P.inner_text('.or-pts'))
 rango('30'); a.check('30 días va por semana', 'por semana' in P.inner_text('.or-pts') and ev(vista)); rango('rank')
+rango('rest'); a.check('Listos: figura, tres niveles y que es una estimación', P.locator('.or-ladder.rest li').count()==3 and P.locator('#muscleList .mt-row.rest').count()==19 and 'estimado' in P.inner_text('.or-pts') and 'no se mide' in P.inner_text('#muscleList') and ev(vista)); rango('rank')
+r=ev("""(()=>{ const real=records, now=Date.now(), at=(h)=>({fecha:localISOFromTs(now-h*36e5),createdAt:now-h*36e5,peso:60,reps:8,ejercicio:'Press Banca'});
+  const st=(n,h)=>{ records=Array.from({length:n},()=>at(h)); return muscleRest(now).get('pectoral').level.key; };
+  const out=[st(1,2),st(1,25),st(3,2),st(3,30),st(3,49),st(7,49),st(7,73)]; records=[at(2)]; out.push(muscleRest(now).get('cuadriceps').level.key); records=real; return out.join(); })()""")
+a.check('recuperación: 1, 2 y 3 días según las series', r=='almost,ready,tired,almost,ready,almost,ready,ready', r)
+ev("saveExerciseNote('Press Banca','  Banco en el 3  ')"); a.check('nota fija: se guarda y va al respaldo', ev("JSON.parse(buildJsonBackup()).settings.exercise_notes['Press Banca']")=='Banco en el 3'); ev("saveExerciseNote('Press Banca','')"); a.check('nota vacía se borra', ev("!('Press Banca' in exerciseNotes)"))
 P.click('#muscleList .mt-row >> nth=0'); a.wait(); a.check('tocar un músculo abre su escalera', P.locator('.ladder-row').count()==8); back()
 P.click('[data-subtab="cuerpo"]'); a.wait(300); a.check('peso con su proyección', P.is_visible('#bodyGoal .proj') and '74' in P.inner_text('#bodyGoal .mc-kcal')); a.check('5 mediciones y Ver todas', P.locator('#bodyLogList .history-item').count()==5); P.click('#btnAllBodyLog'); a.check('todas', P.locator('#bodyLogList .history-item').count()==ev('bodyLog.length'))
 P.click('#bodyLogList .history-item >> nth=0'); a.wait(); a.check('editar una medición', P.is_visible('#btnDeleteBodyEntry')); back()

@@ -55,7 +55,7 @@ function renderHeader() {
   if (today) el('headerDate').value = viewDate();
   const menu = activeTab === 'musculos' && !multiMode && !tendonView;
   el('headerMenu').classList.toggle('hidden', !menu);
-  el('headerMenu').textContent = muscleRange === 'rank' ? 'Rango' : `${muscleRange} días`;
+  el('headerMenu').textContent = muscleRange === 'rank' ? 'Rango' : muscleRange === 'rest' ? 'Listos' : `${muscleRange} días`;
   if (!menu) toggleHeaderMenu(false);
   renderSessionBar();
   const chip = single ? null : headerChip();

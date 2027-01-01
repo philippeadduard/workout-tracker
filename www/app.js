@@ -1789,6 +1789,7 @@ function renderManageExercises() {
           records = records.filter((r) => r.ejercicio !== name);
           await window.WTDB.replaceAllRecords(records);
           await deleteExerciseMeta(name);
+          await saveExerciseNote(name, '');
           await removeCustomExercise(name);
           if (selectedExerciseEntry === name) selectedExerciseEntry = '';
           if (selectedExerciseFilter === name) selectedExerciseFilter = '';
@@ -1837,6 +1838,7 @@ function settingsBackup() {
     week_goal: weekGoal,
     week_goals: weekGoals,
     train_notes: trainNotes,
+    exercise_notes: exerciseNotes,
     profile,
     body_log: bodyLog,
     sleep_log: sleepLog
@@ -2065,6 +2067,10 @@ async function applySettingsBackup(s, { exact = false } = {}) {
     // Al importar, las notas de este teléfono mandan si el mismo día tiene dos
     trainNotes = exact ? readTrainNotes(s.train_notes) : { ...readTrainNotes(s.train_notes), ...trainNotes };
     await save('train_notes', trainNotes);
+  }
+  if (s.exercise_notes && typeof s.exercise_notes === 'object') {
+    exerciseNotes = exact ? readExerciseNotes(s.exercise_notes) : { ...readExerciseNotes(s.exercise_notes), ...exerciseNotes };
+    await save('exercise_notes', exerciseNotes);
   }
   if (Number(s.week_goal) >= 1 && Number(s.week_goal) <= 7) {
     weekGoal = Number(s.week_goal);

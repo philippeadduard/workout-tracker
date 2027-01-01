@@ -23,7 +23,7 @@ let tendonRoutines = null;      // los días de tendones, aparte para no tocar e
 let trainKind = 'muscle';       // lo que muestra el carrusel de Entrenar: 'muscle' | 'tendon'
 let session = null;             // entrenamiento en curso (ver startSession)
 let trainMode = 'rutinas';      // 'rutinas' | 'suelta'
-let muscleRange = 'rank';      // la figura de Progreso: 'rank' (rango), 7 o 30 días
+let muscleRange = 'rank';      // la figura de Progreso: 'rank' (rango), 'rest' (recuperación), 7 o 30 días
 let multiMode = false;
 let tendonView = false;         // la figura de Progreso muestra los tendones
 let multiFromTrain = false;     // true si se entró desde "Por músculos" en Entrenar
@@ -152,6 +152,11 @@ async function renameExerciseMeta(oldName, newName) {
     delete exerciseMeta[oldName];
     await saveExerciseMeta();
   }
+  if (exerciseNotes[oldName]) {
+    const note = exerciseNotes[oldName];
+    await saveExerciseNote(oldName, '');
+    if (!exerciseNotes[newName]) await saveExerciseNote(newName, note);
+  }
   // Las rutinas y la sesión en curso siguen apuntando al ejercicio renombrado
   let touched = false;
   allRoutines().forEach((r) => r.items.forEach((it) => {
@@ -172,6 +177,13 @@ async function deleteExerciseMeta(name) {
 }
 
 function renderSelectedExerciseMuscles() {
+  const note = document.getElementById('selectedExerciseNote');
+  if (note.dataset.name !== selectedExerciseEntry) {
+    note.dataset.name = selectedExerciseEntry;
+    note.innerHTML = '';
+    if (selectedExerciseEntry) note.append(...exerciseNoteField(selectedExerciseEntry));
+  }
+  fitNotes(note);
   const wrap = document.getElementById('selectedExerciseMuscles');
   const btn = document.getElementById('btnEditMuscles');
   if (!wrap || !btn) return;
@@ -1788,6 +1800,56 @@ async function saveTrainNote(fecha, text) {
   await window.WTDB.setSetting('train_notes', trainNotes);
 }
 
+/** Nota fija de cada ejercicio ("banco en el 3"): aparece siempre que se hace. { nombre: texto } */
+let exerciseNotes = {};
+
+function readExerciseNotes(notes) {
+  return isObj(notes) ? Object.fromEntries(Object.entries(notes).filter(([n, t]) => n && typeof t === 'string' && t.trim()).map(([n, t]) => [n, t.trim().slice(0, 200)])) : {};
+}
+
+async function saveExerciseNote(name, text) {
+  const t = String(text || '').trim();
+  if ((exerciseNotes[name] || '') === t) return;
+  if (t) exerciseNotes[name] = t;
+  else delete exerciseNotes[name];
+  await window.WTDB.setSetting('exercise_notes', exerciseNotes);
+}
+
+/** La nota a la vista y editable ahí mismo; sin nota, el botón para agregarla. Devuelve [botón, campo]. */
+function exerciseNoteField(name) {
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'ex-note-add';
+  add.textContent = 'Agregar nota';
+  add.setAttribute('aria-label', `Agregar nota fija a ${name}`);
+  const box = document.createElement('label');
+  box.className = 'ex-note';
+  box.innerHTML = '<span>Nota</span><textarea rows="1" maxlength="200" enterkeyhint="done" placeholder="Banco en el 3, agarre cerrado"></textarea>';
+  const text = box.lastElementChild;
+  text.setAttribute('aria-label', `Nota fija de ${name}`);
+  text.value = exerciseNotes[name] || '';
+  add.hidden = Boolean(text.value);
+  box.hidden = !text.value;
+  add.addEventListener('click', () => {
+    add.hidden = true;
+    box.hidden = false;
+    fitNotes(box);
+    text.focus();
+  });
+  // Se guarda al escribir: terminar la sesión o cerrar la app no la pierde
+  text.addEventListener('input', () => { fitNotes(box); saveExerciseNote(name, text.value); });
+  text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); text.blur(); } });
+  return [add, box];
+}
+
+/** Cada nota, del alto de su texto. */
+function fitNotes(root) {
+  root.querySelectorAll('textarea').forEach((t) => {
+    t.style.height = '';
+    if (t.scrollHeight) t.style.height = `${t.scrollHeight}px`;
+  });
+}
+
 async function saveSession() {
   await window.WTDB.setSetting('active_session', session);
 }
@@ -1932,6 +1994,7 @@ function renderSession() {
     const next = session.exercises[exIdx + 1];
     if (card.classList.contains('open') && next) wrap.appendChild(restBetweenRow(next));
   });
+  fitNotes(wrap);
 }
 
 /** Ejercicio con mancuernas: el peso que se anota es el de una mancuerna. */
@@ -2107,6 +2170,11 @@ function renderSessionExercise(ex, exIdx) {
     if (td.length) window.WTBodyMap.renderTendonPart(zone, td[0].part, td.flatMap((t) => t.figs));
     else window.WTBodyMap.renderPart(zone, mu.primary, 'var(--accent)', mu.secondary);
   } else zone.remove();
+
+  const [noteAdd, noteBox] = exerciseNoteField(ex.name);
+  const info = card.querySelector('.sx-info');
+  info.lastElementChild.append(noteAdd);
+  info.after(noteBox);
 
   const grid = card.querySelector('.sx-grid');
   if (!cardio) renderWarmup(card, ex, prev, step);
@@ -2623,6 +2691,94 @@ function muscleVolume(days) {
   return vol;
 }
 
+/**
+ * Recuperación: una estimación con tus series, no una medición. Cuenta la carga de cada día
+ * (1 por serie del principal, 0,5 del secundario) y de ahí los días de descanso. Entrenando al fallo,
+ * la fuerza vuelve casi toda en 48 h (6 series de banca, PMC9908800) y con más series tarda más
+ * (pubmed 28965198). Un día para muy pocas y tres para muchas son criterio propio.
+ */
+const restDays = (load) => (load <= 1.5 ? 1 : load <= 6 ? 2 : 3);
+const REST_LEVELS = [
+  { key: 'tired', name: 'Cansado', label: 'más de 1 día', color: '#ff4655' },
+  { key: 'almost', name: 'Casi', label: '1 día o menos', color: '#7d3038' },
+  { key: 'ready', name: 'Listo', label: 'ya descansó', color: '#b4bcc7' }
+];
+
+/** Por músculo: { level, pct, until (cuándo termina), last (último día) }. */
+function muscleRest(now = Date.now()) {
+  const since = shiftISO(localISOFromTs(now), -4);
+  const days = new Map();       // músculo y día → carga y hora de la última serie
+  const last = new Map();
+  for (const r of records) {
+    if (isCardio(r.ejercicio) || CAT().tendonsOf(r.ejercicio).length) continue;
+    const m = getExerciseMuscles(r.ejercicio);
+    // La hora en que se anotó vale solo si fue ese mismo día; si no, la tarde
+    const at = localISOFromTs(r.createdAt) === r.fecha ? r.createdAt : parseISODate(r.fecha).getTime() + 19 * 3600000;
+    const touch = (id, w) => {
+      if (!last.get(id) || r.fecha > last.get(id)) last.set(id, r.fecha);
+      if (r.fecha < since) return;
+      const key = `${id} ${r.fecha}`;
+      const d = days.get(key) || { id, load: 0, at: 0 };
+      d.load += w;
+      d.at = Math.max(d.at, Math.min(at, now));
+      days.set(key, d);
+    };
+    m.primary.forEach((id) => touch(id, 1));
+    m.secondary.forEach((id) => touch(id, 0.5));
+  }
+  const out = new Map(CAT().MUSCLES.map((m) => [m.id, { level: REST_LEVELS[2], pct: 1, until: 0, last: last.get(m.id) || '' }]));
+  days.forEach((d) => {
+    const o = out.get(d.id);
+    const need = restDays(d.load) * 86400000;
+    const until = d.at + need;
+    if (!o || until <= now || until <= o.until) return;
+    Object.assign(o, { until, pct: (now - d.at) / need, level: REST_LEVELS[until - now > 86400000 ? 0 : 1] });
+  });
+  return out;
+}
+
+/** Cuándo termina de descansar: "Hoy", "Mañana" o el día de la semana. */
+function restDayText(until) {
+  const iso = localISOFromTs(until);
+  if (iso === todayISO()) return 'Hoy';
+  if (iso === shiftISO(todayISO(), 1)) return 'Mañana';
+  const day = new Date(until).toLocaleDateString('es-CL', { weekday: 'long' });
+  return day[0].toUpperCase() + day.slice(1);
+}
+
+/** Recuperación en Progreso: misma forma que 7 y 30 días. */
+function renderRest(rest) {
+  const muscles = CAT().MUSCLES;
+  const count = (id) => muscles.filter((m) => rest.get(m.id).level.key === id).length;
+  const ready = count('ready');
+  const title = `${ready} ${ready === 1 ? 'listo' : 'listos'}`;
+  const head = document.getElementById('rankHead');
+  head.innerHTML = `<h2 class="or-tier work" aria-label="${ready} de ${muscles.length} músculos ya descansaron">${title}</h2>`;
+  head.firstElementChild.style.fontSize = `${slabTitleSize(title, head.clientWidth, 104)}px`;
+  document.getElementById('rankPts').innerHTML = `<section class="or-hero" style="--tc:${REST_LEVELS[2].color}" aria-label="Músculos descansados">
+    <p class="or-pts"><b>${muscles.length - ready}</b><span>descansando, según tus series (estimado)</span></p>
+    <div class="or-bar"><i style="width:${Math.round((ready / muscles.length) * 100)}%"></i></div>
+  </section>`;
+  const legend = document.getElementById('groupLegend');
+  legend.className = 'or-legend';
+  legend.innerHTML = `<ol class="or-ladder work rest" aria-label="Cuánto les falta">${REST_LEVELS.map((l) => `<li style="--tc:${l.color}">${rankBadge(l, 26)}<span>${l.name}</span><small>${l.label}</small></li>`).join('')}</ol>`;
+
+  const list = document.getElementById('muscleList');
+  list.innerHTML = '<p class="list-heading">Cuándo estarían listos</p>';
+  // Primero los que más les falta; los listos, del que lleva más tiempo sin entrenar al más reciente
+  [...muscles].sort((a, b) => rest.get(b.id).until - rest.get(a.id).until || rest.get(a.id).last.localeCompare(rest.get(b.id).last)).forEach((m) => {
+    const r = rest.get(m.id);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'mt-row rest';
+    row.innerHTML = `<b>${escapeHtml(m.name)}</b><span class="mt-bar"><i style="width:${Math.max(4, Math.round(r.pct * 100))}%;background:${r.level.color}"></i></span><span class="mt-tier">${r.until ? restDayText(r.until) : 'Listo'}</span>`;
+    row.addEventListener('click', () => onMuscleTap(m.id));
+    list.append(row);
+  });
+  list.insertAdjacentHTML('beforeend', '<p class="caption source-note">Se estima con tus series, no se mide. Por las series que hizo un músculo en un día, cuenta 1 día de descanso si fue una, 2 si fueron hasta seis y 3 si fueron más. Cuando solo ayuda, cada serie vale media. No sabe cómo dormiste ni si te duele: si todavía te molesta, espera más.</p>');
+  requestAnimationFrame(fitRankFigure);
+}
+
 function relativeDay(iso) {
   if (!iso) return 'Sin registros';
   const diff = Math.round((parseISODate(todayISO()) - parseISODate(iso)) / 86400000);
@@ -2642,7 +2798,8 @@ function fmtSets(n) {
 /** `drawn`: la figura ya está dibujada y no cambió (al volver de los tendones). */
 function renderMuscles(drawn = false) {
   if (muscleRange === 'rank' && !multiMode) return renderMusclesRank(drawn === true);
-  const range = muscleRange === 'rank' ? 7 : muscleRange;
+  const resting = muscleRange === 'rest' && !multiMode ? muscleRest() : null;
+  const range = Number(muscleRange) || 7;
   ['rankHead', 'rankPts', 'rankLow'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('bodyMap').style.setProperty('--tc', '#8b94a0');
   document.getElementById('bodyMap').style.width = '';
@@ -2660,6 +2817,7 @@ function renderMuscles(drawn = false) {
     tendons: !multiMode,
     onTendon: onTendonTap,
     fill: (id) => {
+      if (resting) return { color: resting.get(id).level.color, opacity: 1 };
       const lv = workLevel(perWeek(id));
       return { color: lv.color, opacity: lv.min ? 1 : 0 };
     },
@@ -2668,7 +2826,8 @@ function renderMuscles(drawn = false) {
   });
 
   if (!multiMode) {
-    renderWorkSummary(vol, range, weeks, perWeek);
+    if (resting) renderRest(resting);
+    else renderWorkSummary(vol, range, weeks, perWeek);
     syncMuscleControls();
     keepTendons();
     return;
@@ -2838,7 +2997,7 @@ function syncMuscleControls() {
   document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
   renderHeader();
   document.getElementById('multiBar').classList.toggle('hidden', !multiMode);
-  document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || muscleRange === 'rank');
+  document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || !Number(muscleRange));
   const n = multiSelected.size;
   const buildBtn = document.getElementById('btnBuildSession');
   buildBtn.disabled = n === 0;
@@ -3302,6 +3461,7 @@ function initTraining(initSettings) {
   tendonRoutines = Array.isArray(initSettings.tendon_routines) && initSettings.tendon_routines.length ? readRoutines(initSettings.tendon_routines) : null;
   if (initSettings.routines_version !== 2) window.WTDB.setSetting('routines_version', 2);
   trainNotes = readTrainNotes(initSettings.train_notes);
+  exerciseNotes = readExerciseNotes(initSettings.exercise_notes);
   tendonPain = readTendonPain(initSettings.tendon_pain);
   const s = initSettings.active_session;
   // Un entrenamiento sigue abierto hasta 12 horas (cubre sesiones que cruzan la medianoche)
@@ -3402,7 +3562,7 @@ function initTraining(initSettings) {
   on('btnMusclePickCreate', 'click', createSessionFromMusclePick);
   on('btnRestoreRoutines', 'click', restoreSuggestedRoutines);
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => {
-    muscleRange = b.dataset.range === 'rank' ? 'rank' : Number(b.dataset.range);
+    muscleRange = Number(b.dataset.range) || b.dataset.range;
     haptic('tick');
     toggleHeaderMenu(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
