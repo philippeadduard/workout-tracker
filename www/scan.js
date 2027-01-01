@@ -554,6 +554,7 @@ function submitManualCode() {
 
 function initScan() {
   initLabel();
+  initCamera();
   overlayCloseHooks.scanScreen = stopCamera;
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('btnScanPicker', 'click', openScanner);

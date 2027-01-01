@@ -3,6 +3,7 @@ import sys, json, io
 from PIL import Image, ImageDraw
 from base import App
 a = App(sys.argv[1], sys.argv[2], perms=[]); P, ev = a.page, a.ev
+def plato(f): P.click('#btnPlateCamera'); a.wait(250); P.set_input_files('#inputGallery', f)
 sent, reply = [], {'status': 200, 'out': {}}
 CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
 def google(route):
@@ -54,7 +55,8 @@ P.click('#toastAction'); a.wait(400); a.check('deshacer lo devuelve igual', ev("
 P.locator('[data-coach-yes]').nth(1).click(); a.wait(400); it = ev(f"routines.find(x=>x.id==='{r['id']}').items[2]"); a.check('nunca más de 3 series, con reps y descanso válidos', it['sets'] == 3 and it['reps'] == '10–12' and it['rest'] in (90, 120), it)
 P.locator('[data-coach-no]').first.click(); a.wait(200); a.check('descartar no cambia nada', ev(f"routines.find(x=>x.id==='{r['id']}').items[1].name") == r['it'][1])
 reply['out'] = {'respuesta': 'Es un press inclinado. <b>Ojo</b> con los hombros.', 'cambios': []}
-P.set_input_files('#inputCoach', foto); a.wait(500); P.fill('#coachText', '¿Qué es esto?'); P.click('#btnCoachSend'); a.wait(600)
+P.click('#btnCoachPhoto'); a.wait(500); a.check('sin cámara queda la galería', 'elige una foto' in P.inner_text('#camStatus') and P.is_visible('#btnCamGallery') and not P.is_visible('#btnCamShoot')); a.shot('ia-camara-sin')
+P.set_input_files('#inputGallery', foto); a.wait(500); a.check('la foto elegida queda puesta', not P.is_visible('#camScreen') and P.is_visible('#coachShotImg')); P.fill('#coachText', '¿Qué es esto?'); P.click('#btnCoachSend'); a.wait(600)
 a.check('ve una foto y no interpreta HTML', 'inlineData' in json.dumps(sent[-1][1]) and P.locator('.cm.coach b').count() == 0); a.shot('ia-coach-foto')
 n = len(sent); reply['status'] = lambda i: 429 if i == n + 1 else 200
 P.fill('#coachText', 'Otra'); P.click('#btnCoachSend'); a.wait(600); a.check('si un modelo se agota, usa el siguiente', len(sent) == n + 2 and sent[-1][0] != sent[-2][0] and P.locator('.cm.coach').count() == 3)
@@ -66,7 +68,7 @@ P.click('.nav-btn[data-tab="progreso"]'); tab(); a.check('la conversación sigue
 N = lambda nombre, g, kcal, p, c, f, s=True: {'nombre': nombre, 'cantidad': g, 'unidad': 'g', 'kcal': kcal, 'proteinas': p, 'carbohidratos': c, 'grasas': f, 'seguro': s}
 P.click('.nav-btn[data-tab="comida"]'); a.wait(300); ev("openFoodPicker('almuerzo')"); a.shot('ia-buscador')
 reply['out'] = {'alimentos': [N('arr&oacute;z blanco cocido', 183, 130, 2.7, 28, .3), N('pechuga de pollo a la plancha', 150, 165, 31, 0, 3.6), N('Puré de arvejas de la casa', 90, 95, 5, 14, 2, False), N('Imposible', 100, 5000, 1, 1, 1)]}
-P.click('#btnPlate'); a.wait(300); a.check('avisa el error antes de la foto', '30 %' in P.inner_text('#plateError')); a.shot('ia-error'); P.set_input_files('#inputPlate', foto); a.wait(900)
+P.click('#btnPlate'); a.wait(300); a.check('avisa el error antes de la foto', '30 %' in P.inner_text('#plateError')); a.shot('ia-error'); plato(foto); a.wait(900)
 a.check('propone los alimentos con gramos', P.locator('.pl-row').count() == 3 and ev("plate.items[0].amount") == 185, ev("plate.items.map(i=>i.food.id+' '+i.food.name)")); a.shot('ia-plato')
 a.check('usa los de la app si calzan', ev("plate.items[0].food.id.startsWith('b:')&&plate.items[2].food.id===''"))
 a.check('la foto va achicada', ev("(async()=>{const i=new Image();i.src=plate.photo.url;await i.decode();return i.naturalWidth})()") == 1024)
@@ -75,11 +77,11 @@ P.fill('[data-plate-qty="1"]', '200'); P.locator('[data-plate-step="0"]').nth(1)
 tot = ev("plateSum().kcal"); P.click('#btnPlateSave'); a.wait(500)
 a.check('guarda lo ajustado en su comida', ev("dayEntries(todayISO(),'almuerzo').map(e=>e.amount).join()") == '195,200' and ev("sumEntries(dayEntries(todayISO(),'almuerzo')).kcal") == tot and P.is_visible('#btnFoodPickerDone'))
 P.click('#toastAction'); a.wait(400); a.check('deshacer lo quita', ev("dayEntries(todayISO(),'almuerzo').length") == 0)
-reply['out'] = {'alimentos': []}; P.click('#btnPlate'); a.wait(300); P.set_input_files('#inputPlate', foto); a.wait(700); a.check('sin comida lo dice', 'No encontré' in P.inner_text('#plateStatus') and not P.is_visible('#btnPlateSave'))
-P.set_input_files('#inputPlate', {'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'nada'}); a.wait(500); a.check('un archivo malo avisa', 'No pude abrir' in P.inner_text('#plateStatus'))
+reply['out'] = {'alimentos': []}; P.click('#btnPlate'); a.wait(300); plato(foto); a.wait(700); a.check('sin comida lo dice', 'No encontré' in P.inner_text('#plateStatus') and not P.is_visible('#btnPlateSave'))
+plato({'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'nada'}); a.wait(500); a.check('un archivo malo avisa', 'No pude abrir' in P.inner_text('#plateStatus'))
 # Por el servidor compartido, sin clave
 ev("(()=>{window._k=aiKey;aiKey='';AI_SERVER='https://generativelanguage.googleapis.com/servidor';renderAi()})()"); reply['server'] = {'text': json.dumps({'alimentos': [N('palta', 80, 160, 2, 8.5, 14.7)]})}
-ev('renderAiLeft()'); a.check('parte con los 10', 'quedan 10 de 10' in P.inner_text('#sheetPlate .ai-left')); P.set_input_files('#inputPlate', foto); a.wait(800); a.check('una foto gasta uno', 'quedan 9 de 10' in P.inner_text('#sheetPlate .ai-left')); a.shot('ia-usos-plato')
+ev('renderAiLeft()'); a.check('parte con los 10', 'quedan 10 de 10' in P.inner_text('#sheetPlate .ai-left')); plato(foto); a.wait(800); a.check('una foto gasta uno', 'quedan 9 de 10' in P.inner_text('#sheetPlate .ai-left')); a.shot('ia-usos-plato')
 reply['server'], ok_ = {'error': 'fallo'}, reply['server']; P.click('#btnPlateAgain'); a.wait(600); a.check('lo que falla no gasta', ev('aiLeft()') == 9); reply['server'] = ok_; P.click('#btnPlateAgain'); a.wait(600)
 a.check('sin clave propia responde el servidor', P.locator('.pl-row').count() == 1 and 'x-goog-api-key' not in reply['heads'] and len(sent[-1][1]['id']) == 36 and 'sin poner nada' in ev("document.getElementById('aiKeyWhy').textContent"))
 reply['server'] = {'error': 'persona'}; P.click('#btnPlateAgain'); a.wait(600); t = P.inner_text('#plateStatus'); a.check('tope por persona: en prueba y cuándo vuelve', '10 usos' in t and 'en prueba' in t and 'a las 0' in t, t); a.shot('ia-limite'); a.check('el contador queda en cero', ev('aiLeft()') == 0 and 'Sin usos' in P.inner_text('#sheetPlate .ai-left')); ev("aiUsed.day='2020-01-01'"); a.check('al otro día vuelven', ev('aiLeft()') == 10)

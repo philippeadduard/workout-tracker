@@ -2,6 +2,7 @@
 # Todas las pruebas en el navegador (unos 2 minutos). Uso: bash pruebas/todo.sh
 # Fotos de las cuatro pestañas: bash pruebas/todo.sh fotos
 # Rápido, para cambios visuales: bash pruebas/todo.sh rapido
+export TZ=America/Santiago   # el mismo día que ve la app: con otra zona, de noche el peso de ejemplo queda en mañana
 cd "$(dirname "$0")"; W=$(cd ../www && pwd); U=http://localhost:8765/index.html; F='FALLA\|FAIL\|Error\|Todo OK\|fallas\|line [0-9]'
 mkdir -p /tmp/wt-fotos /tmp/cam /tmp/viejo
 [ -d node_modules ] || npm i --silent --no-audit --no-fund
@@ -22,7 +23,7 @@ if [ "$1" != rapido ]; then
   [ -f /tmp/cam/codigo.mjpeg ] || python3 -c "import base64; j=base64.b64decode(open('emulador/codigo.b64').read()); open('/tmp/cam/codigo.mjpeg','wb').write(j*10)"
   corre iphone python3 iphone.py
   corre "bienvenida 360" python3 bienvenida.py $U /tmp/wt-fotos 360 640
-  for t in pruebas22 pruebas24 pruebas241 pruebas242 tendones celebrar movimiento salud ia escaner comida1 comida2; do corre $t python3 $t.py $U /tmp/wt-fotos; done
+  for t in pruebas22 pruebas24 pruebas241 pruebas242 tendones celebrar cardio movimiento salud ia escaner comida1 comida2; do corre $t python3 $t.py $U /tmp/wt-fotos; done
 fi
 for d in "384 832" $([ "$1" = rapido ] || echo 360,740 412,915); do corre "pruebas25 $d" python3 pruebas25.py ${d/,/ }; done
 for j in $(jobs -rp); do [ "$j" = "$S" ] || wait "$j"; done
