@@ -179,6 +179,9 @@ function sleepLinkHtml() {
   return '';
 }
 
+/** El mismo botón para anotar en todos los bloques vacíos. */
+const addBtn = (label = 'Anotar') => `<i class="add-btn">${PLUS_ICON}${label}</i>`;
+
 /** Título de un bloque de Salud, con su icono: el color dice de qué es (violeta sueño, turquesa pasos, coral peso, fucsia pulso, azul oxígeno, lima energía). */
 const healthHead = (cls, icon, name, side = '') => `<div class="hl-head ${cls}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMBLEM_ICONS[icon]}</svg><h2>${name}</h2>${side}</div>`;
 
@@ -193,7 +196,7 @@ function sleepHeroHtml() {
   const staged = e ? e.deep + e.rem + e.light : 0;
   return `<section class="hero sl-hero" aria-label="Sueño de anoche">
     ${healthHead('sleep', 'luna', 'Sueño', `<span>anoche</span>${e ? '<button type="button" class="btn-text small" data-sleep-add>Corregir</button>' : ''}`)}
-    ${e ? `<p class="fd-big sl-big">${sleepBig(total)}</p>` : '<p class="sl-none">Sin datos</p>'}
+    ${e ? `<p class="fd-big sl-big">${sleepBig(total)}</p>` : '<p class="caption sl-none">Anota a qué hora te dormiste y a qué hora despertaste.</p>'}
     <div class="cells" style="--n:${high}"><i class="mz" style="left:${(low / high) * 100}%"></i><i class="sl-fill" style="width:${Math.min(100, (total / 60 / high) * 100)}%">${staged ? STAGES.map(([k]) => `<em class="${k}" style="flex:${e[k]}"></em>`).join('') : ''}</i></div>
     <p class="hero-foot"><span>${e ? `De ${clockText(e.start)} a ${clockText(e.end)}${e.nap ? `, y ${sleepText(e.nap)} de siesta` : ''}` : ''}</span><span class="z">Ideal ${low} a ${high} h</span></p>
     ${staged ? `<div class="sl-stages">${STAGES.map(([k, name]) => `<p class="${k}"><span>${name}</span><b>${sleepText(e[k])}</b></p>`).join('')}</div>` : ''}
@@ -211,14 +214,14 @@ function todayPlatesHtml() {
   const stepsPlate = !link ? ''
     : healthReady() ? `<button type="button" class="plate hl steps" data-go-steps>${healthHead('steps', 'pasos', 'Pasos')}<p><b>${fmtInt(days[6])}</b></p>
         <div class="hl-mini" aria-hidden="true">${days.map((n) => `<i style="height:${n ? Math.max(8, Math.round((n / top) * 100)) : 0}%"></i>`).join('')}</div><small>${past.length ? `Promedio ${fmtInt(past.reduce((a, n) => a + n, 0) / past.length)}` : 'Aún sin promedio'}</small></button>`
-      : `<button type="button" class="plate hl steps add" data-health-link>${healthHead('steps', 'pasos', 'Pasos')}<p><b>+</b> Conectar</p></button>`;
+      : `<button type="button" class="plate hl steps add" data-health-link>${healthHead('steps', 'pasos', 'Pasos')}<small>Llegan solos desde tu teléfono.</small>${addBtn('Conectar')}</button>`;
   const w = latestWith('peso');
   const wide = link ? '' : ' wide';
   const goal = w && weightTrack(w.peso);
   const when = w && formatDateFriendly(w.fecha);
   const weight = w ? `<button type="button" class="plate hl weight${wide}" data-weigh>${healthHead('weight', 'balanza', 'Peso', '<i class="go">Anotar</i>')}<p><b>${formatKg(w.peso)}</b> kg</p>
       ${goal ? `<div class="xp-bar cells"><i style="width:${goal.pct}%"></i></div>` : ''}<small>${goal ? `${when}, meta ${formatKg(goal.target)}` : when}</small></button>`
-    : `<button type="button" class="plate hl weight add${wide}" data-weigh>${healthHead('weight', 'balanza', 'Peso')}<p><b>+</b> Anotar</p></button>`;
+    : `<button type="button" class="plate hl weight add${wide}" data-weigh>${healthHead('weight', 'balanza', 'Peso')}<small>Con él se calculan tu meta y tus rangos.</small>${addBtn()}</button>`;
   return `<div class="plates">${stepsPlate}${weight}</div>`;
 }
 

@@ -15,6 +15,10 @@ P.click('.nav-btn[data-tab="progreso"]'); a.check('Progreso parte en Músculos, 
 P.click('[data-subtab="progreso"]'); P.click('[data-subtab="nutricion"]'); a.check('el selector de la figura queda en Músculos', not P.is_visible('#figurePick'))
 P.click('[data-subtab="cuerpo"]'); a.wait(200); a.check('Salud conserva el peso', P.is_visible('#btnAddBodyEntry') and P.is_visible('#bodyLogList'))
 
+a.check('nombres: se muestran con minúsculas y se guardan igual', ev("[showName('Remo Con Barra'),showName('Remo En T Con Barra'),showName('Press Arnold'),showName('Elevaciones En Y TRX'),showName('Curl De Juan Con Barra')].join('|')") == 'Remo con barra|Remo en T con barra|Press Arnold|Elevaciones en Y TRX|Curl de Juan con barra' and ev("records.some((r)=>r.ejercicio==='Remo Con Barra')"), ev("[showName('Remo En T Con Barra'),showName('Elevaciones En Y TRX'),showName('Curl De Juan Con Barra')].join('|')"))
+a.check('fechas cortas, con año solo si es lejana', ev("/^\\d{1,2} [a-z]{3}$/.test(formatDay(shiftISO(todayISO(),-40))) && /^\\d{1,2} [a-z]{3} \\d{4}$/.test(formatDay(shiftISO(todayISO(),-400)))"))
+a.check('sin nada guardado, cada pantalla lleva a anotar', ev("(()=>{const r=records,f=foodLog; records=[];foodLog=[];renderHistory();renderFoodTrend(); const n=document.querySelectorAll('#historyCardsView [data-go=entrenar], #foodTrend [data-go=comida]').length; records=r;foodLog=f;renderHistory();renderFoodTrend(); return n===2})()"))
+
 # --- A mano
 ev("switchTab('salud')"); P.click('[data-sleep-add]'); a.wait()
 P.fill('#sleepFrom', '00:20'); P.fill('#sleepTo', '00:50'); a.check('despertar el mismo día', '30' in P.inner_text('#sleepFormTotal') and '24' not in P.inner_text('#sleepFormTotal'))

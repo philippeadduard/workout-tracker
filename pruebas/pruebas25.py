@@ -118,7 +118,7 @@ k=P.inner_text('#goalNow b >> nth=0'); P.eval_on_selector('#goalRate',"e=>{e.val
 # --- Perfil: todo sigue y se llega
 nav('ajustes')
 donde={'pfDatos':['[data-sex="male"]','#profileAge','#profileHeight'],'pfEquipo':['#equipmentChips .eqchip'],'pfRutinas':['#btnOpenManageExercises','#btnRestoreRoutines'],
- 'pfRespaldo':['#btnExportarJson','label[for=inputImportJson]','#btnExportarCsv','label[for=inputImportCsv]'],'pfUpdate':['#btnBuscarUpdate','#repoInput'],'pfPantalla':['#toggleKeepAwake + .slider','#toggleHaptics + .slider','[data-theme-choice="charcoal"]'],'pfFuentes':[]}
+ 'pfRespaldo':['#btnExportarJson','label[for=inputImportJson]','#btnExportarCsv','label[for=inputImportCsv]'],'pfUpdate':['#btnBuscarUpdate'],'pfPantalla':['#toggleKeepAwake + .slider','#toggleHaptics + .slider','[data-theme-choice="charcoal"]'],'pfFuentes':[]}
 for sec,sels in donde.items():
     P.click(f'#{sec} summary'); a.wait(80); a.check(f'{sec} abre con todo', all(P.is_visible(f'#{sec} {x}') for x in sels) and P.locator('details.pf[open]').count()==1)
 P.click('#pfDatos summary'); P.fill('#profileHeight','180'); P.press('#profileHeight','Tab'); a.wait(); a.check('cambiar la estatura actualiza Perfil', '180 cm' in P.inner_text('#pfDatosSub') and ev('profile.heightCm')==180); P.fill('#profileHeight','178'); P.press('#profileHeight','Tab')
@@ -310,7 +310,7 @@ P.click('#pickerFilters button:has-text("Bíceps")'); a.check('filtra por múscu
 ev("async()=>{session=null;await saveSession();stopRest();switchTab('entrenar');await startSession({name:'P',items:[{name:'Press Banca',sets:1,reps:'6–8',rest:120},{name:'Curl Con Barra',sets:1,reps:'8–10',rest:90}]})}"); a.wait(400); n=ev('records.length')
 P.click('.sx.open .sx-warm .sx-check'); a.wait(); P.click('.sx.open .sw-add'); a.wait()
 a.check('calentar no cuenta como serie', ev('records.length')==n and ev('sessionSetCount()')==0 and P.locator('.sx.open .sx-warm .sx-row').count()==2 and P.is_visible('#restTimer'))
-P.click('.sx.open .sx-grid .sx-check'); a.wait(); a.check('al cambiar de ejercicio descansa y dice cuál sigue', P.inner_text('#restLabel')=='Sigue Curl Con Barra' and ev('rest.total')==180 and ev('records.length')==n+1, P.inner_text('#restLabel'))
+P.click('.sx.open .sx-grid .sx-check'); a.wait(); a.check('al cambiar de ejercicio descansa y dice cuál sigue', P.inner_text('#restLabel')=='Sigue Curl con barra' and ev('rest.total')==180 and ev('records.length')==n+1, P.inner_text('#restLabel'))
 P.click('.sx.open .sx-grid .sx-check'); a.wait(); a.check('con todo listo es un descanso normal', P.inner_text('#restLabel')=='Descanso'); ev("async()=>{stopRest();session=null;await saveSession();renderTrain()}")
 ev("""async()=>{bodyLog=[['a',-60,95],['b',-20,94],['c',0,93.4]].map(([id,d,peso],i)=>({id,fecha:shiftISO(todayISO(),d),peso,grasa:null,musculo:null,cintura:null,createdAt:i}));foodGoal=normalizeGoal({objective:'bajar',target:75,daily:'sentado',trainDays:3});await saveBodyLog();switchTab('cuerpo')}"""); a.wait(300)
 a.check('una meta sin fecha parte en el peso más alto', ev('goalStart().kg')==95 and 'con 95 kg' in P.inner_text('.bg-start'), P.inner_text('.bg-start'))

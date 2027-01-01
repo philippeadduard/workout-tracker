@@ -245,7 +245,7 @@ const check = (label, cond, extra = '') => {
 
   ev("pickerMode = 'entry'; pickerGroupFilter = 'pierna'; renderExercisePickerList('')");
   const names = [...window.document.querySelectorAll('#pickerList .picker-item-name')].map(e => e.textContent);
-  check('filtro Pierna en el selector', names.includes('Sentadilla Goblet') && !names.includes('Press Banca'), names.slice(0, 5).join(', '));
+  check('filtro Pierna en el selector', names.includes('Sentadilla goblet') && !names.includes('Press banca'), names.slice(0, 5).join(', '));
   check('sin errores en las funciones nuevas', errors.length === 0, errors.map(String).join(' | '));
 
 
@@ -374,7 +374,7 @@ const check = (label, cond, extra = '') => {
   await sleep(80);
   check('ejercicio propio creado', ev("customExercises.some(c => c.name === 'Remo Invertido En Barra')") && ev("exerciseMeta['Remo Invertido En Barra'].primary[0]") === 'dorsales');
   ev("pickerMode = 'entry'; pickerGroupFilter = 'all'; renderExercisePickerList('remo inv')");
-  check('aparece en el selector sin series', [...window.document.querySelectorAll('#pickerList .picker-item-name')].some(e => e.textContent === 'Remo Invertido En Barra'));
+  check('aparece en el selector sin series', [...window.document.querySelectorAll('#pickerList .picker-item-name')].some(e => e.textContent === 'Remo invertido en barra'));
   check('aparece en dorsales', ev("exercisesForMuscle('dorsales').own.some(o => o.st.name === 'Remo Invertido En Barra')"));
 
   // medición corporal

@@ -343,7 +343,7 @@ async function saveExerciseForm() {
   }
   const cat = CAT().findExercise(name);
   if (cat) {
-    showToast(`"${cat.name}" ya está en el catálogo con sus músculos`, 'error');
+    showToast(`"${showName(cat.name)}" ya está en el catálogo con sus músculos`, 'error');
     return;
   }
   if (findCustom(name) || ownExerciseNames().some((n) => foldText(n) === foldText(name))) {
@@ -364,7 +364,7 @@ async function saveExerciseForm() {
   const cb = exForm.onSaved;
   closeOverlay('sheetExerciseForm');
   haptic('success');
-  showToast(`${name} creado`);
+  showToast(`${showName(name)} creado`);
   if (cb) setTimeout(() => cb(name), 200);
   else refreshAllViews();
 }
@@ -623,7 +623,7 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
     btn.className = 'picker-item';
     btn.innerHTML = `
       <div class="picker-item-left">
-        <span class="picker-item-name">${escapeHtml(e.name)}</span>
+        <span class="picker-item-name">${escapeHtml(showName(e.name))}</span>
         ${sub ? `<span class="picker-item-sub">${escapeHtml(sub)}</span>` : ''}
         ${isCardio(e.name) ? '' : `<span class="muscle-tags">${muscleTagsHtml(e.name, { max: 3, compact: true })}</span>`}
       </div>
@@ -1508,7 +1508,7 @@ function renderMySplit() {
       <div class="ms-top field"><b>${i + 1}</b><input type="text" maxlength="40" aria-label="Nombre del día ${i + 1}" value="${escapeHtml(d.name)}" placeholder="${escapeHtml(splitDayName({ ...d, name: '' }, i))}" autocomplete="off" />
         ${splitDraft.length > 1 ? `<button class="btn-icon ms-del" type="button" aria-label="Quitar el día ${i + 1}">✕</button>` : ''}</div>
       <div class="ms-parts">${splitParts().map(([n]) => `<button type="button" class="chip-btn${d.parts.includes(n) ? ' active' : ''}" data-part="${n}" aria-pressed="${d.parts.includes(n)}">${n}</button>`).join('')}</div>
-      ${d.parts.length ? `<p>${splitDayItems(d).map((it) => escapeHtml(it.name)).join(', ')}</p>` : ''}
+      ${d.parts.length ? `<p>${splitDayItems(d).map((it) => escapeHtml(showName(it.name))).join(', ')}</p>` : ''}
     </section>`).join('');
   box.querySelectorAll('.ms-day').forEach((el) => {
     const i = Number(el.dataset.day);
@@ -1604,7 +1604,7 @@ function openRoutineSheet(r, { generated = false } = {}) {
   document.getElementById('routineSheetList').innerHTML = r.items.map((it) => `
     <li>
       <div>
-        <span class="rd-name">${escapeHtml(it.name)}</span>
+        <span class="rd-name">${escapeHtml(showName(it.name))}</span>
         <span class="muscle-tags">${muscleTagsHtml(it.name, { max: 3, compact: true })}</span>
         ${tendonNote(it.name)}
       </div>
@@ -1688,7 +1688,7 @@ function renderRoutineEditor() {
     row.innerHTML = `
       <div class="re-top">
         <span class="re-n">${i + 1}</span>
-        <span class="re-name">${escapeHtml(it.name)}</span>
+        <span class="re-name">${escapeHtml(showName(it.name))}</span>
         <div class="re-move">
           <button class="btn-icon re-up" type="button" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
           <button class="btn-icon re-down" type="button" aria-label="Bajar" ${i === routineDraft.items.length - 1 ? 'disabled' : ''}>↓</button>
@@ -2143,11 +2143,11 @@ function renderSessionExercise(ex, exIdx) {
     <header class="sx-head">
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
-        <h3 class="sx-name"><button class="sx-toggle" type="button">${escapeHtml(ex.name)}</button></h3>
+        <h3 class="sx-name"><button class="sx-toggle" type="button">${escapeHtml(showName(ex.name))}</button></h3>
         <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => (isCardio(ex.name) ? setText(r) : `${formatKg(r.peso)} × ${r.reps}`)).join(', ') : (ex.target ? escapeHtml(doseText({ ...ex.target, name: ex.name })) : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `${isAssisted(ex.name) ? 'baja' : 'sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
-      <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
+      <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(showName(ex.name))}">⋯</button>
       ${card.classList.contains('complete') ? `<p class="sx-next">${nextTimeText(ex)}</p>` : ''}
     </header>
     ${CAT().tendonsOf(ex.name).length ? infoHtml : ''}
@@ -2242,7 +2242,7 @@ function renderSessionExercise(ex, exIdx) {
     await saveSession();
     renderSession();
   });
-  card.querySelector('.sx-more').addEventListener('click', () => openActions(ex.name, [
+  card.querySelector('.sx-more').addEventListener('click', () => openActions(showName(ex.name), [
     { label: 'Cambiar por otro ejercicio', fn: () => { swapIndex = exIdx; openExercisePicker('session-swap'); } },
     ...(cardio ? [] : [{ label: 'Editar músculos', fn: () => openMuscleEditor(ex.name) }]),
     { label: 'Ver progreso', fn: () => { selectedExerciseFilter = ex.name; switchTab('progreso'); } },
@@ -2318,7 +2318,7 @@ function restBetweenRow(next) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'sx-between';
-  b.innerHTML = `<span>Descanso antes de ${escapeHtml(next.name)}</span><b>${formatRest(settings.restBetween)}</b>`;
+  b.innerHTML = `<span>Descanso antes de ${escapeHtml(showName(next.name))}</span><b>${formatRest(settings.restBetween)}</b>`;
   b.addEventListener('click', () => openActions('Descanso entre ejercicios', REST_OPTIONS.concat(300).map((s) => ({
     label: `${formatRest(s)}${s === settings.restBetween ? ', el de ahora' : ''}`,
     fn: async () => { settings.restBetween = s; await window.WTDB.setSetting('restBetween', s); renderSession(); }
@@ -2370,10 +2370,10 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   const rm = isTimed(ex.name) ? null : setRm(rec);   // los segundos no son repeticiones
   const ups = muscleRises(records.filter((r) => r !== rec), records);
   if (ups.length) riseToast(ups);
-  else if (rm !== null && prevBest !== null && rm > prevBest + 0.01) recordToast(`Nuevo récord en ${ex.name}: 1RM ${fmt1(rm)} kg`);
+  else if (rm !== null && prevBest !== null && rm > prevBest + 0.01) recordToast(`Nuevo récord en ${showName(ex.name)}: 1RM ${fmt1(rm)} kg`);
   // Con la última serie toca cambiar de ejercicio: ese descanso va aparte
   const next = ex.sets.every((x) => x.done) && session.exercises.find((x) => x !== ex && (!x.sets.length || x.sets.some((y) => !y.done)));
-  if (next) startRest(settings.restBetween, next.name);
+  if (next) startRest(settings.restBetween, showName(next.name));
   else startRest((ex.target && ex.target.rest) || settings.restDefault || DEFAULT_REST);
   renderSession();
   cheerSet(session.exercises.indexOf(ex), ex.sets.indexOf(s));
@@ -2444,7 +2444,7 @@ function removeSessionExercise(i) {
     renderSession();
   };
   if (!done) return doIt();
-  openConfirm('Quitar ejercicio', `Se borrarán las ${done} series de ${ex.name} que marcaste hoy.`, 'Quitar', doIt);
+  openConfirm('Quitar ejercicio', `Se borrarán las ${done} series de ${showName(ex.name)} que marcaste hoy.`, 'Quitar', doIt);
 }
 
 function routineDiff() {
@@ -2484,7 +2484,7 @@ async function finishSession() {
   const ups = [overallRise(before, records)].concat(muscleRises(before, records)).filter(Boolean);
   document.getElementById('summaryRises').innerHTML = weekDoneHtml(recs) + (ups.length ? `<p class="list-heading">Subiste de rango</p>${ups.map(riseRow).join('')}` : '');
   document.getElementById('summaryRecords').innerHTML = prs.length
-    ? `<p class="list-heading">Récords</p>${prs.map((r) => `<p class="summary-pr"><span>${escapeHtml(r.ejercicio)}</span><span>${formatKg(r.peso)} kg × ${r.reps}</span></p>`).join('')}`
+    ? `<p class="list-heading">Récords</p>${prs.map((r) => `<p class="summary-pr"><span>${escapeHtml(showName(r.ejercicio))}</span><span>${formatKg(r.peso)} kg × ${r.reps}</span></p>`).join('')}`
     : '';
   lastSummaryDiff = routineDiff();
   document.getElementById('btnSummaryUpdateRoutine').classList.toggle('hidden', !lastSummaryDiff);
@@ -3028,7 +3028,7 @@ function lowRow(id, r) {
   const miss = r.next ? missingText(r.liftId, r.next.kgMissing) : '';
   b.setAttribute('aria-label', `${CAT().muscle(id).name}: ${nextTierText(r)}`);
   b.innerHTML = `<span class="low-fig"></span>
-    <span class="low-text"><b>${escapeHtml(CAT().muscle(id).name)}</b><small>${escapeHtml(r.liftName)}</small></span>
+    <span class="low-text"><b>${escapeHtml(CAT().muscle(id).name)}</b><small>${escapeHtml(showName(r.liftName))}</small></span>
     ${r.next ? `<span class="low-miss"><b>+${miss.split(' ')[0]}</b><small>${escapeHtml(miss.split(' ').slice(1).join(' '))}</small></span>
     <span class="low-path">${rankBadge(r.tier, 24)}<span class="low-bar"><i style="width:${Math.max(4, Math.round(r.progress * 100))}%"></i></span>${rankBadge(r.next.tier, 24)}</span>` : ''}`;
   window.WTBodyMap.renderPart(b.querySelector('.low-fig'), [id], r.tier.color);
@@ -3294,7 +3294,7 @@ async function trainExercise(name, isNew) {
   if (session) {
     await addExerciseToSession(name);
     switchTab('entrenar');
-    showToast(`${name} agregado al entrenamiento`);
+    showToast(`${showName(name)} agregado al entrenamiento`);
     return;
   }
   trainMode = 'suelta';

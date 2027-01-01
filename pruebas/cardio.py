@@ -14,10 +14,10 @@ a.check('un respaldo viejo también se separa', ev("async()=>{const q=settings.e
 # --- elegir
 names = lambda: ev("[...document.querySelectorAll('#pickerList .picker-item:not([data-add-equipment]) .picker-item-name')].map(x=>x.textContent)")
 ev("switchTab('entrenar')"); P.click('#btnCardio'); a.wait(300)
-a.check('Cardio muestra solo cardio de lo que tienes', names() == ['Elíptica', 'Trote Al Aire Libre', 'Caminata Al Aire Libre', 'Bicicleta Al Aire Libre'], names())
+a.check('Cardio muestra solo cardio de lo que tienes', names() == ['Elíptica', 'Trote al aire libre', 'Caminata al aire libre', 'Bicicleta al aire libre'], names())
 a.check('y ofrece sumar las que faltan', P.locator('[data-add-equipment]').count() == 8)
 P.click('[data-piece=eliptica]'); a.check('se filtra por máquina', names() == ['Elíptica'])
-P.click('#pickerFilters .filter-chip:has-text("Pierna")'); P.click('[data-piece=cuadmaq]'); a.check('también en fuerza', len(names()) == 2 and all('Extensión De Cuádriceps' in n for n in names()), names())
+P.click('#pickerFilters .filter-chip:has-text("Pierna")'); P.click('[data-piece=cuadmaq]'); a.check('también en fuerza', len(names()) == 2 and all('Extensión de cuádriceps' in n for n in names()), names())
 ev("()=>{closeOverlay('sheetExercisePicker');window._q=settings.equipment;settings.equipment=ALL_EQUIPMENT.slice();openExercisePicker('entry')}"); a.wait(200)
 a.check('al volver a abrir parte sin filtro de equipo', ev("pickerPiece==='all'"))
 ev("()=>{pickerGroupFilter='all';renderPickerFilters()}"); k = P.locator('[data-piece]').count(); P.click('[data-piece=maquinas]'); a.check('con un gimnasio entero las máquinas van juntas hasta abrirlas', P.locator('[data-piece]').count() == k + 17, k)

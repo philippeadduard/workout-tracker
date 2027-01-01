@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.26.0';
+const APP_VERSION = '3.27.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -172,13 +172,36 @@ function formatDateDMY(iso) {
 function formatDateFriendly(iso) {
   if (iso === todayISO()) return 'Hoy';
   if (iso === yesterdayISO()) return 'Ayer';
-  return formatDateDMY(iso);
+  return formatDay(iso);
+}
+
+/** "28 dic". El año solo si hace falta para no confundirse. */
+function formatDay(iso) {
+  return formatDateShort(iso) + farYear(iso);
+}
+
+function farYear(iso) {
+  const d = parseISODate(iso);
+  return d && Math.abs(parseISODate(todayISO()) - d) > 330 * 86400000 ? ` ${d.getFullYear()}` : '';
 }
 
 function formatDateShort(iso) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ''));
-  if (!match) return String(iso ?? '');
-  return `${match[3]}/${match[2]}`;
+  const d = parseISODate(iso);
+  return d ? `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}` : String(iso ?? '');
+}
+
+let nameWords;
+/**
+ * "Remo Con Barra" se guarda así, pero se muestra "Remo con barra". Solo baja palabras del catálogo que no son
+ * un nombre propio: lo que la persona inventó queda como lo escribió. Nunca guardar ni comparar con esto.
+ */
+function showName(name) {
+  const C = window.WTCatalog;
+  nameWords ||= new Set([...C.EXERCISES, ...C.CARDIO, ...C.TENDON_EXERCISES].flatMap((e) => e.name.split(' ')));
+  return String(name ?? '').split(' ').map((w, i, all) => {
+    if (!i || !nameWords.has(w) || /^(TRX|[TVZ]|Arnold|Bayesian|Copenhagen|Pallof|Pendlay|Smith|Zercher|Zottman)$/.test(w) || (w === 'Y' && all[i - 1] === 'En')) return w;
+    return w.toLocaleLowerCase('es');
+  }).join(' ');
 }
 
 /**
@@ -852,7 +875,7 @@ function updateFechaChipLabel() {
   document.getElementById('btnSetToday').classList.toggle('hidden', iso === todayISO());
   if (iso === todayISO()) sessionTitle.textContent = 'Series de hoy';
   else if (iso === yesterdayISO()) sessionTitle.textContent = 'Series de ayer';
-  else sessionTitle.textContent = `Series del ${formatDateDMY(iso)}`;
+  else sessionTitle.textContent = `Series del ${formatDay(iso)}`;
 }
 
 /**
@@ -885,7 +908,7 @@ function renderEntryPanel() {
   const labelEl = document.getElementById('selectedExerciseLabel');
   const metaEl = document.getElementById('selectedExerciseMeta');
   if (selectedExerciseEntry) {
-    labelEl.textContent = selectedExerciseEntry;
+    labelEl.textContent = showName(selectedExerciseEntry);
     const st = stats.get(selectedExerciseEntry);
     if (st) {
       const rmTxt = st.bestRM ? `, mejor 1RM ${fmt1(st.bestRM.rm)} kg` : '';
@@ -931,7 +954,7 @@ function renderTodaySets() {
     div.className = 'set-row';
     div.innerHTML = `
       <div class="set-row-main">
-        <div class="set-row-title">${escapeHtml(r.ejercicio)}${prBadge}</div>
+        <div class="set-row-title">${escapeHtml(showName(r.ejercicio))}${prBadge}</div>
         <div class="set-row-metrics">${setText(r)}${rm !== null ? `<span class="set-row-rm">1RM ${fmt1(rm)}</span>` : ''}</div>
       </div>
       <div class="set-row-actions">
@@ -974,7 +997,7 @@ function renderProgress() {
   if (!exercises.includes(selectedExerciseFilter)) {
     selectedExerciseFilter = exercises.includes(selectedExerciseEntry) ? selectedExerciseEntry : exercises[0];
   }
-  document.getElementById('filterExerciseLabel').textContent = selectedExerciseFilter;
+  document.getElementById('filterExerciseLabel').textContent = showName(selectedExerciseFilter);
   renderProgressMuscles(selectedExerciseFilter);
 
   const filtered = records
@@ -1222,14 +1245,14 @@ function updateChartReadout(point, vibrar) {
   if (vibrar) haptic('tick');
 
   if (point.mode === 'cardio') {
-    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${point.min} min${point.km > 0 ? `, ${formatKg(point.km)} km, a ${fmt1(point.km / (point.kmMin / 60))} km/h` : ''}</span>`;
+    el.innerHTML = `<strong>${formatDay(point.fecha)}</strong><span>${point.min} min${point.km > 0 ? `, ${formatKg(point.km)} km, a ${fmt1(point.km / (point.kmMin / 60))} km/h` : ''}</span>`;
   } else if (point.mode === 'tendon') {
-    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${point.text}</span>`;
+    el.innerHTML = `<strong>${formatDay(point.fecha)}</strong><span>${point.text}</span>`;
   } else if (point.mode === 'volumen_dia') {
-    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatVolume(point.y)} en ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
+    el.innerHTML = `<strong>${formatDay(point.fecha)}</strong><span>${formatVolume(point.y)} en ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
   } else {
     const rmTxt = point.rm !== null ? `1RM ${fmt1(point.rm)}` : '1RM N/D';
-    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatKg(point.peso)} kg × ${point.reps}, ${rmTxt}</span>`;
+    el.innerHTML = `<strong>${formatDay(point.fecha)}</strong><span>${formatKg(point.peso)} kg × ${point.reps}, ${rmTxt}</span>`;
   }
 }
 
@@ -1242,7 +1265,7 @@ function getFilteredHistoryRecords() {
 
   if (!q) return records.slice();
   return records.filter((r) => {
-    const hay = foldText(`${r.ejercicio} ${r.fecha} ${formatDateDMY(r.fecha)} ${formatDateFriendly(r.fecha)}`);
+    const hay = foldText(`${r.ejercicio} ${r.fecha} ${formatDateDMY(r.fecha)} ${formatDay(r.fecha)} ${formatDateFriendly(r.fecha)}`);
     return hay.includes(q);
   });
 }
@@ -1314,7 +1337,7 @@ function dayBodyEl(t, prIds) {
     block.className = 'hx';
     block.innerHTML = `
       <div class="hx-head">
-        <span class="hx-name">${escapeHtml(name)}</span>
+        <span class="hx-name">${escapeHtml(showName(name))}</span>
         <span class="hx-rm">${best !== null ? `1RM ${fmt1(best)}` : ''}</span>
       </div>
       <div class="hx-sets"></div>`;
@@ -1342,11 +1365,16 @@ function dayBodyEl(t, prIds) {
   return body;
 }
 
+/** Pantalla sin datos: qué va a aparecer ahí y el botón que lleva a anotarlo. */
+const emptyHtml = (title, text, tab, label) => `<div class="empty-state"><p class="empty-title">${title}</p><p class="caption">${text}</p><button type="button" class="btn btn-primary btn-full" data-go="${tab}">${label}</button></div>`;
+
 function renderHistory() {
   const cardsEl = document.getElementById('historyCardsView');
   const tableEl = document.getElementById('historyTableView');
   const more = document.getElementById('btnMoreHistory');
   const table = historyViewMode === 'table';
+  // Sin nada guardado no hay qué buscar
+  document.querySelector('.history-toolbar').classList.toggle('hidden', !records.length && !table);
 
   document.getElementById('btnModeCards').classList.toggle('active', !table);
   document.getElementById('btnModeTable').classList.toggle('active', table);
@@ -1364,7 +1392,7 @@ function renderHistory() {
     more.classList.add('hidden');
     cardsEl.innerHTML = records.length
       ? '<div class="card empty-state"><p class="empty-title">Sin resultados</p><p class="caption">No hay series que coincidan con la búsqueda.</p></div>'
-      : '<div class="card empty-state"><p class="empty-title">Sin entrenos todavía</p><p class="caption">Cada día que entrenes queda guardado aquí.</p></div>';
+      : emptyHtml('Sin entrenos todavía', 'Cada día que entrenes queda guardado aquí.', 'entrenar', 'Ir a Entrenar');
     return;
   }
   const prIds = buildPrIdSet();
@@ -1394,7 +1422,7 @@ function weekEl(monday, days, prIds) {
   const today = todayISO();
   const thisMonday = isoOf(weekStart(today));
   const sunday = shiftISO(monday, 6);
-  const range = `${Number(monday.slice(8))}${monday.slice(5, 7) === sunday.slice(5, 7) ? '' : ` ${MONTHS_SHORT[Number(monday.slice(5, 7)) - 1]}`} al ${Number(sunday.slice(8))} ${MONTHS_SHORT[Number(sunday.slice(5, 7)) - 1]}${sunday.slice(0, 4) === today.slice(0, 4) ? '' : ` ${sunday.slice(0, 4)}`}`;
+  const range = `${Number(monday.slice(8))}${monday.slice(5, 7) === sunday.slice(5, 7) ? '' : ` ${MONTHS_SHORT[Number(monday.slice(5, 7)) - 1]}`} al ${Number(sunday.slice(8))} ${MONTHS_SHORT[Number(sunday.slice(5, 7)) - 1]}${farYear(sunday)}`;
   const name = monday === thisMonday ? 'Esta semana' : monday === shiftISO(thisMonday, -7) ? 'Semana pasada' : '';
   const goal = weekGoalOn(monday);
   const el = document.createElement('section');
@@ -1533,7 +1561,7 @@ function renderExercisePickerList(rawQuery) {
   const canCreate = pickerMode !== 'filter' && pickerGroupFilter !== 'cardio';
   if (canCreate && !exactExists) {
     const cleanName = trimmed ? toTitleCase(trimmed) : '';
-    createBtn.textContent = cleanName ? `Crear "${cleanName}"` : 'Crear un ejercicio nuevo';
+    createBtn.textContent = cleanName ? `Crear "${showName(cleanName)}"` : 'Crear un ejercicio nuevo';
     createBtn.classList.remove('hidden');
     createBtn.classList.toggle('btn-primary', Boolean(cleanName));
     createBtn.classList.toggle('btn-secondary', !cleanName);
@@ -1555,7 +1583,7 @@ function renderExercisePickerList(rawQuery) {
     const tags = pickerGroupFilter === 'cardio' ? '' : muscleTagsHtml(st.name, { max: 3, compact: true });
     btn.innerHTML = `
       <div class="picker-item-left">
-        <span class="picker-item-name">${escapeHtml(st.name)}</span>
+        <span class="picker-item-name">${escapeHtml(showName(st.name))}</span>
         <span class="picker-item-sub">${st.last ? `${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : 'Creado por ti, sin series todavía'}</span>
         ${tags ? `<span class="muscle-tags">${tags}</span>` : ''}
       </div>
@@ -1601,7 +1629,7 @@ function progressRow(st, rank, onTap, selected = false) {
   const top = isTendon(st.name) ? tendonBest(st.name) : null;
   const right = top ? [top.peso ? formatKg(top.peso) : top.reps, top.peso ? 'kg' : isTimed(st.name) ? 's' : 'reps'] : st.bestRM ? [st.bestRM.rm.toFixed(0), '1RM'] : null;
   btn.innerHTML = `${rankBadge(rank ? rank.tier : null, 38)}
-      <span class="pl-text"><b>${escapeHtml(st.name)}</b><small>${rank ? `<em>${rank.tier.name}</em>` : ''}${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</small></span>
+      <span class="pl-text"><b>${escapeHtml(showName(st.name))}</b><small>${rank ? `<em>${rank.tier.name}</em>` : ''}${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</small></span>
       ${right ? `<span class="pl-rm"><b>${right[0]}</b><small>${right[1]}</small></span>` : ''}`;
   btn.addEventListener('click', onTap);
   return btn;
@@ -1786,7 +1814,7 @@ function renderManageExercises() {
     row.className = 'manage-item';
     row.innerHTML = `
       <div class="picker-item-left">
-        <span class="picker-item-name">${escapeHtml(name)}</span>
+        <span class="picker-item-name">${escapeHtml(showName(name))}</span>
         <span class="picker-item-sub">${st ? `${st.count} ${st.count === 1 ? 'serie' : 'series'}` : 'Sin series todavía'}${findCustom(name) ? ', creado por ti' : ''}</span>
         <span class="muscle-tags">${muscleTagsHtml(name, { max: 4, compact: true }) || '<span class="caption">Sin músculos</span>'}</span>
       </div>
@@ -1801,14 +1829,14 @@ function renderManageExercises() {
     row.querySelector('.btn-muscles').addEventListener('click', () => openMuscleEditor(name));
     row.querySelector('.btn-rename').addEventListener('click', () => {
       renamingExerciseName = name;
-      document.getElementById('modalRenameDesc').textContent = `Se actualizarán todas las series de "${name}".`;
+      document.getElementById('modalRenameDesc').textContent = `Se actualizarán todas las series de "${showName(name)}".`;
       document.getElementById('renameInput').value = name;
       openOverlay('modalRename');
     });
     row.querySelector('.btn-purge').addEventListener('click', () => {
       openConfirm(
         'Eliminar ejercicio',
-        st ? `Se borrarán las ${st.count} series registradas de "${name}". Esta acción no se puede deshacer.` : `Se eliminará el ejercicio "${name}".`,
+        st ? `Se borrarán las ${st.count} series registradas de "${showName(name)}". Esta acción no se puede deshacer.` : `Se eliminará el ejercicio "${showName(name)}".`,
         'Eliminar todo',
         async () => {
           await saveSnapshot(`antes de eliminar "${name}"`);
@@ -1820,7 +1848,7 @@ function renderManageExercises() {
           if (selectedExerciseEntry === name) selectedExerciseEntry = '';
           if (selectedExerciseFilter === name) selectedExerciseFilter = '';
           haptic('warning');
-          showToast(`"${name}" eliminado.`, 'error');
+          showToast(`"${showName(name)}" eliminado.`, 'error');
           refreshAllViews();
           renderManageExercises();
         }
@@ -2218,10 +2246,13 @@ function renderPerfilAlert() {
 const UPDATE_EVERY = 3600000;
 let updateCheckedAt = 0;
 
+/** De dónde salen las versiones: el guardado si sirve, o el de siempre. */
+const updateRepo = () => (/^[\w.-]+\/[\w.-]+$/.test(settings.github_repo) ? settings.github_repo : DEFAULT_REPO);
+
 /** Al abrir la app y al volver a ella (cada una hora como mucho): mira en silencio si hay versión nueva. */
 async function autoCheckUpdate() {
-  const repo = settings.github_repo || document.getElementById('repoInput').value.trim();
-  if (Date.now() - updateCheckedAt < UPDATE_EVERY || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return;
+  const repo = updateRepo();
+  if (Date.now() - updateCheckedAt < UPDATE_EVERY) return;
   updateCheckedAt = Date.now();
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
@@ -2255,7 +2286,7 @@ function renderBackupStatus() {
     const snap = settings.autoSnapshot;
     btn.classList.toggle('hidden', !snap);
     if (snap) {
-      btn.textContent = `Restaurar copia automática (${formatDateDMY(localISOFromTs(snap.at))}, ${snap.reason})`;
+      btn.textContent = `Restaurar copia automática (${formatDay(localISOFromTs(snap.at))}, ${snap.reason})`;
     }
   }
 }
@@ -2276,22 +2307,9 @@ function compareSemver(a, b) {
 
 async function checkForUpdates() {
   if (isWeb()) return checkWebUpdate();
-  const repoInput = document.getElementById('repoInput');
   const statusEl = document.getElementById('updateStatus');
-  const repo = repoInput.value
-    .trim()
-    .replace(/^https?:\/\/github\.com\//i, '')
-    .replace(/\.git$/i, '')
-    .replace(/\/+$/, '');
-
+  const repo = updateRepo();
   statusEl.classList.remove('hidden');
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
-    statusEl.innerHTML = 'Escribe el repositorio como <strong>usuario/repo</strong>.';
-    return;
-  }
-
-  settings.github_repo = repo;
-  await window.WTDB.setSetting('github_repo', repo);
   statusEl.textContent = 'Consultando última versión en GitHub…';
 
   try {
@@ -2409,7 +2427,6 @@ async function init() {
     autoSnapshot: initRes.settings.autoSnapshot || null
   };
 
-  document.getElementById('repoInput').value = settings.github_repo;
   document.getElementById('fechaInput').value = todayISO();
 
   // Inicializar gráfico HiDPI local
@@ -2666,6 +2683,7 @@ async function init() {
   });
 
   // Historial búsqueda y vista Tarjetas/Tabla
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) switchTab(b.dataset.go); });
   document.getElementById('historySearch').addEventListener('input', renderHistory);
   document.getElementById('btnMoreHistory').addEventListener('click', () => {
     historyWeeks += HISTORY_PAGE;
@@ -2827,7 +2845,7 @@ async function init() {
     if (selectedExerciseFilter === renamingExerciseName) selectedExerciseFilter = nextName;
     closeOverlay('modalRename');
     haptic('success');
-    showToast(`Renombrado a "${nextName}".`);
+    showToast(`Renombrado a "${showName(nextName)}".`);
     refreshAllViews();
     renderManageExercises();
   });

@@ -159,7 +159,7 @@ const WL_VIEW = {
   queda() {
     return ['Así queda', `${WL_SPLITS[wl.pick][0]}, solo con lo que tienes. Toca un ejercicio para cambiarlo por otro.`,
       wl.routines.map((r, i) => `<section class="wl-box wl-day"><h3>${escapeHtml(r.name)}<small>${r.items.length} ejercicios</small></h3>
-        ${r.items.map((it, k) => `<button type="button" data-wl-swap="${i},${k}">${escapeHtml(it.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></button>`).join('')}</section>`).join(''), 'Me gusta'];
+        ${r.items.map((it, k) => `<button type="button" data-wl-swap="${i},${k}">${escapeHtml(showName(it.name))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></button>`).join('')}</section>`).join(''), 'Me gusta'];
   },
   plan() {
     const g = wlGoal();

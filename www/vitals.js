@@ -186,11 +186,11 @@ function compositionHtml() {
   const fecha = [f, m, c].filter(Boolean).map((e) => e.fecha).sort().at(-1);
   const since = (e) => (e.fecha < fecha ? `, ${formatDateShort(e.fecha)}` : '');
   const main = (cls, name, e, big, unit, small) => (e ? `<button type="button" class="${cls}" data-muscle><span>${name}</span><p><b>${big}</b> ${unit}</p><small>${small}${since(e)}</small></button>`
-    : `<button type="button" class="${cls} add" data-muscle><span>${name}</span><p><b>+</b> Anotar</p></button>`);
+    : `<button type="button" class="${cls} add" data-muscle><span>${name}</span>${addBtn()}</button>`);
   const facts = [lean && ['Masa magra', `${fmt1(lean)} kg`], water && ['Agua', `${fmt1(water.water)} L`], c && [`Cintura${since(c)}`, `${fmt1(c.cintura)} cm`],
     imc && ['IMC', fmt1(imc)], ffmi && ['FFMI', fmt1(ffmi)], basal && ['Metabolismo', `${fmtInt(basal.basal)} kcal`]].filter(Boolean);
   return `<section class="pb hl-block weight" aria-label="Tu cuerpo">${healthHead('weight', 'persona', 'Tu cuerpo', `${fecha ? `<span>${formatDateFriendly(fecha).toLowerCase()}</span>` : ''}<button type="button" class="btn-text small" data-go-body>Ver evolución</button>`)}
-    <div class="vt-two">${main('mus', 'Músculo', m, m && fmt1(m.musculo), 'kg', `${fmt1(share)} % de tu peso`)}${main('gra', 'Grasa', f, f && fmt1(f.grasa), '%', `${fmt1(fat || 0)} kg`)}</div>
+    ${!m && !f ? `<button type="button" class="vt-none" data-muscle><small>Anota tu músculo y tu grasa si tu balanza los mide.</small>${addBtn()}</button>` : `<div class="vt-two">${main('mus', 'Músculo', m, m && fmt1(m.musculo), 'kg', `${fmt1(share)} % de tu peso`)}${main('gra', 'Grasa', f, f && fmt1(f.grasa), '%', `${fmt1(fat || 0)} kg`)}</div>`}
     ${m || f ? `<div class="cells vt-mix" aria-hidden="true"><em class="mus" style="width:${share}%"></em><em class="gra" style="width:${f ? f.grasa : 0}%"></em></div>` : ''}
     ${facts.length ? factsHtml(facts) : ''}</section>`;
 }

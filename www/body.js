@@ -248,15 +248,15 @@ function rankLineHtml(r, { compact = false } = {}) {
     return `<span class="caption">Anota ${escapeHtml(names.slice(0, 2).join(' o '))} para tener rango</span>`;
   }
   const head = `<b style="color:${r.tier.color}">${r.tier.name}</b>`;
-  const detail = `${escapeHtml(r.liftName)}: ${byReps(r.liftId) ? repsText(r.e1rm, r.liftId) : kgByReps(r.e1rm)}${STD().LIFTS[r.liftId].near ? ' (aprox.)' : ''}`;
+  const detail = `${escapeHtml(showName(r.liftName))}: ${byReps(r.liftId) ? repsText(r.e1rm, r.liftId) : kgByReps(r.e1rm)}${STD().LIFTS[r.liftId].near ? ' (aprox.)' : ''}`;
   return compact ? `${head} <span class="caption">${detail}</span>` : `${head}<span class="caption">${detail}</span>`;
 }
 
 function nextTierText(r) {
   if (r.status !== 'ok') return '';
   if (!r.next) return 'Rango máximo. Estás sobre el nivel élite para tu peso.';
-  if (byReps(r.liftId)) return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${r.liftName} para ${r.next.tier.name} (${repsText(r.next.kgTarget, r.liftId)}).`;
-  return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${r.liftName} para ${r.next.tier.name} (${kgByReps(r.next.kgTarget)}).`;
+  if (byReps(r.liftId)) return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${showName(r.liftName)} para ${r.next.tier.name} (${repsText(r.next.kgTarget, r.liftId)}).`;
+  return `Te faltan ${missingText(r.liftId, r.next.kgMissing)} en ${showName(r.liftName)} para ${r.next.tier.name} (${kgByReps(r.next.kgTarget)}).`;
 }
 
 /** Peso que se mueve para `reps` al fallo con ese 1RM (Brzycki inverso). */
@@ -323,15 +323,15 @@ function rankLadderHtml(muscleId) {
     ? `Tu mejor marca: ${mine.rec.peso > 0 ? `${formatKg(mine.rec.peso)} kg ${isAssisted(mine.rec.ejercicio) ? 'de ayuda' : 'extra'} × ${mine.rec.reps}` : repsText(mine.rec.reps, liftId)}${isAssisted(mine.rec.ejercicio) ? (mine.e1rm >= 1 ? `, unas ${repsText(mine.e1rm, liftId)} sin ayuda` : ', aún no alcanza para una sin ayuda') : mine.e1rm > mine.rec.reps ? `, unas ${repsText(mine.e1rm, liftId)} sin peso` : ''}.`
     : mine
     ? `Tu mejor marca: ${formatKg(mine.rec.peso)} kg × ${mine.rec.reps}${mine.rec.reps === goalReps() ? '' : `, equivale a unos ${kgByReps(mine.e1rm)}`}.`
-    : `Aún no anotas ${escapeHtml(STD().LIFTS[liftId].name)}. La primera meta es Bronce.`;
+    : `Aún no anotas ${escapeHtml(showName(STD().LIFTS[liftId].name))}. La primera meta es Bronce.`;
 
   const many = lifts.length > 1;
   return `<section class="ladder plate wide">
     <div class="ladder-head">
-      <h4>${escapeHtml(STD().LIFTS[liftId].name)}</h4>
+      <h4>${escapeHtml(showName(STD().LIFTS[liftId].name))}</h4>
       ${many ? `<button type="button" class="btn-text small" data-ladder-pick aria-expanded="${ladderPick}">${ladderPick ? 'Cerrar' : 'Cambiar'}</button>` : ''}
     </div>
-    ${many ? `<div class="chip-grid ladder-lifts${ladderPick ? '' : ' hidden'}">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(STD().LIFTS[id].name)}</button>`).join('')}</div>` : ''}
+    ${many ? `<div class="chip-grid ladder-lifts${ladderPick ? '' : ' hidden'}">${lifts.map((id) => `<button type="button" class="chip-btn${id === liftId ? ' active' : ''}" data-ladder-lift="${id}">${escapeHtml(showName(STD().LIFTS[id].name))}</button>`).join('')}</div>` : ''}
     ${STD().LIFTS[liftId].near ? '<p class="caption ladder-db">Meta aproximada: no hay tabla de este ejercicio, se calcula con la de uno parecido.</p>' : ''}
     ${STD().LIFTS[liftId].dumbbell ? '<p class="caption ladder-db">Kilos de una mancuerna, no la suma de las dos. Anótalo igual en tus series.</p>' : ''}
     ${inReps ? `<p class="caption ladder-db">${STD().LIFTS[liftId].unit === 's' ? 'Segundos aguantando.' : 'Repeticiones seguidas con tu peso.'}${STD().LIFTS[liftId].hang || STD().LIFTS[liftId].load ? ' En kilos anota solo el lastre.' : ''}</p>` : `<div class="rep-pick" role="group" aria-label="Repeticiones de la meta">
@@ -465,7 +465,7 @@ function renderBodyComp() {
   const pct = m1 ? muscleShare(m1) : null;
   const moved = (d) => (d ? `<i>${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</i>` : '');
   const plate = (cls, name, value, move, under) => `<button type="button" class="plate ${cls}" data-muscle><span>${name}${moved(move)}</span><p><b>${fmt1(value)}</b> %</p><div class="xp-bar cells"><i style="width:${Math.min(100, value)}%"></i></div><small>${under}</small></button>`;
-  const empty = (cls, name) => `<button type="button" class="plate ${cls} add" data-muscle><span>${name}</span><p><b>+</b> Anotar</p></button>`;
+  const empty = (cls, name) => `<button type="button" class="plate ${cls} add" data-muscle><span>${name}</span>${addBtn()}</button>`;
   const more = [
     lean ? numBox(`${fmt1(lean)} kg`, 'Masa magra') : '',
     ffmi ? numBox(fmt1(ffmi), 'FFMI') : '',
@@ -473,8 +473,8 @@ function renderBodyComp() {
   ].filter(Boolean);
   const names = [lean ? 'Masa magra' : '', ffmi ? 'FFMI' : '', imc ? 'IMC' : ''].filter(Boolean);
   el.innerHTML = `<section class="plates" aria-label="Composición">
-    ${m ? plate('mus', 'Músculo', pct, m0 ? round1(pct - muscleShare(m0)) : 0, `${fmt1(m.musculo)} kg${old ? `, ${formatDateShort(m.fecha)}` : ''}`) : empty('mus', 'Músculo')}
-    ${f ? plate('gra', 'Grasa', f.grasa, changeOf('grasa'), `${fmt1(fat)} kg`) : empty('gra', '% de grasa')}
+    ${!m && !f ? `<button type="button" class="plate wide add" data-muscle><span>Músculo y grasa</span><small>Anótalos si tu balanza los mide.</small>${addBtn()}</button>` : `${m ? plate('mus', 'Músculo', pct, m0 ? round1(pct - muscleShare(m0)) : 0, `${fmt1(m.musculo)} kg${old ? `, ${formatDateShort(m.fecha)}` : ''}`) : empty('mus', 'Músculo')}
+    ${f ? plate('gra', 'Grasa', f.grasa, changeOf('grasa'), `${fmt1(fat)} kg`) : empty('gra', '% de grasa')}`}
     ${old && Number.isFinite(latest.grasa) ? `<button type="button" class="mc-btn ask" data-muscle>Anota tu músculo del ${formatDateShort(latest.fecha)}</button>` : ''}
     ${more.length ? `<details class="plate wide more"><summary>${names.join(', ').replace(/, ([^,]*)$/, ' e $1')}</summary><div class="pb-grid">${more.join('')}</div></details>` : ''}
   </section>`;
@@ -602,7 +602,8 @@ function renderBody() {
   const more = document.getElementById('btnAllBodyLog');
   more.classList.toggle('hidden', all.length <= 5);
   more.textContent = bodyLogAll ? 'Ver menos' : `Ver las ${all.length}`;
-  list.innerHTML = items.length ? '' : '<div class="empty-inline">Aún no hay mediciones.</div>';
+  document.querySelector('#view-cuerpo .bl-head').classList.toggle('hidden', !items.length);
+  list.innerHTML = items.length ? '' : '<p class="caption">Aquí verás también cómo van tu sueño y tus pasos.</p>';
   items.forEach((e) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -681,7 +682,7 @@ function onBodyChartPoint(point, vibrar) {
   if (!point) return;
   if (vibrar) haptic('tick');
   const unit = { peso: 'kg', grasa: '%', musculo: 'kg', cintura: 'cm' }[bodyChartMode];
-  el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${fmt1(point.y)} ${unit}</span>`;
+  el.innerHTML = `<strong>${formatDay(point.fecha)}</strong><span>${fmt1(point.y)} ${unit}</span>`;
 }
 
 function readProfile(p) {

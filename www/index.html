@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.26.0" />
+  <meta name="app-version" content="3.27.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -184,9 +184,9 @@
         <div class="bodymap-wrap">
           <div id="bodyMap" class="bodymap"></div>
         </div>
+        <div id="rankNote" class="note hidden"></div>
         <div id="rankPts"></div>
         <div id="groupLegend" class="group-legend"></div>
-        <div id="rankNote" class="note hidden"></div>
 
         <div id="multiBar" class="multi-bar hidden">
           <p id="multiHint">Toca los músculos que quieres entrenar hoy.</p>
@@ -241,7 +241,8 @@
       <section id="view-progreso" class="view" aria-label="Ejercicios">
         <div id="progresoEmpty" class="empty-state hidden">
           <p class="empty-title">Sin datos todavía</p>
-          <p class="caption">Guarda tu primera serie en Entrenar para ver tu evolución y tu 1RM estimado.</p>
+          <p class="caption">Con tu primera serie verás aquí tu evolución y tu 1RM estimado, lo máximo que levantarías una vez.</p>
+          <button type="button" class="btn btn-primary btn-full" data-go="entrenar">Ir a Entrenar</button>
         </div>
 
         <div id="progresoContent">
@@ -481,14 +482,10 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.26.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.27.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
-            <div class="field only-app">
-              <label for="repoInput">Repositorio en GitHub</label>
-              <input id="repoInput" type="text" placeholder="usuario/repositorio" autocapitalize="none" spellcheck="false" />
-            </div>
           </div>
         </details>
         <details id="pfPantalla" class="pf" data-emblem="sol" data-tint="pantalla">

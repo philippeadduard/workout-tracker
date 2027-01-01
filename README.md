@@ -12,6 +12,13 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.27.0
+
+- **Salud:** lo que está vacío dice para qué sirve y se anota siempre con el mismo botón.
+- **Recién instalada:** Progreso e Historial llevan a anotar, y los datos para ver tu rango quedan a la vista.
+- **Textos:** los ejercicios se leen "Remo con barra" y las fechas "27 dic". Lo guardado no cambia.
+- **Perfil:** ya no aparece el campo del repositorio de GitHub; actualizar funciona igual.
+
 ## Novedades de la v3.26.0
 
 - **Menús más simples:** abajo van Comida, Entrenar, Salud, Progreso y Coach. Progreso tiene una sola fila: Músculos, Tendones, Ejercicios, Comida y Salud.

@@ -774,8 +774,7 @@ function openStreaks() {
 function foodDayTitle(iso) {
   const d = parseISODate(iso);
   const near = { [todayISO()]: 'Hoy', [yesterdayISO()]: 'Ayer', [shiftISO(todayISO(), 1)]: 'Mañana' }[iso];
-  const year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
-  return near || `${weekdayOf(iso).slice(0, 3)} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}${year}`;
+  return near || `${weekdayOf(iso).slice(0, 3)} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}${farYear(iso)}`;
 }
 
 const FOOD_AHEAD = 7;        // días hacia adelante que se pueden planificar
@@ -960,7 +959,7 @@ function renderFoodTrend() {
   const zone = goal && goalZone(goal);
   const pick = `<div class="segmented slim" role="group" aria-label="Período">${TREND_DAYS.map((n) => `<button class="seg-btn${n === trendDays ? ' active' : ''}" type="button" data-trend="${n}">${n} días</button>`).join('')}</div>`;
   if (!days.size) {
-    el.innerHTML = `${pick}<div class="empty-state"><p class="empty-title">Sin comidas en estos días</p><p class="caption">Anota lo que comes en Comida y aquí verás tu promedio desde el día siguiente.</p></div>`;
+    el.innerHTML = (foodLog.some((e) => e.fecha < today) ? pick : '') + emptyHtml('Sin comidas en estos días', 'Anota lo que comes y desde el día siguiente verás aquí tu promedio.', 'comida', 'Ir a Comida');
     return;
   }
   const sums = new Map([...days].map(([d, list]) => [d, sumEntries(list)]));

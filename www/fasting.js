@@ -354,7 +354,7 @@ async function saveFastStart() {
 function openFastItem(id) {
   const item = fasting.history.find((h) => h.id === id);
   if (!item) return;
-  openActions(`Ayuno del ${formatDateDMY(localISOFromTs(item.start))}`, [{ label: 'Corregir horas', fn: () => openFastEdit(item) }, {
+  openActions(`Ayuno del ${formatDay(localISOFromTs(item.start))}`, [{ label: 'Corregir horas', fn: () => openFastEdit(item) }, {
     label: 'Eliminar del historial', danger: true, fn: async () => {
       const before = fasting.history;
       fasting.history = fasting.history.filter((h) => h.id !== id);

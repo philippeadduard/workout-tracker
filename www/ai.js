@@ -481,8 +481,8 @@ function coachChangeHtml(c, key) {
   const r = routines.find((x) => x.id === c.routine);
   const now = r && r.items.find((it) => it.name === c.from);
   const title = { cambiar: 'Cambiar', agregar: 'Agregar', quitar: 'Quitar', ajustar: 'Ajustar' }[c.action];
-  const old = c.from && c.action !== 'ajustar' ? `<s>${escapeHtml(c.from)}</s>` : '';
-  const next = c.action === 'quitar' ? '' : `<b>${escapeHtml(c.to)}</b>`;
+  const old = c.from && c.action !== 'ajustar' ? `<s>${escapeHtml(showName(c.from))}</s>` : '';
+  const next = c.action === 'quitar' ? '' : `<b>${escapeHtml(showName(c.to))}</b>`;
   const dose = c.action === 'quitar' ? '' : `<span class="cc-dose">${c.action === 'ajustar' && now && !c.state ? `${coachDose(now)} → ` : ''}${coachDose(c.item)}</span>`;
   const foot = c.state ? `<p class="cc-done">${c.state === 'si' ? '✓ Aplicado' : 'Descartado'}</p>`
     : `<div class="grid-2"><button type="button" class="btn btn-secondary btn-sm" data-coach-no="${key}">No</button><button type="button" class="btn btn-primary btn-sm" data-coach-yes="${key}">Aplicar</button></div>`;
