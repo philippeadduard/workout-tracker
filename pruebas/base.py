@@ -1,13 +1,17 @@
 """Arranque común para capturas: abre la app con historial, perfil y peso de ejemplo."""
-import json, random
-from datetime import date, timedelta
+import json, os, random, time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
+
+TZ = os.environ.get("WT_TZ", "America/Santiago")   # la misma hora para los datos y el navegador
+os.environ['TZ'] = TZ; time.tzset()                  # y para las fechas que arma cada prueba
 
 def seed():
     random.seed(7)
     plan = [("Press Banca", 70, 6), ("Remo Con Barra", 60, 8), ("Sentadilla Con Barra", 90, 5),
             ("Press Militar", 42.5, 6), ("Curl Con Barra", 32.5, 8), ("Peso Muerto Rumano", 95, 8)]
-    recs, n, today = [], 0, date.today()
+    recs, n, today = [], 0, datetime.now(ZoneInfo(TZ)).date()
     for d in range(40, 0, -2):
         day = today - timedelta(days=d)
         for ex, base, reps in random.sample(plan, 4):
@@ -26,7 +30,7 @@ class App:
         self.p = sync_playwright().start()
         self.b = self.p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", *extra_args])
         self.ctx = self.b.new_context(viewport={"width": w, "height": h}, device_scale_factor=scale, has_touch=True, is_mobile=True,
-                                      locale="es-CL", timezone_id="America/Santiago", permissions=perms or [],
+                                      locale="es-CL", timezone_id=TZ, permissions=perms or [],
                                       reduced_motion="no-preference" if motion else "reduce")
         recs, body = seed()
         if not records: recs = []

@@ -9,7 +9,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Peso, grasa y músculo desde la app acompañante (repositorio privado workout-samsung), si está
+ * Peso, grasa, músculo y lo que mide el reloj, desde la app acompañante (repositorio privado workout-samsung), si está
  * instalada. Aquí no hay nada del kit de Samsung: solo se le pregunta a esa app.
  * Lo copia scripts/patch-android.mjs; lo usa www/health.js por AndroidNative.
  */
@@ -37,12 +37,23 @@ final class BodyBridge {
         if (i != null) c.startActivity(i);
     }
 
-    /** La lectura puede tardar unos segundos: va en su propio hilo. */
-    static void read(Context c, Out out) {
+    /** Le dice a la acompañante cuál es este teléfono para la IA: desde ahí el dueño le quita el tope por persona. */
+    static void phone(Context c, String id) {
+        new Thread(() -> {
+            try (Cursor ignored = c.getContentResolver().query(Uri.parse("content://" + APP + ".body/ia").buildUpon().appendQueryParameter("id", id).build(), null, null, null, null)) {
+                // no hay nada que leer
+            } catch (RuntimeException e) {
+                // sin la acompañante todo sigue igual
+            }
+        }, "ia").start();
+    }
+
+    /** La lectura puede tardar unos segundos: va en su propio hilo. Una acompañante antigua responde solo las mediciones. */
+    static void read(Context c, int days, Out out) {
         new Thread(() -> {
             String state = "error";
             String data = "";
-            try (Cursor cur = c.getContentResolver().query(Uri.parse("content://" + APP + ".body/"), null, null, null, null)) {
+            try (Cursor cur = c.getContentResolver().query(Uri.parse("content://" + APP + ".body/todo?dias=" + days), null, null, null, null)) {
                 if (cur != null && cur.moveToFirst()) {
                     state = cur.getString(0);
                     data = cur.getString(1);

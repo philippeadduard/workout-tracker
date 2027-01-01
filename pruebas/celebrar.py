@@ -24,7 +24,7 @@ P.evaluate(START, [['Press Banca', 80, 7], ['Press Militar', 62, 6]]); a.wait(30
 mark(); ck('récord o rango avisa sin recibir toques', 'cheer' in toast() and ev("getComputedStyle(document.getElementById('toast')).pointerEvents") == 'none', toast())
 mark(); ck('sube un músculo', 'Hombro frontal sube a Platino' in toast(), toast())
 ck('a media sesión no hay pantalla completa', not up())
-P.click('#btnFinishSession'); P.wait_for_function("overlayStack.includes('rankUp')")
+P.click('#btnFinishSession'); P.wait_for_function("() => overlayStack.includes('rankUp')")
 ck('al terminar, la subida', ev("document.getElementById('ruTier').textContent") in ('Platino', 'Oro'))
 a.wait(350); P.mouse.click(180, 300); a.wait(100); ck('un toque la salta', not up() and ev("overlayStack.includes('modalSummary')"))
 ck('queda en el resumen', P.locator('#summaryRises .rise-row').count() >= 1)

@@ -12,6 +12,28 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.23.2
+
+- **Código:** una fila en Perfil, para quien recibió uno.
+- **Usos de la IA:** el contador muestra los que tiene cada persona.
+
+## Novedades de la v3.23.1
+
+- **El Coach calcula lo que comiste:** mándale una foto o cuéntaselo, aunque sea con "un puñado" o "un par". Muestra calorías, macros y gramos de lo que dijiste, para ajustar o agregar a Comida con un toque.
+- **Pesos conocidos:** si dices dos aceitunas, un puñado de maní o medio plato de cazuela, los gramos salen del catálogo y no de la IA. También entiende "ayer" y en qué comida fue.
+- **Si corriges algo,** la cuenta nueva reemplaza a la anterior y no se suma dos veces.
+
+## Novedades de la v3.23.0
+
+- **Salud más completa:** bloque Tu cuerpo, con músculo, grasa, masa magra, agua, cintura, IMC, FFMI y metabolismo. Y del reloj, lo que mida: pulso por hora, oxígeno, temperatura de la piel, energía, presión y movimiento.
+- **Mi equipo:** cada máquina por separado, 9 de cardio y 17 de fuerza, o "Tengo todas". Al elegir ejercicio puedes ver solo los de una máquina.
+- **Cardio:** se anota en minutos y, si quieres, kilómetros: suelto, en la sesión o en la rutina. Cuenta para tu semana y tu racha.
+- **Splits con sus días:** Full Body 2 o 3, Push Pull Legs 3 o 6, Upper Lower 4 y Bro Split 5. Tu semana los sigue al cambiar, sin cortar la racha, y la bienvenida destaca los que calzan con tus días.
+- **Peso meta:** explica por qué sugiere ese número y lo vuelve a proponer si corriges tu peso.
+- **Cámara en el Coach y en la foto del plato:** el icono abre la cámara directo, y desde ahí mismo entras a la galería. En la tabla nutricional y el código de barras, "Sacar foto" ahora sí abre la cámara del teléfono.
+- **Botones más grandes:** filtros, cerrar, agregar, pesos, repeticiones y descanso miden 44 px o más.
+- **Pestañas con memoria:** al volver a una, sigue donde la dejaste. Tocar la pestaña actual sube al inicio.
+
 ## Novedades de la v3.22.2
 
 - **Músculos de cada ejercicio:** en Progreso, Ejercicios, la figura marca en rojo los que trabaja, con sus nombres: principales y secundarios. En los de tendones, sus tendones.

@@ -125,7 +125,20 @@ if (fs.existsSync(manifestPath)) {
       }
     }
 
-    // Health Connect: solo leer pasos, sueño, peso y % de grasa (scripts/HealthBridge.java). Android exige además una
+    // Desde Android 11 hay que declarar que se usará la app de cámara. Sin esto, Capacitor no la
+    // encuentra y todos los "Sacar foto" abren la galería.
+    if (!manifest.includes('android.media.action.IMAGE_CAPTURE')) {
+      manifest = manifest.replace(/<application\b/, `<queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <application`);
+      changed = true;
+    }
+
+    // Health Connect: solo leer pasos, sueño, peso, % de grasa, pulso, oxígeno y presión (scripts/HealthBridge.java). Android exige además una
     // pantalla que explique el permiso; sin ella, ni siquiera lo pregunta.
     if (!manifest.includes('cl.adduard.workoutsamsung')) {
       // Para saber si está la app acompañante (scripts/BodyBridge.java)
@@ -143,6 +156,9 @@ if (fs.existsSync(manifestPath)) {
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
 
     <application`)
         .replace('</application>', `    <activity-alias
@@ -463,13 +479,23 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String vitalsStatus() {
+            return Build.VERSION.SDK_INT < 34 ? "no" : HealthBridge.vitalsStatus(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public boolean bodyApp() {
             return BodyBridge.installed(MainActivity.this);
         }
 
         @JavascriptInterface
-        public void bodyRead() {
-            BodyBridge.read(MainActivity.this, MainActivity.this::sendHealth);
+        public void bodyRead(final int days) {
+            BodyBridge.read(MainActivity.this, days, MainActivity.this::sendHealth);
+        }
+
+        @JavascriptInterface
+        public void aiPhone(final String id) {
+            if (BodyBridge.installed(MainActivity.this)) BodyBridge.phone(MainActivity.this, id);
         }
 
         @JavascriptInterface

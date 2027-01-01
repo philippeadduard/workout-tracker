@@ -2,6 +2,10 @@ name: Prueba en Android (a mano)
 
 on:
   workflow_dispatch:
+    inputs:
+      guion:
+        description: 'Un solo guion, por ejemplo camara.mjs (vacío: todos)'
+        default: ''
 
 permissions:
   contents: read
@@ -40,6 +44,8 @@ jobs:
           node scripts/patch-android.mjs
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - name: Emulador
+        env:
+          GUION: ${{ inputs.guion }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ vars.EMU_API || 36 }}

@@ -2,8 +2,8 @@
 
 /**
  * Dos caminos hacia Samsung Health, y la app solo lee:
- * - Health Connect (Android 14 o superior): pasos, sueño (sleep.js), peso y % de grasa.
- * - La app acompañante privada (scripts/BodyBridge.java), si está instalada: peso, grasa y músculo directo.
+ * - Health Connect (Android 14 o superior): pasos, sueño (sleep.js), peso, % de grasa, pulso, oxígeno y presión (vitals.js).
+ * - La app acompañante privada (scripts/BodyBridge.java), si está instalada: peso, grasa, músculo y lo que mide el reloj, directo.
  *   Mientras responda, el peso y la grasa de Health Connect no se usan; los pasos sí.
  * El lado de Android está en scripts/HealthBridge.java y responde en window.wtHealth.
  * El peso y la grasa entran a tus mediciones (body_log), marcados en `hc`; lo que anotas a mano siempre manda.
@@ -25,11 +25,11 @@ const directOn = () => health.direct === 'ok' && !health.directOff && bodyApp();
 const saveHealth = () => window.WTDB.setSetting('health', health);
 const healthApp = (pkg) => (!pkg || pkg === 'com.sec.android.app.shealth' ? 'Samsung Health' : 'Health Connect');
 
-function connectHealth({ sleep = false } = {}) {
+function connectHealth({ more = false } = {}) {
   haptic('tick');
   const st = healthStatus();
   if (st === 'no') return;
-  if (st === 'ok' || (st === 'part' && health.denied && !sleep)) { turnHealthOn(); return; }
+  if (st === 'ok' || (st === 'part' && health.denied && !more)) { turnHealthOn(); return; }
   // Android ya no vuelve a preguntar: se da en sus ajustes, y al volver se conecta solo
   if (health.denied) { health.on = true; saveHealth(); healthTried = 0; healthBridge().healthSettings(); return; }
   healthAsked = true;
@@ -56,7 +56,7 @@ function syncHealth(force = false) {
   const app = bodyApp() && !health.directOff;
   if (!(app || healthReady()) || (!force && Date.now() - healthTried < 60000)) return;
   healthTried = Date.now();
-  if (app) healthBridge().bodyRead();
+  if (app) healthBridge().bodyRead(vitals.at && !vitals.missing ? 3 : HEALTH_DAYS);
   if (healthReady()) healthBridge().healthRead(HEALTH_DAYS);
 }
 
@@ -73,7 +73,7 @@ window.wtHealth = async (msg) => {
       renderHealthRow();
       return;
     }
-    health.denied = sleepStatus() === 'ask';   // dio los otros y no el sueño: para cambiarlo hay que ir a los ajustes
+    health.denied = sleepStatus() === 'ask' || vitalsStatus() === 'ask';   // dio solo algunos: para cambiarlo hay que ir a los ajustes
     await turnHealthOn();
     return;
   }
@@ -85,6 +85,7 @@ window.wtHealth = async (msg) => {
   }
   const fresh = await takeBody(msg);
   if (Array.isArray(msg.sleep)) await takeSleep(msg.sleep);
+  await takeVitals(msg);
   health.error = msg.error || '';
   if (msg.steps || msg.sleep || msg.weights || msg.fats) health.at = Date.now();
   await saveHealth();
@@ -101,7 +102,14 @@ async function takeDirect({ state, data }) {
   const asked = bodyAsked;
   bodyAsked = false;
   let list = [];
-  if (state === 'ok') { try { list = JSON.parse(data); } catch { state = 'error'; data = 'Respuesta ilegible'; } }
+  let more = null;   // desde Workout Admin 2.1 llega { body, pulse, … }; antes, solo la lista de mediciones
+  if (state === 'ok') {
+    try {
+      const got = JSON.parse(data);
+      more = Array.isArray(got) ? null : got;
+      list = more ? more.body || [] : got;
+    } catch { state = 'error'; data = 'Respuesta ilegible'; }
+  }
   health.direct = state;
   health.directError = state === 'error' ? String(data || '') : '';
   if (state === 'ok') health.directAt = Date.now();
@@ -110,6 +118,10 @@ async function takeDirect({ state, data }) {
   if (asked && state === 'permiso') { healthTried = 0; healthBridge().bodyOpen(); }
   const pick = (field) => list.filter((r) => Number.isFinite(r[field])).map((r) => ({ t: r.t, v: r[field], app: 'com.sec.android.app.shealth' }));
   const fresh = state === 'ok' ? await takeBody({ weights: pick('peso'), fats: pick('grasa'), muscles: pick('musculo') }) : '';
+  if (state === 'ok') {
+    vitals.missing = !more ? 'version' : more.missing ? 'permiso' : '';
+    await takeVitals(more || {}, true);
+  }
   if (fresh) showToast(`Samsung Health: ${fresh}`);
   if (activeTab === 'salud' || activeTab === 'cuerpo' || activeTab === 'ajustes' || fresh) refreshAllViews();
 }
@@ -205,7 +217,7 @@ function renderHealthRow() {
   const st = healthStatus();
   const on = healthReady();
   const app = bodyApp();
-  el('pfSaludSub').textContent = app ? 'Pasos, sueño, peso, grasa y músculo' : 'Pasos, sueño, peso y grasa';
+  el('pfSaludSub').textContent = app ? 'Todo lo que mide tu reloj' : 'Pasos, sueño, peso y pulso';
   el('toggleHealth').checked = on;
   el('toggleHealth').disabled = st === 'no';
   el('rowSamsung').classList.toggle('hidden', !app);
