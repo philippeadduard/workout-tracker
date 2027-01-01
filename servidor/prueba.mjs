@@ -94,6 +94,17 @@ check('llega a 30 y ahí se detiene', mas.slice(0, 27).every((x) => x.text && x.
 const conCodigo = await view('x1234567'); check('el panel lo ve usado, sin decir quién', conCodigo.codigos[0].usado === true && !JSON.stringify(conCodigo).match(/p:|quien/), JSON.stringify(conCodigo.codigos));
 await post('/admin', { quitar: code }, { key: KEY }); check('al quitarlo vuelve al tope de siempre', (await view('x1234567')).codigos.length === 0 && !('tope' in (await send('amigo-uno', { ip: '6.6.8.1' }))[1]));
 const azar = []; for (let i = 0; i < 12; i++) azar.push((await post('/codigo', { id: 'curioso-1', codigo: `AAAA${1000 + i}` }, { ip: '7.7.7.7' }))[1].error); check('no se pueden probar códigos al azar', azar.slice(0, 10).every((x) => x === 'codigo') && azar[10] === 'intentos', azar.join());
+// Varias fotos: un uso por cada una del mensaje nuevo
+await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '200', POR_PERSONA: '10' }));
+const fotos = (n, before = 0) => ({ ip: '8.8.8.1', body: { turns: [...(before ? [{ who: 'yo', text: 'a', photos: Array(before).fill('QUJD') }, { who: 'coach', text: 'b' }] : []), { who: 'yo', text: 'c', photos: Array(n).fill('QUJD') }] } });
+const usos = async () => (await view('x1234567')).hoy.usos; const u0 = await usos();
+await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '200', POR_PERSONA: '10', POR_CONEXION: '100' }));
+r = await send('fotos-uno', fotos(4)); check('cuatro fotos gastan cuatro y llegan las cuatro', r[0] === 200 && await usos() === u0 + 4 && seen.at(-1)[2].contents[0].parts.filter((p) => p.inlineData).length === 4);
+await send('fotos-uno', fotos(0, 4)); check('seguir conversando gasta uno', await usos() === u0 + 5);
+mode = 'minuto'; await send('fotos-uno', fotos(3)); mode = 'ok'; check('si falla se devuelven todas', await usos() === u0 + 5);
+await send('fotos-uno', fotos(3)); r = await send('fotos-uno', fotos(3)); check('si no alcanza lo dice y no cobra', r[0] === 429 && r[1].error === 'persona' && r[1].quedan === 2 && await usos() === u0 + 8, JSON.stringify(r[1]));
+check('máximo cinco', (await send('fotos-uno', fotos(6)))[0] === 400 && (await send('fotos-uno', { body: { turns: [{ who: 'yo', text: 'a', photos: [5] }] } }))[0] === 400);
+await mf.setOptions(options({ ADMIN_KEY: KEY }));
 const antes = (await view('persona-uno')).hoy;
 // Al día siguiente: el mismo código con la fecha adelantada, sobre los datos ya guardados
 const later = fs.readFileSync('src/index.js', 'utf8').replace('const quotaDay = () => new Date()', 'const quotaDay = () => new Date(Date.now() + 86400000)');

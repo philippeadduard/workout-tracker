@@ -3644,7 +3644,9 @@ body.keyboard-open #view-coach.active { min-height: calc(100dvh - var(--head-h) 
 .cm.coach { scroll-margin-top: calc(var(--head-h) + 14px); align-self: flex-start; border-left: 3px solid var(--accent); }
 .cm.wait p { color: var(--text-2); }
 .cm img { display: block; width: 180px; max-height: 200px; object-fit: cover; }
-.cm img + p { margin-top: 8px; }
+.cm-pics.many { display: grid; grid-template-columns: repeat(3, 84px); gap: 4px; }
+.cm-pics.many img { width: 84px; height: 84px; }
+.cm-pics + p { margin-top: 8px; }
 .cc { display: grid; gap: 4px; padding: 14px 16px; background: var(--plate); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
 .cc-top { display: flex; gap: 10px; margin: 0; color: var(--text-2); font-weight: 600; }
 .cc-top span { color: var(--accent); }
@@ -3656,8 +3658,14 @@ body.keyboard-open #view-coach.active { min-height: calc(100dvh - var(--head-h) 
 .cc.closed .cc-why { display: none; }
 .coach-foot { position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); z-index: 2; margin: 12px 0 -14px; padding: 10px 0 12px; background: var(--bg); }
 body.keyboard-open .coach-foot { bottom: 0; }
-.coach-shot { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.coach-shot img { width: 64px; height: 64px; object-fit: cover; }
+.coach-shot { margin-bottom: 10px; }
+.coach-shots { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); gap: 8px; }
+.coach-shots button { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--surface-3); color: var(--text); }
+.coach-shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.coach-shots i { position: absolute; top: 0; right: 0; width: 24px; height: 24px; background: rgba(0, 0, 0, 0.75); font-style: normal; font-size: 0.85rem; line-height: 24px; }
+.coach-shots .more { border: 1px dashed var(--line-strong); background: none; font-size: 1.7rem; }
+#coachCost { margin: 8px 0 0; font-weight: 600; }
+#coachCost.over { color: var(--gold); }
 .coach-bar { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; }
 .coach-bar button { display: grid; place-items: center; height: 48px; padding: 0; border: 0; background: var(--surface-3); color: var(--text); }
 .coach-bar #btnCoachSend { background: var(--accent-deep); color: #fff; }
@@ -3959,3 +3967,8 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .fdn-fib b { color: var(--text); font-weight: 600; }
 #foodWeighed .segmented { margin: 0; }
 #foodWeighedText { margin: 7px 2px 0; }
+
+/* Comidas con lo que hay en casa */
+.cc-food h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; }
+.cc-left { margin: 2px 0 0; color: var(--text-2); line-height: 1.4; }
+.cc-left b { color: var(--text); }

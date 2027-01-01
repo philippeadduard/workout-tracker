@@ -44,7 +44,7 @@ reply['out'] = {'respuesta': 'Tu press banca lleva tres semanas en el mismo peso
     C('cambiar', r['it'][1], nuevo=r['libre'][0], motivo='Trabaja el pecho en otro ángulo y descansa el hombro.'),
     C('ajustar', r['it'][2], series=9, reps='10-12', descanso=100, motivo='Subes repeticiones antes que peso.'),
     C('cambiar', r['it'][0], nuevo='Ejercicio Inventado'), C('agregar', r['polea']), C('quitar', 'No Está'), {**C('quitar', r['it'][0]), 'rutina': 'otra'}, 'basura']}
-P.click('#coachChips button'); a.wait(700)
+P.click('[data-coach-ask]'); a.wait(700)
 a.check('muestra solo los cambios posibles', P.locator('.cc').count() == 2, P.locator('.cc').count())
 a.shot('ia-coach')
 q = json.dumps(sent[-1][1], ensure_ascii=False)
@@ -56,13 +56,13 @@ P.locator('[data-coach-yes]').nth(1).click(); a.wait(400); it = ev(f"routines.fi
 P.locator('[data-coach-no]').first.click(); a.wait(200); a.check('descartar no cambia nada', ev(f"routines.find(x=>x.id==='{r['id']}').items[1].name") == r['it'][1])
 reply['out'] = {'respuesta': 'Es un press inclinado. <b>Ojo</b> con los hombros.', 'cambios': []}
 P.click('#btnCoachPhoto'); a.wait(500); a.check('sin cámara queda la galería', 'elige una foto' in P.inner_text('#camStatus') and P.is_visible('#btnCamGallery') and not P.is_visible('#btnCamShoot')); a.shot('ia-camara-sin')
-P.set_input_files('#inputGallery', foto); a.wait(500); a.check('la foto elegida queda puesta', not P.is_visible('#camScreen') and P.is_visible('#coachShotImg')); P.fill('#coachText', '¿Qué es esto?'); P.click('#btnCoachSend'); a.wait(600)
+P.set_input_files('#inputGallery', foto); a.wait(500); a.check('la foto elegida queda puesta', not P.is_visible('#camScreen') and P.locator('#coachShots img').count() == 1); P.fill('#coachText', '¿Qué es esto?'); P.click('#btnCoachSend'); a.wait(600)
 a.check('ve una foto y no interpreta HTML', 'inlineData' in json.dumps(sent[-1][1]) and P.locator('.cm.coach b').count() == 0); a.shot('ia-coach-foto')
 n = len(sent); reply['status'] = lambda i: 429 if i == n + 1 else 200
 P.fill('#coachText', 'Otra'); P.click('#btnCoachSend'); a.wait(600); a.check('si un modelo se agota, usa el siguiente', len(sent) == n + 2 and sent[-1][0] != sent[-2][0] and P.locator('.cm.coach').count() == 3)
 reply['status'] = 429; P.fill('#coachText', 'Más'); P.click('#btnCoachSend'); a.wait(600); a.check('límite agotado: lo dice y deja reintentar', 'uso gratis' in P.inner_text('#coachLog') and P.is_enabled('#btnCoachSend'))
 reply['status'] = 200; P.click('[data-coach-retry]'); a.wait(600); a.check('reintentar sirve', P.locator('.cm.coach').count() == 4)
-P.click('.nav-btn[data-tab="progreso"]'); tab(); a.check('la conversación sigue al volver', P.locator('.cm.coach').count() == 4); P.click('#headerStreak'); a.wait(200); a.check('empezar de nuevo la borra', ev("aiChat.length") == 0 and P.locator('#coachChips button').count() == 3)
+P.click('.nav-btn[data-tab="progreso"]'); tab(); a.check('la conversación sigue al volver', P.locator('.cm.coach').count() == 4); P.click('#headerStreak'); a.wait(200); a.check('empezar de nuevo la borra', ev("aiChat.length") == 0 and P.locator('#coachChips button').count() == 4)
 
 # Comida contada al coach: la app saca la cuenta y se agrega con un toque
 N = lambda nombre, g, kcal, p, c, f, s=True: {'nombre': nombre, 'cantidad': g, 'unidad': 'g', 'kcal': kcal, 'proteinas': p, 'carbohidratos': c, 'grasas': f, 'seguro': s}
@@ -80,6 +80,26 @@ P.locator('#plateList [data-plate-step][data-d="10"]').first.click(); P.click('#
 reply['out'] = {'alimentos': [N('Papas fritas de bolsa', 30, 536, 6, 53, 34)], 'corrige': True, 'respuesta': 'Corregido.', 'cambios': []}
 P.fill('#coachText', 'eran menos papas'); P.click('#btnCoachSend'); a.wait(600); a.check('le recuerda lo calculado', 'Alimentos calculados' in json.dumps(sent[-1][1])); P.click('[data-coach-eat]'); a.wait(500); a.check('corregir reemplaza, no suma', len(ev(FL)) == len(antes) + 1, ev(FL))
 P.click('#toastAction'); a.wait(500); a.check('deshacer devuelve lo de antes', len(ev(FL)) == len(antes) + 2 and P.is_visible('[data-coach-eat]'), ev(FL)); ev("(async()=>{await removeEntries(foodLog.filter(e=>e.name.startsWith('Papas fritas')||e.name==='Picoteo raro').map(e=>e.id));newCoachChat()})()"); a.wait(200)
+
+# Comidas con lo que hay en casa: varias fotos, un uso por cada una
+tab(); ev("(()=>{window._g=foodGoal;foodGoal=normalizeGoal({manual:true,kcal:2200,protein:140,objective:'mantener'});window._l=foodLog;foodLog=[]})()"); P.click('[data-coach-cook]'); a.wait(400); P.set_input_files('#inputGallery', [foto, foto]); a.wait(700)
+a.check('carga varias a la vez y dice cuánto gasta', P.locator('#coachShots img').count() == 2 and '2 fotos' in P.inner_text('#coachCost') and 'cocino' in P.input_value('#coachText'), P.inner_text('#coachCost'))
+P.click('[data-shot-add]'); a.wait(400); P.set_input_files('#inputGallery', [foto] * 5); a.wait(1200); a.check('máximo cinco', ev('aiPhotos.length') == 5 and not P.locator('[data-shot-add]').count() and 'Máximo' in P.inner_text('#toast'))
+for _ in range(2): P.locator('[data-shot-del]').last.click()
+ev("(()=>{window._k=aiKey;aiKey='';AI_SERVER='https://generativelanguage.googleapis.com/servidor';aiUsed={day:aiDay(),n:8};renderCoach()})()"); n = len(sent); P.click('#btnCoachSend'); a.wait(300)
+a.check('si no alcanza lo dice antes de mandar', len(sent) == n and 'No te alcanza' in P.inner_text('#coachCost') and 'Te quedan 2 usos' in P.inner_text('#toast') and ev('aiPhotos.length') == 3); a.shot('ia-refri-fotos')
+ev("(()=>{aiUsed={day:aiDay(),n:2};renderCoach()})()"); D_ = lambda n, *f: {'nombre': n, 'minutos': 20, 'preparacion': 'Dora el pollo hasta que quede bien cocido. Mezcla con el arroz y la palta.', 'ingredientes': list(f)}
+U = lambda n, c, m, *r: {**N(n, *r), 'cuantas': c, 'medida': m}
+reply['server'] = {'text': json.dumps({'alimentos': [], 'tiene': ['pollo', 'huevos'], 'comidas': [D_('Arroz con pollo y palta', N('arroz blanco cocido', 180, 130, 2.7, 28, .3), N('pechuga de pollo a la plancha', 150, 165, 31, 0, 3.6), U('palta', .5, 'unidad', 70, 160, 2, 8.5, 14.7)), D_('Omelette con tomate', U('huevo duro', 3, 'unidad', 150, 155, 13, 1, 11), N('tomate', 100, 18, .9, 3.9, .2)), D_('Vacía'), 'basura'], 'respuesta': 'Vi pollo, arroz, huevos, tomate y palta.', 'cambios': []})}
+P.click('#btnCoachSend'); a.wait(700); q = sent[-1][1]
+a.check('van las tres y gasta tres', len(q['turns'][-1]['photos']) == 3 and ev('aiLeft()') == 5 and '2200' not in json.dumps(q))
+a.check('arma las comidas', P.locator('.cc-food').count() == 2 and 'Te quedaban 2.200 kcal' in P.inner_text('.cc-left') and 'Dora el pollo' in P.inner_text('#coachLog')); a.shot('ia-refri')
+a.check('la porción se ajusta a lo que queda, lo contado no', ev("(()=>{const [a,b]=aiChat.at(-1).meals;return a.items[0].amount!==180&&a.items[2].amount===70&&b.items[0].amount===150})()") and ev("(()=>{const i=[{food:{basis:100,kcal:100,p:0,c:0,f:0,unit:'g'},amount:200,said:null}];return [fitDish(i,0),fitDish(i,50),fitDish(i,240),fitDish(i,900)].map(x=>x[0].amount).join()})()") == '200,140,240,280')
+P.locator('[data-coach-eat]').nth(1).click(); a.wait(500); a.check('agrega solo la elegida', ev('foodLog.length') == 2 and P.locator('[data-coach-eat]').count() == 1)
+reply['server'] = {'text': json.dumps({'alimentos': [], 'comidas': [], 'respuesta': 'Claro.', 'cambios': []})}; P.fill('#coachText', 'sin huevo'); P.click('#btnCoachSend'); a.wait(600); q = sent[-1][1]
+a.check('al seguir recuerda fotos y comidas, por un uso', ev('aiLeft()') == 4 and len(q['turns'][0]['photos']) == 3 and 'Tiene: pollo, huevos. Comidas propuestas: Arroz con pollo' in q['turns'][1]['text'])
+reply['server'] = {'error': 'persona', 'quedan': 1}; P.click('#btnCoachPhoto'); a.wait(400); P.set_input_files('#inputGallery', [foto, foto]); a.wait(600); P.click('#btnCoachSend'); a.wait(600); a.check('el servidor manda en cuántos quedan', ev('aiLeft()') == 1 and 'Te queda 1 uso' in P.inner_text('#coachLog'))
+ev("(async()=>{await removeEntries(foodLog.map(e=>e.id));foodLog=window._l;foodGoal=window._g;aiKey=window._k;AI_SERVER='';aiUsed={day:'',n:0};newCoachChat();renderAi()})()"); a.wait(200)
 
 # Foto del plato
 P.click('.nav-btn[data-tab="comida"]'); a.wait(300); ev("openFoodPicker('almuerzo')"); a.shot('ia-buscador')
