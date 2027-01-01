@@ -24,6 +24,7 @@ let plate = null;            // { photo, items, meal, fecha, picker }
 
 const AI_TIMEOUT = 60000;
 let aiPool = null;             // { left, of, day }: el cupo entre todos. Solo lo sabe el teléfono sin tope por persona
+let aiCap = 10;                // los usos de esta persona: 10, o más con un código de Workout Admin. Lo dice el servidor
 const AI_DAILY = 10;         // el mismo número que POR_PERSONA en servidor/wrangler.jsonc
 const AI_PHOTO = 1024;       // lado mayor; al redibujarla se van también el lugar y la fecha de la foto
 
@@ -32,7 +33,6 @@ class AiError extends Error {
 }
 const AI_ERRORS = {
   key: 'Tu clave no funciona. Revísala en Perfil, IA.',
-  persona: 'Llegaste al límite de IA de hoy: son 10 usos por persona.',
   todos: 'Se acabó la IA de hoy: el cupo es uno solo entre todos.',
   espera: 'Hay muchas personas usándola. Espera un minuto.',
   pais: 'La IA gratis no está disponible en tu país. Puedes usar tu propia clave en Perfil, IA.',
@@ -51,10 +51,10 @@ function aiRenews(now = new Date()) {
 }
 
 const aiDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-const aiLeft = () => Math.max(0, AI_DAILY - (aiUsed.day === aiDay() ? aiUsed.n : 0));
+const aiLeft = () => Math.max(0, aiCap - (aiUsed.day === aiDay() ? aiUsed.n : 0));
 
 async function noteAiUse(n) {
-  aiUsed = { day: aiDay(), n: Math.min(AI_DAILY, n) };
+  aiUsed = { day: aiDay(), n: Math.min(aiCap, n) };
   renderAiLeft();
   await window.WTDB.setSetting('ai_used', aiUsed);
 }
@@ -63,9 +63,9 @@ async function noteAiUse(n) {
 function renderAiLeft() {
   const pool = aiPool && aiPool.day === aiDay() ? aiPool : null;
   const left = pool ? pool.left : aiLeft();
-  const on = pool ? Math.ceil(left / pool.of * AI_DAILY) : left;
+  const on = Math.ceil(left / (pool ? pool.of : aiCap) * AI_DAILY);
   const text = pool && left ? `${left === 1 ? 'Queda' : 'Quedan'} <b>${left}</b> de ${pool.of} hoy`
-    : left ? `${left === 1 ? 'Te queda' : 'Te quedan'} <b>${left}</b> de ${AI_DAILY} usos hoy` : `Sin usos por hoy. Vuelve ${aiRenews()}`;
+    : left ? `${left === 1 ? 'Te queda' : 'Te quedan'} <b>${left}</b> de ${aiCap} usos hoy` : `Sin usos por hoy. Vuelve ${aiRenews()}`;
   document.querySelectorAll('.ai-left').forEach((el) => {
     el.classList.toggle('hidden', Boolean(aiKey) || !AI_SERVER);
     el.innerHTML = `<span>${text}</span><i aria-hidden="true">${Array.from({ length: AI_DAILY }, (_, i) => `<u${i < on ? ' class="on"' : ''}></u>`).join('')}</i>`;
@@ -76,6 +76,15 @@ function renderAiLeft() {
 function takeAiPool(data) {
   const c = data?.cupo;
   aiPool = c && c.de > 0 && c.quedan >= 0 ? { left: c.quedan, of: c.de, day: aiDay() } : null;
+}
+
+async function setAiCap(n) {
+  const cap = n > AI_DAILY ? n : AI_DAILY;
+  if (cap === aiCap) return;
+  aiCap = cap;
+  renderAi();
+  renderAiLeft();
+  await window.WTDB.setSetting('ai_cap', cap);
 }
 
 /** Mira el cupo sin gastar un uso. Solo pregunta quien tiene la app Workout Admin: a los demás no les cambia nada. */
@@ -89,7 +98,7 @@ async function checkAiPool() {
 
 function aiErrorText(err) {
   const kind = err && err.kind;
-  const text = AI_ERRORS[kind] || 'La IA no respondió bien. Inténtalo de nuevo.';
+  const text = kind === 'persona' ? `Llegaste al límite de IA de hoy: tienes ${aiCap} usos al día.` : AI_ERRORS[kind] || 'La IA no respondió bien. Inténtalo de nuevo.';
   return kind === 'persona' || kind === 'todos' ? `${text} Por ahora está en prueba. Vuelve ${aiRenews()}.` : text;
 }
 
@@ -163,9 +172,10 @@ AI_PROVIDERS.servidor = {
     // Un tropiezo de Google no gasta cupo y casi siempre pasa a la segunda
     if (data.error === 'fallo') ({ status, data } = await send());
     takeAiPool(data);
+    if (status === 200 || data.error === 'persona') await setAiCap(data.tope);
     // Cuenta lo mismo que el servidor: lo respondido y lo que Google bloqueó, no los tropiezos
-    if (status === 200 || data.error === 'bloqueado') await noteAiUse(AI_DAILY - aiLeft() + 1);
-    else if (data.error === 'persona') await noteAiUse(AI_DAILY);
+    if (status === 200 || data.error === 'bloqueado') await noteAiUse(aiCap - aiLeft() + 1);
+    else if (data.error === 'persona') await noteAiUse(aiCap);
     if (status !== 200) throw new AiError(data.error === 'bloqueado' ? 'blocked' : data.error || 'fail');
     try { return JSON.parse(data.text); } catch { throw new AiError('fail'); }
   }
@@ -690,8 +700,9 @@ function renderAi() {
   document.getElementById('navCoach').classList.toggle('hidden', !ok);
   document.querySelector('.bottom-nav').classList.toggle('four', !ok);
   document.getElementById('btnPlate').classList.toggle('hidden', !ok);
-  document.getElementById('pfIASub').textContent = aiKey ? 'Con tu propia clave' : AI_SERVER ? 'Coach y foto del plato' : 'Falta tu clave gratis';
+  document.getElementById('pfIASub').textContent = aiKey ? 'Con tu propia clave' : AI_SERVER ? (aiCap > AI_DAILY ? `Tienes ${aiCap} usos al día` : 'Coach y foto del plato') : 'Falta tu clave gratis';
   document.getElementById('aiKeyWhy').textContent = AI_SERVER ? 'Funciona sin poner nada, con un cupo diario que comparten todos. Si quieres uno solo para ti, usa tu propia clave de Google: es gratis.' : 'Usa Gemini, de Google, con tu propia clave. Es gratis hasta un límite diario.';
+  document.getElementById('aiCodeForm').classList.toggle('hidden', Boolean(aiKey) || !AI_SERVER || aiCap > AI_DAILY);
   document.getElementById('aiKeyForm').classList.toggle('hidden', Boolean(aiKey));
   document.getElementById('aiKeySaved').classList.toggle('hidden', !aiKey);
 }
@@ -720,12 +731,37 @@ async function saveAiKey() {
   }
 }
 
+/** Un código de Workout Admin: sube los usos del día en este teléfono. Lo revisa y lo guarda el servidor. */
+async function useAiCode() {
+  const input = document.getElementById('aiCodeInput');
+  const btn = document.getElementById('btnAiCode');
+  const codigo = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (codigo.length !== 8) return showToast('El código tiene 8 letras y números', 'error');
+  btn.disabled = true;
+  btn.textContent = 'Revisando…';
+  try {
+    const { status, data } = await aiFetch(`${AI_SERVER}/codigo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: aiId, codigo }) });
+    if (status !== 200 || !(data.tope > 0)) throw new AiError(data.error);
+    await setAiCap(data.tope);
+    input.value = '';
+    haptic('success');
+    showToast(`Listo: ahora tienes ${aiCap} usos al día`);
+  } catch (err) {
+    haptic('error');
+    showToast({ codigo: 'Ese código no sirve: está mal escrito, venció o ya se usó.', intentos: 'Muchos intentos por hoy. Prueba mañana.' }[err.kind] || aiErrorText(err), 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Usar código';
+  }
+}
+
 function initAi(initSettings) {
   const el = (id) => document.getElementById(id);
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
   aiKey = String(initSettings.ai_key || '');
   aiAsked = initSettings.ai_asked === true;
   if (isObj(initSettings.ai_used)) aiUsed = { day: String(initSettings.ai_used.day || ''), n: Number(initSettings.ai_used.n) || 0 };
+  aiCap = Math.max(AI_DAILY, Number(initSettings.ai_cap) || 0);
   aiId = String(initSettings.ai_id || '');
   if (!aiId) {
     aiId = crypto.randomUUID();
@@ -734,6 +770,7 @@ function initAi(initSettings) {
   try { healthBridge()?.aiPhone?.(aiId); } catch { /* sin la app Workout Admin todo sigue igual */ }
   renderAi();
 
+  on('btnAiCode', 'click', useAiCode);
   on('btnAiKey', 'click', saveAiKey);
   on('btnAiKeyRemove', 'click', async () => {
     aiKey = '';

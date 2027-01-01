@@ -79,6 +79,21 @@ await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '30' }));
 check('cuánto usó cada uno, sin huellas', suyo.lista.length === suyo.hoy.personas && suyo.lista.filter((x) => x.tu).length === 1 && suyo.lista[0].tu && suyo.lista.reduce((t, x) => t + x.n, 0) === suyo.hoy.usos && suyo.lista.every((x) => Object.keys(x).every((k) => ['n', 'tu'].includes(k))), JSON.stringify(suyo.lista));
 await free('persona-tres', true); check('es uno solo', (await view('persona-uno')).libre === false && (await view('persona-tres')).libre === true);
 await free('persona-tres', false); check('se puede devolver el tope', (await view('persona-tres')).libre === false && !(await pool('persona-tres')).cupo && (await send('persona-uno'))[1].error === 'persona');
+// Códigos para amigos
+const post = async (path, data, o = {}) => { const res = await mf.dispatchFetch(`https://ia.test${path}`, { method: 'POST', headers: { origin: 'https://localhost', 'cf-connecting-ip': o.ip || '5.5.5.5', ...(o.key ? { authorization: `Bearer ${o.key}` } : {}) }, cf: { country: 'CL' }, body: JSON.stringify(data) }); return [res.status, await res.json()]; };
+check('sin la clave nadie crea códigos', (await post('/admin', { codigo: true }))[0] === 401 && (await post('/admin', { codigo: true }, { key: 'mala' }))[0] === 401);
+await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '200' }));
+const code = (await post('/admin', { codigo: true }, { key: KEY }))[1].codigo;
+check('el panel crea un código', /^[A-HJKMNP-Z2-9]{8}$/.test(code) && (await view('x1234567')).codigos.length === 1 && !(await view('x1234567')).codigos[0].usado, code);
+const gasta = async (id, n, ip) => { const o = []; for (let i = 0; i < n; i++) o.push((await send(id, { ip }))[1]); return o; };
+const amigo = await gasta('amigo-uno', 4, '6.6.6.1'); check('antes del código, el tope de siempre', amigo[3].error === 'persona' && !('tope' in amigo[0]));
+check('el amigo lo usa, escrito a su manera', JSON.stringify(await post('/codigo', { id: 'amigo-uno', codigo: ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} ` })) === '[200,{"tope":30}]');
+check('sirve una sola vez', (await post('/codigo', { id: 'amigo-dos', codigo: code }))[1].error === 'codigo' && (await post('/codigo', { id: 'amigo-uno', codigo: code }))[1].tope === 30);
+const mas = []; for (let i = 0; i < 28; i++) mas.push((await send('amigo-uno', { ip: `6.6.7.${i}` }))[1]);
+check('llega a 30 y ahí se detiene', mas.slice(0, 27).every((x) => x.text && x.tope === 30) && mas[27].error === 'persona' && mas[27].tope === 30, mas.map((x) => x.error || 'ok').join());
+const conCodigo = await view('x1234567'); check('el panel lo ve usado, sin decir quién', conCodigo.codigos[0].usado === true && !JSON.stringify(conCodigo).match(/p:|quien/), JSON.stringify(conCodigo.codigos));
+await post('/admin', { quitar: code }, { key: KEY }); check('al quitarlo vuelve al tope de siempre', (await view('x1234567')).codigos.length === 0 && !('tope' in (await send('amigo-uno', { ip: '6.6.8.1' }))[1]));
+const azar = []; for (let i = 0; i < 12; i++) azar.push((await post('/codigo', { id: 'curioso-1', codigo: `AAAA${1000 + i}` }, { ip: '7.7.7.7' }))[1].error); check('no se pueden probar códigos al azar', azar.slice(0, 10).every((x) => x === 'codigo') && azar[10] === 'intentos', azar.join());
 const antes = (await view('persona-uno')).hoy;
 // Al día siguiente: el mismo código con la fecha adelantada, sobre los datos ya guardados
 const later = fs.readFileSync('src/index.js', 'utf8').replace('const quotaDay = () => new Date()', 'const quotaDay = () => new Date(Date.now() + 86400000)');
