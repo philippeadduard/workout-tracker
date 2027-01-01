@@ -644,6 +644,7 @@ function lastDoneDate(r) {
 // Inicio de Entrenar: semana y siguiente rutina
 // ---------------------------------------------------------------------
 let weekGoal = 3;            // días de entreno por semana que eliges
+let weekGoals = [];          // [{ from: lunes, goal }]: la meta que había en cada semana pasada
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 function weekStart(iso) {
@@ -655,6 +656,28 @@ function weekStart(iso) {
 
 function isoOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const readWeekGoals = (list) => (Array.isArray(list) ? list : [])
+  .filter((x) => x && typeof x.from === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(x.from) && x.goal >= 1 && x.goal <= 7)
+  .map((x) => ({ from: x.from, goal: Math.round(x.goal) }))
+  .sort((a, b) => (a.from < b.from ? -1 : 1));
+
+/** La meta de una semana (por su lunes): cambiar de split no cambia las que ya pasaron ni corta la racha. */
+function weekGoalOn(monday) {
+  if (monday >= isoOf(weekStart(todayISO()))) return weekGoal;
+  return weekGoals.filter((x) => x.from <= monday).pop()?.goal || weekGoal;
+}
+
+async function setWeekGoal(goal) {
+  const next = clamp(Math.round(goal), 1, 7);
+  if (next !== weekGoal) {
+    const from = isoOf(weekStart(todayISO()));
+    if (records.length) weekGoals = (weekGoals.length ? weekGoals : [{ from: '', goal: weekGoal }]).filter((x) => x.from !== from).concat({ from, goal: next });
+    weekGoal = next;
+    await window.WTDB.setSetting('week_goals', weekGoals);
+  }
+  await window.WTDB.setSetting('week_goal', weekGoal);
 }
 
 /** Días entrenados esta semana, series de la semana y racha de semanas seguidas con al menos un entreno. */
@@ -677,7 +700,7 @@ function weekStats() {
     const k = isoOf(weekStart(f));
     perWeek.set(k, (perWeek.get(k) || 0) + 1);
   });
-  const met = (d) => (perWeek.get(isoOf(d)) || 0) >= weekGoal;
+  const met = (d) => (perWeek.get(isoOf(d)) || 0) >= weekGoalOn(isoOf(d));
   let streak = 0;
   const cursor = new Date(start);
   const thisWeekMet = met(cursor);
@@ -796,15 +819,20 @@ function slabTitleSize(name, width, max = 86) {
 let pickedRoutine = '';      // franja elegida a mano; vacío = la que toca
 
 /** La división que usas ahora, si tus rutinas son justo las de una. */
-function currentSplit() {
-  const days = dayList() || [];
+function currentSplit(kind = trainKind) {
+  const days = (kind === 'tendon' ? tendonRoutines : routines) || [];
   const own = days[0]?.split;
   if (own && days.every((r) => r.split === own)) return { name: own };
-  return splitsNow().find((s) => s.routines.length === days.length && s.routines.every((r) => days.some((x) => x.id === r.id))) || null;
+  return splitsNow(kind).find((s) => s.routines.length === days.length && s.routines.every((r) => days.some((x) => x.id === r.id))) || null;
 }
 
 /** Los splits ya hechos: de músculos o de tendones, según lo que se esté viendo. */
 const splitsNow = (kind = trainKind) => (kind === 'tendon' ? CAT().tendonSplits(settings.equipment) : CAT().SPLITS);
+
+const daysText = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
+/** "3 o 6 días": con cuántos días por semana se hace un split. */
+const splitWeek = (s) => `${s.week.slice(0, -1).map((n) => `${n} o `).join('')}${daysText(s.week[s.week.length - 1])}`;
+const splitTurns = (s, n) => (s.id === 'ppl' && n === 6 ? ', dos vueltas' : '');
 
 function openSplitSheet() {
   renderSplitPicker(document.getElementById('splitList'));
@@ -1224,7 +1252,7 @@ function renderSplitPicker(box) {
   const now = dayList()?.length ? currentSplit()?.id : null;
   box.innerHTML = `<button type="button" class="sp-row own" data-split="own"><span class="sp-head"><b>Haz tu split</b><span>Tú eliges los días</span></span></button>
     ${splits.map((s) => `<button type="button" class="sp-row" data-split="${s.id}">
-      <span class="sp-head"><b>${s.name}</b><span>${s.id === now ? 'La que usas' : s.days}</span></span>
+      ${s.id === now ? '<em class="sp-now">La que usas</em>' : ''}<span class="sp-head"><b>${s.name}</b><span${s.week ? ' class="sp-week"' : ''}>${s.week ? splitWeek(s) : s.days}</span></span>
       <span class="sp-days">${s.routines.map((r) => `<span><i class="sp-body"></i><small>${r.name}</small></span>`).join('')}</span>
     </button>`).join('')}`;
   splits.forEach((s) => {
@@ -1240,14 +1268,43 @@ function renderSplitPicker(box) {
   }));
 }
 
-/** Sin rutinas se aplica al tiro; si ya tienes, pregunta si cambiar o agregar. */
+/**
+ * Sin rutinas se aplica al tiro; si ya tienes, pregunta si cambiar o agregar. Los de músculos traen sus
+ * días por semana (`week`) y la meta de la semana los sigue; con dos opciones, se elige aquí. En el que
+ * ya usas se cambian solo los días, sin tocar las rutinas.
+ */
 function chooseSplit(s) {
   const have = (dayList() || []).length;
-  if (!have) { applySplit(s, true); return; }
-  openActions(s.name, [
-      { label: `Cambiar a ${s.name}`, fn: () => openConfirm(`Cambiar a ${s.name}`, `Reemplaza ${have === 1 ? 'tu rutina' : `tus ${have} rutinas`} de ${trainKind === 'tendon' ? 'tendones de ' : ''}ahora, con los cambios que les hayas hecho. Tus series y tu rango no se borran.`, 'Cambiar', () => applySplit(s, true)) },
-      { label: 'Agregarla a las que tengo', fn: () => applySplit(s, false) }
+  const week = trainKind === 'tendon' ? null : s.week;
+  if (!have) {
+    if (week?.length > 1) openActions(s.name, week.map((n) => ({ label: `${daysText(n)} por semana${splitTurns(s, n)}`, fn: () => applySplit(s, true, n) })));
+    else applySplit(s, true, week?.[0]);
+    return;
+  }
+  const swap = (label, n) => ({
+    label,
+    fn: () => openConfirm(`Cambiar a ${s.name}`, `Reemplaza ${have === 1 ? 'tu rutina' : `tus ${have} rutinas`} de ${trainKind === 'tendon' ? 'tendones de ' : ''}ahora, con los cambios que les hayas hecho. ${n && n !== weekGoal ? `Tu semana pasa de ${weekGoal} a ${daysText(n)}. ` : ''}Tus series y tu rango no se borran.`, 'Cambiar', () => applySplit(s, true, n))
+  });
+  if (week && s.id && currentSplit()?.id === s.id) {
+    openActions(s.name, [
+      ...week.filter((n) => n !== weekGoal).map((n) => ({ label: `Pasar a ${daysText(n)} por semana${splitTurns(s, n)}`, fn: () => keepSplitDays(s, n) })),
+      swap('Volver a las rutinas originales', week.includes(weekGoal) ? weekGoal : week[0])
     ]);
+    return;
+  }
+  openActions(s.name, [
+    ...(week && s.id ? week.map((n) => swap(`Cambiar a ${daysText(n)} por semana${splitTurns(s, n)}`, n)) : [swap(`Cambiar a ${s.name}`, week?.[0])]),
+    { label: 'Agregarla a las que tengo', fn: () => applySplit(s, false) }
+  ]);
+}
+
+/** Mismo split, otra cantidad de días: las rutinas quedan como están. */
+async function keepSplitDays(s, n) {
+  await setWeekGoal(n);
+  closeOverlay('sheetSplit');
+  haptic('success');
+  showToast(`${s.name}, ${daysText(n)} por semana`);
+  refreshAllViews();
 }
 
 // ---------- Haz tu split: días y músculos, con los ejercicios puestos ----------
@@ -1350,8 +1407,8 @@ function splitDayName(day, i) {
   return p.map((n, k) => (k ? n.toLowerCase() : n)).join(', ') + (last ? ` y ${last}` : '');
 }
 
-function openMySplit() {
-  splitDraft = [1, 2, 3].map(() => ({ name: '', parts: [] }));
+function openMySplit(days = 3) {
+  splitDraft = Array.from({ length: days }, () => ({ name: '', parts: [] }));
   document.getElementById('mySplitName').value = '';
   renderMySplit();
   closeOverlay('sheetSplit');
@@ -1389,26 +1446,22 @@ function saveMySplit() {
   const name = document.getElementById('mySplitName').value.trim() || 'Mi split';
   chooseSplit({
     name,
-    goal: splitDraft.length,
+    week: [splitDraft.length],
     routines: splitDraft.map((d, i) => ({ id: newId('r'), name: splitDayName(d, i), desc: '', split: name, ...(trainKind === 'tendon' ? { tendon: true } : {}), items: splitDayItems(d) }))
   });
 }
 
-async function applySplit(s, replace) {
+async function applySplit(s, replace, goal = s.week?.[0]) {
   const tendon = trainKind === 'tendon';
   const days = dayList() || [];
-  const first = !tendon && !routines.length;
   const have = new Set(replace ? [] : days.map((r) => r.id));
   const fresh = s.routines.filter((r) => !have.has(r.id)).map(fitRoutine);
   if (tendon) tendonRoutines = replace ? fresh : days.concat(fresh);
   else routines = replace ? fresh : routines.concat(fresh);
   pickedRoutine = fresh.length && !replace ? fresh[0].id : '';
   await saveRoutines();
-  // La primera vez, la meta de la semana parte con los días de la división
-  if (first) {
-    weekGoal = s.goal;
-    await window.WTDB.setSetting('week_goal', weekGoal);
-  }
+  // La meta de la semana sigue los días del split; agregar rutinas a las tuyas no la cambia
+  if (!tendon && replace && goal) await setWeekGoal(goal);
   closeOverlay('sheetSplit');
   closeOverlay('sheetMySplit');
   haptic('success');
@@ -3148,6 +3201,7 @@ function initTraining(initSettings) {
   trainMode = 'rutinas';
   const wg = Number(initSettings.week_goal);
   weekGoal = wg >= 1 && wg <= 7 ? wg : 3;
+  weekGoals = readWeekGoals(initSettings.week_goals);
   customExercises = readCustomExercises(initSettings.custom_exercises);
 
   if (Array.isArray(initSettings.routines)) {

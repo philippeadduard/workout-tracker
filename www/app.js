@@ -1247,11 +1247,12 @@ function weekEl(monday, days, prIds) {
   const sunday = shiftISO(monday, 6);
   const range = `${Number(monday.slice(8))}${monday.slice(5, 7) === sunday.slice(5, 7) ? '' : ` ${MONTHS_SHORT[Number(monday.slice(5, 7)) - 1]}`} al ${Number(sunday.slice(8))} ${MONTHS_SHORT[Number(sunday.slice(5, 7)) - 1]}${sunday.slice(0, 4) === today.slice(0, 4) ? '' : ` ${sunday.slice(0, 4)}`}`;
   const name = monday === thisMonday ? 'Esta semana' : monday === shiftISO(thisMonday, -7) ? 'Semana pasada' : '';
+  const goal = weekGoalOn(monday);
   const el = document.createElement('section');
   el.className = 'hw';
   el.dataset.week = monday;
   el.innerHTML = `
-    <header class="hw-head"><h3>${name || range}</h3>${name ? `<span>${range}</span>` : ''}<b class="${days.size >= weekGoal ? 'met' : ''}">${days.size > weekGoal ? days.size : `${days.size} de ${weekGoal}`} ${weekGoal === 1 && days.size <= 1 ? 'día' : 'días'}</b></header>
+    <header class="hw-head"><h3>${name || range}</h3>${name ? `<span>${range}</span>` : ''}<b class="${days.size >= goal ? 'met' : ''}">${days.size > goal ? days.size : `${days.size} de ${goal}`} ${goal === 1 && days.size <= 1 ? 'día' : 'días'}</b></header>
     <div class="hw-days">${DAY_LETTERS.map((letter, i) => {
       const d = shiftISO(monday, i);
       const t = days.get(d);
@@ -1691,6 +1692,7 @@ function settingsBackup() {
     tendon_pain: tendonPain,
     custom_exercises: customExercises,
     week_goal: weekGoal,
+    week_goals: weekGoals,
     train_notes: trainNotes,
     profile,
     body_log: bodyLog,
@@ -1923,7 +1925,9 @@ async function applySettingsBackup(s, { exact = false } = {}) {
   }
   if (Number(s.week_goal) >= 1 && Number(s.week_goal) <= 7) {
     weekGoal = Number(s.week_goal);
+    weekGoals = readWeekGoals(s.week_goals);
     await save('week_goal', weekGoal);
+    await save('week_goals', weekGoals);
   }
   if (s.profile && typeof s.profile === 'object') {
     profile = readProfile({ ...profile, ...s.profile });

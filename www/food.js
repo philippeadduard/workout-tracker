@@ -582,15 +582,18 @@ function weekStreak(test, need, first = foodLog.reduce((m, e) => (e.fecha < m ? 
   };
   const monday = isoOf(weekStart(today));
   const weeks = [];
-  for (let m = monday; shiftISO(m, 6) >= first && weeks.length < 520; m = shiftISO(m, -7)) weeks.push(count(m));
+  const met = [];
+  for (let m = monday; shiftISO(m, 6) >= first && weeks.length < 520; m = shiftISO(m, -7)) {
+    weeks.push(count(m));
+    met.push(weeks[weeks.length - 1] >= (typeof need === 'function' ? need(m) : need));
+  }
   const now = weeks[0] || 0;
-  const met = weeks.map((n) => n >= need);
   let streak = met[0] ? 1 : 0;
   for (let i = 1; i < met.length && met[i]; i++) streak += 1;
   let best = 0;
   let run = 0;
   for (const ok of met) { run = ok ? run + 1 : 0; best = Math.max(best, run); }
-  return { now, streak, best: Math.max(best, streak), recent: weeks.slice(0, 8).reverse(), met: Boolean(met[0]) };
+  return { now, streak, best: Math.max(best, streak), recent: weeks.slice(0, 8).reverse(), recentMet: met.slice(0, 8).reverse(), met: Boolean(met[0]) };
 }
 
 function foodStreaks() {
@@ -615,7 +618,7 @@ function renderStreakSheet() {
   const s = foodStreaks();
   const trained = new Set(records.map((r) => r.fecha));
   const firstTrain = records.reduce((m, r) => (r.fecha < m ? r.fecha : m), todayISO());
-  const train = weekStreak((d) => trained.has(d), weekGoal, firstTrain);
+  const train = weekStreak((d) => trained.has(d), weekGoalOn, firstTrain);
   const steps = (kind, value, name) => `<div class="goal-row"><span>Días por semana</span>
       <div class="goal-ctl"><button type="button" class="wk-step" data-streak-kind="${kind}" data-streak-step="-1" aria-label="${name}: un día menos"${value <= 1 ? ' disabled' : ''}>−</button><b>${value}</b><button type="button" class="wk-step" data-streak-kind="${kind}" data-streak-step="1" aria-label="${name}: un día más"${value >= 7 ? ' disabled' : ''}>+</button></div>
     </div>`;
@@ -623,11 +626,13 @@ function renderStreakSheet() {
       <div class="streak-head"><div><b>${title}</b><span>${desc}</span></div>
         <p class="wk-streak${x.streak ? ' on' : ''}">${FAIL_ICON}${streakText(x.streak)}</p></div>
       ${ctl}
-      <div class="streak-weeks" aria-hidden="true">${x.recent.map((n) => `<i class="${n >= need ? 'ok' : ''}"><em style="height:${Math.round((Math.min(n, 7) / 7) * 100)}%"></em></i>`).join('')}</div>
+      <div class="streak-weeks" aria-hidden="true">${x.recent.map((n, i) => `<i class="${x.recentMet[i] ? 'ok' : ''}"><em style="height:${Math.round((Math.min(n, 7) / 7) * 100)}%"></em></i>`).join('')}</div>
       <p class="caption">${x.met ? 'Esta semana ya suma.' : `Esta semana llevas ${x.now} de ${need}.`} Mejor racha: ${x.best ? streakText(x.best) : 'todavía ninguna'}.</p>
     </section>`;
   // Comida y ejercicio van aparte: cada pestaña muestra lo suyo y Perfil, las dos cosas
-  const trainHtml = block('Entrenos', 'Días con al menos una serie', train, weekGoal, steps('train', weekGoal, 'Entrenos'));
+  const split = currentSplit('muscle');
+  const splitHint = split?.week && !split.week.includes(weekGoal) ? `<p class="caption">${split.name} se hace ${splitWeek(split)} por semana.</p>` : '';
+  const trainHtml = block('Entrenos', 'Días con al menos una serie', train, weekGoal, steps('train', weekGoal, 'Entrenos') + splitHint);
   document.getElementById('streakBody').innerHTML = activeTab === 'entrenar' ? trainHtml : `
     ${activeTab === 'comida' ? '' : trainHtml}
     ${block('Registro', 'Días en que anotas lo que comes', s.log, foodDays, steps('food', foodDays, 'Registro'))}
@@ -2140,11 +2145,11 @@ function initFood(initSettings, initLog) {
     if (!b) return;
     const delta = Number(b.dataset.streakStep);
     const train = b.dataset.streakKind === 'train';
-    if (train) weekGoal = clamp(weekGoal + delta, 1, 7);
-    else foodDays = clamp(foodDays + delta, 1, 7);
+    if (!train) foodDays = clamp(foodDays + delta, 1, 7);
+    const saved = train ? setWeekGoal(weekGoal + delta) : window.WTDB.setSetting('food_days', foodDays);
     haptic('tick');
     renderStreakSheet();
-    await window.WTDB.setSetting(train ? 'week_goal' : 'food_days', train ? weekGoal : foodDays);
+    await saved;
     refreshAllViews();
   });
 }

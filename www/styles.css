@@ -2692,6 +2692,8 @@ html[data-theme="charcoal"] .btn-secondary { --panel: linear-gradient(180deg, #4
 .sp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .sp-head b { font-family: var(--font-num); font-weight: 700; font-size: 1.95rem; line-height: 1; text-transform: uppercase; }
 .sp-head > span { color: var(--text-2); font-size: 0.95rem; }
+.sp-head > .sp-week { flex: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.45rem; line-height: 1; }
+.sp-now { justify-self: start; padding: 1px 8px; background: var(--accent-deep); color: #fff; font-style: normal; font-size: 0.95rem; font-weight: 700; }
 .sp-days { display: flex; gap: 6px; }
 .sp-days > span { flex: 1 1 0; max-width: 84px; min-width: 0; }
 .sp-body { display: block; }

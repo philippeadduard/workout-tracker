@@ -12,15 +12,35 @@ const WL_GROUPS = [...new Set(WL_PIECES.map((p) => p[3]))];
 const WL_PRESETS = [['Gimnasio', ['mancuernas', 'barra', 'pesarusa', 'banco', 'dominadas', 'polea', 'maquinas', 'smith', 'barraz', 'paralelas']], ['Casa', ['mancuernas', 'banco']], ['Sin equipo', []]];
 const WL_OBJECTIVES = [['bajar', 'Bajar de peso', 'Perder grasa cuidando el músculo'], ['mantener', 'Mantenerme', 'Seguir igual y rendir más'], ['ganar', 'Ganar músculo', 'Subir de a poco']];
 const WL_SPLITS = {
-  full: ['Cuerpo completo', 'Todo el cuerpo cada día que vas'],
+  full: ['Cuerpo completo', 'Todo el cuerpo cada vez. 2 o 3 días'],
   ppl: ['Empujar, tirar y piernas', 'Push Pull Legs. 3 o 6 días'],
   upper: ['Arriba y abajo', 'Un día torso, otro piernas. 4 días'],
   bro: ['Un músculo por día', 'Pecho, espalda, piernas… 5 días']
 };
-let wl = null;   // { only, page, goal, equipment, pick, routines, skipped }
+let wl = null;   // { only, page, goal, equipment, pick, week, routines, skipped }
 
 const wlSplitFor = (days) => (days <= 3 ? 'full' : days === 4 ? 'upper' : days === 5 ? 'bro' : 'ppl');
-const wlRoutines = (id) => CAT().SPLITS.find((s) => s.id === id).routines.map(fitRoutine);
+const wlSplit = (id) => CAT().SPLITS.find((s) => s.id === id);
+const wlRoutines = (id) => wlSplit(id).routines.map(fitRoutine);
+
+/** Días por semana con la rutina elegida: los que dijo, si le calzan o es la recomendada (1 y 7 no los trae ninguna); si no, los del split más cercanos. */
+function wlDays() {
+  const said = wl.goal.trainDays;
+  const week = WL_SPLITS[wl.pick] && wlSplit(wl.pick).week;
+  if (!week || week.includes(said) || wl.pick === wlSplitFor(said)) return said;
+  if (week.includes(wl.week)) return wl.week;
+  return week.reduce((a, b) => (Math.abs(b - said) < Math.abs(a - said) ? b : a));
+}
+
+/** Debajo de la rutina elegida, si no calza con los días que dijo. */
+function wlDaysNote() {
+  const said = wl.goal.trainDays;
+  const days = wlDays();
+  if (days === said) return '';
+  const week = wlSplit(wl.pick).week;
+  return `<p class="wl-note">Dijiste ${daysText(said)} y esta se hace ${splitWeek(wlSplit(wl.pick))}. Tu semana queda en ${daysText(days)}.</p>
+    ${week.length > 1 ? `<div class="wl-g2">${week.map((n) => `<button type="button" class="wl-d${n === days ? ' on' : ''}" data-wl-week="${n}" aria-pressed="${n === days}">${daysText(n)}</button>`).join('')}</div>` : ''}`;
+}
 
 function initWelcome(saved) {
   if (saved.welcome || session || overlayStack.length) return;
@@ -116,12 +136,13 @@ const WL_VIEW = {
   rutina() {
     const days = wl.goal.trainDays;
     const best = wlSplitFor(days);
+    const fits = (id) => id === best || wlSplit(id).week.includes(days);
     // Con poco equipo, un split largo deja días casi vacíos: no se ofrece
-    const list = Object.keys(WL_SPLITS).filter((id) => id === 'full' || wlRoutines(id).every((r) => r.items.length >= 3)).sort((a, b) => (b === best) - (a === best));
+    const list = Object.keys(WL_SPLITS).filter((id) => id === 'full' || wlRoutines(id).every((r) => r.items.length >= 3)).sort((a, b) => (b === best) - (a === best) || fits(b) - fits(a));
     if (WL_SPLITS[wl.pick] && !list.includes(wl.pick)) { wl.pick = 'full'; wl.routines = null; }
     return ['Elige tu rutina', 'Es cómo repartes los músculos en la semana. En el gym le dicen “split”.', `
       ${routines.length ? wlTile('data-wl-split="keep"', 'Dejar la que tengo', escapeHtml(currentSplit()?.name || 'Mis rutinas'), wl.pick === 'keep') : ''}
-      ${list.map((id) => wlTile(`data-wl-split="${id}"`, ...WL_SPLITS[id], wl.pick === id, { tag: id === best ? `Para ${days === 1 ? 'tu día' : `tus ${days} días`}` : '' })).join('')}
+      ${list.map((id) => wlTile(`data-wl-split="${id}"`, ...WL_SPLITS[id], wl.pick === id, { tag: fits(id) ? `Para ${days === 1 ? 'tu día' : `tus ${days} días`}` : '' }) + (wl.pick === id ? wlDaysNote() : '')).join('')}
       <div class="wl-g2">${wlTile('data-wl-split="own"', 'Armarla yo', 'Eliges días y músculos', wl.pick === 'own', { cls: 'nock' })}${wlTile('data-wl-split="free"', 'Libre', 'Sin rutina, eliges al entrenar', wl.pick === 'free', { cls: 'nock' })}</div>`, 'Seguir'];
   },
   queda() {
@@ -131,7 +152,7 @@ const WL_VIEW = {
   },
   plan() {
     const g = wlGoal();
-    const days = wl.goal.trainDays;
+    const days = wlDays();
     const name = wl.pick === 'keep' ? escapeHtml(currentSplit()?.name || 'La que tienes') : wl.pick === 'own' ? 'La armas ahora' : wl.pick === 'free' ? 'Libre' : WL_SPLITS[wl.pick][0];
     const foot = `<div class="wl-g2"><div class="wl-f"><span>Entrenas</span><b>${days}<small> ${days === 1 ? 'día' : 'días'}</small></b></div><div class="wl-f"><span>Rutina</span><b class="txt">${name}</b></div></div>`;
     if (!g) return ['Tu plan', 'Listo para entrenar.', `${foot}<p class="wl-note">Sin tus datos y tu objetivo no puedo calcular calorías. Los puedes poner cuando quieras en Comida.</p>`, 'Empezar'];
@@ -151,7 +172,7 @@ const WL_VIEW = {
 /** La meta con sus calorías, o null si faltan datos u objetivo. */
 function wlGoal() {
   if (!wl.objective || !goalInputs(wl.goal)) return null;
-  const g = fitGoal({ ...wl.goal, objective: wl.objective, manual: false, reached: false }, wl.goal.me);
+  const g = fitGoal({ ...wl.goal, trainDays: wlDays(), objective: wl.objective, manual: false, reached: false }, wl.goal.me);
   const s = suggestGoal(g);
   return { ...g, kcal: s.kcal, protein: s.protein };
 }
@@ -200,10 +221,7 @@ async function finishWelcome() {
     await saveProfile();
     await setTodayWeight(m.bw);
   }
-  if (!w.skipped.has('dia')) {
-    weekGoal = w.goal.trainDays;
-    await window.WTDB.setSetting('week_goal', weekGoal);
-  }
+  if (!w.skipped.has('dia') || WL_SPLITS[w.pick]) await setWeekGoal(wlDays());
   if (WL_SPLITS[w.pick]) {
     routines = w.routines || wlRoutines(w.pick);
     pickedRoutine = '';
@@ -213,7 +231,7 @@ async function finishWelcome() {
   haptic('success');
   refreshAllViews();
   switchTab('entrenar');
-  if (w.pick === 'own') openMySplit();
+  if (w.pick === 'own') openMySplit(w.goal.trainDays);
 }
 
 async function wlSaveEquipment() {
@@ -276,7 +294,8 @@ async function wlClick(e) {
     if (WL_SPLITS[wl.pick]) { wl.pick = ''; wl.routines = null; }
   } else if (d.wlPreset) wl.equipment = new Set(WL_PRESETS[Number(d.wlPreset)][1]);
   else if (d.wlEq) { if (!wl.equipment.delete(d.wlEq)) wl.equipment.add(d.wlEq); }
-  else if (d.wlSplit) { wl.pick = d.wlSplit; wl.routines = null; }
+  else if (d.wlWeek) wl.week = Number(d.wlWeek);
+  else if (d.wlSplit) { wl.pick = d.wlSplit; wl.week = 0; wl.routines = null; }
   else if (d.wlSwap) {
     const [i, k] = d.wlSwap.split(',').map(Number);
     const items = wl.routines[i].items;

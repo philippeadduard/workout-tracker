@@ -30,6 +30,9 @@ ev("openWelcome()"); ev("()=>{wl.objective='';wl.pick='full';wl.routines=null;ro
 a.check('avisa antes de reemplazar tus rutinas', P.is_visible('#modalConfirm') and ev("routines[0].name")=='Mía'); a.shot(n+'b9'); ev('handleBack()'); a.wait(100); a.check('y se puede arrepentir', page()=='plan' and ev("routines[0].name")=='Mía')
 P.click('[data-wl-go]'); a.wait(150); P.click('#btnConfirmYes'); a.wait(400); a.check('si confirma, las cambia', not P.is_visible('#welcome') and ev("routines[0].name")!='Mía')
 a.check('la pesa rusa arma un día de cada parte', ev("()=>{const q=settings.equipment;settings.equipment=['corporal','pesarusa'];const ok=SPLIT_PARTS.every(([n])=>splitDayItems({name:'',parts:[n]}).length);settings.equipment=q;return ok}"))
+dias = ev("""()=>{const q=settings.equipment;settings.equipment=ALL_EQUIPMENT.slice();openWelcome();const out=[[3,'full'],[3,'bro'],[5,'ppl'],[4,'ppl'],[6,'ppl'],[1,'full'],[7,'ppl'],[3,'free']].map(([d,p])=>{wl.goal.trainDays=d;wl.pick=p;wl.week=0;wl.page='rutina';renderWelcome();return wlDays()});
+  wl.goal.trainDays=3;wl.pick='full';renderWelcome();out.push([...document.querySelectorAll('.wl-t em')].length);closeOverlay('welcome');settings.equipment=q;return out.join()}""")
+a.check('la semana calza con la rutina elegida', dias == '3,5,6,3,6,1,7,3,2', dias)
 malos = ev(f"""()=>{{const q=settings.equipment,out=[];for(const eq of [[],['barra'],['mancuernas'],['trx'],['polea'],['dominadas'],['mancuernas','banco'],['barra','banco'],['pesarusa']]){{settings.equipment=['corporal',...eq];
   openWelcome();wl.goal.trainDays=6;wl.pick='';wl.page='rutina';renderWelcome();for(const b of document.querySelectorAll('[data-wl-split]')){{const id=b.dataset.wlSplit;if(WL_SPLITS[id]&&!({libre})(wlRoutines(id),eq))out.push(eq+':'+id)}}closeOverlay('welcome')}}settings.equipment=q;return out}}""")
 a.check('ninguna rutina ofrecida queda vacía ni pide equipo que falta', malos == [], malos)

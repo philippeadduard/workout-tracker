@@ -997,12 +997,13 @@
     S('bro-brazos', 'Brazos', 'Bíceps, tríceps y antebrazos', 45, [
       R('Curl Con Barra', 3, '8–10', 90), R('Press Cerrado', 3, '6–8', 150), R('Curl Martillo', 3, '10–12', 75), R('Extensión De Tríceps Sobre La Cabeza', 3, '10–12', 75), R('Curl De Muñeca Con Mancuernas', 2, '12–15', 60)])
   ];
-  // goal: días por semana con que parte la racha; days: lo que se lee en la lista
+  // week: los días por semana con que se hace cada uno, y la meta de la semana sigue el elegido. Con 6,
+  // Push Pull Legs da dos vueltas
   const SPLITS = [
-    { id: 'full', name: 'Full Body', days: '2 o 3 días por semana', goal: 3, routines: ['fb-a', 'fb-b'] },
-    { id: 'upper', name: 'Upper Lower', days: '4 días por semana', goal: 4, routines: ['ul-upper-a', 'ul-lower-a', 'ul-upper-b', 'ul-lower-b'] },
-    { id: 'ppl', name: 'Push Pull Legs', days: '3 o 6 días por semana', goal: 3, routines: ['ppl-push', 'ppl-pull', 'ppl-legs'] },
-    { id: 'bro', name: 'Bro Split', days: '5 días por semana', goal: 5, routines: ['bro-pecho', 'bro-espalda', 'bro-piernas', 'bro-hombros', 'bro-brazos'] }
+    { id: 'full', name: 'Full Body', week: [2, 3], routines: ['fb-a', 'fb-b'] },
+    { id: 'ppl', name: 'Push Pull Legs', week: [3, 6], routines: ['ppl-push', 'ppl-pull', 'ppl-legs'] },
+    { id: 'upper', name: 'Upper Lower', week: [4], routines: ['ul-upper-a', 'ul-lower-a', 'ul-upper-b', 'ul-lower-b'] },
+    { id: 'bro', name: 'Bro Split', week: [5], routines: ['bro-pecho', 'bro-espalda', 'bro-piernas', 'bro-hombros', 'bro-brazos'] }
   ].map((s) => ({ ...s, routines: s.routines.map((id) => SPLIT_ROUTINES.find((r) => r.id === id)) }));
 
   // Rutinas sugeridas de versiones anteriores, que la v1.7 reemplaza por Push / Pull / Legs
