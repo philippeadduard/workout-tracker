@@ -9,7 +9,7 @@ const WL_PAGES = ['yo', 'meta', 'dia', 'equipo', 'rutina', 'queda', 'plan'];
 const WL_NAMES = { barra: ['Barra y discos', ''], pesarusa: ['Pesa rusa', 'Kettlebell'] };
 const WL_PIECES = window.WTCatalog.EQUIPMENT.filter((e) => e.id !== 'corporal').map((e) => [e.id, ...(WL_NAMES[e.id] || [e.name, e.alt || '']), e.group]);
 const WL_GROUPS = [...new Set(WL_PIECES.map((p) => p[3]))];
-const WL_PRESETS = [['Gimnasio', ['mancuernas', 'barra', 'pesarusa', 'banco', 'dominadas', 'polea', 'maquinas', 'smith', 'barraz', 'paralelas']], ['Casa', ['mancuernas', 'banco']], ['Sin equipo', []]];
+const WL_PRESETS = [['Gimnasio', ['mancuernas', 'barra', 'pesarusa', 'banco', 'dominadas', 'polea', 'smith', 'barraz', 'paralelas', ...window.WTCatalog.MACHINES, 'caminadora', 'eliptica', 'spinning', 'bici', 'remoerg', 'escaladora']], ['Casa', ['mancuernas', 'banco']], ['Sin equipo', []]];
 const WL_OBJECTIVES = [['bajar', 'Bajar de peso', 'Perder grasa cuidando el músculo'], ['mantener', 'Mantenerme', 'Seguir igual y rendir más'], ['ganar', 'Ganar músculo', 'Subir de a poco']];
 const WL_SPLITS = {
   full: ['Cuerpo completo', 'Todo el cuerpo cada día que vas'],
@@ -17,7 +17,7 @@ const WL_SPLITS = {
   upper: ['Arriba y abajo', 'Un día torso, otro piernas. 4 días'],
   bro: ['Un músculo por día', 'Pecho, espalda, piernas… 5 días']
 };
-let wl = null;   // { only, page, goal, equipment, pick, routines, skipped }
+let wl = null;   // { only, page, goal, equipment, open (grupo de máquinas desplegado), pick, routines, skipped }
 
 const wlSplitFor = (days) => (days <= 3 ? 'full' : days === 4 ? 'upper' : days === 5 ? 'bro' : 'ppl');
 const wlRoutines = (id) => CAT().SPLITS.find((s) => s.id === id).routines.map(fitRoutine);
@@ -107,10 +107,19 @@ const WL_VIEW = {
   equipo() {
     const eq = wl.equipment;
     const same = (list) => WL_PIECES.every(([id]) => eq.has(id) === list.includes(id));
-    const n = CAT().EXERCISES.concat(CAT().TENDON_EXERCISES).filter((e) => e.equipment.every((x) => x === 'corporal' || eq.has(x))).length;
+    const n = CAT().EXERCISES.concat(CAT().TENDON_EXERCISES, CAT().CARDIO).filter((e) => e.equipment.every((x) => x === 'corporal' || eq.has(x))).length;
     return ['¿Qué tienes?', wl.only ? 'Marca todo lo que uses. Tus rutinas no cambian.' : 'Marca lo tuyo. Los ejercicios sin equipo ya van incluidos.', `
       <div class="wl-g3">${WL_PRESETS.map(([name, list], i) => `<button type="button" class="wl-d txt${same(list) ? ' on' : ''}" data-wl-preset="${i}">${name}</button>`).join('')}</div>
-      ${WL_GROUPS.map((g) => `<p class="wl-lb wl-eqh">${g}</p><div class="wl-g2 wl-eqs">${WL_PIECES.filter((p) => p[3] === g).map(([id, name, alt]) => wlTile(`data-wl-eq="${id}"`, name, alt, eq.has(id), { cls: 'wl-eq' })).join('')}</div>`).join('')}
+      ${WL_GROUPS.map((g, i) => {
+        const list = WL_PIECES.filter((p) => p[3] === g);
+        const on = list.filter(([id]) => eq.has(id)).length;
+        // Las de fuerza son muchas: cerradas mientras estén todas o ninguna
+        const fold = g === 'Máquinas de fuerza' && !wl.open && (!on || on === list.length);
+        const head = `<div class="wl-eqh"><p class="wl-lb">${g}</p>${isMachineGroup(g) && !fold ? `<button type="button" class="btn-text small" data-wl-group="${i}" aria-label="${on === list.length ? 'Quitar' : 'Marcar'} todas: ${g.toLowerCase()}">${on === list.length ? 'Quitar todas' : 'Tengo todas'}</button>` : ''}</div>`;
+        return `${head}<div class="wl-g2 wl-eqs">${fold
+          ? `${wlTile(`data-wl-group="${i}"`, 'Todas', `${list.slice(0, 4).map((p) => p[1]).join(', ')} y ${list.length - 4} más`, on > 0, { cls: 'wl-eq' })}<button type="button" class="chip-btn wl-open" data-wl-open>Elegir una por una</button>`
+          : list.map(([id, name, alt]) => wlTile(`data-wl-eq="${id}"`, name, alt, eq.has(id), { cls: 'wl-eq' })).join('')}</div>`;
+      }).join('')}
       <div class="wl-box wl-count"><b class="wl-num">${n}</b><span>ejercicios puedes hacer<br>con lo que marcaste</span></div>`, wl.only ? 'Guardar' : 'Seguir'];
   },
   rutina() {
@@ -274,7 +283,13 @@ async function wlClick(e) {
   else if (d.wlDays) {
     wl.goal.trainDays = Number(d.wlDays);
     if (WL_SPLITS[wl.pick]) { wl.pick = ''; wl.routines = null; }
-  } else if (d.wlPreset) wl.equipment = new Set(WL_PRESETS[Number(d.wlPreset)][1]);
+  } else if (d.wlPreset) { wl.open = false; wl.equipment = new Set(WL_PRESETS[Number(d.wlPreset)][1]); }
+  else if (d.wlOpen !== undefined) wl.open = true;
+  else if (d.wlGroup) {
+    const ids = WL_PIECES.filter((p) => p[3] === WL_GROUPS[Number(d.wlGroup)]).map(([id]) => id);
+    const all = ids.every((id) => wl.equipment.has(id));
+    ids.forEach((id) => (all ? wl.equipment.delete(id) : wl.equipment.add(id)));
+  }
   else if (d.wlEq) { if (!wl.equipment.delete(d.wlEq)) wl.equipment.add(d.wlEq); }
   else if (d.wlSplit) { wl.pick = d.wlSplit; wl.routines = null; }
   else if (d.wlSwap) {

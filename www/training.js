@@ -64,6 +64,7 @@ function muscleTagsHtml(name, { max = 6, compact = false } = {}) {
   const tendons = CAT().tendonsOf(name);
   if (tendons.length) return tendons.map((t) => `<span class="mtag tendon${compact ? ' compact' : ''}">${t.name}</span>`).join('');
   const m = getExerciseMuscles(name);
+  if (isCardio(name)) return `<span class="mtag cardio${compact ? ' compact' : ''}">Cardio</span>`;
   const tags = [
     ...m.primary.map((id) => ({ id, role: 'primary' })),
     ...m.secondary.map((id) => ({ id, role: 'secondary' }))
@@ -179,7 +180,7 @@ function renderSelectedExerciseMuscles() {
     btn.classList.add('hidden');
     return;
   }
-  btn.classList.remove('hidden');
+  btn.classList.toggle('hidden', isCardio(selectedExerciseEntry));
   const html = muscleTagsHtml(selectedExerciseEntry, { max: 4 });
   wrap.innerHTML = html || '<span class="caption">Sin músculos asignados</span>';
   btn.textContent = html ? 'Editar músculos' : 'Asignar músculos';
@@ -301,7 +302,8 @@ function openExerciseForm(opts = {}) {
 function renderExerciseForm(full) {
   const eqWrap = document.getElementById('exFormEquipment');
   eqWrap.innerHTML = '';
-  CAT().EQUIPMENT.forEach((e) => {
+  // Para un ejercicio tuyo basta con saber que es en máquina; cuál, lo dice el nombre
+  CAT().EQUIPMENT.filter((e) => !isMachineGroup(e.group) || e.id === 'smith').concat({ id: 'maquinas', name: 'Máquina' }).forEach((e) => {
     const on = exForm.equipment.has(e.id);
     const b = document.createElement('button');
     b.type = 'button';
@@ -380,25 +382,57 @@ function hasEquipment(ex) {
   return ex.equipment.every((e) => eq.includes(e));
 }
 
+/** El equipo por grupos: [{ name, items }], en el orden del catálogo. */
+const equipmentGroups = () => [...new Set(CAT().EQUIPMENT.map((e) => e.group))].map((name) => ({ name, items: CAT().EQUIPMENT.filter((e) => e.group === name) }));
+/** Los grupos de máquinas se marcan también enteros: un gimnasio completo es un toque. */
+const isMachineGroup = (name) => name.startsWith('Máquinas');
+
+/** Lo marcado en una línea: un grupo de máquinas completo va por su nombre. */
+function equipmentText() {
+  return equipmentGroups().flatMap((g) => {
+    const on = g.items.filter((e) => settings.equipment.includes(e.id));
+    return isMachineGroup(g.name) && on.length === g.items.length ? [g.name] : on.map((e) => e.name);
+  }).join(', ');
+}
+
 function renderEquipmentChips() {
   const wrap = document.getElementById('equipmentChips');
   if (!wrap) return;
+  const save = async (next) => {
+    settings.equipment = next;
+    haptic('tick');
+    renderEquipmentChips();
+    document.getElementById('pfEquipoSub').textContent = equipmentText() || 'Nada elegido';
+    await window.WTDB.setSetting('equipment', settings.equipment);
+  };
   wrap.innerHTML = '';
-  CAT().EQUIPMENT.forEach((e, i, all) => {
-    if (e.group !== all[i - 1]?.group) wrap.insertAdjacentHTML('beforeend', `<p class="eq-h">${e.group}</p>`);
-    const on = settings.equipment.includes(e.id);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `eqchip${on ? ' on' : ''}`;
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.textContent = e.name;
-    b.addEventListener('click', async () => {
-      settings.equipment = on ? settings.equipment.filter((x) => x !== e.id) : settings.equipment.concat(e.id);
-      await window.WTDB.setSetting('equipment', settings.equipment);
-      haptic('tick');
-      renderEquipmentChips();
+  equipmentGroups().forEach((g) => {
+    const ids = g.items.map((e) => e.id);
+    const n = ids.filter((id) => settings.equipment.includes(id)).length;
+    const head = document.createElement('div');
+    head.className = 'eq-h';
+    head.innerHTML = `<p>${g.name}${isMachineGroup(g.name) ? ` <small>${n} de ${ids.length}</small>` : ''}</p>`;
+    if (isMachineGroup(g.name)) {
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'btn-text small';
+      all.textContent = n === ids.length ? 'Quitar todas' : 'Tengo todas';
+      all.setAttribute('aria-label', `${all.textContent}: ${g.name.toLowerCase()}`);
+      all.addEventListener('click', () => save(settings.equipment.filter((x) => !ids.includes(x)).concat(n === ids.length ? [] : ids)));
+      head.appendChild(all);
+    }
+    wrap.appendChild(head);
+    g.items.forEach((e) => {
+      const on = settings.equipment.includes(e.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `eqchip${on ? ' on' : ''}`;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.dataset.eq = e.id;
+      b.textContent = e.name;
+      b.addEventListener('click', () => save(on ? settings.equipment.filter((x) => x !== e.id) : settings.equipment.concat(e.id)));
+      wrap.appendChild(b);
     });
-    wrap.appendChild(b);
   });
 }
 
@@ -408,9 +442,39 @@ function renderEquipmentChips() {
 
 function exerciseMatchesGroup(name) {
   if (pickerGroupFilter === 'all') return true;
+  if (pickerGroupFilter === 'cardio') return isCardio(name);
   if (pickingTendons()) return CAT().tendonsOf(name).some((t) => t.id === pickerGroupFilter);
   const m = getExerciseMuscles(name);
   return m.primary.some((id) => CAT().muscle(id)?.group === pickerGroupFilter);
+}
+
+let pickerPiece = 'all';       // con qué equipo: una pieza, 'maquinas' (todas las de fuerza) o 'all'
+const isMachine = (id) => isMachineGroup(CAT().EQUIPMENT.find((e) => e.id === id)?.group || '') && !CAT().CARDIO.some((c) => c.equipment.includes(id));
+const matchesPiece = (e) => pickerPiece === 'all' || Boolean(e?.equipment.some((id) => id === pickerPiece || (pickerPiece === 'maquinas' && isMachine(id))));
+
+/** Segunda fila del selector: lo que tienes, para ver solo lo de una máquina. Muestra lo que sirve para el músculo elegido. */
+function renderPickerPieces() {
+  const wrap = document.getElementById('pickerPieces');
+  const off = pickerMode === 'filter' || pickingTendons();
+  const has = new Set(off ? [] : CAT().EXERCISES.concat(CAT().CARDIO).filter((e) => hasEquipment(e) && exerciseMatchesGroup(e.name)).flatMap((e) => e.equipment));
+  let list = CAT().EQUIPMENT.filter((e) => has.has(e.id)).sort((a, b) => (a.id === 'corporal') - (b.id === 'corporal'));
+  const machines = list.filter((e) => isMachine(e.id));
+  // Con un gimnasio entero son muchas: juntas hasta elegir un músculo o tocar "Máquinas"
+  if (machines.length > 4 && pickerGroupFilter === 'all') {
+    const open = pickerPiece === 'maquinas' || machines.some((e) => e.id === pickerPiece);
+    list = list.flatMap((e) => (e === machines[0] ? [{ id: 'maquinas', name: 'Máquinas' }, ...(open ? machines : [])] : machines.includes(e) ? [] : [e]));
+  }
+  if (!list.some((e) => e.id === pickerPiece)) pickerPiece = 'all';
+  wrap.classList.toggle('hidden', list.length < 2);
+  const at = wrap.scrollLeft;
+  wrap.innerHTML = [{ id: 'all', name: 'Todo mi equipo' }, ...list].map((e) => `<button type="button" class="filter-chip${pickerPiece === e.id ? ' active' : ''}" aria-pressed="${pickerPiece === e.id}" data-piece="${e.id}">${e.name}</button>`).join('');
+  wrap.scrollLeft = at;
+  wrap.querySelectorAll('[data-piece]').forEach((b) => b.addEventListener('click', () => {
+    pickerPiece = b.dataset.piece;
+    haptic('tick');
+    renderPickerPieces();
+    renderExercisePickerList(document.getElementById('pickerSearch').value);
+  }));
 }
 
 let progressMuscle = 'all';    // músculo elegido en "Ver progreso de"
@@ -419,9 +483,11 @@ function renderPickerFilters() {
   const wrap = document.getElementById('pickerFilters');
   const mine = pickerMode === 'filter';
   // En Progreso, solo los músculos que ya entrenaste; al elegir para entrenar, los grupos
-  const done = mine ? new Set(records.flatMap((r) => getExerciseMuscles(r.ejercicio).primary)) : null;
+  const done = mine ? new Set(records.flatMap((r) => (isCardio(r.ejercicio) ? ['cardio'] : getExerciseMuscles(r.ejercicio).primary))) : null;
   if (mine && progressMuscle !== 'all' && !done.has(progressMuscle)) progressMuscle = 'all';
   const opts = [{ id: 'all', name: 'Todos', color: '' }].concat(mine ? CAT().MUSCLES.filter((m) => done.has(m.id)) : pickingTendons() ? CAT().TENDONS : CAT().GROUPS);
+  // Cardio va al lado de "Todos": al final de la fila no se vería
+  if (mine ? done.has('cardio') : !pickingTendons()) opts.splice(1, 0, { id: 'cardio', name: 'Cardio' });
   if (!mine && !opts.some((o) => o.id === pickerGroupFilter)) pickerGroupFilter = 'all';
   const chosen = mine ? progressMuscle : pickerGroupFilter;
   const sort = document.getElementById('pickerSort');
@@ -443,6 +509,7 @@ function renderPickerFilters() {
     });
     wrap.appendChild(b);
   });
+  renderPickerPieces();
 }
 
 /**
@@ -454,25 +521,25 @@ function renderPickerFilters() {
 function matchesSearch(e, qFold) {
   const name = foldText(e.name);
   if (name.includes(qFold)) return true;
-  const text = `${name} ${e.equipment.map((id) => foldText(CAT().EQUIPMENT.find((x) => x.id === id)?.name || '')).join(' ')}`;
+  const text = `${name} ${e.equipment.map((id) => { const q = CAT().EQUIPMENT.find((x) => x.id === id); return q ? foldText(isMachineGroup(q.group) ? `${q.name} ${q.alt || ''} ${q.group}` : q.name) : ''; }).join(' ')}`;
   const words = qFold.split(/\s+/).filter((w) => w && !['con', 'de', 'en', 'a', 'la', 'el'].includes(w));
   const all = (t) => words.length > 0 && words.every((w) => t.includes(w.length > 3 ? w.replace(/s$/, '') : w));
   // También por su nombre en inglés y como le dicen en el gimnasio: fly, pec deck, lat pulldown
-  return all(text) || (qFold.length > 2 && all(foldText(`${CAT().ENGLISH[e.name] || ''} ${CAT().GYM_NAMES[e.name] || ''}`)));
+  return all(text) || (qFold.length > 2 && all(foldText(`${CAT().ENGLISH[e.name] || e.english || ''} ${CAT().GYM_NAMES[e.name] || e.gym || ''}`)));
 }
 
 /** Si se está eligiendo para un día de tendones. */
-const pickingTendons = () => Boolean(pickerMode === 'entry' ? trainKind === 'tendon' : pickerMode === 'routine-add' ? routineDraft?.tendon : ['session-add', 'session-swap'].includes(pickerMode) && (session?.tendon || allRoutines().find((r) => r.id === session?.routineId)?.tendon));
+const pickingTendons = () => Boolean(pickerMode === 'entry' ? trainKind === 'tendon' && pickerGroupFilter !== 'cardio' : pickerMode === 'routine-add' ? routineDraft?.tendon : ['session-add', 'session-swap'].includes(pickerMode) && (session?.tendon || allRoutines().find((r) => r.id === session?.routineId)?.tendon));
 
 /** Lo que calza con la búsqueda pero pide un equipo sin marcar: se ofrece marcarlo ahí mismo. */
 function appendMissingEquipment(listEl, qFold) {
   if (pickingTendons()) return 0;
   const count = new Map();
-  CAT().EXERCISES.forEach((e) => {
+  CAT().EXERCISES.concat(CAT().CARDIO).forEach((e) => {
     const need = e.equipment.filter((x) => !settings.equipment.includes(x));
     if (need.length === 1 && matchesSearch(e, qFold) && exerciseMatchesGroup(e.name)) count.set(need[0], (count.get(need[0]) || 0) + 1);
   });
-  const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, pickerGroupFilter === 'cardio' ? 9 : 3);
   if (top.length) listEl.insertAdjacentHTML('beforeend', '<p class="list-heading picker-group">Con equipo que no has marcado</p>');
   top.forEach(([id, n]) => {
     const { name } = CAT().EQUIPMENT.find((x) => x.id === id);
@@ -485,6 +552,7 @@ function appendMissingEquipment(listEl, qFold) {
       settings.equipment = settings.equipment.concat(id);
       await window.WTDB.setSetting('equipment', settings.equipment);
       renderEquipmentChips();
+      renderPickerPieces();
       renderExercisePickerList(document.getElementById('pickerSearch').value);
       showToast(`${name} quedó en tu equipo`);
     });
@@ -499,8 +567,8 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
   const pool = new Map();
   // En un día de tendones se ofrecen los suyos; sin peso siempre se puede
   const tendon = pickingTendons();
-  (tendon ? CAT().TENDON_EXERCISES : CAT().EXERCISES).forEach((e) => {
-    if (hasEquipment(e) || (tendon && e.equipment[0] === 'corporal')) pool.set(foldText(e.name), { name: e.name, compound: Boolean(e.compound), equipment: e.equipment });
+  (tendon ? CAT().TENDON_EXERCISES : CAT().EXERCISES.concat(CAT().CARDIO)).forEach((e) => {
+    if (hasEquipment(e) || (tendon && e.equipment[0] === 'corporal')) pool.set(foldText(e.name), { name: e.name, compound: Boolean(e.compound), equipment: e.equipment, english: e.english, gym: e.gym });
   });
   customExercises.forEach((c) => {
     const k = foldText(c.name);
@@ -512,14 +580,15 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
   const items = [...pool.values()].filter((e) =>
     !shown.has(foldText(e.name)) &&
     (!qFold || matchesSearch(e, qFold)) &&
-    exerciseMatchesGroup(e.name)
+    exerciseMatchesGroup(e.name) && matchesPiece(e)
   );
   if (!items.length) return 0;
 
   const order = CAT().MUSCLES.map((m) => m.id);
   const byMuscle = new Map(order.map((id) => [id, []]));
   const other = [];
-  items.forEach((e) => {
+  const cardio = items.filter((e) => isCardio(e.name));
+  items.filter((e) => !cardio.includes(e)).forEach((e) => {
     const m = getExerciseMuscles(e.name).primary[0];
     (byMuscle.get(m) || other).push(e);
   });
@@ -535,15 +604,15 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
   const addItem = (e) => {
     const st = lastBy.get(foldText(e.name));
     const eqNames = e.equipment.map((id) => CAT().EQUIPMENT.find((x) => x.id === id)?.name).filter(Boolean).join(', ');
-    const sub = st ? `${formatKg(st.last.peso)} kg × ${st.last.reps}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : e.custom ? 'Creado por ti' : eqNames;
+    const sub = st ? `${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}` : e.custom ? 'Creado por ti' : eqNames === e.name ? '' : eqNames;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'picker-item';
     btn.innerHTML = `
       <div class="picker-item-left">
         <span class="picker-item-name">${escapeHtml(e.name)}</span>
-        <span class="picker-item-sub">${escapeHtml(sub)}</span>
-        <span class="muscle-tags">${muscleTagsHtml(e.name, { max: 3, compact: true })}</span>
+        ${sub ? `<span class="picker-item-sub">${escapeHtml(sub)}</span>` : ''}
+        ${isCardio(e.name) ? '' : `<span class="muscle-tags">${muscleTagsHtml(e.name, { max: 3, compact: true })}</span>`}
       </div>
       <span class="picker-add" aria-hidden="true">+</span>`;
     btn.addEventListener('click', () => selectExerciseFromPicker(e.name, !st));
@@ -565,6 +634,10 @@ function appendCatalogToPicker(listEl, qFold, shownNames, statsList = []) {
     addHeading(mu.name, CAT().group(mu.group).color);
     list.sort(sortFn).forEach(addItem);
   });
+  if (cardio.length) {
+    addHeading('Cardio', '');
+    cardio.forEach(addItem);
+  }
   if (other.length) {
     addHeading('Otros', '');
     other.sort(sortFn).forEach(addItem);
@@ -605,6 +678,8 @@ const allRoutines = () => routines.concat(tendonRoutines || []);
 /** La lista donde vive una rutina: los días de tendones llevan `tendon`. */
 const listOf = (r) => (r.tendon ? (tendonRoutines = tendonRoutines || []) : routines);
 const isTimed = (name) => CAT().findExercise(name)?.unit === 's';
+/** "3 × 8–10", "2 × 30 s" o, en cardio, "20 min". */
+const doseText = (it) => (isCardio(it.name) ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.reps} min` : `${it.sets} × ${it.reps}${isTimed(it.name) ? ' s' : ''}`);
 
 function routineMuscleIds(items) {
   const ids = new Set();
@@ -621,7 +696,7 @@ function muscleTagsForIds(ids) {
 
 function routineMinutes(r) {
   if (r.minutes) return r.minutes;
-  return Math.max(10, Math.round(r.items.reduce((acc, it) => acc + it.sets * ((it.rest || DEFAULT_REST) + (CAT().findExercise(it.name)?.sides ? 80 : 40)), 0) / 60));
+  return Math.max(10, Math.round(r.items.reduce((acc, it) => acc + (isCardio(it.name) ? it.sets * (parseInt(it.reps, 10) || 0) * 60 : 0) + it.sets * ((it.rest || DEFAULT_REST) + (CAT().findExercise(it.name)?.sides ? 80 : 40)), 0) / 60));
 }
 
 function lastDoneDate(r) {
@@ -668,7 +743,7 @@ function weekStats() {
   });
   const trainedDays = new Set(records.map((r) => r.fecha));
   const daySet = new Set(days);
-  const series = records.filter((r) => daySet.has(r.fecha)).length;
+  const series = records.filter((r) => daySet.has(r.fecha) && !isCardio(r.ejercicio)).length;
   const trained = days.filter((d) => trainedDays.has(d)).length;
   // Racha: semanas seguidas en que cumpliste tu meta de días. La semana en curso suma
   // cuando ya la cumpliste; mientras no, no corta la racha (todavía estás a tiempo).
@@ -1468,7 +1543,7 @@ function openRoutineSheet(r, { generated = false } = {}) {
         <span class="muscle-tags">${muscleTagsHtml(it.name, { max: 3, compact: true })}</span>
         ${tendonNote(it.name)}
       </div>
-      <span class="rd-dose"><b>${it.sets} × ${escapeHtml(it.reps)}${isTimed(it.name) ? ' s' : ''}</b>${r.failure ? failPill() : ''}</span>
+      <span class="rd-dose"><b>${escapeHtml(doseText(it))}</b>${r.failure && !isCardio(it.name) ? failPill() : ''}</span>
     </li>`).join('');
   document.getElementById('btnEditRoutine').classList.toggle('hidden', generated);
   document.getElementById('btnSaveGenerated').classList.toggle('hidden', !generated);
@@ -1563,7 +1638,7 @@ function renderRoutineEditor() {
             <button type="button" class="re-sets-plus" aria-label="Más series">+</button>
           </span>
         </label>
-        <label class="re-field"><span>${isTimed(it.name) ? 'Segundos' : 'Reps'}</span><input class="re-reps" type="text" value="${escapeHtml(it.reps)}" maxlength="12" /></label>
+        <label class="re-field"><span>${isCardio(it.name) ? 'Minutos' : isTimed(it.name) ? 'Segundos' : 'Reps'}</span><input class="re-reps" type="text" value="${escapeHtml(it.reps)}" maxlength="12" /></label>
         <label class="re-field"><span>Descanso</span>
           <select class="re-rest">${REST_OPTIONS.map((s) => `<option value="${s}" ${Number(it.rest) === s ? 'selected' : ''}>${formatRest(s)}</option>`).join('')}</select>
         </label>
@@ -1591,7 +1666,7 @@ function renderRoutineEditor() {
       row.querySelector('.re-sets').textContent = it.sets;
       haptic('tick');
     });
-    row.querySelector('.re-reps').addEventListener('input', (e) => { it.reps = e.target.value.trim() || '8–12'; });
+    row.querySelector('.re-reps').addEventListener('input', (e) => { it.reps = e.target.value.trim() || sessionItemFor(it.name).reps; });
     row.querySelector('.re-rest').addEventListener('change', (e) => { it.rest = Number(e.target.value); });
     list.appendChild(row);
   });
@@ -1641,7 +1716,7 @@ function previousSets(name, beforeFecha) {
 
 function makeExercise(name, target) {
   const prev = previousSets(name, todayISO());
-  const n = target ? target.sets : Math.max(prev.length, 3);
+  const n = target ? target.sets : isCardio(name) ? 1 : Math.max(prev.length, 3);
   return {
     name,
     target: target || null,
@@ -1814,7 +1889,7 @@ const failPill = (big = false) => `<span class="fail-pill${big ? ' big' : ''}">$
 const isBodyweightExercise = (name) => {
   if (CAT().findExercise(name)?.body) return true;
   const eq = CAT().findExercise(name)?.equipment || findCustom(name)?.equipment || [];
-  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea', 'maquinas', 'saco'].includes(x));
+  if (CAT().tendonsOf(name).length) return !eq.some((x) => ['barra', 'mancuernas', 'pesarusa', 'polea', 'saco'].includes(x) || isMachine(x));
   return eq.length > 0 && eq.every((x) => CAT().BODYWEIGHT.includes(x));
 };
 
@@ -1835,7 +1910,7 @@ const stepKg = (name, kg) => roundClean(isAssisted(name) ? Math.max(0, kg - sett
  * tope de reps y las demás no bajaron del mínimo, toca subir un paso; si no, una rep más.
  */
 function nextStep(ex, prev) {
-  if (!prev.length) return null;
+  if (!prev.length || isCardio(ex.name)) return null;
   const range = String(ex.target ? ex.target.reps : sessionItemFor(ex.name).reps).match(/\d+/g);
   if (!range) return null;
   const low = Number(range[0]);
@@ -1864,6 +1939,7 @@ function targetFor(name) {
 
 /** Por qué toca ese peso hoy, o qué falta para subirlo. */
 function stepHint(ex, prev, step) {
+  if (isCardio(ex.name)) return prev.length ? `La última vez: ${setText(prev[prev.length - 1])}.` : 'Anota los minutos al terminar. La distancia es opcional.';
   const nums = String(ex.target ? ex.target.reps : sessionItemFor(ex.name).reps).match(/\d+/g);
   if (!nums) return '';
   const timed = isTimed(ex.name);
@@ -1909,6 +1985,7 @@ function renderProgressNext(name) {
 
 /** Franja del ejercicio: qué toca hoy, la meta y el descanso, a todo el ancho. */
 function planHtml(ex, step) {
+  if (isCardio(ex.name)) return '';
   const cells = [];
   if (step) {
     cells.push(`<div class="sx-go${step.up ? ' raise' : ''}"><span>${step.up ? (isAssisted(ex.name) ? 'Baja a' : 'Sube a') : 'Busca'}</span><b>${step.kg > 0 || step.up ? `${formatKg(step.kg)} kg` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}${step.kg > 0 && !step.up ? ` × ${step.reps}` : ''}</b></div>`);
@@ -1936,7 +2013,8 @@ function renderSessionExercise(ex, exIdx) {
   const prev = previousSets(ex.name, session.fecha);
   const step = nextStep(ex, prev);
   const card = document.createElement('article');
-  card.className = 'sx';
+  const cardio = isCardio(ex.name);
+  card.className = `sx${cardio ? ' cardio' : ''}${cardio && !CAT().findExercise(ex.name).km ? ' no-km' : ''}`;
   const doneCount = ex.sets.filter((s) => s.done).length;
   if (ex.sets.length > 0 && doneCount === ex.sets.length) card.classList.add('complete');
   const tags = muscleTagsHtml(ex.name, { max: 2, compact: true });
@@ -1945,7 +2023,7 @@ function renderSessionExercise(ex, exIdx) {
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
       <div class="sx-titles">
         <h3 class="sx-name"><button class="sx-toggle" type="button">${escapeHtml(ex.name)}</button></h3>
-        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => `${formatKg(r.peso)} × ${r.reps}`).join(', ') : (ex.target ? `${ex.target.sets} × ${escapeHtml(ex.target.reps)}` : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `${isAssisted(ex.name) ? 'baja' : 'sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
+        <p class="sx-line">${card.classList.contains('complete') ? ex.sets.map((s) => records.find((r) => r.id === s.recordId)).filter(Boolean).map((r) => (isCardio(ex.name) ? setText(r) : `${formatKg(r.peso)} × ${r.reps}`)).join(', ') : (ex.target ? escapeHtml(doseText({ ...ex.target, name: ex.name })) : '') + (step ? `${ex.target ? ', ' : ''}${step.up ? `${isAssisted(ex.name) ? 'baja' : 'sube'} a ${formatKg(step.kg)} kg` : step.kg > 0 ? `${formatKg(step.kg)} kg × ${step.reps}` : `${step.reps} ${isTimed(ex.name) ? 's' : 'reps'}`}` : '')}</p>
       </div>
       <span class="sx-count">${doneCount}/${ex.sets.length}</span>
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
@@ -1960,13 +2038,13 @@ function renderSessionExercise(ex, exIdx) {
     <div class="sx-warm"></div>
     <div class="sx-grid" role="table">
       <div class="sx-row sx-hdr" role="row">
-        <span role="columnheader">Serie</span><span role="columnheader">Anterior</span>
-        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${isDumbbellExercise(ex.name) ? 'kg c/u' : isAssisted(ex.name) ? 'kg ayuda' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">${isTimed(ex.name) ? 'Seg.' : 'Reps'}</span><span></span>
+        <span role="columnheader">${cardio ? 'Vez' : 'Serie'}</span><span role="columnheader">Anterior</span>
+        <span role="columnheader"${isDumbbellExercise(ex.name) ? ' title="Kilos de una mancuerna"' : ''}>${cardio ? 'km' : isDumbbellExercise(ex.name) ? 'kg c/u' : isAssisted(ex.name) ? 'kg ayuda' : isBodyweightExercise(ex.name) ? 'kg extra' : 'kg'}</span><span role="columnheader">${cardio ? 'Min' : isTimed(ex.name) ? 'Seg.' : 'Reps'}</span><span></span>
       </div>
     </div>
     <div class="sx-foot">
-      <button class="chip-btn sx-add" type="button">Agregar serie</button>
-      <button class="chip-btn sx-remove" type="button" ${ex.sets.length ? '' : 'disabled'}>Quitar serie</button>
+      <button class="chip-btn sx-add" type="button">${cardio ? 'Otra vez' : 'Agregar serie'}</button>
+      <button class="chip-btn sx-remove" type="button" ${ex.sets.length ? '' : 'disabled'}>${cardio ? 'Quitar' : 'Quitar serie'}</button>
     </div>`;
 
   const mu = getExerciseMuscles(ex.name);
@@ -1978,7 +2056,7 @@ function renderSessionExercise(ex, exIdx) {
   } else zone.remove();
 
   const grid = card.querySelector('.sx-grid');
-  renderWarmup(card, ex, prev, step);
+  if (!cardio) renderWarmup(card, ex, prev, step);
   ex.sets.forEach((s, i) => {
     const ph = placeholderFor(ex, i, prev, step);
     const p = prev[i];
@@ -1988,18 +2066,21 @@ function renderSessionExercise(ex, exIdx) {
     row.setAttribute('role', 'row');
     row.innerHTML = `
       <span class="sx-n">${i + 1}</span>
-      <span class="sx-prev">${p ? `${formatKg(p.peso)} × ${p.reps}` : '—'}</span>
-      <input class="sx-kg" type="text" inputmode="decimal" aria-label="Kilos serie ${i + 1}" placeholder="${escapeHtml(ph.kg || '0')}" value="${escapeHtml(rec ? formatKg(rec.peso) : s.kg)}" />
-      <input class="sx-reps" type="number" inputmode="numeric" min="1" max="${MAX_REPS}" aria-label="Repeticiones serie ${i + 1}" placeholder="${escapeHtml(ph.reps)}" value="${escapeHtml(rec ? String(rec.reps) : s.reps)}" />
+      <span class="sx-prev">${p ? (cardio ? setText(p) : `${formatKg(p.peso)} × ${p.reps}`) : '—'}</span>
+      <input class="sx-kg" type="text" inputmode="decimal" aria-label="${cardio ? 'Kilómetros, vez' : 'Kilos serie'} ${i + 1}" placeholder="${escapeHtml(ph.kg || '0')}" value="${escapeHtml(rec ? (cardio && !rec.peso ? '' : formatKg(rec.peso)) : s.kg)}" />
+      <input class="sx-reps" type="number" inputmode="numeric" min="1" max="${cardio ? MAX_MINUTES : MAX_REPS}" aria-label="${cardio ? 'Minutos, vez' : 'Repeticiones serie'} ${i + 1}" placeholder="${escapeHtml(ph.reps)}" value="${escapeHtml(rec ? String(rec.reps) : s.reps)}" />
       <button class="sx-check" type="button" aria-pressed="${s.done}" aria-label="${s.done ? 'Desmarcar' : 'Marcar'} serie ${i + 1}">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
       </button>`;
     const kgEl = row.querySelector('.sx-kg');
     const repsEl = row.querySelector('.sx-reps');
+    // La distancia no se supone: si queda vacía, se guardan solo los minutos
+    const kgOf = () => kgEl.value || (cardio ? '0' : kgEl.placeholder);
+    if (cardio) kgEl.placeholder = '—';
     const onEdit = async () => {
       s.kg = kgEl.value;
       s.reps = repsEl.value;
-      if (s.done) await updateLoggedSet(ex, s, kgEl.value || kgEl.placeholder, repsEl.value || repsEl.placeholder);
+      if (s.done) await updateLoggedSet(ex, s, kgOf(), repsEl.value || repsEl.placeholder);
       await saveSession();
     };
     kgEl.addEventListener('change', onEdit);
@@ -2007,7 +2088,7 @@ function renderSessionExercise(ex, exIdx) {
     row.querySelector('.sx-check').addEventListener('click', () => {
       // Al cerrar la última serie se abre solo el ejercicio que sigue
       sxFocus = !s.done && ex.sets.every((x) => x === s || x.done) ? null : ex;
-      toggleSet(ex, s, kgEl.value || kgEl.placeholder, repsEl.value || repsEl.placeholder);
+      toggleSet(ex, s, kgOf(), repsEl.value || repsEl.placeholder);
     });
     grid.appendChild(row);
   });
@@ -2038,7 +2119,7 @@ function renderSessionExercise(ex, exIdx) {
   });
   card.querySelector('.sx-more').addEventListener('click', () => openActions(ex.name, [
     { label: 'Cambiar por otro ejercicio', fn: () => { swapIndex = exIdx; openExercisePicker('session-swap'); } },
-    { label: 'Editar músculos', fn: () => openMuscleEditor(ex.name) },
+    ...(cardio ? [] : [{ label: 'Editar músculos', fn: () => openMuscleEditor(ex.name) }]),
     { label: 'Ver progreso', fn: () => { selectedExerciseFilter = ex.name; switchTab('progreso'); } },
     { label: 'Subir', disabled: exIdx === 0, fn: () => moveSessionExercise(exIdx, -1) },
     { label: 'Bajar', disabled: exIdx === session.exercises.length - 1, fn: () => moveSessionExercise(exIdx, 1) },
@@ -2050,9 +2131,10 @@ function renderSessionExercise(ex, exIdx) {
 /** La técnica en YouTube: el video corto de MuscleWiki si se conoce; si no, la búsqueda con su nombre en inglés. */
 function videoLink(name) {
   const known = CAT().findExercise(name)?.name;
+  if (isCardio(name) && !CAT().findExercise(name).english) return '';
   const url = CAT().VIDEOS[known]
     ? `https://www.youtube.com/watch?v=${CAT().VIDEOS[known]}`
-    : `https://www.youtube.com/results?search_query=${encodeURIComponent(CAT().ENGLISH[known] ? `MuscleWiki ${CAT().ENGLISH[known]}` : `${name} técnica correcta`)}`;
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(CAT().ENGLISH[known] ? `MuscleWiki ${CAT().ENGLISH[known]}` : isCardio(name) ? `cómo usar ${CAT().EQUIPMENT.find((e) => e.id === CAT().findExercise(name).equipment[0]).name.toLowerCase()} técnica correcta` : `${name} técnica correcta`)}`;
   return `<a class="sx-video" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Ver cómo se hace</a>`;
 }
 
@@ -2140,7 +2222,7 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   }
   if (!String(repsRaw || '').trim()) {
     haptic('error');
-    showToast('Anota las repeticiones de la serie', 'error');
+    showToast(isCardio(ex.name) ? 'Anota los minutos' : 'Anota las repeticiones de la serie', 'error');
     return;
   }
   const v = validarSerie({ fecha: session.fecha, ejercicio: ex.name, peso: kgRaw || '0', reps: repsRaw });
@@ -2155,7 +2237,7 @@ async function toggleSet(ex, s, kgRaw, repsRaw) {
   await window.WTDB.putRecord(rec, records);
   s.done = true;
   s.recordId = rec.id;
-  s.kg = formatKg(rec.peso);
+  s.kg = isCardio(ex.name) && !rec.peso ? '' : formatKg(rec.peso);
   s.reps = String(rec.reps);
   await saveSession();
   haptic('success');
@@ -2196,7 +2278,7 @@ async function removeLoggedSet(s) {
 }
 
 async function addExerciseToSession(name) {
-  session.exercises.push(makeExercise(name, null));
+  session.exercises.push(makeExercise(name, isCardio(name) ? { ...sessionItemFor(name) } : null));
   await saveSession();
   renderSession();
   setTimeout(() => {
@@ -2214,7 +2296,7 @@ async function swapSessionExercise(i, name) {
     return;
   }
   const dose = CAT().findExercise(name)?.dose;
-  session.exercises[i] = makeExercise(name, dose ? { ...ex.target, sets: dose.sets, reps: dose.reps, rest: dose.rest } : ex.target);
+  session.exercises[i] = makeExercise(name, dose ? { ...ex.target, sets: dose.sets, reps: dose.reps, rest: dose.rest } : isCardio(ex.name) ? sessionItemFor(name) : ex.target);
   await saveSession();
   renderSession();
 }
@@ -2261,6 +2343,8 @@ async function finishSession() {
   session.exercises.forEach((ex) => ex.sets.forEach((s) => { if (s.done) ids.add(s.recordId); }));
   const recs = records.filter((r) => ids.has(r.id));
   const vol = recs.reduce((a, r) => a + setVolume(r), 0);
+  const cardio = cardioMinutes(recs);
+  const lifted = recs.filter((r) => !isCardio(r.ejercicio)).length;
   const prIds = buildPrIdSet();
   const prs = recs.filter((r) => prIds.has(r.id));
 
@@ -2268,8 +2352,9 @@ async function finishSession() {
   document.getElementById('summaryTitle').textContent = session.name;
   document.getElementById('summaryStats').innerHTML = `
     <div><b>${mins}</b><span>${mins === 1 ? 'minuto' : 'minutos'}</span></div>
-    <div><b>${n}</b><span>${n === 1 ? 'serie' : 'series'}</span></div>
-    <div><b>${Math.round(vol).toLocaleString('es-CL')}</b><span>kg de volumen</span></div>`;
+    ${lifted ? `<div><b>${lifted}</b><span>${lifted === 1 ? 'serie' : 'series'}</span></div>` : ''}
+    ${cardio ? `<div><b>${cardio}</b><span>min de cardio</span></div>` : ''}
+    ${lifted ? `<div><b>${Math.round(vol).toLocaleString('es-CL')}</b><span>kg de volumen</span></div>` : ''}`;
   const before = records.filter((r) => !ids.has(r.id));
   const ups = [overallRise(before, records)].concat(muscleRises(before, records)).filter(Boolean);
   document.getElementById('summaryRises').innerHTML = weekDoneHtml(recs) + (ups.length ? `<p class="list-heading">Subiste de rango</p>${ups.map(riseRow).join('')}` : '');
@@ -2643,7 +2728,7 @@ function weeksIn(range) {
 /** 7 y 30 días: cuántas series hiciste, cuántos músculos llegaron a la meta y cuáles faltan. */
 function renderWorkSummary(vol, range, weeks, perWeek) {
   const since = shiftISO(todayISO(), 1 - range);
-  const total = records.filter((r) => r.fecha >= since).length;
+  const total = records.filter((r) => r.fecha >= since && !isCardio(r.ejercicio)).length;
   const muscles = CAT().MUSCLES;
   const ready = muscles.filter((m) => perWeek(m.id) >= WEEK_TARGET_SETS).length;
   const title = `${total} ${total === 1 ? 'serie' : 'series'}`;
@@ -2839,7 +2924,7 @@ function equipmentSection(eq) {
   if (['barra', 'barraz', 'hexagonal'].some((x) => eq.includes(x))) return 'barra';
   if (eq.includes('mancuernas')) return 'mancuernas';
   if (eq.includes('pesarusa')) return 'pesarusa';
-  if (eq.includes('maquinas') || eq.includes('smith')) return 'maquinas';
+  if (eq.some((x) => x === 'maquinas' || isMachine(x))) return 'maquinas';
   if (eq.includes('polea')) return 'polea';
   if (eq.includes('trx')) return 'trx';
   if (eq.includes('banda')) return 'banda';
@@ -3130,7 +3215,7 @@ function createSessionFromMusclePick() {
 function initTraining(initSettings) {
   exerciseMeta = readExerciseMeta(initSettings.exercise_meta);
   if (migrateExerciseMeta(exerciseMeta)) saveExerciseMeta();
-  settings.equipment = Array.isArray(initSettings.equipment) ? initSettings.equipment : FIRST_EQUIPMENT.slice();
+  settings.equipment = Array.isArray(initSettings.equipment) ? CAT().splitMachines(initSettings.equipment) : FIRST_EQUIPMENT.slice();
   // v3.1: la polea llega activada una vez; si después la apagas en Mi equipo, se respeta
   if (!(initSettings.equipment_version >= 2)) {
     if (!settings.equipment.includes('polea')) settings.equipment = settings.equipment.concat('polea');
@@ -3255,6 +3340,7 @@ function initTraining(initSettings) {
   on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); tickRest(); });
 
   on('btnAllHistory', 'click', () => { historyOpen.clear(); switchTab('historial'); });
+  on('btnCardio', 'click', () => openExercisePicker('entry', 'cardio'));
   on('btnGoBuildSession', 'click', () => { multiMode = true; multiFromTrain = true; switchTab('musculos'); });
   // Vuelve a donde se empezó: Entrenar o la figura de Progreso
   on('btnCancelMulti', 'click', handleBack);

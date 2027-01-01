@@ -47,14 +47,39 @@
     { id: 'pesarusa', name: 'Pesa rusa', group: 'Lo básico' },
     { id: 'banco', name: 'Banco', group: 'Lo básico' },
     { id: 'dominadas', name: 'Barra de dominadas', group: 'Lo básico' },
-    { id: 'polea', name: 'Polea', group: 'Lo básico' },
+    { id: 'polea', name: 'Polea', alt: 'Jalones, remo, tríceps', group: 'Lo básico' },
     { id: 'trx', name: 'TRX', group: 'Lo básico' },
     { id: 'banda', name: 'Banda elástica', group: 'Lo básico' },
     { id: 'corporal', name: 'Peso corporal', group: 'Lo básico' },
-    { id: 'maquinas', name: 'Máquinas', alt: 'Prensa, pec deck, extensiones…', group: 'Gimnasio' },
-    { id: 'smith', name: 'Máquina Smith', alt: 'Multipower, barra con guías', group: 'Gimnasio' },
-    { id: 'barraz', name: 'Barra Z', group: 'Gimnasio' },
-    { id: 'hexagonal', name: 'Barra hexagonal', group: 'Gimnasio' },
+    // Cada máquina va aparte: hay quien tiene una sola en la casa. `alt` también sirve para buscarla
+    { id: 'caminadora', name: 'Caminadora', alt: 'O trotadora', group: 'Máquinas de cardio' },
+    { id: 'eliptica', name: 'Elíptica', group: 'Máquinas de cardio' },
+    { id: 'spinning', name: 'Bici de spinning', group: 'Máquinas de cardio' },
+    { id: 'bici', name: 'Bici estática', alt: 'Vertical o reclinada', group: 'Máquinas de cardio' },
+    { id: 'remoerg', name: 'Remo de cardio', alt: 'Ergómetro', group: 'Máquinas de cardio' },
+    { id: 'escaladora', name: 'Escaladora', alt: 'De peldaños', group: 'Máquinas de cardio' },
+    { id: 'airbike', name: 'Air bike', alt: 'Con aspas, Assault', group: 'Máquinas de cardio' },
+    { id: 'ski', name: 'SkiErg', alt: 'Esquí de tirar', group: 'Máquinas de cardio' },
+    { id: 'cuerda', name: 'Cuerda para saltar', group: 'Máquinas de cardio' },
+    { id: 'prensa', name: 'Prensa', alt: 'De piernas', group: 'Máquinas de fuerza' },
+    { id: 'hack', name: 'Sentadilla guiada', alt: 'Hack, péndulo, en V', group: 'Máquinas de fuerza' },
+    { id: 'cuadmaq', name: 'Extensión de piernas', alt: 'Cuádriceps', group: 'Máquinas de fuerza' },
+    { id: 'femoralmaq', name: 'Curl femoral', alt: 'Sentado, acostado o de pie', group: 'Máquinas de fuerza' },
+    { id: 'aductormaq', name: 'Aductor y abductor', alt: 'Cerrar y abrir piernas', group: 'Máquinas de fuerza' },
+    { id: 'gluteomaq', name: 'Glúteos', alt: 'Patada y hip thrust', group: 'Máquinas de fuerza' },
+    { id: 'gemelomaq', name: 'Gemelos', alt: 'De pie, sentado, tibiales', group: 'Máquinas de fuerza' },
+    { id: 'pechomaq', name: 'Press de pecho', alt: 'Plano, inclinado, declinado', group: 'Máquinas de fuerza' },
+    { id: 'pecdeck', name: 'Pec deck', alt: 'Mariposa', group: 'Máquinas de fuerza' },
+    { id: 'hombromaq', name: 'Hombros', alt: 'Press, laterales, trapecio', group: 'Máquinas de fuerza' },
+    { id: 'remomaq', name: 'Remo con peso', alt: 'Para la espalda', group: 'Máquinas de fuerza' },
+    { id: 'jalonmaq', name: 'Jalón con palancas', alt: 'Y pullover, sin polea', group: 'Máquinas de fuerza' },
+    { id: 'asistida', name: 'Dominadas asistidas', alt: 'Y fondos, gravitron', group: 'Máquinas de fuerza' },
+    { id: 'brazomaq', name: 'Brazos', alt: 'Bíceps, tríceps, agarre', group: 'Máquinas de fuerza' },
+    { id: 'abdomenmaq', name: 'Abdomen', alt: 'Crunch y rotación', group: 'Máquinas de fuerza' },
+    { id: 'lumbarmaq', name: 'Espalda baja', alt: 'Lumbares, GHD', group: 'Máquinas de fuerza' },
+    { id: 'smith', name: 'Máquina Smith', alt: 'Multipower, barra con guías', group: 'Máquinas de fuerza' },
+    { id: 'barraz', name: 'Barra Z', group: 'Barras especiales' },
+    { id: 'hexagonal', name: 'Barra hexagonal', group: 'Barras especiales' },
     { id: 'paralelas', name: 'Paralelas', group: 'Calistenia' },
     { id: 'anillas', name: 'Anillas', group: 'Calistenia' },
     { id: 'rueda', name: 'Rueda abdominal', group: 'Calistenia' },
@@ -66,6 +91,10 @@
     { id: 'cuerdas', name: 'Cuerdas de batalla', group: 'CrossFit y Hyrox' },
     { id: 'trepar', name: 'Cuerda para trepar', group: 'CrossFit y Hyrox' }
   ];
+
+  const MACHINES = EQUIPMENT.filter((e) => e.group === 'Máquinas de fuerza' && e.id !== 'smith').map((e) => e.id);
+  /** Hasta la v3.23 había una sola pieza, 'maquinas': quien la tenía marcada queda con todas las de fuerza. */
+  const splitMachines = (eq) => (eq.includes('maquinas') ? [...new Set(eq.filter((id) => id !== 'maquinas').concat(MACHINES))] : eq);
 
   // p = músculos principales, s = secundarios, eq = equipo necesario (todo lo listado)
   const E = (name, p, s, eq, extra = {}) => ({ name, primary: p, secondary: s, equipment: eq, ...extra });
@@ -319,42 +348,42 @@
     // Máquinas, calistenia, CrossFit y Hyrox. Al final, para que las sugerencias no cambien.
     // El cardio (remo, SkiErg, bicicleta, saltar la cuerda) no va: se mide en distancia o minutos, no en series
     // Máquinas
-    E('Prensa De Piernas', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['maquinas'], { compound: true }),
-    E('Prensa De Piernas A Una Pierna', ['cuadriceps', 'gluteos'], ['aductores', 'abductores'], ['maquinas'], { compound: true }),
-    E('Sentadilla Hack En Máquina', ['cuadriceps'], ['gluteos', 'aductores'], ['maquinas'], { compound: true }),
-    E('Sentadilla Péndulo En Máquina', ['cuadriceps'], ['gluteos'], ['maquinas'], { compound: true }),
-    E('Sentadilla Con Cinturón En Máquina', ['cuadriceps', 'gluteos'], ['aductores'], ['maquinas'], { compound: true }),
-    E('Extensión De Cuádriceps En Máquina', ['cuadriceps'], [], ['maquinas']),
-    E('Extensión De Cuádriceps A Una Pierna En Máquina', ['cuadriceps'], [], ['maquinas']),
-    E('Curl Femoral Sentado En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
-    E('Curl Femoral Acostado En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
-    E('Curl Femoral De Pie En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
-    E('Aducción De Cadera En Máquina', ['aductores'], [], ['maquinas']),
-    E('Abducción De Cadera En Máquina', ['abductores'], ['gluteos'], ['maquinas']),
-    E('Patada De Glúteo En Máquina', ['gluteos'], ['isquios'], ['maquinas']),
-    E('Hip Thrust En Máquina', ['gluteos'], ['isquios'], ['maquinas'], { compound: true }),
-    E('Elevación De Gemelos En Máquina', ['gemelos'], [], ['maquinas']),
-    E('Elevación De Gemelos Sentado En Máquina', ['gemelos'], [], ['maquinas']),
-    E('Elevación De Gemelos En Prensa', ['gemelos'], [], ['maquinas']),
-    E('Press De Pecho En Máquina', ['pectoral'], ['triceps', 'deltFront'], ['maquinas'], { compound: true }),
-    E('Press Inclinado En Máquina', ['pectoral', 'deltFront'], ['triceps'], ['maquinas'], { compound: true }),
-    E('Aperturas En Máquina', ['pectoral'], ['deltFront'], ['maquinas']),
-    E('Press De Hombros En Máquina', ['deltFront', 'deltLateral'], ['triceps'], ['maquinas'], { compound: true }),
-    E('Elevación Lateral En Máquina', ['deltLateral'], [], ['maquinas']),
-    E('Pájaros En Máquina', ['deltRear'], ['trapecio'], ['maquinas']),
-    E('Remo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
-    E('Remo Alto En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
-    E('Remo En T Con Pecho Apoyado', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
-    E('Jalón En Máquina', ['dorsales'], ['biceps', 'trapecio'], ['maquinas'], { compound: true }),
-    E('Pullover En Máquina', ['dorsales'], ['triceps', 'abdominales'], ['maquinas']),
-    E('Encogimientos En Máquina', ['trapecio'], ['antebrazos'], ['maquinas']),
-    E('Curl De Bíceps En Máquina', ['biceps'], ['antebrazos'], ['maquinas']),
-    E('Curl Predicador En Máquina', ['biceps'], ['antebrazos'], ['maquinas']),
-    E('Extensión De Tríceps En Máquina', ['triceps'], [], ['maquinas']),
-    E('Fondos En Máquina', ['triceps'], ['pectoral', 'deltFront'], ['maquinas'], { compound: true }),
-    E('Crunch En Máquina', ['abdominales'], ['oblicuos'], ['maquinas']),
-    E('Rotación De Tronco En Máquina', ['oblicuos'], ['abdominales'], ['maquinas']),
-    E('Extensión Lumbar En Máquina', ['lumbares'], ['gluteos'], ['maquinas']),
+    E('Prensa De Piernas', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['prensa'], { compound: true }),
+    E('Prensa De Piernas A Una Pierna', ['cuadriceps', 'gluteos'], ['aductores', 'abductores'], ['prensa'], { compound: true }),
+    E('Sentadilla Hack En Máquina', ['cuadriceps'], ['gluteos', 'aductores'], ['hack'], { compound: true }),
+    E('Sentadilla Péndulo En Máquina', ['cuadriceps'], ['gluteos'], ['hack'], { compound: true }),
+    E('Sentadilla Con Cinturón En Máquina', ['cuadriceps', 'gluteos'], ['aductores'], ['hack'], { compound: true }),
+    E('Extensión De Cuádriceps En Máquina', ['cuadriceps'], [], ['cuadmaq']),
+    E('Extensión De Cuádriceps A Una Pierna En Máquina', ['cuadriceps'], [], ['cuadmaq']),
+    E('Curl Femoral Sentado En Máquina', ['isquios'], ['gemelos'], ['femoralmaq']),
+    E('Curl Femoral Acostado En Máquina', ['isquios'], ['gemelos'], ['femoralmaq']),
+    E('Curl Femoral De Pie En Máquina', ['isquios'], ['gemelos'], ['femoralmaq']),
+    E('Aducción De Cadera En Máquina', ['aductores'], [], ['aductormaq']),
+    E('Abducción De Cadera En Máquina', ['abductores'], ['gluteos'], ['aductormaq']),
+    E('Patada De Glúteo En Máquina', ['gluteos'], ['isquios'], ['gluteomaq']),
+    E('Hip Thrust En Máquina', ['gluteos'], ['isquios'], ['gluteomaq'], { compound: true }),
+    E('Elevación De Gemelos En Máquina', ['gemelos'], [], ['gemelomaq']),
+    E('Elevación De Gemelos Sentado En Máquina', ['gemelos'], [], ['gemelomaq']),
+    E('Elevación De Gemelos En Prensa', ['gemelos'], [], ['prensa']),
+    E('Press De Pecho En Máquina', ['pectoral'], ['triceps', 'deltFront'], ['pechomaq'], { compound: true }),
+    E('Press Inclinado En Máquina', ['pectoral', 'deltFront'], ['triceps'], ['pechomaq'], { compound: true }),
+    E('Aperturas En Máquina', ['pectoral'], ['deltFront'], ['pecdeck']),
+    E('Press De Hombros En Máquina', ['deltFront', 'deltLateral'], ['triceps'], ['hombromaq'], { compound: true }),
+    E('Elevación Lateral En Máquina', ['deltLateral'], [], ['hombromaq']),
+    E('Pájaros En Máquina', ['deltRear'], ['trapecio'], ['pecdeck']),
+    E('Remo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['remomaq'], { compound: true }),
+    E('Remo Alto En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['remomaq'], { compound: true }),
+    E('Remo En T Con Pecho Apoyado', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['remomaq'], { compound: true }),
+    E('Jalón En Máquina', ['dorsales'], ['biceps', 'trapecio'], ['jalonmaq'], { compound: true }),
+    E('Pullover En Máquina', ['dorsales'], ['triceps', 'abdominales'], ['jalonmaq']),
+    E('Encogimientos En Máquina', ['trapecio'], ['antebrazos'], ['hombromaq']),
+    E('Curl De Bíceps En Máquina', ['biceps'], ['antebrazos'], ['brazomaq']),
+    E('Curl Predicador En Máquina', ['biceps'], ['antebrazos'], ['brazomaq']),
+    E('Extensión De Tríceps En Máquina', ['triceps'], [], ['brazomaq']),
+    E('Fondos En Máquina', ['triceps'], ['pectoral', 'deltFront'], ['brazomaq'], { compound: true }),
+    E('Crunch En Máquina', ['abdominales'], ['oblicuos'], ['abdomenmaq']),
+    E('Rotación De Tronco En Máquina', ['oblicuos'], ['abdominales'], ['abdomenmaq']),
+    E('Extensión Lumbar En Máquina', ['lumbares'], ['gluteos'], ['lumbarmaq']),
     // Máquina Smith
     E('Sentadilla En Smith', ['cuadriceps', 'gluteos'], ['aductores', 'lumbares'], ['smith'], { compound: true }),
     E('Sentadilla Búlgara En Smith', ['cuadriceps', 'gluteos'], ['aductores', 'isquios', 'abductores'], ['smith', 'banco'], { compound: true }),
@@ -504,20 +533,20 @@
     E('Press Pallof Con Banda', ['oblicuos'], ['abdominales'], ['banda'], { dose: { sets: 3, reps: '10–20', rest: 90 } }),
     // Lo que faltaba de un gimnasio comercial (Life Fitness, Hammer Strength, Technogym y Matrix).
     // help: los kilos son la ayuda de la máquina, menos es mejor. body: en máquina, pero sin peso
-    E('Dominadas Asistidas En Máquina', ['dorsales'], ['biceps', 'trapecio'], ['maquinas'], { compound: true, help: true }),
-    E('Fondos Asistidos En Máquina', ['triceps'], ['pectoral', 'deltFront'], ['maquinas'], { compound: true, help: true }),
-    E('Press Declinado En Máquina', ['pectoral'], ['triceps', 'deltFront'], ['maquinas'], { compound: true }),
-    E('Remo Bajo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
-    E('Remo A Un Brazo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['maquinas'], { compound: true }),
-    E('Prensa Horizontal En Máquina', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['maquinas'], { compound: true }),
-    E('Sentadilla En V En Máquina', ['cuadriceps', 'gluteos'], ['aductores'], ['maquinas'], { compound: true }),
-    E('Curl Femoral De Rodillas En Máquina', ['isquios'], ['gemelos'], ['maquinas']),
-    E('Glute Ham Raise', ['isquios'], ['gluteos', 'gemelos', 'lumbares'], ['maquinas'], { body: true }),
-    E('Hiperextensión Inversa En Máquina', ['gluteos'], ['isquios', 'lumbares'], ['maquinas']),
-    E('Abducción De Cadera De Pie En Máquina', ['abductores'], ['gluteos'], ['maquinas']),
-    E('Elevación De Gemelos Tipo Burro En Máquina', ['gemelos'], [], ['maquinas']),
-    E('Crunch Oblicuo En Máquina', ['oblicuos'], ['abdominales'], ['maquinas']),
-    E('Agarre En Máquina', ['antebrazos'], [], ['maquinas']),
+    E('Dominadas Asistidas En Máquina', ['dorsales'], ['biceps', 'trapecio'], ['asistida'], { compound: true, help: true }),
+    E('Fondos Asistidos En Máquina', ['triceps'], ['pectoral', 'deltFront'], ['asistida'], { compound: true, help: true }),
+    E('Press Declinado En Máquina', ['pectoral'], ['triceps', 'deltFront'], ['pechomaq'], { compound: true }),
+    E('Remo Bajo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['remomaq'], { compound: true }),
+    E('Remo A Un Brazo En Máquina', ['dorsales', 'trapecio'], ['deltRear', 'biceps'], ['remomaq'], { compound: true }),
+    E('Prensa Horizontal En Máquina', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['prensa'], { compound: true }),
+    E('Sentadilla En V En Máquina', ['cuadriceps', 'gluteos'], ['aductores'], ['hack'], { compound: true }),
+    E('Curl Femoral De Rodillas En Máquina', ['isquios'], ['gemelos'], ['femoralmaq']),
+    E('Glute Ham Raise', ['isquios'], ['gluteos', 'gemelos', 'lumbares'], ['lumbarmaq'], { body: true }),
+    E('Hiperextensión Inversa En Máquina', ['gluteos'], ['isquios', 'lumbares'], ['lumbarmaq']),
+    E('Abducción De Cadera De Pie En Máquina', ['abductores'], ['gluteos'], ['aductormaq']),
+    E('Elevación De Gemelos Tipo Burro En Máquina', ['gemelos'], [], ['gemelomaq']),
+    E('Crunch Oblicuo En Máquina', ['oblicuos'], ['abdominales'], ['abdomenmaq']),
+    E('Agarre En Máquina', ['antebrazos'], [], ['brazomaq']),
     E('Sentadilla Frontal En Smith', ['cuadriceps'], ['gluteos', 'abdominales'], ['smith'], { compound: true }),
     E('Sentadilla Dividida En Smith', ['cuadriceps', 'gluteos'], ['aductores', 'isquios'], ['smith'], { compound: true }),
     E('Peso Muerto En Smith', ['isquios', 'gluteos', 'lumbares'], ['trapecio', 'antebrazos', 'cuadriceps'], ['smith'], { compound: true }),
@@ -531,6 +560,29 @@
     E('Curl Predicador En Polea', ['biceps'], ['antebrazos'], ['polea', 'banco']),
     E('Extensión De Tríceps Agarre Inverso En Polea', ['triceps'], [], ['polea'])
   ];
+
+  // ------------------------------------------------------------------
+  // Cardio. Va aparte de los ejercicios de músculo, como los tendones: sin rango, series por músculo,
+  // volumen ni 1RM. Cada registro guarda los minutos en `reps` y los kilómetros en `peso` (0 si no hay):
+  // así entra igual en historial, tabla, respaldo y Excel. `km: false` = no mide distancia.
+  // ------------------------------------------------------------------
+  const CARDIO = [
+    ['Trote En Caminadora', 'caminadora', 'treadmill running', 'trotadora correr cinta', '20'],
+    ['Caminata En Caminadora', 'caminadora', 'treadmill walking', 'trotadora caminar cinta', '30'],
+    ['Caminata Inclinada En Caminadora', 'caminadora', 'treadmill incline walk', 'trotadora caminar subida cinta 12 3 30', '30'],
+    ['Elíptica', 'eliptica', 'elliptical machine', 'elliptical', '20'],
+    ['Spinning', 'spinning', 'spin bike', 'bicicleta bici indoor cycling', '30'],
+    ['Bicicleta Estática', 'bici', 'stationary bike', 'bici', '30'],
+    ['Bicicleta Reclinada', 'bici', 'recumbent bike', 'bici', '30'],
+    ['Remo En Ergómetro', 'remoerg', 'rowing machine', 'remadora concept2 row erg', '15'],
+    ['Escaladora', 'escaladora', 'stairmaster', 'escalera peldaños stair climber stairmaster', '15', false],
+    ['Air Bike', 'airbike', 'assault bike', 'bicicleta bici aspas', '10'],
+    ['Esquí En Máquina', 'ski', 'ski erg', 'skierg esqui', '10'],
+    ['Saltar La Cuerda', 'cuerda', 'jump rope', 'salto comba skipping', '10', false],
+    ['Trote Al Aire Libre', 'corporal', '', 'trotar correr running calle', '30'],
+    ['Caminata Al Aire Libre', 'corporal', '', 'caminar calle walking', '30'],
+    ['Bicicleta Al Aire Libre', 'corporal', '', 'bici calle cycling', '45']
+  ].map(([name, eq, en, gym, reps, km]) => ({ name, cardio: true, primary: [], secondary: [], equipment: [eq], english: en, gym, km: km !== false, dose: { sets: 1, reps, rest: 90 } }));
 
   // ------------------------------------------------------------------
   // Tendones. Van aparte de los ejercicios de músculo: no dan rango ni suman series por músculo.
@@ -665,7 +717,7 @@
       ['Puntas Arriba Lentas', ['corporal'], SLOW_BW, 'tempo tibialis raise wall', 'Espalda en la pared y pies un paso adelante. Levanta las puntas en 3 segundos y baja en 3.'],
       ['Punta Arriba Con Pesa Rusa', ['pesarusa'], HOLD, 'seated kettlebell tibialis raise hold', 'Sentado en alto, con la pesa colgando de la punta del pie. Levanta la punta y aguanta. Los dos pies son una serie.'],
       ['Punta Arriba En Polea', ['polea'], HOLD, 'cable tibialis raise hold', 'Sentado frente a la polea, con el agarre en la punta del pie. Llévala hacia ti y aguanta. Los dos pies son una serie.'],
-      ['Punta Arriba En Máquina', ['maquinas'], HOLD, 'machine tibialis raise hold', 'Sentado en la máquina de tibiales. Lleva las puntas de los pies hacia ti y aguanta.']]],
+      ['Punta Arriba En Máquina', ['gemelomaq'], HOLD, 'machine tibialis raise hold', 'Sentado en la máquina de tibiales. Lleva las puntas de los pies hacia ti y aguanta.']]],
     [['pecho'], ['pectoral'], '', [
       ['Flexión Sostenida De Rodillas', ['corporal'], HOLD_BW, 'isometric knee push up hold', 'En flexión con las rodillas apoyadas. Baja hasta doblar los codos en 90 grados y aguanta.'],
       ['Flexión Sostenida', ['corporal'], HOLD_BW, 'isometric push up hold', 'Baja hasta doblar los codos en 90 grados y aguanta, con el cuerpo recto.'],
@@ -735,19 +787,19 @@
     // La espalda baja ya estaba en la figura, pero no se podía entrenar
     [['lumbar'], ['lumbares', 'gluteos'], 'Boca abajo, con la cadera en el borde del banco y los pies sujetos. Deja el tronco recto en el aire y aguanta.', [
       ['Espalda Recta Sostenida En Banco', ['banco'], HOLD_BW, 'biering sorensen back extension hold'],
-      ['Extensión Lumbar Sostenida En Máquina', ['maquinas'], HOLD, 'isometric machine back extension hold', 'Sentado en la máquina. Lleva el tronco atrás hasta quedar derecho y aguanta.'],
+      ['Extensión Lumbar Sostenida En Máquina', ['lumbarmaq'], HOLD, 'isometric machine back extension hold', 'Sentado en la máquina. Lleva el tronco atrás hasta quedar derecho y aguanta.'],
       ['Barra Sostenida Bajo La Rodilla', ['barra'], HOLD, 'isometric deadlift hold below knee', 'Levanta la barra hasta justo bajo las rodillas, con la espalda recta, y aguanta.'],
       ['Saco De Arena Abrazado', ['saco'], HOLD, 'sandbag bear hug hold', 'De pie, abraza el saco contra el pecho con la espalda recta y aguanta.'],
       ['Superman Sostenido', ['corporal'], HOLD_BW, 'superman hold', 'Boca abajo, con los brazos adelante. Levanta el pecho y las piernas y aguanta.'],
       ['Buenos Días Lentos Con Barra', ['barra'], SLOW, 'tempo barbell good morning', 'Barra en la espalda y rodillas un poco dobladas. Inclínate en 3 segundos y vuelve en 3.']]],
     // En máquina: la extensión de cuádriceps sostenida es la prueba clásica para el tendón de la rodilla
     [['rodilla'], ['cuadriceps'], 'Rodillas a 60 grados, a medio camino. Empuja y quédate ahí.', [
-      ['Extensión De Cuádriceps Sostenida En Máquina', ['maquinas'], HOLD, 'isometric leg extension hold'],
-      ['Prensa Lenta En Máquina', ['maquinas'], SLOW, 'tempo leg press', 'Baja en 3 segundos y sube en 3, sin despegar la cadera del asiento.']]],
+      ['Extensión De Cuádriceps Sostenida En Máquina', ['cuadmaq'], HOLD, 'isometric leg extension hold'],
+      ['Prensa Lenta En Máquina', ['prensa'], SLOW, 'tempo leg press', 'Baja en 3 segundos y sube en 3, sin despegar la cadera del asiento.']]],
     [['isquios'], ['isquios'], 'Dobla las rodillas a la mitad y quédate ahí.', [
-      ['Curl Femoral Sostenido En Máquina', ['maquinas'], HOLD, 'isometric machine leg curl hold']]],
+      ['Curl Femoral Sostenido En Máquina', ['femoralmaq'], HOLD, 'isometric machine leg curl hold']]],
     [['aquiles'], ['gemelos'], 'Rodillas estiradas. Sube los talones a media altura y quédate ahí.', [
-      ['Talones Arriba En Máquina', ['maquinas'], HOLD, 'isometric machine calf raise hold']]],
+      ['Talones Arriba En Máquina', ['gemelomaq'], HOLD, 'isometric machine calf raise hold']]],
     // Con banda, para quien la tiene
     [['rodilla'], ['cuadriceps'], '', [
       ['Sentadilla Española Sostenida', ['banda'], HOLD, 'spanish squat isometric hold', 'Banda gruesa amarrada a algo firme y detrás de las rodillas. Siéntate hacia atrás con la canilla vertical y aguanta.']]],
@@ -1015,7 +1067,7 @@
     .replace(/\s+/g, ' ')
     .trim();
 
-  const byFold = new Map(EXERCISES.concat(TENDON_EXERCISES).map((e) => [foldName(e.name), e]));
+  const byFold = new Map(EXERCISES.concat(TENDON_EXERCISES, CARDIO).map((e) => [foldName(e.name), e]));
   const muscleById = new Map(MUSCLES.map((m) => [m.id, m]));
   const groupById = new Map(GROUPS.map((g) => [g.id, g]));
 
@@ -1256,7 +1308,10 @@
     GROUPS,
     MUSCLES,
     EQUIPMENT,
+    MACHINES,
+    splitMachines,
     EXERCISES,
+    CARDIO,
     TENDONS,
     TENDON_SLOTS,
     HARDER,

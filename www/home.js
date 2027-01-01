@@ -159,7 +159,7 @@ function renderPerfil() {
   card.style.setProperty('--tc', overallRank()?.tier?.color || '');
   set('pfDatosSub', profileText());
   set('pfSemanaSub', `${weekGoal} ${weekGoal === 1 ? 'entreno' : 'entrenos'}, ${foodDays} ${foodDays === 1 ? 'día' : 'días'} de registro`);
-  set('pfEquipoSub', CAT().EQUIPMENT.filter((e) => settings.equipment.includes(e.id)).map((e) => e.name).join(', ') || 'Nada elegido');
+  set('pfEquipoSub', equipmentText() || 'Nada elegido');
   set('pfRutinasSub', `${routines.length} ${routines.length === 1 ? 'rutina' : 'rutinas'}, ${getExerciseStats().size || 0} ejercicios con series`);
   set('pfAyunoSub', `${planName(fastPlan())}${fasting.remind ? `, recordatorio a las ${fasting.from}` : ', sin recordatorio'}`);
   set('pfUpdateSub', isWeb() ? `Versión ${APP_VERSION}, se actualiza sola` : `Versión instalada ${APP_VERSION}`);

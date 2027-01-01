@@ -76,6 +76,7 @@
               <button id="btnGoBuildSession" type="button"><b>Por músculos</b><i id="altBody" aria-hidden="true"></i></button>
               <button id="btnFreeSession" type="button"><b>Libre</b></button>
               <button type="button" data-train-mode="suelta"><b>Serie suelta</b></button>
+              <button id="btnCardio" type="button"><b>Cardio</b></button>
               <button id="btnNewRoutine" type="button"><b>Nueva rutina</b><span aria-hidden="true">+</span></button>
             </div>
             <div class="section-head">
@@ -269,6 +270,10 @@
               <button class="seg-btn" type="button" data-mode="volumen_dia">Volumen</button>
               <button class="seg-btn" type="button" data-mode="todas">Todas</button>
             </div>
+            <div id="cardioMode" class="segmented hidden" role="group" aria-label="Qué muestra el gráfico">
+              <button class="seg-btn" type="button" data-cardio-mode="min">Minutos</button>
+              <button class="seg-btn" type="button" data-cardio-mode="km">Distancia</button>
+            </div>
             <div id="chartReadout" class="chart-readout">
               <span class="readout-muted">Desliza sobre el gráfico para ver cada día</span>
             </div>
@@ -317,7 +322,7 @@
           <div class="table-scroll">
             <table class="data-table">
               <thead>
-                <tr><th>Fecha</th><th>Ejercicio</th><th>Peso</th><th>Reps</th><th class="col-action"></th></tr>
+                <tr><th>Fecha</th><th>Ejercicio</th><th>Peso o km</th><th>Reps o min</th><th class="col-action"></th></tr>
               </thead>
               <tbody id="tablaBody"></tbody>
             </table>
@@ -581,6 +586,7 @@
         <input id="pickerSearch" type="search" placeholder="Buscar o escribir uno nuevo" autocomplete="off" />
       </div>
       <div id="pickerFilters" class="filter-row" role="group" aria-label="Filtrar por músculo"></div>
+      <div id="pickerPieces" class="filter-row pieces hidden" role="group" aria-label="Filtrar por equipo"></div>
       <div id="pickerSort" class="segmented slim hidden" role="group" aria-label="Ordenar">
         <button class="seg-btn" type="button" data-sort="reciente">Recientes</button>
         <button class="seg-btn" type="button" data-sort="rango">Mejor rango</button>
