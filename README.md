@@ -12,6 +12,11 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.23.2
+
+- **Código:** una fila en Perfil, para quien recibió uno.
+- **Usos de la IA:** el contador muestra los que tiene cada persona.
+
 ## Novedades de la v3.23.1
 
 - **El Coach calcula lo que comiste:** mándale una foto o cuéntaselo, aunque sea con "un puñado" o "un par". Muestra calorías, macros y gramos de lo que dijiste, para ajustar o agregar a Comida con un toque.

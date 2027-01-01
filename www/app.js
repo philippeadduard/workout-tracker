@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.23.1';
+const APP_VERSION = '3.23.2';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -787,6 +787,7 @@ function switchTab(tabName, { back = false, keep = back } = {}) {
   } else if (tabName === 'ayuno') {
     renderFast();
   } else if (tabName === 'coach') {
+    checkAiPool();
     renderCoach();
     if (aiChat.length) requestAnimationFrame(coachToEnd);
   }

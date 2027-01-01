@@ -13,7 +13,7 @@ def google(route):
         ok = q.headers.get('x-goog-api-key', '').startswith('buena')
         return route.fulfill(status=200 if ok else 400, headers=CORS, json={'models': []} if ok else {'error': {'details': [{'reason': 'API_KEY_INVALID'}]}})
     sent.append((q.url, q.post_data_json))
-    if q.url.endswith('/servidor'):
+    if '/servidor' in q.url:
         reply['heads'] = q.headers
         return route.fulfill(status=429 if 'error' in reply['server'] else 200, headers=CORS, json=reply['server'])
     s = reply['status'](len(sent)) if callable(reply['status']) else reply['status']
@@ -102,8 +102,19 @@ reply['server'], ok_ = {'error': 'fallo'}, reply['server']; P.click('#btnPlateAg
 a.check('sin clave propia responde el servidor', P.locator('.pl-row').count() == 1 and 'x-goog-api-key' not in reply['heads'] and len(sent[-1][1]['id']) == 36 and 'sin poner nada' in ev("document.getElementById('aiKeyWhy').textContent"))
 reply['server'] = {'error': 'persona'}; P.click('#btnPlateAgain'); a.wait(600); t = P.inner_text('#plateStatus'); a.check('tope por persona: en prueba y cuándo vuelve', '10 usos' in t and 'en prueba' in t and 'a las 0' in t, t); a.shot('ia-limite'); a.check('el contador queda en cero', ev('aiLeft()') == 0 and 'Sin usos' in P.inner_text('#sheetPlate .ai-left')); ev("aiUsed.day='2020-01-01'"); a.check('al otro día vuelven', ev('aiLeft()') == 10)
 ev("aiUsed={day:aiDay(),n:3};switchTab('coach')"); ev("closeOverlay('sheetPlate');closeOverlay('sheetFoodPicker')"); a.wait(200); a.check('se ve en el coach', 'quedan 7 de 10' in P.inner_text('#coachFoot')); a.shot('ia-usos-coach'); ev("switchTab('comida')")
+# El teléfono al que Workout Admin le quitó el tope ve el cupo de todos
+n = len(sent); a.check('sin la app de admin no pregunta el cupo', ev("(async()=>{await checkAiPool();return aiPool})()") is None and len(sent) == n)
+ev("window.AndroidNative={healthStatus:()=>'no',bodyApp:()=>true}"); reply['server'] = {'cupo': {'quedan': 929, 'de': 950}}; ev("switchTab('coach')"); a.wait(400); a.check('sin tope: ve el cupo de todos', 'Quedan 929 de 950 hoy' in P.inner_text('#coachFoot') and sent[-1][1] == {'id': ev('aiId')}, P.inner_text('#coachFoot')); a.shot('ia-sin-tope')
+ev("window.AndroidNative.aiPhone=(id)=>{window._tel=id};document.dispatchEvent(new Event('visibilitychange'))"); a.check('al volver a la app le dice a la de admin cuál es este teléfono', ev('_tel===aiId'))
+reply['server'] = {}; ev('checkAiPool()'); a.wait(300); a.check('si se lo devuelven, vuelven sus 10', 'quedan 7 de 10' in P.inner_text('#coachFoot')); ev("delete window.AndroidNative;switchTab('comida')")
+# Un código de Workout Admin sube a 30
+ev("switchTab('ajustes')"); a.wait(300); a.check('el código va cerrado en Perfil', P.is_visible('#pfCodigo') and not P.is_visible('#aiCodeInput')); P.locator('#pfCodigo').scroll_into_view_if_needed(); a.shot('ia-codigo-cerrado'); ev("openPerfilSection('pfCodigo')"); a.wait(400); P.fill('#aiCodeInput', 'abcd'); n = len(sent); P.click('#btnAiCode'); a.check('un código incompleto no se manda', len(sent) == n)
+reply['server'] = {'error': 'codigo'}; P.fill('#aiCodeInput', 'abcd-efgh'); a.shot('ia-codigo'); P.click('#btnAiCode'); a.wait(400); a.check('un código malo lo dice', 'no sirve' in P.inner_text('#toast') and ev('aiCap') == 10 and sent[-1][1] == {'id': ev('aiId'), 'codigo': 'ABCDEFGH'}, P.inner_text('#toast'))
+reply['server'] = {'tope': 30}; P.click('#btnAiCode'); a.wait(400); a.check('uno bueno lo sube a 30', ev('aiLeft()') == 27 and '30 usos' in P.inner_text('#pfCodigoSub') and not P.is_visible('#aiCodeForm') and ev("new Promise(r=>{const o=indexedDB.open('wt_db_v1');o.onsuccess=()=>{const g=o.result.transaction('settings').objectStore('settings').get('ai_cap');g.onsuccess=()=>{o.result.close();r(g.result?.value)}}})") == 30); a.shot('ia-codigo-listo')
+ev("switchTab('coach')"); a.wait(300); a.check('y se ve en el coach', 'quedan 27 de 30' in P.inner_text('#coachFoot') and P.locator('#coachFoot .ai-left u.on').count() == 9); a.shot('ia-codigo-coach')
+ev("setAiCap(undefined)"); a.wait(200); a.check('si se lo quitan, vuelve a 10', ev('aiLeft()') == 7); ev("switchTab('comida')")
 a.check('la hora es la de Chile', ev("[aiRenews(new Date('2026-12-31T21:00:00Z')),aiRenews(new Date('2027-01-01T05:00:00Z'))].join()") == 'mañana a las 05:00,hoy a las 05:00')
 a.check('cupo de todos: también en prueba', ev("aiErrorText(new AiError('todos'))").count('en prueba') == 1)
-ev("(async()=>{setAge(16);await saveProfile();renderAi()})()"); a.wait(200); a.check('menores de 18 no la ven', ev("['pfIA','navCoach','btnPlate'].every(i=>document.getElementById(i).classList.contains('hidden'))"))
+ev("(async()=>{setAge(16);await saveProfile();renderAi()})()"); a.wait(200); a.check('menores de 18 no la ven', ev("['pfIA','pfCodigo','navCoach','btnPlate'].every(i=>document.getElementById(i).classList.contains('hidden'))"))
 P.click('.nav-btn[data-tab="comida"]'); a.wait(200); a.check('y la barra queda pareja', ev("[...document.querySelectorAll('.nav-btn:not(.hidden)')].map(b=>Math.round(b.getBoundingClientRect().width)).every((w,i,l)=>w===l[0]&&w>80)")); a.shot('ia-menor')
 a.errors = real(); a.end()
