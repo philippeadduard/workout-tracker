@@ -33,7 +33,7 @@ await tapEl('#btnCamGallery', 500); check('abre la galería', await untilNative(
 sh('input keyevent 4'); await sleep(1500); if (!foreground()) { sh('input keyevent 4'); await sleep(1500); }
 check('vuelve a la cámara', foreground() && (await until(viva, 15000))); shot('cam-5-vuelta');
 await tapEl('#btnCamShoot', 800);
-check('la foto queda en el coach', await until("Boolean(aiPhoto) && document.getElementById('coachShotImg').naturalWidth > 0", 10000)); await sleep(500); shot('cam-6-coach');
+check('la foto queda en el coach', await until("aiPhotos.length === 1 && document.querySelector('#coachShots img').naturalWidth > 0", 10000)); await sleep(500); shot('cam-6-coach');
 check('la cámara queda apagada', await ev('cam === null'));
 
 // La tabla nutricional usa la cámara del teléfono, no la galería
