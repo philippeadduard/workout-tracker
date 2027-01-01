@@ -12,6 +12,10 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.23.3
+
+- **Músculos de cada ejercicio:** en Progreso, Ejercicios, se ve de cerca solo la zona que trabaja, igual que en el entrenamiento. Si los principales no caben en una vista, salen dos.
+
 ## Novedades de la v3.23.2
 
 - **Código:** una fila en Perfil, para quien recibió uno.

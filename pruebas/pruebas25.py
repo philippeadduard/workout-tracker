@@ -220,7 +220,8 @@ P.emulate_media(reduced_motion='reduce'); ev("async()=>{await applySplit(WTCatal
 # --- v3.3.1: editar las series de un ejercicio desde Progreso
 ev("""async()=>{const mk=(k,r,n)=>({id:'v331'+n,fecha:shiftISO(todayISO(),-1),ejercicio:'Press Banca',peso:k,reps:r,createdAt:n});records=[mk(40,4,1),mk(40,4,2),mk(40,3,3)];await WTDB.replaceAllRecords(records);selectedExerciseFilter='Press Banca';switchTab('entrenar');switchTab('progreso')}"""); a.wait(250)
 ev("()=>{window._f=selectedExerciseFilter; selectedExerciseFilter='Press Banca'; renderProgressMuscles('Press Banca')}")
-a.check('músculos del ejercicio', ev("[...document.querySelectorAll('#progressMuscles dd')].map(x=>x.textContent).join()")=='Pectoral,Tríceps,Hombro frontal' and ev("[...new Set([...document.querySelectorAll('#progressMuscles .bm-muscle.worked')].map(x=>x.dataset.muscle))].sort().join()")=='deltFront,pectoral,triceps')
+a.check('músculos del ejercicio', ev("[...document.querySelectorAll('#progressMuscles dd')].map(x=>x.textContent).join()")=='Pectoral,Tríceps,Hombro frontal' and ev("[...new Set([...document.querySelectorAll('#progressMuscles .bm-muscle.worked')].map(x=>x.dataset.muscle))].sort().join()")=='deltFront,pectoral')
+ev("renderProgressMuscles('Sentadilla Con Barra')"); a.check('otra zona si ahí no cabe un principal', P.locator('#progressMuscles .px-body > div').count()==2)
 ev("renderProgressMuscles('Inventado Mío')"); a.check('sin músculos, se pueden elegir', P.locator('#progressMuscles .px-ask').count()==1)
 ev("()=>{selectedExerciseFilter=window._f; renderProgressMuscles(window._f)}")
 P.click('#btnExerciseSets'); a.wait(200); KG='.es-row >> nth=%d >> .es-kg'

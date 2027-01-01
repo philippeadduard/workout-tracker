@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.23.2';
+const APP_VERSION = '3.23.3';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -1127,7 +1127,7 @@ function renderCardioProgress(rows) {
 /** Rango del ejercicio elegido (si tiene tabla) y cuánto falta para el siguiente. */
 let progressGoal = null;       // próximo rango del ejercicio a la vista: { name, color, rm, kg }
 
-/** Qué trabaja el ejercicio, en la franja de su nombre: la figura en blanco, los secundarios más apagados. */
+/** Qué trabaja el ejercicio, en la franja de su nombre: la zona del cuerpo de cerca, con los secundarios más apagados. */
 function renderProgressMuscles(name) {
   const el = document.getElementById('progressMuscles');
   const tendons = window.WTCatalog.tendonsOf(name);
@@ -1145,14 +1145,18 @@ function renderProgressMuscles(name) {
   }
   const block = (title, list) => (list.length ? `<div><dt>${title}</dt>${list.map((n) => `<dd>${escapeHtml(n)}</dd>`).join('')}</div>` : '');
   el.innerHTML = `<dl>${block(tendons.length ? 'Tendones' : main.length > 1 ? 'Principales' : 'Principal', main)}${block(second.length > 1 ? 'Secundarios' : 'Secundario', second)}</dl><div class="px-body"></div>`;
+  // De cerca, como en la sesión: la zona del principal y otra más solo si ahí no cabe otro principal
   const fig = el.lastElementChild;
-  window.WTBodyMap.render(fig, {
-    labels: false,
-    tendons: tendons.length ? 'only' : false,
-    lit: tendons.length ? tendons.flatMap((t) => t.figs) : null,
-    fill: (id) => ({ color: 'var(--lit)', opacity: m.primary.includes(id) ? 1 : m.secondary.includes(id) ? 0.42 : 0 })
-  });
-  fig.firstElementChild.setAttribute('aria-hidden', 'true');
+  const zone = (draw) => { const d = document.createElement('div'); fig.appendChild(d); draw(d); return d; };
+  if (tendons.length) {
+    const figs = tendons.flatMap((t) => t.figs);
+    [...new Set(tendons.map((t) => t.part))].slice(0, 2).forEach((part) => zone((d) => window.WTBodyMap.renderTendonPart(d, part, figs)));
+    return;
+  }
+  const part = (ids) => zone((d) => window.WTBodyMap.renderPart(d, ids, 'var(--lit)', m.secondary));
+  const first = part(m.primary);
+  const out = m.primary.find((id) => !first.querySelector(`[data-muscle="${id}"]`));
+  if (out) part([out, ...m.primary.filter((id) => id !== out)]);
 }
 
 function renderProgressRank(exName) {

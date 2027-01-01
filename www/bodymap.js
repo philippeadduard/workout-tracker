@@ -529,7 +529,7 @@
 
   /** Solo la parte del cuerpo del músculo principal. Los de `soft` (secundarios) que caen ahí van apagados. */
   function renderPart(container, ids, color, soft = []) {
-    const [base, muscles] = body().PARTS[PART_OF[ids[0]] || 'front'];
+    const [base, muscles] = body().PARTS[PART_OF[ids[0] || soft[0]] || 'front'];
     const lit = muscles.filter(([id]) => ids.includes(id) || soft.includes(id));
     const all = base.concat(lit.map(([, p]) => p)).flat();
     const xs = all.map((p) => p[0]);
