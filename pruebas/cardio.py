@@ -49,9 +49,9 @@ P.click('.sx.open .sx-grid .sx-check'); a.wait(300); ev('finishSession()'); a.wa
 a.check('el resumen separa series y cardio', '1 serie' in t and '32 min de cardio' in t, t); ev("closeOverlay('modalSummary')")
 ev("openHistoryDay(todayISO())"); a.wait(300); t = P.inner_text('.day-card.open .day-meta'); a.check('historial', '1 serie, 312 min de cardio' in t, t)
 P.click('.day-card.open .hx-set:has-text("4,25")'); a.wait(200); a.check('se corrige en minutos y km', 'Minutos' in P.inner_text('#formEditSet') and 'Distancia' in P.inner_text('#formEditSet')); ev("closeOverlay('sheetEditSet')")
-ev("()=>{selectedExerciseFilter='Elíptica';switchTab('progreso')}"); a.wait(400); a.check('Progreso muestra minutos, sin 1RM ni rango', P.inner_text('#kpiMaxPeso') == '302 min' and not P.is_visible('#progressRank') and not P.is_visible('#rmInfo') and '1RM' not in P.inner_text('#progresoContent'))
-P.click('[data-cardio-mode=km]'); a.check('y distancia', P.inner_text('#kpiMaxPeso') == '4,25 km' and '8,5 km/h' in P.inner_text('#chartReadout'), P.inner_text('#chartReadout'))
-ev("()=>{selectedExerciseFilter='Press Banca';renderProgress()}"); a.check('la fuerza queda como estaba', '1RM estimado' in P.inner_text('#progresoContent') and P.is_visible('[data-mode=rm_dia]') and not P.is_visible('#cardioMode'))
+ev("()=>{selectedExerciseFilter='Elíptica';switchTab('progreso')}"); a.wait(400); a.check('Progreso muestra minutos, sin 1RM ni rango', P.inner_text('#kpiMaxPeso') == '302 min' and not P.is_visible('#progressRank') and not P.is_visible('#rmInfo') and not P.is_visible('#progressMuscles') and '1RM' not in P.inner_text('#progresoContent'))
+a.shot('cardio-progreso'); P.click('[data-cardio-mode=km]'); a.check('y distancia', P.inner_text('#kpiMaxPeso') == '4,25 km' and '8,5 km/h' in P.inner_text('#chartReadout'), P.inner_text('#chartReadout'))
+ev("()=>{selectedExerciseFilter='Press Banca';renderProgress()}"); a.check('la fuerza queda como estaba', '1RM estimado' in P.inner_text('#progresoContent') and P.is_visible('[data-mode=rm_dia]') and P.is_visible('#progressMuscles .px-body') and not P.is_visible('#cardioMode'))
 # --- rutina
 a.check('una rutina cuenta los minutos del cardio', ev("routineMinutes({items:[{name:'Elíptica',sets:1,reps:'30',rest:90}]})") >= 30 and ev("doseText({name:'Elíptica',sets:1,reps:'30'})") == '30 min')
 a.end(); sys.exit(bool(a.fails))

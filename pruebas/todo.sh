@@ -2,6 +2,7 @@
 # Todas las pruebas en el navegador (unos 2 minutos). Uso: bash pruebas/todo.sh
 # Fotos de las cuatro pestañas: bash pruebas/todo.sh fotos
 # Rápido, para cambios visuales: bash pruebas/todo.sh rapido
+export TZ=America/Santiago   # el mismo día que ve la app: con otra zona, de noche el peso de ejemplo queda en mañana
 cd "$(dirname "$0")"; W=$(cd ../www && pwd); U=http://localhost:8765/index.html; F='FALLA\|FAIL\|Error\|Todo OK\|fallas\|line [0-9]'
 mkdir -p /tmp/wt-fotos /tmp/cam /tmp/viejo
 [ -d node_modules ] || npm i --silent --no-audit --no-fund
