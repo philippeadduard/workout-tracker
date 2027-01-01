@@ -3930,3 +3930,12 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .search-clear::before { inset: -8px -9px; }
 .sv-name { margin: -8px 0; padding: 8px 0; }
 .rest-body { padding-block: 5px; }
+.cc-food > .cc-top span { color: var(--food); }
+.cc-food > b { font-size: 2.4rem; }
+.cc-food > b small { color: var(--text-2); font-size: 1.1rem; }
+.cc-food ul { margin: 6px 0 2px; padding: 0; list-style: none; }
+.cc-food li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.cc-food li i { display: block; color: var(--text-2); font-style: normal; font-size: 0.95rem; }
+.cc-food li i.doubt { color: var(--gold); }
+.cc-food li b { font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; text-align: right; }
+.cc-food.closed ul { display: none; }
