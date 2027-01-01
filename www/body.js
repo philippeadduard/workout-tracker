@@ -582,6 +582,7 @@ function renderBody() {
 
   renderBodyGoal();
   renderSleepProgress();
+  renderVitalsProgress();
   renderSteps();
 
   // Mediciones: las últimas cinco o todas

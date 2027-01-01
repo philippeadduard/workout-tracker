@@ -2300,6 +2300,7 @@ async function init() {
   initAi(initRes.settings);
   initHome();
   initSleep(initRes.settings);
+  initVitals(initRes.settings);
   initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);
 

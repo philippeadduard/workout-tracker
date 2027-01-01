@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Salud: el sueño de anoche, los pasos y el peso de hoy. La evolución de todo eso va en Progreso, Salud.
+ * Salud: el sueño de anoche, los pasos y el peso de hoy, y lo demás que mide el reloj (vitals.js). La evolución de todo eso va en Progreso, Salud.
  * El sueño entra solo por Health Connect (health.js) o a mano. Una noche por día: el día en que despiertas.
  * Sin rachas ni notas: solo cuánto dormiste, contra lo recomendado para tu edad.
  */
@@ -179,7 +179,7 @@ function sleepLinkHtml() {
   return '';
 }
 
-/** Título de un bloque de Salud, con su icono: el color dice de qué es (violeta sueño, turquesa pasos, coral peso). */
+/** Título de un bloque de Salud, con su icono: el color dice de qué es (violeta sueño, turquesa pasos, coral peso, fucsia pulso, azul oxígeno, lima energía). */
 const healthHead = (cls, icon, name, side = '') => `<div class="hl-head ${cls}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMBLEM_ICONS[icon]}</svg><h2>${name}</h2>${side}</div>`;
 
 const STAGES = [['deep', 'Profundo'], ['rem', 'REM'], ['light', 'Ligero']];
@@ -249,11 +249,11 @@ function sleepWeekHtml() {
 
 function renderSalud() {
   const box = document.getElementById('saludMain');
-  const nums = () => [...box.querySelectorAll('.sl-big b, .plates p b')];
+  const nums = () => [...box.querySelectorAll('.sl-big b, .plate.steps:not(.add) p b, .plate.weight:not(.add) p b')];
   const width = () => box.querySelector('.sl-fill')?.style.width;
   const was = nums().map((el) => Number(el.textContent.replace(/\./g, '').replace(',', '.')) || 0);
   const wasWidth = width();
-  box.innerHTML = sleepHeroHtml() + todayPlatesHtml() + sleepWeekHtml();
+  box.innerHTML = sleepHeroHtml() + todayPlatesHtml() + vitalsHtml() + sleepWeekHtml();
   // Al anotar algo, avanza desde donde estaba
   if (!wasWidth || activeTab !== 'salud') return;
   if (width() !== wasWidth) growBar(box.querySelector('.sl-fill'), wasWidth);
@@ -296,8 +296,11 @@ function initSleep(initSettings) {
     haptic('tick');
     if ('sleepAdd' in d) openSleepEntry();
     else if (d.sleepDay) openSleepEntry(d.sleepDay);
-    else if ('sleepLink' in d) connectHealth({ sleep: true });
+    else if ('sleepLink' in d) connectHealth({ more: true });
     else if ('healthLink' in d) connectHealth();
+    else if ('vitalsLink' in d) connectHealth({ more: true });
+    else if ('vitalsApp' in d) { healthTried = 0; healthBridge().bodyOpen(); }
+    else if ('goBody' in d) goHealthProgress('bodyComp');
     else if ('weigh' in d) openBodyEntry(null);
     else if ('goSteps' in d) goHealthProgress('bodySteps');
     else if ('goSleep' in d) goHealthProgress('bodySleep');

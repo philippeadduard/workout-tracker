@@ -3821,3 +3821,35 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .dots i:nth-child(3) { animation-delay: 0.36s; }
 @keyframes dotOn { 0%, 70%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+
+/* Lo que mide el reloj (vitals.js). Fucsia pulso y presión, azul oxígeno y piel, lima energía */
+:root { --heart: #ff5fae; --oxygen: #58a6ff; --energy: #c8e64c; }
+.hl-head.heart { --hc: var(--heart); }
+.hl-head.oxygen { --hc: var(--oxygen); }
+.hl-head.energy { --hc: var(--energy); }
+.plate.hl.heart { --mc: var(--heart); }
+.plate.hl.oxygen { --mc: var(--oxygen); }
+.plate.hl.energy { --mc: var(--energy); }
+.vt-big { margin: -4px 0 0; color: var(--text-2); font-family: var(--font-num); font-weight: 600; font-size: 1.4rem; line-height: 1; }
+.vt-big b { color: var(--heart); font-weight: 700; font-size: 4.2rem; letter-spacing: -0.01em; }
+.vt-day { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; height: 92px; margin: 12px 4px 0; }
+.vt-day.fortnight { grid-template-columns: repeat(14, 1fr); gap: 5px; height: 116px; }
+.vt-day i { position: relative; background: linear-gradient(var(--surface-2), var(--surface-2)) 50% 0 / 100% 100%; }
+.vt-day em { position: absolute; left: 0; right: 0; background: var(--heart); }
+.vt-day em.zz { background: var(--sleep); }
+.vt-day.fortnight em { background: color-mix(in srgb, var(--heart) 55%, var(--surface-3)); }
+.vt-day.fortnight i:last-child em { background: var(--heart); }
+.vt-day u { position: absolute; left: -1px; right: -1px; height: 4px; background: var(--chalk); }
+.vt-hours { display: flex; justify-content: space-between; margin: 6px 4px 0; color: var(--muted); font-size: 0.9rem; }
+.vt-key { color: var(--text-2); }
+.vt-key::before { content: ''; display: inline-block; width: 14px; height: 4px; margin-right: 6px; background: var(--chalk); vertical-align: middle; }
+.hl-facts.n1, .hl-facts.n2, .hl-facts.n4 { grid-template-columns: 1fr 1fr; }
+.vt-act.hl-block .hl-facts { margin-top: 0; padding-top: 0; border-top: 0; }
+.vt-mix { display: flex; height: 24px; margin: 4px 4px 0; }
+.vt-mix em { display: block; height: 100%; }
+.vt-mix .mus { background: var(--weight); }
+.vt-mix .gra { background: color-mix(in srgb, var(--weight) 38%, var(--surface-3)); }
+.hl-facts .mus span::before, .hl-facts .gra span::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; background: var(--weight); }
+.hl-facts .gra span::before { background: color-mix(in srgb, var(--weight) 38%, var(--surface-3)); }
+#view-salud .mc-btn.vt-link { width: 100%; margin: 0 0 8px; background: var(--heart); color: #0b0c0e; }
+#bodyVitals .caption { margin: 10px 0 0; }
