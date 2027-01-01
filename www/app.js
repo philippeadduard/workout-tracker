@@ -787,6 +787,7 @@ function switchTab(tabName, { back = false, keep = back } = {}) {
   } else if (tabName === 'ayuno') {
     renderFast();
   } else if (tabName === 'coach') {
+    checkAiPool();
     renderCoach();
     if (aiChat.length) requestAnimationFrame(coachToEnd);
   }

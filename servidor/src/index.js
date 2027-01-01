@@ -25,12 +25,28 @@ export class Cupo extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS usos (dia TEXT, quien TEXT, n INTEGER, PRIMARY KEY (dia, quien))');
     // Historial del panel: solo totales, sin huellas de nadie
     this.sql.exec('CREATE TABLE IF NOT EXISTS dias (dia TEXT PRIMARY KEY, usos INTEGER, personas INTEGER, llenos INTEGER, google INTEGER)');
+    // El teléfono sin tope por persona: uno solo, el del dueño, y lo pone el panel
+    this.sql.exec('CREATE TABLE IF NOT EXISTS libre (quien TEXT PRIMARY KEY)');
+  }
+
+  isFree(who) {
+    return this.sql.exec('SELECT 1 FROM libre WHERE quien = ?', who).toArray().length > 0;
+  }
+
+  setFree(who, on) {
+    if (on) this.sql.exec('DELETE FROM libre');
+    this.sql.exec(on ? 'INSERT INTO libre VALUES (?)' : 'DELETE FROM libre WHERE quien = ?', who);
+  }
+
+  /** Cuántos van hoy entre todos. */
+  used(day) {
+    return this.sql.exec("SELECT n FROM usos WHERE dia = ? AND quien = 'todos'", day).toArray()[0]?.n || 0;
   }
 
   /** Totales por día. max: el tope por persona. */
   totals(where, day, max) {
     return this.sql.exec(`SELECT dia, SUM(IIF(quien = 'todos', n, 0)) usos, SUM(quien LIKE 'p:%' AND n > 0) personas,
-      SUM(quien LIKE 'p:%' AND n >= ?) llenos, SUM(IIF(quien = 'google', n, 0)) google FROM usos WHERE dia ${where} ? GROUP BY dia`, max, day).toArray();
+      SUM(quien LIKE 'p:%' AND n >= ? AND quien NOT IN (SELECT quien FROM libre)) llenos, SUM(IIF(quien = 'google', n, 0)) google FROM usos WHERE dia ${where} ? GROUP BY dia`, max, day).toArray();
   }
 
   /** Deja los días que ya pasaron en sus totales y borra sus huellas. */
@@ -57,10 +73,13 @@ export class Cupo extends DurableObject {
     this.sql.exec("INSERT INTO usos VALUES (?, 'google', 1) ON CONFLICT DO UPDATE SET n = n + 1", day);
   }
 
-  /** limits: [[quién, tope, motivo]]. Suma uno a cada uno, o devuelve el motivo del que llegó al tope. */
-  take(day, limits) {
+  /**
+   * limits: [[quién, tope, motivo]], la persona primero. Suma uno a cada uno, o devuelve el motivo del que llegó al tope.
+   * free: a la persona se le cuenta, pero sin tope.
+   */
+  take(day, limits, free = false) {
     this.close(day, limits[0][1]);
-    for (const [who, max, why] of limits) {
+    for (const [who, max, why] of free ? limits.slice(1) : limits) {
       const [row] = this.sql.exec('SELECT n FROM usos WHERE dia = ? AND quien = ?', day, who).toArray();
       if (row && row.n >= max) return why;
     }
@@ -121,6 +140,8 @@ async function askGemini(body, key) {
 
 const perPerson = (env) => Number(env.POR_PERSONA) || 10;
 const perDay = (env) => Number(env.ENTRE_TODOS) || 950;
+const person = async (id) => `p:${await fingerprint(id)}`;
+const validId = (id) => typeof id === 'string' && /^[\w-]{8,64}$/.test(id);
 const counter = (env) => env.CUPO.get(env.CUPO.idFromName('uno'));
 
 /**
@@ -135,8 +156,17 @@ async function admin(req, env) {
   if (!keys.length) return say(503, { error: 'sin-clave' });
   const sent = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
   if (!keys.includes(await sha256(sent))) return say(401, { error: 'clave' });
+  // El teléfono de quien mira el panel, para quitarle o devolverle el tope por persona
+  if (req.method === 'POST') {
+    const { id, libre } = await req.json().catch(() => null) || {};
+    if (!validId(id) || typeof libre !== 'boolean') return say(400, { error: 'error' });
+    await counter(env).setFree(await person(id), libre);
+    return say(200, { libre });
+  }
+  const phone = req.headers.get('x-telefono') || '';
+  const libre = validId(phone) && await counter(env).isFree(await person(phone));
   const day = quotaDay();
-  return say(200, { ...await counter(env).summary(day, perPerson(env)), topes: { todos: perDay(env), persona: perPerson(env) }, renueva: quotaRenews(day) });
+  return say(200, { libre, ...await counter(env).summary(day, perPerson(env)), topes: { todos: perDay(env), persona: perPerson(env) }, renueva: quotaRenews(day) });
 }
 
 export default {
@@ -145,7 +175,8 @@ export default {
     const cors = { 'access-control-allow-origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], vary: 'origin' };
     const say = (status, data) => Response.json(data, { status, headers: { ...cors, 'cache-control': 'no-store' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
-    if (req.method === 'GET' && new URL(req.url).pathname === '/admin') return admin(req, env);
+    const path = new URL(req.url).pathname;
+    if (path === '/admin' && ['GET', 'POST'].includes(req.method)) return admin(req, env);
     if (req.method === 'GET') return new Response(env.GEMINI_KEY ? 'Servidor de la IA de Workout Tracker: listo.' : 'Falta guardar GEMINI_KEY.');
     if (req.method !== 'POST' || !ORIGINS.includes(origin)) return say(403, { error: 'fallo' });
     if (NO_FREE.has(req.cf?.country)) return say(451, { error: 'pais' });
@@ -155,20 +186,30 @@ export default {
     let body = null;
     try { body = JSON.parse(raw); } catch { /* sigue como inválido */ }
     const ask = toGemini(body);
-    if (!ask || !/^[\w-]{8,64}$/.test(body.id || '')) return say(400, { error: 'fallo' });
-
+    const cupo = counter(env);
     const day = quotaDay();
+    /** El cupo entre todos, solo para el teléfono sin tope. */
+    const pool = async () => ({ cupo: { quedan: Math.max(0, perDay(env) - await cupo.used(day)), de: perDay(env) } });
+    // Mirar el cupo no gasta un uso; a los demás no les dice nada
+    if (path === '/cupo') return say(200, validId(body?.id) && await cupo.isFree(await person(body.id)) ? await pool() : {});
+    if (!ask || !validId(body.id)) return say(400, { error: 'fallo' });
+
+    const who = await person(body.id);
+    // Si esto fallara, la persona sigue con su tope de siempre
+    const free = await cupo.isFree(who).catch(() => false);
     const limits = [
-      [`p:${await fingerprint(body.id)}`, perPerson(env), 'persona'],
-      [`c:${await fingerprint(`${day} ${req.headers.get('cf-connecting-ip') || ''}`)}`, Number(env.POR_CONEXION) || 100, 'persona'],
+      [who, perPerson(env), 'persona'],
+      // El que no tiene tope tampoco gasta el de su conexión, que puede ser de varios
+      ...free ? [] : [[`c:${await fingerprint(`${day} ${req.headers.get('cf-connecting-ip') || ''}`)}`, Number(env.POR_CONEXION) || 100, 'persona']],
       ['todos', perDay(env), 'todos']
     ];
-    const cupo = counter(env);
-    const full = await cupo.take(day, limits);
-    if (full) return say(429, { error: full });
+    const full = await cupo.take(day, limits, free);
+    // El uso ya se contó: si el cupo no se puede leer, la respuesta sale igual
+    const extra = async () => (free ? await pool().catch(() => ({})) : {});
+    if (full) return say(429, { error: full, ...await extra() });
     const out = await askGemini(ask, env.GEMINI_KEY);
     if (out.error && out.error !== 'bloqueado') await cupo.giveBack(day, limits);
     if (out.error === 'todos') await cupo.noteGoogle(day);
-    return out.error ? say(out.error === 'todos' || out.error === 'espera' ? 429 : 502, out) : say(200, out);
+    return say(!out.error ? 200 : out.error === 'todos' || out.error === 'espera' ? 429 : 502, { ...out, ...await extra() });
   }
 };

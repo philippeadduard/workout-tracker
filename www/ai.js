@@ -23,6 +23,7 @@ let plateJob = 0;
 let plate = null;            // { photo, items, meal, fecha, picker }
 
 const AI_TIMEOUT = 60000;
+let aiPool = null;             // { left, of, day }: el cupo entre todos. Solo lo sabe el teléfono sin tope por persona
 const AI_DAILY = 10;         // el mismo número que POR_PERSONA en servidor/wrangler.jsonc
 const AI_PHOTO = 1024;       // lado mayor; al redibujarla se van también el lugar y la fecha de la foto
 
@@ -60,12 +61,30 @@ async function noteAiUse(n) {
 
 /** "Te quedan 7 de 10 usos hoy", en el coach y en la foto del plato. Con clave propia no hay tope que contar. */
 function renderAiLeft() {
-  const left = aiLeft();
-  const text = left ? `${left === 1 ? 'Te queda' : 'Te quedan'} <b>${left}</b> de ${AI_DAILY} usos hoy` : `Sin usos por hoy. Vuelve ${aiRenews()}`;
+  const pool = aiPool && aiPool.day === aiDay() ? aiPool : null;
+  const left = pool ? pool.left : aiLeft();
+  const on = pool ? Math.ceil(left / pool.of * AI_DAILY) : left;
+  const text = pool && left ? `${left === 1 ? 'Queda' : 'Quedan'} <b>${left}</b> de ${pool.of} hoy`
+    : left ? `${left === 1 ? 'Te queda' : 'Te quedan'} <b>${left}</b> de ${AI_DAILY} usos hoy` : `Sin usos por hoy. Vuelve ${aiRenews()}`;
   document.querySelectorAll('.ai-left').forEach((el) => {
     el.classList.toggle('hidden', Boolean(aiKey) || !AI_SERVER);
-    el.innerHTML = `<span>${text}</span><i aria-hidden="true">${Array.from({ length: AI_DAILY }, (_, i) => `<u${i < left ? ' class="on"' : ''}></u>`).join('')}</i>`;
+    el.innerHTML = `<span>${text}</span><i aria-hidden="true">${Array.from({ length: AI_DAILY }, (_, i) => `<u${i < on ? ' class="on"' : ''}></u>`).join('')}</i>`;
   });
+}
+
+/** data.cupo viene solo para el teléfono al que la app Workout Admin le quitó el tope. */
+function takeAiPool(data) {
+  const c = data?.cupo;
+  aiPool = c && c.de > 0 && c.quedan >= 0 ? { left: c.quedan, of: c.de, day: aiDay() } : null;
+}
+
+/** Mira el cupo sin gastar un uso. Solo pregunta quien tiene la app Workout Admin: a los demás no les cambia nada. */
+async function checkAiPool() {
+  if (aiKey || !AI_SERVER || !bodyApp()) return;
+  try {
+    const { status, data } = await aiFetch(`${AI_SERVER}/cupo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: aiId }) });
+    if (status === 200) { takeAiPool(data); renderAiLeft(); }
+  } catch { /* sin internet queda el último */ }
 }
 
 function aiErrorText(err) {
@@ -143,6 +162,7 @@ AI_PROVIDERS.servidor = {
     let { status, data } = await send();
     // Un tropiezo de Google no gasta cupo y casi siempre pasa a la segunda
     if (data.error === 'fallo') ({ status, data } = await send());
+    takeAiPool(data);
     // Cuenta lo mismo que el servidor: lo respondido y lo que Google bloqueó, no los tropiezos
     if (status === 200 || data.error === 'bloqueado') await noteAiUse(AI_DAILY - aiLeft() + 1);
     else if (data.error === 'persona') await noteAiUse(AI_DAILY);
@@ -595,6 +615,7 @@ function openPlate() {
   setPlateStatus('');
   renderPlate();
   openOverlay('sheetPlate');
+  checkAiPool();
 }
 
 async function usePlatePhoto(file) {
@@ -710,6 +731,7 @@ function initAi(initSettings) {
     aiId = crypto.randomUUID();
     window.WTDB.setSetting('ai_id', aiId);
   }
+  try { healthBridge()?.aiPhone?.(aiId); } catch { /* sin la app Workout Admin todo sigue igual */ }
   renderAi();
 
   on('btnAiKey', 'click', saveAiKey);

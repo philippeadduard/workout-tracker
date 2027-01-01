@@ -37,6 +37,17 @@ final class BodyBridge {
         if (i != null) c.startActivity(i);
     }
 
+    /** Le dice a la acompañante cuál es este teléfono para la IA: desde ahí el dueño le quita el tope por persona. */
+    static void phone(Context c, String id) {
+        new Thread(() -> {
+            try (Cursor ignored = c.getContentResolver().query(Uri.parse("content://" + APP + ".body/ia").buildUpon().appendQueryParameter("id", id).build(), null, null, null, null)) {
+                // no hay nada que leer
+            } catch (RuntimeException e) {
+                // sin la acompañante todo sigue igual
+            }
+        }, "ia").start();
+    }
+
     /** La lectura puede tardar unos segundos: va en su propio hilo. Una acompañante antigua responde solo las mediciones. */
     static void read(Context c, int days, Out out) {
         new Thread(() -> {

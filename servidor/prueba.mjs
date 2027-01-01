@@ -56,11 +56,34 @@ check('panel: la huella sola no entra', (await panel(HASH))[0] === 401 && (await
 await mf.setOptions(options({ ADMIN_KEY: 'otra-clave-bien-larga', ADMIN_HASH: HASH })); check('panel: sirven las dos', (await panel(KEY))[0] === 200 && (await panel('otra-clave-bien-larga'))[0] === 200);
 const left = r[1].renueva - Date.now();
 check('panel: se renueva a medianoche en California', left > 0 && left <= 25 * 3600000 && new Date(r[1].renueva).toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles' }) === '00:00:00');
+// El teléfono sin tope
+await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '30' }));
+const free = async (id, libre, key = KEY) => (await mf.dispatchFetch('https://ia.test/admin', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ id, libre }) })).status;
+const pool = async (id) => (await mf.dispatchFetch('https://ia.test/cupo', { method: 'POST', headers: { origin: 'https://localhost' }, cf: { country: 'CL' }, body: JSON.stringify({ id }) })).json();
+const view = async (id) => (await mf.dispatchFetch('https://ia.test/admin', { headers: { authorization: `Bearer ${KEY}`, 'x-telefono': id } })).json();
+check('sin la clave nadie se quita el tope', await free('persona-uno', true, 'otra') === 401 && await free('persona-uno', true, '') === 401 && (await send('persona-uno', { body: { libre: true } }))[1].error === 'persona');
+check('a los demás no se les dice el cupo', JSON.stringify([await pool('persona-uno'), await pool()]) === '[{},{}]' && !('cupo' in (await send('persona-siete', { ip: '2.2.2.2' }))[1]));
+check('el panel lo activa', await free('persona-uno', true) === 200 && await free('x', true) === 400);
+const libres = []; for (let i = 0; i < 7; i++) libres.push((await send('persona-uno'))[1]);
+check('sin tope, ni el de su conexión', libres.every((x) => x.text), libres.map((x) => x.error || 'ok').join());
+const quedan = libres[6].cupo.quedan;
+check('cada respuesta trae el cupo entre todos', libres[6].cupo.de === 30 && libres[0].cupo.quedan - quedan === 6, JSON.stringify(libres[6]));
+check('mirar el cupo no gasta', (await pool('persona-uno')).cupo.quedan === quedan && (await pool('persona-uno')).cupo.quedan === quedan);
+mode = 'dia'; r = await send('persona-uno'); mode = 'ok'; check('lo que falla tampoco se le descuenta', r[1].error === 'todos' && r[1].cupo.quedan === quedan);
+const otra = []; for (let i = 0; i < 4; i++) otra.push((await send('persona-once', { ip: '3.3.3.3' }))[1].error || 'ok');
+check('los demás siguen con su tope', otra.join() === 'ok,ok,ok,persona', otra.join());
+const suyo = await view('persona-uno');
+check('el panel dice quién es, y no cuenta como lleno', suyo.libre === true && (await view('persona-dos')).libre === false && suyo.hoy.llenos === 1, JSON.stringify(suyo));
+await mf.setOptions(options({ ADMIN_KEY: KEY })); check('el tope entre todos también le vale', (await send('persona-uno'))[1].error === 'todos');
+await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '30' }));
+await free('persona-tres', true); check('es uno solo', (await view('persona-uno')).libre === false && (await view('persona-tres')).libre === true);
+await free('persona-tres', false); check('se puede devolver el tope', (await view('persona-tres')).libre === false && !(await pool('persona-tres')).cupo && (await send('persona-uno'))[1].error === 'persona');
+const antes = (await view('persona-uno')).hoy;
 // Al día siguiente: el mismo código con la fecha adelantada, sobre los datos ya guardados
 const later = fs.readFileSync('src/index.js', 'utf8').replace('const quotaDay = () => new Date()', 'const quotaDay = () => new Date(Date.now() + 86400000)');
 await mf.setOptions(options({ ADMIN_KEY: KEY }, later));
 check('otro día: el cupo vuelve', (await send('persona-uno'))[0] === 200);
 const [, next] = await panel(KEY);
-check('otro día: ayer queda en el historial, una vez', next.hoy.usos === 1 && next.historial.length === 1 && next.historial[0].usos === 8 && next.historial[0].personas === 6 && next.historial[0].llenos === 1, JSON.stringify(next));
+check('otro día: ayer queda en el historial, una vez', next.hoy.usos === 1 && next.historial.length === 1 && ['usos', 'personas', 'llenos'].every((k) => next.historial[0][k] === antes[k]), JSON.stringify(next));
 await mf.dispose(); fs.rmSync(persist, { recursive: true });
 console.log(bad ? `${bad} fallas` : 'Todo OK'); process.exit(bad ? 1 : 0);

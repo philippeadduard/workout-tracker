@@ -494,6 +494,11 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void aiPhone(final String id) {
+            if (BodyBridge.installed(MainActivity.this)) BodyBridge.phone(MainActivity.this, id);
+        }
+
+        @JavascriptInterface
         public void bodyOpen() {
             runOnUiThread(() -> BodyBridge.open(MainActivity.this));
         }
