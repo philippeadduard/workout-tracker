@@ -1,10 +1,11 @@
 'use strict';
 
 /**
- * Movimiento constante: lo que se mueve solo mientras miras una pantalla (figura, emblemas, chispas,
- * agua, sueño, pulso). Los movimientos están al final de styles.css y todos obedecen a `--amb`, que
- * corre solo con `body.live`. Gasta batería, así que se detiene donde iba si llevas un rato sin tocar,
- * si la app no está a la vista, con una ventana abierta o con el teclado. No hay nada en la sesión.
+ * Movimiento constante: lo que se mueve solo mientras miras una pantalla (agua, pulso, marea del sueño,
+ * emblemas, Coach) y los líquidos del descanso y de las comidas. Los movimientos están al final de
+ * styles.css y obedecen a `--amb`, que corre solo con `body.live`. Gasta batería, así que se detiene donde
+ * iba si llevas un rato sin tocar, si la app no está a la vista, con una ventana abierta o con el teclado.
+ * En la sesión solo se mueve el descanso.
  */
 
 const AMBIENT_IDLE = 45000;
@@ -16,18 +17,6 @@ function syncAmbient() {
   document.body.classList.toggle('still', !settings.ambient);
   document.body.classList.toggle('live', on);
   if (on) ambientTimer = setTimeout(() => document.body.classList.remove('live'), AMBIENT_IDLE);
-}
-
-/** Chispas que suben: puntos ya puestos en la página, cada uno con su lugar y su ritmo. */
-const SPARKS = [[7, 6.2, 0, 6], [18, 4.8, 2.1, 4], [30, 7.1, 4.4, 7], [43, 5.4, 1.2, 5], [56, 6.6, 3.3, 6], [68, 5, 0.6, 4], [80, 7.4, 5.2, 7], [91, 5.7, 2.8, 5]];
-const sparksHtml = () => SPARKS.map(([x, secs, late, size], i) => `<i style="left:${x}%;--t:${secs}s;--d:-${late}s;--s:${size}px;--dx:${i % 2 ? 14 : -12}px"></i>`).join('');
-
-/** En Entrenar van sobre la rutina: su lugar y su alto son los de la fila, que se mide al dibujarla. */
-function sparksOver(stage) {
-  const el = stage.parentElement.querySelector('.dust');
-  if (!el) return;
-  el.style.top = stage.style.top;
-  el.style.height = stage.style.height;
 }
 
 /** Cuánto lleva una ola, para que al dibujar de nuevo siga donde iba. */
@@ -43,30 +32,55 @@ function splash(glasses) {
   if (up) motion(box.querySelector('.mc-btn.add svg'), [{ transform: 'none' }, { transform: 'rotate(90deg)' }], { duration: 260, easing: 'ease-out' });
 }
 
-const STARS = [[62, 0, 11, 0], [18, 26, 7, 1.1], [88, 38, 8, 2.3], [44, 58, 10, 0.6], [4, 76, 6, 1.8], [74, 80, 7, 2.9]];
-const starsHtml = () => `<span class="sl-sky" aria-hidden="true">${STARS.map(([x, y, size, late]) => `<i style="left:${x}%;top:${y}%;--s:${size}px;--d:-${late}s"></i>`).join('')}</span>`;
+/** El líquido sube por la franja de la comida a la que recién se le anotó algo, y se va. */
+function pourMeal(head) {
+  if (!head || calmMotion()) return;
+  head.insertAdjacentHTML('afterbegin', waveHtml());
+  const box = head.firstElementChild;
+  box.classList.add('pour');
+  motion(box.firstElementChild, [{ transform: 'translateY(75%)' }, { transform: 'translateY(-60%)', offset: 0.4, easing: 'ease-in-out' }, { transform: 'translateY(-38%)', offset: 0.6, easing: 'ease-in' }, { transform: 'translateY(75%)' }], { duration: 1700, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => box.remove(), 1700);
+}
+
+/** Salud: la marea del sueño sube y baja como al respirar dormido, y el trazo del pulso corre a tu ritmo (`--beat`). */
+const tideHtml = () => `<span class="liq tide" aria-hidden="true"><span><i style="animation-delay:${wavePhase(9)}"></i><i style="animation-delay:${wavePhase(13)}"></i></span></span>`;
+const ecgHtml = () => '<span class="ecg" aria-hidden="true"><i></i></span>';
 
 /** El Coach esperando tu pregunta. */
-const coachOrbHtml = () => `<div class="coach-orb" aria-hidden="true">
+const coachOrbHtml = () => `<span class="coach-orb" aria-hidden="true">
     <svg viewBox="0 0 100 100"><path d="M50 5 89 27.5v45L50 95 11 72.5v-45z"/></svg>
-    <svg viewBox="0 0 24 24"><path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/></svg></div>`;
+    <svg viewBox="0 0 24 24"><path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/></svg></span>`;
 
-/** Los últimos segundos del descanso laten, para volver a tiempo. */
-let restBeat = 0;
-function beatRest(left) {
-  const secs = Math.ceil(left);
-  if (secs === restBeat) return;
-  restBeat = secs;
-  if (secs > 0 && secs <= 5) popIn(document.getElementById('restTime'));
+// ---------- Descanso ----------
+// El líquido llena la caja y baja parejo hasta cero, en un solo movimiento y no de a saltos
+const restLevel = (left) => 100 - (rest.total ? Math.min(1, left / rest.total) : 0) * 100;
+let restPour = null;
+
+/** `fresh`: descanso nuevo. Con +15 y −15, el nivel va a su nuevo lugar y sigue bajando. */
+function pourRest(fresh = false) {
+  const el = document.getElementById('restFill');
+  const left = (rest.end - Date.now()) / 1000;
+  if (!el.animate || calmMotion() || left <= 0.6) return;
+  const from = fresh ? 'translateY(100%)' : getComputedStyle(el).transform;
+  if (restPour) restPour.cancel();
+  restPour = el.animate([{ transform: from, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }, { transform: `translateY(${restLevel(left - 0.6)}%)`, offset: 0.6 / left }, { transform: 'translateY(100%)' }], { duration: left * 1000, fill: 'forwards' });
+}
+
+/** Solo rueda el número que cambió. */
+function rollRest(text) {
+  const el = document.getElementById('restTime');
+  const was = el.textContent;
+  if (was === text) return;
+  const same = was.length === text.length;
+  el.innerHTML = [...text].map((c, i) => (same && c !== was[i] ? `<b class="roll" data-was="${was[i]}">${c}</b>` : `<b>${c}</b>`)).join('');
 }
 
 function initAmbient() {
-  document.querySelectorAll('.dust').forEach((el) => { el.innerHTML = sparksHtml(); });
   for (const ev of ['pointerdown', 'scroll', 'keydown']) window.addEventListener(ev, syncAmbient, { passive: true });
   document.addEventListener('visibilitychange', syncAmbient);
-  // Tu emblema, en Perfil, gira al tocarlo
-  document.getElementById('pfCard').addEventListener('click', (e) => {
-    const badge = e.target.closest('.rank-badge');
+  // Un emblema de rango gira al tocarlo
+  document.addEventListener('click', (e) => {
+    const badge = e.target.closest('#pfCard .rank-badge, .ms-tier .rank-badge, .or-ladder .rank-badge');
     if (!badge) return;
     haptic('tick');
     motion(badge.querySelector('img'), [{ transform: 'perspective(420px) rotateY(0deg)' }, { transform: 'perspective(420px) rotateY(360deg)' }], { duration: 850, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });

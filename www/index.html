@@ -62,7 +62,7 @@
         <!-- Inicio: rutinas o serie suelta -->
         <div id="trainHome">
           <div id="paneRutinas" class="pane">
-            <div class="hero-wrap"><div id="trainHero" class="train-hero"></div><div id="slabStage" class="slab-stage" aria-hidden="true" inert></div><div class="dust" aria-hidden="true"></div></div>
+            <div class="hero-wrap"><div id="trainHero" class="train-hero"></div><div id="slabStage" class="slab-stage" aria-hidden="true" inert></div></div>
             <div class="section-head"><h2>Otro entrenamiento</h2><button id="btnNewRoutine" class="btn-text small" type="button">Crear rutina</button></div>
             <div class="alt-row" role="group" aria-label="Otro entrenamiento">
               <button id="btnGoBuildSession" type="button"><span><b>Por músculos</b><small>Eliges qué trabajar</small></span><i id="altBody" aria-hidden="true"></i></button>
@@ -182,7 +182,6 @@
         </div>
         <div id="rankHead"></div>
         <div class="bodymap-wrap">
-          <div class="dust" aria-hidden="true"></div>
           <div id="bodyMap" class="bodymap"></div>
         </div>
         <div id="rankNote" class="note hidden"></div>
@@ -502,7 +501,7 @@
             <div class="setting-row">
               <div class="setting-text">
                 <span class="setting-title">Movimiento constante</span>
-                <span class="setting-desc">Figura, emblemas y agua se mueven solos. Descansan si no tocas la pantalla</span>
+                <span class="setting-desc">Agua, pulso, sueño y emblemas se mueven solos. Descansan si no tocas la pantalla</span>
               </div>
               <label class="switch"><input id="toggleAmbient" type="checkbox" checked /><span class="slider"></span></label>
             </div>
@@ -539,7 +538,7 @@
     </main>
 
     <div id="restTimer" class="rest-timer hidden" role="timer" aria-live="off">
-      <div class="rest-track"><div id="restFill" class="rest-fill"></div></div>
+      <div class="liq rest-tank" aria-hidden="true"><div id="restFill"><i></i><i></i></div></div>
       <div class="rest-body">
         <span id="restLabel" class="rest-label">Descanso</span>
         <span id="restTime" class="rest-time">1:30</span>
@@ -552,7 +551,7 @@
     <div id="holdTimer" class="hold-timer hidden" role="timer" aria-live="off">
       <p id="holdLabel"></p>
       <b id="holdTime">0</b>
-      <div class="hold-bar"><i id="holdFill"></i><u id="holdLow"></u></div>
+      <div class="liq hold-tank" aria-hidden="true"><div id="holdFill"><i></i><i></i></div><u id="holdLow"></u></div>
       <div class="hold-btns">
         <button id="btnHoldCancel" class="btn btn-secondary" type="button">Cancelar</button>
         <button id="btnHoldDone" class="btn btn-primary" type="button">Listo</button>

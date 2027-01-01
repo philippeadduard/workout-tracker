@@ -1256,7 +1256,6 @@ function slabWheel(stage, firstOrder, { vis, rest, next, titleRoom, width, room 
       slabs.classList.add('live');
       slabs.style.height = `${height}px`;
       stage.style.top = `${slabs.offsetTop + slabs.offsetParent.offsetTop}px`;
-      sparksOver(stage);
       let grab = null;
       let moved = false;
       slabs.addEventListener('pointerdown', (e) => {
@@ -2548,6 +2547,8 @@ function startRest(secs, next = '') {
   document.getElementById('restTimer').classList.remove('hidden');
   document.body.classList.add('resting');
   clearInterval(rest.timer);
+  document.getElementById('restTime').textContent = '';
+  pourRest(true);
   tickRest();
   rest.timer = setInterval(tickRest, 250);
 }
@@ -2561,9 +2562,9 @@ function stopRest() {
 
 function tickRest() {
   const left = Math.max(0, (rest.end - Date.now()) / 1000);
-  beatRest(left);
-  document.getElementById('restTime').textContent = formatRest(Math.ceil(left));
-  document.getElementById('restFill').style.transform = `scaleX(${rest.total ? Math.min(1, left / rest.total) : 0})`;
+  rollRest(formatRest(Math.ceil(left)));
+  document.getElementById('restTimer').classList.toggle('last', left > 0 && left <= 5);
+  if (calmMotion()) document.getElementById('restFill').style.transform = `translateY(${restLevel(left)}%)`;
   if (left <= 0) {
     stopRest();
     haptic('success');
@@ -2616,8 +2617,10 @@ function tickHold() {
   el('holdTimer').classList.toggle('ready', ready);
   el('holdLabel').textContent = side + (ready ? 'Prepárate' : secs >= hold.top ? 'Llegaste a la meta' : secs >= hold.low ? `Ya cuenta, sigue hasta ${hold.top}` : `Aguanta al menos ${hold.low} s`);
   el('holdTime').textContent = String(Math.abs(secs));
-  el('holdFill').style.transform = `scaleX(${ready ? 0 : Math.min(1, secs / hold.top)})`;
-  el('holdLow').style.left = `${(hold.low / hold.top) * 100}%`;
+  // Sube parejo: cada segundo va hacia donde estará en el siguiente
+  el('holdFill').style.transform = `translateY(${ready ? 110 : 100 - Math.min(1, (secs + (calmMotion() ? 0 : 1)) / hold.top) * 100}%)`;
+  el('holdLow').style.top = `${100 - (hold.low / hold.top) * 100}%`;
+  el('holdLow').dataset.s = hold.low < hold.top ? `${hold.low} s` : '';
   el('btnHoldDone').disabled = secs < 1;
   const mark = ready ? 0 : secs >= hold.top ? 3 : secs >= hold.low ? 2 : 1;
   if (mark > hold.mark) { hold.mark = mark; buzz([0, [80], [120], [160, 80, 160]][mark]); }
@@ -3568,8 +3571,8 @@ function initTraining(initSettings) {
   on('btnHoldCancel', 'click', () => { haptic('tick'); closeHold(); });
   on('btnHoldDone', 'click', finishHold);
   on('btnRestSkip', 'click', () => { haptic('tick'); stopRest(); });
-  on('btnRestPlus', 'click', () => { rest.end += 15000; rest.total += 15; haptic('tick'); tickRest(); });
-  on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); tickRest(); });
+  on('btnRestPlus', 'click', () => { rest.end += 15000; rest.total += 15; haptic('tick'); pourRest(); tickRest(); });
+  on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); pourRest(); tickRest(); });
 
   on('btnAllHistory', 'click', () => { historyOpen.clear(); switchTab('historial'); });
   on('btnCardio', 'click', () => openExercisePicker('entry', 'cardio'));
