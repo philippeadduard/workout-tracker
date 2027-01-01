@@ -1,13 +1,14 @@
 """Arranque común para capturas: abre la app con historial, perfil y peso de ejemplo."""
 import json, random
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
 def seed():
     random.seed(7)
     plan = [("Press Banca", 70, 6), ("Remo Con Barra", 60, 8), ("Sentadilla Con Barra", 90, 5),
             ("Press Militar", 42.5, 6), ("Curl Con Barra", 32.5, 8), ("Peso Muerto Rumano", 95, 8)]
-    recs, n, today = [], 0, date.today()
+    recs, n, today = [], 0, datetime.now(ZoneInfo("America/Santiago")).date()
     for d in range(40, 0, -2):
         day = today - timedelta(days=d)
         for ex, base, reps in random.sample(plan, 4):
