@@ -700,9 +700,14 @@ function renderAi() {
   document.getElementById('navCoach').classList.toggle('hidden', !ok);
   document.querySelector('.bottom-nav').classList.toggle('four', !ok);
   document.getElementById('btnPlate').classList.toggle('hidden', !ok);
-  document.getElementById('pfIASub').textContent = aiKey ? 'Con tu propia clave' : AI_SERVER ? (aiCap > AI_DAILY ? `Tienes ${aiCap} usos al día` : 'Coach y foto del plato') : 'Falta tu clave gratis';
+  document.getElementById('pfIASub').textContent = aiKey ? 'Con tu propia clave' : AI_SERVER ? 'Coach y foto del plato' : 'Falta tu clave gratis';
   document.getElementById('aiKeyWhy').textContent = AI_SERVER ? 'Funciona sin poner nada, con un cupo diario que comparten todos. Si quieres uno solo para ti, usa tu propia clave de Google: es gratis.' : 'Usa Gemini, de Google, con tu propia clave. Es gratis hasta un límite diario.';
-  document.getElementById('aiCodeForm').classList.toggle('hidden', Boolean(aiKey) || !AI_SERVER || aiCap > AI_DAILY);
+  // Con clave propia no hay tope que subir
+  const used = aiCap > AI_DAILY;
+  document.getElementById('pfCodigo').classList.toggle('hidden', !ok || Boolean(aiKey) || !AI_SERVER);
+  document.getElementById('pfCodigoSub').textContent = used ? `${aiCap} usos de IA al día` : 'Sin código';
+  document.getElementById('aiCodeForm').classList.toggle('hidden', used);
+  document.getElementById('aiCodeUsed').classList.toggle('hidden', !used);
   document.getElementById('aiKeyForm').classList.toggle('hidden', Boolean(aiKey));
   document.getElementById('aiKeySaved').classList.toggle('hidden', !aiKey);
 }

@@ -422,10 +422,6 @@
         <details id="pfIA" class="pf" data-emblem="chispa" data-tint="rutinas">
           <summary><span class="pf-t">IA</span><span id="pfIASub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
-            <div id="aiCodeForm" class="stack">
-              <div class="field"><label for="aiCodeInput">¿Tienes un código para más usos?</label><input id="aiCodeInput" style="text-transform:uppercase" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH" /></div>
-              <button id="btnAiCode" class="btn btn-secondary btn-full" type="button">Usar código</button>
-            </div>
             <div id="aiKeyForm" class="stack">
               <p id="aiKeyWhy" class="caption"></p>
               <a class="btn btn-secondary btn-full" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Sacar mi clave en Google</a>
@@ -449,6 +445,16 @@
               </div>
               <label class="switch"><input id="toggleFitia" type="checkbox" /><span class="slider"></span></label>
             </div>
+          </div>
+        </details>
+        <details id="pfCodigo" class="pf" data-emblem="chispa" data-tint="respaldo">
+          <summary><span class="pf-t">Código</span><span id="pfCodigoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <div class="pf-body">
+            <div id="aiCodeForm" class="stack">
+              <div class="field"><label for="aiCodeInput">Tu código</label><input id="aiCodeInput" style="text-transform:uppercase" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Escríbelo aquí" /></div>
+              <button id="btnAiCode" class="btn btn-secondary btn-full" type="button">Usar código</button>
+            </div>
+            <p id="aiCodeUsed" class="caption hidden">Tu código está en uso en este teléfono.</p>
           </div>
         </details>
         <button id="pfAyuno" class="pf pf-link" type="button" data-emblem="luna" data-tint="ayuno"><span class="pf-t">Ayuno</span><span id="pfAyunoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
