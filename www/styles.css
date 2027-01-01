@@ -3952,6 +3952,33 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .cc-food li b { font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; text-align: right; }
 .cc-food.closed ul { display: none; }
 
+/* Agua: un bloque como los de las comidas */
+#foodWater { order: 20; margin-bottom: 14px; }
+.wa .mc-btn.less { flex: 0 0 52px; color: var(--text-2); font-size: 1.5rem; }
+.wa-ml { flex: 0 0 auto; align-self: center; min-width: 74px; margin: 0; color: var(--text-2); font-size: 1.05rem; font-weight: 600; text-align: right; }
+
+/* Ayuno: en la esquina del resumen del día */
+.fd-mid { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fd-mid .fd-big { white-space: nowrap; }
+.fd-fast { display: grid; gap: 2px; box-sizing: border-box; min-width: 128px; min-height: 52px; padding: 7px 12px 8px; align-content: center; border: 0; background: var(--surface-3); color: var(--text-2); font-size: 0.95rem; line-height: 1.2; text-align: left; white-space: nowrap; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.fd-fast b { display: flex; align-items: center; gap: 6px; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.18rem; }
+.fd-fast svg { flex: none; color: var(--food); }
+.fd-fast.ok b { color: var(--food); }
+.fd-fast > i { display: block; height: 4px; margin-top: 3px; background: var(--surface); }
+.fd-fast em { display: block; height: 100%; background: var(--food); }
+.fd-fast:active { background: var(--food-deep); color: #fff; }
+.mm { display: flex; align-items: center; justify-content: space-between; gap: 14px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 8px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); text-align: left; }
+.mm:first-child { border-top: 0; }
+.mm b { display: block; font-weight: 600; font-size: 1.25rem; line-height: 1.25; }
+.mm small { color: var(--text-2); font-size: 0.98rem; }
+.mm svg { flex: none; }
+.mm.empty { color: var(--accent); }
+.mm:disabled { opacity: 0.42; }
+.mm:active:not(:disabled) { background: var(--surface-3); }
+#repeatList .fe.rp { align-items: center; }
+#repeatList .fe-sub { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#repeatList .fe-name::first-letter { text-transform: uppercase; }
+
 /* Fibra del día y crudo o cocido */
 .plate.fd-fiber { --mc: var(--food); min-height: 0; margin-bottom: 8px; padding: 8px 14px 11px; }
 .fd-fiber > div:first-child { display: flex; align-items: baseline; gap: 9px; }

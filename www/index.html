@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.24.0" />
+  <meta name="app-version" content="3.25.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -60,6 +60,7 @@
         <div id="foodDay"></div>
         <div class="day-line">
           <div id="foodMeals"></div>
+          <div id="foodWater"></div>
           <div id="todayRows" class="td-rows"></div>
         </div>
         <div id="foodLow"></div>
@@ -483,7 +484,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.24.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.25.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -839,6 +840,31 @@
         <button class="sheet-close" type="button" data-close-sheet="sheetMeal" aria-label="Cerrar">✕</button>
       </div>
       <div id="mealBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: MENÚ DE UNA COMIDA ============ -->
+  <div id="sheetMealMenu" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mealMenuTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="mealMenuTitle">Almuerzo</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetMealMenu" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="mealMenuList"></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEET: REPETIR UNA COMIDA DE OTRO DÍA ============ -->
+  <div id="sheetRepeat" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="repeatTitle">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="repeatTitle">Repetir</h3>
+        <button class="sheet-close" type="button" data-close-sheet="sheetRepeat" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="repeatMeals" class="chip-grid" role="group" aria-label="Qué comida buscar"></div>
+      <div id="repeatList" class="fm-list"></div>
     </div>
   </div>
 
@@ -1355,6 +1381,7 @@
   <script src="health.js"></script>
   <script src="sleep.js"></script>
   <script src="vitals.js"></script>
+  <script src="water.js"></script>
   <script src="foods.js"></script>
   <script src="productos.js"></script>
   <script src="food.js"></script>

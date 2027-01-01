@@ -79,17 +79,15 @@ const todayRowHtml = ({ act, cls = '', icon, tint, title, sub, btn = '', primary
     ${pct === null ? '' : `<i style="width:${pct}%"></i>`}
   </div>`;
 
-function fastRowHtml() {
+/** El ayuno, chico, en la esquina del resumen del día. Al tocarlo se abre su pantalla, donde se empieza o se corta. */
+function fastCornerHtml() {
+  if (viewDate() !== todayISO()) return '';
   const st = fastState();
-  const base = { act: 'fast', icon: 'luna', tint: TINTS.ayuno };
-  if (st.mode === 'fasting') {
-    return todayRowHtml({ ...base, cls: 'on', order: 0, title: `Ayuno hasta las ${clockText(st.end)}`, sub: `<span id="fastStripLeft">Faltan ${spanText(st.left)}</span>`, btn: 'Ver', pct: Math.round(st.pct * 100) });
-  }
-  if (st.mode === 'eating') {
-    return todayRowHtml({ ...base, cls: 'ok', order: 0, title: 'Ayuno cumplido', sub: `Puedes comer hasta las ${clockText(st.until)}`, btn: 'Ver' });
-  }
   const h = fastPlan();
-  return todayRowHtml({ ...base, title: `Ayuno ${planName(h)}`, sub: `De ${fasting.from} a ${clockPlus(fasting.from, h)}`, btn: 'Empezar' });
+  const [cls, title, sub] = st.mode === 'fasting' ? ['on', 'En ayuno', `<span id="fastStripLeft">Faltan ${spanText(st.left)}</span>`]
+    : st.mode === 'eating' ? ['ok', 'Ayuno listo', `<span>Come hasta ${clockText(st.until)}</span>`]
+      : ['', `Ayuno ${planName(h)}`, `<span>Desde las ${fasting.from}</span>`];
+  return `<button type="button" class="fd-fast ${cls}" data-today="fast"><b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMBLEM_ICONS.luna}</svg>${title}</b>${sub}${st.mode === 'fasting' ? `<i><em style="width:${Math.round(st.pct * 100)}%"></em></i>` : ''}</button>`;
 }
 
 /** Solo aparece cuando hace falta: la meta se ajusta con el peso que registras. */
@@ -105,18 +103,15 @@ let todayFast = '';          // estado del ayuno que se está mostrando en Hoy
 
 function renderToday() {
   todayFast = fastState().mode;
-  document.getElementById('todayRows').innerHTML = viewDate() === todayISO() ? fastRowHtml() + weighRowHtml() : '';
+  document.getElementById('todayRows').innerHTML = viewDate() === todayISO() ? weighRowHtml() : '';
+  const corner = document.getElementById('fastCorner');
+  if (corner) corner.innerHTML = fastCornerHtml();
 }
 
 function onTodayAction(act) {
   haptic('tick');
   if (act === 'fast') switchTab('ayuno');
-  else if (act === 'fast-go') {
-    const idle = fastState().mode === 'idle';
-    switchTab('ayuno');
-    const start = idle && document.querySelector('#fastMain [data-fast-start]');
-    if (start) start.click();
-  } else openBodyEntry(null);
+  else openBodyEntry(null);
 }
 
 // =====================================================================

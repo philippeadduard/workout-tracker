@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
 
 const vm = require('vm');
 const vmCtx = dom.getInternalVMContext();
-for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'tendons.js', 'celebrate.js', 'health.js', 'sleep.js', 'vitals.js', 'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'camera.js', 'fitia.js', 'ai.js', 'home.js', 'welcome.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
+for (const f of ['db.js', 'catalog.js', 'standards.js', 'bodymap.js', 'chart.js', 'emblem.js', 'training.js', 'body.js', 'tendons.js', 'celebrate.js', 'health.js', 'sleep.js', 'vitals.js', 'water.js', 'foods.js', 'productos.js', 'food.js', 'fasting.js', 'scan.js', 'label.js', 'camera.js', 'fitia.js', 'ai.js', 'home.js', 'welcome.js', 'web.js', 'app.js']) new vm.Script(fs.readFileSync(path.join(www, f), 'utf8'), { filename: f }).runInContext(vmCtx);
 
 const $ = (id) => window.document.getElementById(id);
 const ev = (code) => new vm.Script(code).runInContext(vmCtx);

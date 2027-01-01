@@ -25,7 +25,7 @@ App Android (Capacitor, sin framework) de entrenamiento, comida y ayuno. El due�
 
 ## Mapa del código (`www/`)
 
-Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, tendons, celebrate, health, sleep, vitals, foods, food, fasting, scan, label, camera, fitia, ai, home, welcome, web, app (`productos` va después de `foods`).
+Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, standards, bodymap, chart, emblem, training, body, tendons, celebrate, health, sleep, vitals, water, foods, food, fasting, scan, label, camera, fitia, ai, home, welcome, web, app (`productos` va después de `foods`).
 
 | Archivo | Qué tiene |
 |---|---|
@@ -46,6 +46,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 | `health.js`, `scripts/HealthBridge.java` | Samsung Health por Health Connect: solo lee pasos, sueño, peso, % de grasa, pulso, oxígeno y presión (Samsung no comparte ahí músculo, energía, temperatura de la piel ni VO2 máx.). Lo anotado a mano manda; los pasos no cambian las calorías. En Perfil es "Conectar salud" (v3.15.2, lo pidió así): solo nombre e interruptor por conexión, sin datos ni "Conectado"; una línea debajo solo si algo falla |
 | `sleep.js` | Salud y sueño: `sleep_log` guarda una noche por día (el día en que despierta); llega por Health Connect (`takeSleep`) o a mano, y lo de mano manda. Horas ideales por edad en `sleepIdeal`. Sin rachas ni notas |
 | `vitals.js` | lo demás que mide el reloj, en `vitals` (ajustes; fuera del respaldo y de la IA): pulso por hora, oxígeno, piel, energía, presión, movimiento, VO2 máx., agua y metabolismo, y el bloque Tu cuerpo, que toma lo anotado en Progreso sin repetirlo. Por Health Connect o por la acompañante (Workout Admin 2.1), que manda. Lo que no llega no se muestra. Sin diagnósticos ni colores de bien o mal; el puntaje de sueño y los avisos de apnea y ritmo irregular quedaron fuera a propósito. HRV, estrés, respiración y pulso en reposo no los entrega Samsung por ninguna vía |
+| `water.js` | agua del día en Comida, en su propio bloque bajo las comidas (`#foodWater`): sumar o quitar un vaso de 250 ml. En ml por día en `water_log` (va en el respaldo). Solo cuenta: sin meta, racha ni avisos. Prueba: `agua.py` |
 | `scripts/BodyBridge.java` | músculo, grasa, peso y lo que mide el reloj desde la app acompañante privada (`philippeadduard/workout-samsung`), solo en su teléfono. Aquí nunca va nada del kit de Samsung: este repositorio y su APK son públicos |
 | `web.js`, `sw.js` | versión web para iPhone (GitHub Pages): sin internet, actualizarse sola, aviso de instalar. No corren en el APK |
 | `emblem.js` | hexágonos con icono en línea (`emblem()`) |
@@ -57,7 +58,7 @@ Scripts clásicos con ámbito global compartido. Orden de carga: db, catalog, st
 - Cada split tiene sus días por semana (`week` en `SPLITS`, pedido por él): al cambiar de split, la meta de la semana los sigue (`setWeekGoal`), y las semanas pasadas guardan la suya (`weekGoalOn`) para no cortar la racha. En la bienvenida se destacan los que calzan con los días que dijo (`wlDays`), sin esconder los demás.
 - Franja de sesión (elegida por él): con un entrenamiento abierto, las otras pestañas muestran `#sessionBar` (`renderSessionBar`, `training.js`). Lo que va pegado abajo se mide con `--nav-h`, que crece con ella; la barra de pestañas usa `--tabs-h`.
 - Toques: todo botón responde en 44 px o más; si crecer mueve el diseño, crece solo la zona (`::before`). Al volver a una pestaña queda donde estaba (`tabScroll`, `keep` en `switchTab`); los accesos directos abren arriba, tocar la pestaña actual sube y al cambiar el día se olvida.
-- Comida (elegida por él): los tres macros en una fila para que las comidas se vean al entrar; el aviso de días bajos va debajo de las comidas.
+- Comida (elegida por él): los tres macros en una fila para que las comidas se vean al entrar; el aviso de días bajos va debajo de las comidas. Los tres puntos de cada comida abren su menú (`openMealMenu`, pedido por él): Copiar, Pegar, Repetir comida (`openRepeat`: elige otro día, también de otra comida; no es duplicar) y Vaciar, con deshacer. Solo van ahí; la hoja de la comida (tocar su título) tiene el detalle y Guardar como plato. El ayuno va chico en la esquina del resumen del día (`fastCornerHtml`, `home.js`), no como fila.
 - Fibra: `fib` en cada alimento y registro, `null` si no hay dato, y nunca cuenta como cero (`fibOf`, `sumEntries` da `noFib`, `fiberHtml` avisa). En `foods.js` sale del USDA; en los platos, calculada con sus ingredientes. Lo que copie o multiplique un registro tiene que incluir `fib`. Referencia: 25 g o más (OMS), sin rachas ni avisos.
 - Crudo o cocido: `COOKED` y `RAW` en `foods.js` (factores sacados del USDA); el registro guarda `weighed`, con los gramos pesados en `qty` y los convertidos en `amount`. Prueba: `fibra.py`.
 - Sesión: `ex.warm` es el calentamiento (opcional, no crea registros); `settings.restBetween`, el descanso entre ejercicios.

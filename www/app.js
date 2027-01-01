@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.24.0';
+const APP_VERSION = '3.25.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -1854,7 +1854,8 @@ function settingsBackup() {
     exercise_notes: exerciseNotes,
     profile,
     body_log: bodyLog,
-    sleep_log: sleepLog
+    sleep_log: sleepLog,
+    water_log: waterLog
   };
 }
 
@@ -2103,6 +2104,11 @@ async function applySettingsBackup(s, { exact = false } = {}) {
     // Al importar, las noches de este teléfono mandan si el mismo día está en los dos
     sleepLog = readSleepLog(exact ? s.sleep_log : [...s.sleep_log, ...sleepLog]);
     await saveSleepLog();
+  }
+  if (s.water_log && typeof s.water_log === 'object') {
+    // Igual que el sueño: si el mismo día está en los dos, manda este teléfono
+    waterLog = exact ? readWaterLog(s.water_log) : { ...readWaterLog(s.water_log), ...waterLog };
+    await saveWaterLog();
   }
   if (Array.isArray(s.routines)) {
     routines = readRoutines(s.routines);
@@ -2467,6 +2473,7 @@ async function init() {
   initAi(initRes.settings);
   initHome();
   initSleep(initRes.settings);
+  initWater(initRes.settings);
   initVitals(initRes.settings);
   initHealth(initRes.settings);
   if (selectedExerciseEntry) fillLastSetValues(selectedExerciseEntry);

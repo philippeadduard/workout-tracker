@@ -1,0 +1,53 @@
+"""Agua en Comida (sumar y quitar vasos, guardar, otros días, respaldo) repetir una comida de otro día y el ayuno en la esquina."""
+import os, sys
+from base import App
+URL, OUT = (sys.argv + ['http://localhost:8765/index.html', '/tmp/wt-fotos'][len(sys.argv) - 1:])[1:3]
+sys.argv = sys.argv[:1]   # v25a también lee argumentos
+from v25a import SEED
+os.makedirs(OUT, exist_ok=True)
+W = int(os.environ.get("ANCHO", 384)); a = App(URL, OUT, w=W); P, ev = a.page, a.ev; ev(SEED); ev("renderFood()"); a.wait()
+txt = lambda: ' '.join(P.inner_text('#foodWater .mc-kcal').split()) + ', ' + P.inner_text('.wa-ml')
+a.check('parte sin vasos ni botón de quitar', P.locator('#foodWater .less').count() == 0, txt())
+a.shot('agua-0')
+P.tap('[data-water="1"]'); a.check('un toque, un vaso', txt() == '1 vaso, 250 ml', txt())
+for _ in range(4): P.tap('[data-water="1"]')
+a.check('cada toque suma uno', txt() == '5 vasos, 1,25 L', txt())
+P.tap('[data-water="-1"]'); a.check('quitar resta uno', txt() == '4 vasos, 1 L', txt())
+a.shot('agua-1')
+box = P.evaluate("[...document.querySelectorAll('#foodWater button')].map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })")
+a.check('botones de 44 px o más', all(w >= 44 and h >= 44 for w, h in box), box)
+a.check('no se sale de la pantalla', ev("document.documentElement.scrollWidth <= innerWidth && (() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return r('.fd-big').right < r('.fd-fast').left && r('.fd-fast').right <= innerWidth; })()"))
+ev('scrollTo(0, document.documentElement.scrollHeight)'); a.shot('agua-2')
+ev("""async () => { const F = (s) => FOODS().find('b:' + s); const put = (d, meal, s, g) => makeEntry(F(s), { fecha: shiftISO(todayISO(), -d), meal, amount: g, portion: null, qty: g });
+  await addEntries([put(5, 'almuerzo', 'pechuga', 180), put(5, 'almuerzo', 'arroz-blanco', 200)]); renderFood(); }""")
+P.click('[data-menu="almuerzo"]'); a.wait(); P.click('[data-meal-menu="repeat"]'); a.wait(); a.shot('repetir')
+a.check('ofrece varios días, del más nuevo al más viejo', ev("(() => { const d = [...document.querySelectorAll('[data-repeat-day]')].map((b) => b.dataset.repeatDay); return d.length > 1 && d.every((x, i) => !i || x < d[i - 1]); })()"))
+day = ev("shiftISO(todayISO(), -5)"); before = ev("JSON.stringify(dayEntries(todayISO(), 'almuerzo'))")
+P.click(f'[data-repeat-day="{day}"]'); a.wait()
+a.check('copia ese día y no mueve el original', ev(f"(() => {{ const s = (d) => dayEntries(d, 'almuerzo').map((e) => e.name + e.amount).join(); return s(todayISO()) === s('{day}') && dayEntries('{day}', 'almuerzo').length >= 2; }})()"))
+P.click('#toastAction'); a.wait(); a.check('deshacer', ev("JSON.stringify(dayEntries(todayISO(), 'almuerzo'))") == before)
+P.click('[data-menu="once"]'); a.wait(); P.click('[data-meal-menu="repeat"]'); a.wait(); P.click('[data-repeat-from="almuerzo"]'); P.click(f'[data-repeat-day="{day}"]'); a.wait()
+a.check('un almuerzo puede ir a la once', ev("dayEntries(todayISO(), 'once').length") >= 2 and ev('overlayStack.length') == 0)
+names = lambda d, m: ev(f"dayEntries({d}, '{m}').map((e) => e.name + e.amount + e.kcal).join()")
+def menu(meal, what=None):
+    P.click(f'[data-menu="{meal}"]'); a.wait()
+    if what: P.click(f'[data-meal-menu="{what}"]'); a.wait()
+ev("async () => { await removeEntries(dayEntries(todayISO(), 'colacion').map((e) => e.id)); renderFood(); }")
+menu('colacion'); a.check('sin nada: no se copia, pega ni vacía', [P.is_disabled(f'[data-meal-menu="{x}"]') for x in ('copy', 'paste', 'repeat', 'empty')] == [True, True, False, True]); ev('wtHandleBack()'); a.wait()
+a.check('atrás cierra el menú', ev('overlayStack.length') == 0)
+was = names('todayISO()', 'desayuno'); menu('desayuno', 'copy'); menu('almuerzo'); a.shot('menu'); ev('wtHandleBack()'); a.wait(); menu('colacion'); P.click('[data-meal-menu="paste"]'); a.wait()
+a.check('copiar y pegar en otra comida', was and names('todayISO()', 'colacion') == was and names('todayISO()', 'desayuno') == was)
+P.click('#toastAction'); a.wait(); a.check('deshacer pegar', names('todayISO()', 'colacion') == '')
+ev("setFoodDate(shiftISO(todayISO(), 1))"); a.wait(); menu('desayuno', 'paste'); a.check('pegar en otro día', names('shiftISO(todayISO(), 1)', 'desayuno') == was)
+menu('desayuno', 'empty'); a.check('vaciar', names('shiftISO(todayISO(), 1)', 'desayuno') == ''); P.click('#toastAction'); a.wait(); a.check('deshacer vaciar', names('shiftISO(todayISO(), 1)', 'desayuno') == was)
+ev("async () => { await removeEntries(dayEntries(shiftISO(todayISO(), 1)).map((e) => e.id)); setFoodDate(todayISO()); scrollTo(0, 0); }"); a.wait()
+ev("async () => { fasting.active = { start: Date.now() - 9.4 * 3600000, hours: 16 }; renderFood(); scrollTo(0, 0); }"); a.shot('ayuno'); a.check('el ayuno en curso se ve en la esquina', 'Faltan' in P.inner_text('#fastCorner'), P.inner_text('#fastCorner'))
+ev("() => { fasting.active = null; renderFood(); }")
+ev("setFoodDate(yesterdayISO())"); a.check('ayer va aparte', P.locator('#foodWater .less').count() == 0)
+ev("setFoodDate(shiftISO(todayISO(), 1))"); a.check('mañana no se anota', P.locator('#foodWater button').count() == 0)
+a.check('basura y exceso fuera', ev("JSON.stringify(readWaterLog({ x: 5, '2026-12-01': 'a', '2026-12-02': -3, '2026-12-03': 99999, '2026-12-04': 500 }))") == '{"2026-12-03":10000,"2026-12-04":500}')
+a.check('importar: manda este teléfono y suma otros días', ev("""async () => { const t = todayISO(); await applySettingsBackup({ water_log: { [t]: 250, '2026-12-04': 500 } });
+  return waterLog[t] === 1000 && waterLog['2026-12-04'] === 500 && settingsBackup().water_log === waterLog; }"""))
+P.reload(); a.wait(900); a.check('queda guardada al abrir de nuevo', txt() == '4 vasos, 1 L', txt())
+P.click('[data-today="fast"]'); a.check('tocar el ayuno abre su pantalla', ev('activeTab') == 'ayuno')
+a.end()

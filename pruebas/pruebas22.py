@@ -72,7 +72,7 @@ try:
     P.fill('#foodFormName', 'Mi desayuno'); P.click('#btnSaveFood'); a.wait()
     a.check('guardar comida como plato', ev("customFoods.length === 1 && customFoods[0].unit === 'u' && customFoods[0].kcal === 480"), ev('customFoods[0]'))
     back(); a.check('quedan cerradas las hojas', abiertas() == '', abiertas()); P.click(f'[data-food-day="{ev("shiftISO(todayISO(),1)")}"]'); a.wait(); rep = P.inner_text('.mc >> nth=0')
-    a.check('mañana ofrece repetir', 'Repetir' in rep, rep); P.click('[data-repeat="desayuno"]'); a.wait()
+    P.click('[data-menu="desayuno"]'); a.wait(); a.check('mañana ofrece repetir', P.is_enabled('[data-meal-menu="repeat"]'), rep); P.click('[data-meal-menu="repeat"]'); a.wait(); P.click('[data-repeat-day] >> nth=0'); a.wait()
     a.check('repetir copia', ev("dayEntries(shiftISO(todayISO(),1)).length") == 1)
     P.click(f'[data-food-day="{ev("todayISO()")}"]'); a.wait(); a.check('volver a hoy', ev('foodDate') == '')
 
@@ -117,7 +117,7 @@ try:
     P.click('[data-fast-edit]'); a.wait(); P.click('text=Hace 2 h'); P.click('#btnSaveFastStart'); a.wait()
     a.check('cambiar inicio', abs(ev('Date.now() - fasting.active.start') - 7200000) < 5000)
     P.reload(); a.wait(900); a.check('sigue corriendo al reabrir', ev("fastState().mode") == 'fasting' and ev('fastState().elapsed') > 7199000)
-    P.click('.nav-btn[data-tab="comida"]'); a.wait(); a.check('el ayuno se ve en Hoy', 'Ayuno hasta' in P.inner_text('#todayRows') and 'Faltan' in P.inner_text('#fastStripLeft'), P.inner_text('.td-row >> nth=0').replace('\n', ' '))
+    P.click('.nav-btn[data-tab="comida"]'); a.wait(); a.check('el ayuno se ve en Hoy', 'En ayuno' in P.inner_text('#fastCorner') and 'Faltan' in P.inner_text('#fastStripLeft'), P.inner_text('#fastCorner').replace('\n', ' '))
     ev("async () => { fasting.active.start = Date.now() - 20 * 3600000; await saveFasting(); }"); P.reload(); a.wait(900)
     h = ev('fasting.history[0]'); a.check('si se cumplió con la app cerrada queda en 16 h justas', h['done'] and h['end'] - h['start'] == 16 * 3600000 and ev('fasting.active') is None, h)
     ev("switchTab('ayuno')"); a.wait(); a.check('muestra la ventana para comer', 'Puedes comer' in P.inner_text('#fastMain'))

@@ -273,37 +273,105 @@ function refreshFood() {
   if (mealSheet) renderMealSheet();
 }
 
-/** Última vez (hasta 7 días atrás) que hubo algo anotado en esa comida. */
-function previousMeal(meal, iso) {
-  for (let i = 1; i <= 7; i++) {
-    const day = shiftISO(iso, -i);
-    const list = dayEntries(day, meal);
-    if (list.length) return { day, list };
-  }
-  return null;
-}
-
 const WEEKDAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const weekdayOf = (iso) => WEEKDAYS[(parseISODate(iso).getDay() + 6) % 7];
 
-function relativeDayText(day, from) {
-  if (day === shiftISO(from, -1)) return from === todayISO() ? 'lo de ayer' : 'lo del día anterior';
-  return `lo del ${weekdayOf(day)}`;
+const REPEAT_DAYS = 60;      // hasta dónde se busca hacia atrás
+let rp = null;               // hoja de repetir abierta: { meal: a dónde va, from: qué comida se busca }
+
+/** Las veces que se anotó esa comida antes del día que se mira, de la más nueva a la más vieja. */
+function pastMeals(meal, iso) {
+  const from = shiftISO(iso, -REPEAT_DAYS);
+  const days = new Map();
+  for (const e of foodLog) {
+    if (e.meal !== meal || e.fecha >= iso || e.fecha < from) continue;
+    if (!days.has(e.fecha)) days.set(e.fecha, []);
+    days.get(e.fecha).push(e);
+  }
+  return [...days].sort((a, b) => b[0].localeCompare(a[0])).map(([day]) => ({ day, list: dayEntries(day, meal) }));
 }
 
-async function repeatMeal(meal) {
+const canRepeat = (iso) => foodLog.some((e) => e.fecha < iso && e.fecha >= shiftISO(iso, -REPEAT_DAYS) && MEALS.some((m) => m.id === e.meal));
+
+/** Repetir: se elige el día, y también otra comida (la cena de ayer al almuerzo de hoy). */
+function openRepeat(meal) {
   const iso = viewDate();
-  const prev = previousMeal(meal, iso);
-  if (!prev) return;
+  const has = (id) => pastMeals(id, iso).length > 0;
+  rp = { meal, from: has(meal) ? meal : (MEALS.find((m) => has(m.id)) || { id: meal }).id };
+  renderRepeat();
+  openOverlay('sheetRepeat');
+}
+
+function renderRepeat() {
+  const iso = viewDate();
+  document.getElementById('repeatTitle').textContent = `Repetir en ${mealName(rp.meal)}`;
+  document.getElementById('repeatMeals').innerHTML = MEALS.map((m) => `<button type="button" class="chip-btn${m.id === rp.from ? ' active' : ''}" data-repeat-from="${m.id}">${m.name}</button>`).join('');
+  const past = pastMeals(rp.from, iso);
+  document.getElementById('repeatList').innerHTML = past.length ? past.map(({ day, list }) => `<button type="button" class="fe rp" data-repeat-day="${day}">
+      <span class="fe-left"><span class="fe-name">${foodDayTitle(day)}</span><span class="fe-sub">${escapeHtml(list.map((e) => e.name).join(', '))}</span></span>
+      <span class="fe-right"><b>${fmtInt(sumEntries(list).kcal)}</b><small>kcal</small></span></button>`).join('') : '<p class="caption">No hay nada anotado en esta comida en los últimos días.</p>';
+}
+
+async function repeatMeal(day) {
+  const { meal, from } = rp;
+  closeOverlay('sheetRepeat');
+  await pasteEntries(dayEntries(day, from), meal);
+}
+
+/** Copia esos registros a una comida del día que se mira. Se puede deshacer. */
+async function pasteEntries(list, meal) {
+  if (!list.length) return;
+  const iso = viewDate();
   const now = Date.now();
-  const copies = prev.list.map((e, i) => ({ ...e, id: uid(), fecha: iso, createdAt: now + i }));
+  const copies = list.map((e, i) => ({ ...e, id: uid(), fecha: iso, meal, createdAt: now + i }));
   await addEntries(copies);
   haptic('success');
-  renderFood();
+  refreshFood();
   showToast(`${mealName(meal)}: ${copies.length} ${copies.length === 1 ? 'alimento copiado' : 'alimentos copiados'}`, 'success', async () => {
     await removeEntries(copies.map((e) => e.id));
     refreshFood();
   });
+}
+
+// Menú de una comida: copiar, pegar, repetir y vaciar (pedido por él, como en Fitia)
+let mealClip = null;         // lo copiado: { meal, fecha, list }. Dura mientras la app siga abierta
+let menuMeal = '';
+const MEAL_MENU = [
+  ['copy', 'Copiar', '<path d="M9 3.5h9a2.5 2.500 0 0 1 2.500 2.500v9M6 8.500h7a2.500 2.500 0 0 1 2.500 2.500v7a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18v-7A2.500 2.500 0 0 1 6 8.500Z"/>'],
+  ['paste', 'Pegar', '<path d="M8.500 5H6.500A1.500 1.500 0 0 0 5 6.500v12.500a1.500 1.500 0 0 0 1.500 1.500h11a1.500 1.500 0 0 0 1.500-1.500V6.500A1.500 1.500 0 0 0 17.500 5h-2M8.500 3.500h7v3.500h-7zM12 10.500v6M9.500 14.200l2.500 2.500 2.500-2.500"/>'],
+  ['repeat', 'Repetir comida', '<path d="M4 11a7.500 7.500 0 0 1 13.200-4.200L20 9.500M20 4.500v5h-5M20 13a7.500 7.500 0 0 1-13.200 4.200L4 14.500M4 19.500v-5h5"/>'],
+  ['empty', 'Vaciar comida', '<path d="M4 6.500h16M9 6.500V4h6v2.500M6.500 6.500l.8 13h9.400l.8-13M10 10.500v5.500M14 10.500v5.500"/>']
+];
+
+function openMealMenu(meal) {
+  menuMeal = meal;
+  const iso = viewDate();
+  const list = dayEntries(iso, meal);
+  const count = (l) => `${l.length} ${l.length === 1 ? 'alimento' : 'alimentos'}`;
+  const state = {
+    copy: [list.length, list.length ? `${count(list)}, ${fmtInt(sumEntries(list).kcal)} kcal` : 'No hay nada anotado'],
+    paste: [mealClip, mealClip ? `${mealName(mealClip.meal)}, ${foodDayTitle(mealClip.fecha).toLowerCase()}: ${count(mealClip.list)}` : 'Primero copia una comida'],
+    repeat: [canRepeat(iso), canRepeat(iso) ? 'Elige una de otro día' : 'Aún no hay de otros días'],
+    empty: [list.length, '']
+  };
+  document.getElementById('mealMenuTitle').textContent = mealName(meal);
+  document.getElementById('mealMenuList').innerHTML = MEAL_MENU.map(([id, name, icon]) => `<button type="button" class="mm ${id}" data-meal-menu="${id}"${state[id][0] ? '' : ' disabled'}>
+      <span><b>${name}</b>${state[id][1] ? `<small>${escapeHtml(state[id][1])}</small>` : ''}</span>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></button>`).join('');
+  openOverlay('sheetMealMenu');
+}
+
+async function onMealMenu(id) {
+  const meal = menuMeal;
+  const list = dayEntries(viewDate(), meal);
+  closeOverlay('sheetMealMenu');
+  if (id === 'copy') {
+    mealClip = { meal, fecha: viewDate(), list: list.map((e) => ({ ...e })) };
+    haptic('tick');
+    showToast(`${mealName(meal)}: copiado. Pégalo en otra comida o en otro día`);
+  } else if (id === 'paste') await pasteEntries(mealClip.list, meal);
+  else if (id === 'repeat') openRepeat(meal);
+  else await emptyMeal(meal);
 }
 
 // =====================================================================
@@ -793,7 +861,7 @@ function renderFoodDay() {
     <section class="food-card" aria-label="Resumen del día">
       <div class="fd-sum hero${over ? ' over' : ''}">
         <div class="fd-top"><span>${label}</span>${goal ? `<button type="button" class="btn-text small" data-food-goal>Meta ${fmtInt(goal.kcal)}</button>` : ''}</div>
-        <p class="fd-big"><b>${fmtInt(big)}</b> kcal</p>
+        <div class="fd-mid"><p class="fd-big"><b>${fmtInt(big)}</b> kcal</p><div id="fastCorner">${fastCornerHtml()}</div></div>
         ${goal ? `${kcalTrackHtml(eaten, goal, zone)}
         <p class="fd-foot"><span>${past ? (left > 0 ? `Faltaron ${fmtInt(left)}` : 'Meta cumplida') : `Comiste ${fmtInt(eaten)}`}</span><span class="z">Ideal ${fmtInt(zone.low)} a ${fmtInt(zone.high)}</span></p>` : ''}
       </div>
@@ -812,7 +880,6 @@ function renderFoodDay() {
 }
 
 const CAT_TINTS = ['var(--steel)'];
-const REPEAT_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 const MORE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
@@ -831,7 +898,6 @@ function renderMeals() {
   box.innerHTML = fitiaBlockHtml(iso) + MEALS.map((m) => {
     const list = dayEntries(iso, m.id);
     const t = sumEntries(list);
-    const prev = list.length ? null : previousMeal(m.id, iso);
     const shown = list.length > MEAL_SHOWN + 1 ? list.slice(0, MEAL_SHOWN) : list;
     const rest = list.length - shown.length;
     return `<article class="mc${list.length ? '' : ' empty'}">
@@ -841,8 +907,7 @@ function renderMeals() {
         ${rest ? `<button type="button" class="mc-food more" data-meal="${m.id}">Ver ${rest} más</button>` : ''}</div>` : ''}
       <div class="mc-acts">
         <button type="button" class="mc-btn add" data-add-meal="${m.id}" aria-label="Agregar a ${m.name}">${PLUS_ICON}Agregar</button>
-        ${prev ? `<button type="button" class="mc-btn" data-repeat="${m.id}">Repetir ${relativeDayText(prev.day, iso)}, ${fmtInt(sumEntries(prev.list).kcal)}</button>` : ''}
-        ${list.length ? `<button type="button" class="mc-btn dots" data-meal="${m.id}" aria-label="Más opciones de ${m.name}">${MORE_ICON}</button>` : ''}
+        <button type="button" class="mc-btn dots" data-menu="${m.id}" aria-label="Copiar, pegar, repetir o vaciar ${m.name}">${MORE_ICON}</button>
       </div>
     </article>`;
   }).join('');
@@ -867,6 +932,7 @@ function renderFoodAverage() {
 function renderFood() {
   renderFoodWeek();
   renderFoodDay();
+  renderWater();
   renderMeals();
   renderToday();
   renderFoodAverage();
@@ -964,7 +1030,6 @@ function renderMealSheet() {
   const iso = viewDate();
   const list = dayEntries(iso, meal);
   const t = sumEntries(list);
-  const prev = previousMeal(meal, iso);
   const day = foodDayTitle(iso);
   document.getElementById('mealTitle').textContent = iso === todayISO() ? mealName(meal) : `${mealName(meal)}, ${day.toLowerCase()}`;
   const rows = list.map((e) => `
@@ -973,28 +1038,20 @@ function renderMealSheet() {
         <span class="fe-sub">${escapeHtml([e.brand, amountText(e)].filter(Boolean).join(', '))}</span></span>
         <span class="fe-right"><b>${fmtInt(e.kcal)}</b><small>${fmtInt(e.p)} g proteína</small></span>
       </button>`).join('');
-  const again = prev ? `Repetir ${relativeDayText(prev.day, iso)}` : '';
-  const what = !list.length && prev ? `<p class="caption">${escapeHtml(prev.list.map((e) => e.name).join(', '))}</p>` : '';
   document.getElementById('mealBody').innerHTML = list.length ? `
     <p class="ml-total"><b>${fmtInt(t.kcal)}</b> kcal, <b>${fmtInt(t.p)}</b> g de proteínas, ${fmtInt(t.c)} de carbohidratos y ${fmtInt(t.f)} de grasas${mealTime(list, iso)}</p>
     <div class="fm-list">${rows}</div>
     <div class="stack">
       <button type="button" class="btn btn-primary btn-full" data-add-meal="${meal}">Agregar alimento</button>
-      <div class="${prev ? 'grid-2' : 'stack-1'}">
-        ${prev ? `<button type="button" class="btn btn-secondary" data-repeat="${meal}">${again}</button>` : ''}
-        <button type="button" class="btn btn-secondary btn-full" data-meal-save>Guardar como plato</button>
-      </div>
-      <button type="button" class="btn-text danger-text" data-meal-empty>Vaciar esta comida</button>
-    </div>` : `${what}
+      <button type="button" class="btn btn-secondary btn-full" data-meal-save>Guardar como plato</button>
+    </div>` : `
     <div class="stack">
-      ${prev ? `<button type="button" class="btn btn-primary btn-full" data-repeat="${meal}">${again}, ${fmtInt(sumEntries(prev.list).kcal)} kcal</button>` : ''}
-      <button type="button" class="btn ${prev ? 'btn-secondary' : 'btn-primary'} btn-full" data-add-meal="${meal}">Agregar alimento</button>
+      <button type="button" class="btn btn-primary btn-full" data-add-meal="${meal}">Agregar alimento</button>
     </div>`;
 }
 
 async function emptyMeal(meal) {
   const list = dayEntries(viewDate(), meal);
-  closeOverlay('sheetMeal');
   await removeEntries(list.map((e) => e.id));
   refreshFood();
   showToast(`${mealName(meal)} vacío`, 'error', async () => {
@@ -1007,20 +1064,17 @@ async function emptyMeal(meal) {
 function onMealClick(e) {
   const pick = (attr) => e.target.closest(`[data-${attr}]`);
   const add = pick('add-meal');
-  const repeat = pick('repeat');
+  const menu = pick('menu');
   const entry = pick('entry');
   const meal = pick('meal');
   if (add) openFoodPicker(add.dataset.addMeal);
-  else if (repeat) {
-    closeOverlay('sheetMeal');
-    repeatMeal(repeat.dataset.repeat);
-  } else if (entry) {
+  else if (menu) openMealMenu(menu.dataset.menu);
+  else if (entry) {
     const rec = foodLog.find((x) => x.id === entry.dataset.entry);
     if (!rec) return;
     fp = null;
     openFoodDetail((rec.foodId && findFood(rec.foodId)) || foodFromEntry(rec), rec);
   } else if (pick('meal-save')) saveMealAsFood(mealSheet);
-  else if (pick('meal-empty')) emptyMeal(mealSheet);
   else if (meal) openMealSheet(meal.dataset.meal);
 }
 
@@ -2068,7 +2122,10 @@ function initFood(initSettings, initLog) {
     const day = e.target.closest('[data-food-day]');
     if (day) setFoodDate(day.dataset.foodDay);
   });
-  on('foodDay', 'click', (e) => { if (e.target.closest('[data-food-goal]')) openFoodGoal(); });
+  on('foodDay', 'click', (e) => {
+    if (e.target.closest('[data-food-goal]')) openFoodGoal();
+    else if (e.target.closest('[data-today="fast"]')) onTodayAction('fast');
+  });
   on('foodLow', 'click', async (e) => {
     if (!e.target.closest('[data-low-ok]')) return;
     foodLowSeen = todayISO();
@@ -2084,6 +2141,21 @@ function initFood(initSettings, initLog) {
   addEventListener('scroll', syncSticky, { passive: true });
   if ('IntersectionObserver' in window) new IntersectionObserver(syncSticky).observe(day);
   on('mealBody', 'click', onMealClick);
+  on('mealMenuList', 'click', (e) => {
+    const b = e.target.closest('[data-meal-menu]');
+    if (b) onMealMenu(b.dataset.mealMenu);
+  });
+  on('repeatMeals', 'click', (e) => {
+    const b = e.target.closest('[data-repeat-from]');
+    if (!b) return;
+    rp.from = b.dataset.repeatFrom;
+    haptic('tick');
+    renderRepeat();
+  });
+  on('repeatList', 'click', (e) => {
+    const b = e.target.closest('[data-repeat-day]');
+    if (b) repeatMeal(b.dataset.repeatDay);
+  });
   overlayCloseHooks.sheetMeal = () => { mealSheet = ''; };
 
   // Buscador

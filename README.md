@@ -12,6 +12,12 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.25.0
+
+- **Menú de cada comida:** los tres puntos abren Copiar, Pegar, Repetir comida y Vaciar. Copias una comida a otra o a otro día, o eliges una de los últimos 60 días para repetirla. Pegar, repetir y vaciar se pueden deshacer.
+- **Agua:** un bloque nuevo bajo las comidas para sumar o quitar vasos de 250 ml. Sin meta ni racha, y va en el respaldo.
+- **Ayuno:** ahora va en la esquina de arriba, al lado de las calorías.
+
 ## Novedades de la v3.24.0
 
 - **Fibra:** la del día va bajo los macros, y también sale en cada alimento, en Progreso y al crear uno tuyo. Si a un alimento le falta el dato, la app lo avisa y no lo cuenta como cero. En los platos preparados es aproximada.

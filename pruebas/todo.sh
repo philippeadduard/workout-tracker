@@ -23,7 +23,7 @@ if [ "$1" != rapido ]; then
   [ -f /tmp/cam/codigo.mjpeg ] || python3 -c "import base64; j=base64.b64decode(open('emulador/codigo.b64').read()); open('/tmp/cam/codigo.mjpeg','wb').write(j*10)"
   corre iphone python3 iphone.py
   corre "bienvenida 360" python3 bienvenida.py $U /tmp/wt-fotos 360 640
-  for t in pruebas22 pruebas24 pruebas241 pruebas242 tendones celebrar cardio movimiento salud ia escaner comida1 comida2 fibra; do corre $t python3 $t.py $U /tmp/wt-fotos; done
+  for t in pruebas22 pruebas24 pruebas241 pruebas242 tendones celebrar cardio agua movimiento salud ia escaner comida1 comida2 fibra; do corre $t python3 $t.py $U /tmp/wt-fotos; done
 fi
 for d in "384 832" $([ "$1" = rapido ] || echo 360,740 412,915); do corre "pruebas25 $d" python3 pruebas25.py ${d/,/ }; done
 for j in $(jobs -rp); do [ "$j" = "$S" ] || wait "$j"; done
