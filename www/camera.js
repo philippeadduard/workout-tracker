@@ -8,8 +8,9 @@
 
 let cam = null;              // { stream, use }
 
-/** Abre la cámara; `use` recibe la foto, recién sacada o elegida de la galería. */
-function takePhoto(use) {
+/** Abre la cámara; `use` recibe la foto, recién sacada o elegida de la galería. many: ahí se pueden elegir varias. */
+function takePhoto(use, { many = false } = {}) {
+  document.getElementById('inputGallery').multiple = many;
   document.getElementById('camScreen').classList.remove('no-camera');
   openOverlay('camScreen');
   startPhotoCamera(use);
@@ -75,13 +76,14 @@ function initCamera() {
   on('btnCamClose', 'click', () => closeOverlay('camScreen'));
   on('btnCamShoot', 'click', shootPhoto);
   on('btnCamGallery', 'click', () => document.getElementById('inputGallery').click());
-  on('inputGallery', 'change', (e) => {
-    const [file] = e.target.files;
+  on('inputGallery', 'change', async (e) => {
+    const files = [...e.target.files];
     e.target.value = '';
-    if (!file || !cam) return;
+    if (!files.length || !cam) return;
     const { use } = cam;
     closeOverlay('camScreen');
-    use(file);
+    // Seis bastan para que avise el máximo: no abrir la galería entera
+    for (const file of files.slice(0, e.target.multiple ? 6 : 1)) await use(file);
   });
   // Con la app en segundo plano la cámara se suelta, y al volver se abre de nuevo
   document.addEventListener('visibilitychange', () => {

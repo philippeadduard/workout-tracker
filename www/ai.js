@@ -16,8 +16,8 @@ let aiId = '';               // número al azar para contar los usos del día; n
 let aiUsed = { day: '', n: 0 };   // usos de hoy por el servidor, contados aquí con sus mismas reglas
 let aiAsked = false;         // ya aceptó mandar datos a Google
 let coachSeen = 0;            // mensajes que ya entraron a la pantalla
-let aiChat = [];             // [{ who: 'yo' | 'coach', text, photo, changes }], solo mientras la app está abierta
-let aiPhoto = null;          // foto lista para mandar al coach: { url, data }
+let aiChat = [];             // [{ who: 'yo' | 'coach', text, photos, food, meals, changes }], solo mientras la app está abierta
+let aiPhotos = [];           // fotos listas para mandar al coach: [{ url, data }]
 let coachJob = 0;            // al cambiar, la respuesta que venga en camino se bota
 let plateJob = 0;
 let plate = null;            // { photo, items, meal, fecha, picker }
@@ -26,6 +26,7 @@ const AI_TIMEOUT = 60000;
 let aiPool = null;             // { left, of, day }: el cupo entre todos. Solo lo sabe el teléfono sin tope por persona
 let aiCap = 10;                // los usos de esta persona: 10, o más con un código de Workout Admin. Lo dice el servidor
 const AI_DAILY = 10;         // el mismo número que POR_PERSONA en servidor/wrangler.jsonc
+const AI_MAX_PHOTOS = 5;     // por mensaje; cada una gasta un uso, igual que en el servidor
 const AI_PHOTO = 1024;       // lado mayor; al redibujarla se van también el lugar y la fecha de la foto
 
 class AiError extends Error {
@@ -98,6 +99,7 @@ async function checkAiPool() {
 
 function aiErrorText(err) {
   const kind = err && err.kind;
+  if (kind === 'pocos') return `Te ${aiLeft() === 1 ? 'queda 1 uso' : `quedan ${aiLeft()} usos`} hoy y cada foto gasta uno. Manda menos fotos.`;
   const text = kind === 'persona' ? `Llegaste al límite de IA de hoy: tienes ${aiCap} usos al día.` : AI_ERRORS[kind] || 'La IA no respondió bien. Inténtalo de nuevo.';
   return kind === 'persona' || kind === 'todos' ? `${text} Por ahora está en prueba. Vuelve ${aiRenews()}.` : text;
 }
@@ -135,13 +137,13 @@ const AI_PROVIDERS = {
       if (res.status !== 200) throw new AiError(res.status === 429 ? 'limit' : 'fail');
       return true;
     },
-    /** turns: [{ who, text, photo }] → el objeto que pide `schema`. */
+    /** turns: [{ who, text, photos }] → el objeto que pide `schema`. */
     async ask({ system, turns, schema }) {
       const body = JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: turns.map((t) => ({
           role: t.who === 'yo' ? 'user' : 'model',
-          parts: [...(t.photo ? [{ inlineData: { mimeType: 'image/jpeg', data: t.photo } }] : []), { text: t.text }]
+          parts: [...(t.photos || []).map((data) => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: t.text }]
         })),
         generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, thinkingConfig: { thinkingLevel: 'low' } }
       });
@@ -167,15 +169,20 @@ const AI_PROVIDERS = {
 // El que usa la clave compartida: arma el pedido y elige el modelo el servidor
 AI_PROVIDERS.servidor = {
   async ask({ system, turns, schema }) {
-    const send = () => aiFetch(AI_SERVER, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: aiId, system, turns, schema }) });
+    const cost = Math.max(1, (turns.at(-1).photos || []).length);
+    // Una sola va en `photo`, como siempre
+    const wire = turns.map(({ photos = [], ...t }) => (photos.length > 1 ? { ...t, photos } : { ...t, photo: photos[0] || null }));
+    const body = JSON.stringify({ id: aiId, system, turns: wire, schema });
+    const send = () => aiFetch(AI_SERVER, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     let { status, data } = await send();
     // Un tropiezo de Google no gasta cupo y casi siempre pasa a la segunda
     if (data.error === 'fallo') ({ status, data } = await send());
     takeAiPool(data);
     if (status === 200 || data.error === 'persona') await setAiCap(data.tope);
     // Cuenta lo mismo que el servidor: lo respondido y lo que Google bloqueó, no los tropiezos
-    if (status === 200 || data.error === 'bloqueado') await noteAiUse(aiCap - aiLeft() + 1);
-    else if (data.error === 'persona') await noteAiUse(aiCap);
+    if (status === 200 || data.error === 'bloqueado') await noteAiUse(aiCap - aiLeft() + cost);
+    else if (data.error === 'persona') await noteAiUse(aiCap - (data.quedan || 0));
+    if (data.error === 'persona' && data.quedan) throw new AiError('pocos');
     if (status !== 200) throw new AiError(data.error === 'bloqueado' ? 'blocked' : data.error || 'fail');
     try { return JSON.parse(data.text); } catch { throw new AiError('fail'); }
   }
@@ -269,6 +276,8 @@ const COACH_SCHEMA = {
   properties: {
     alimentos: SAID_LIST,
     corrige: { type: 'boolean' },
+    tiene: { type: 'array', items: { type: 'string' } },
+    comidas: { type: 'array', items: { type: 'object', properties: { nombre: { type: 'string' }, minutos: { type: 'integer' }, ingredientes: SAID_LIST, preparacion: { type: 'string' } }, required: ['nombre', 'minutos', 'ingredientes', 'preparacion'] } },
     respuesta: { type: 'string' },
     cambios: {
       type: 'array',
@@ -288,9 +297,10 @@ const COACH_SCHEMA = {
       }
     }
   },
-  required: ['alimentos', 'respuesta', 'cambios']
+  required: ['alimentos', 'tiene', 'comidas', 'respuesta', 'cambios']
 };
 const COACH_CHIPS = ['Revisa mis rutinas', '¿En qué estoy estancado?', '¿Qué músculo me falta?'];
+const COACH_COOK = '¿Qué cocino con lo que tengo?';
 const COACH_MAX_SETS = 3;
 
 const FOOD_RULES = `- "kcal", "proteinas", "carbohidratos" y "grasas" son por 100 g o 100 ml de ese alimento ya preparado, no de la porción.
@@ -354,9 +364,19 @@ function coachContext() {
 }
 
 const coachSystem = () => `Eres el coach de una app de entrenamiento y comida. Respondes en español simple, de tú, en 2 a 5 frases cortas, sin listas ni formato.
-Lo primero es ver de qué habla su último mensaje, y responder solo eso: COMIDA (cuenta lo que comió, manda una foto de comida o pregunta por calorías) o ENTRENAMIENTO. Una foto de comida es siempre COMIDA. En COMIDA no nombres rutinas ni ejercicios, salvo que en el mismo mensaje también pregunte por ellos: ahí calculas la comida y respondes la pregunta en una frase más.
+Lo primero es ver de qué habla su último mensaje, y responder solo eso: COCINAR (manda fotos de su refrigerador, despensa o ingredientes, o pregunta qué preparar con lo que tiene), COMIDA (cuenta lo que comió, manda una foto de un plato o pregunta por calorías) o ENTRENAMIENTO. Una foto de un plato servido es siempre COMIDA. En COCINAR y COMIDA no nombres rutinas ni ejercicios, salvo que en el mismo mensaje también pregunte por ellos: ahí calculas la comida y respondes la pregunta en una frase más.
 
-Si es COMIDA:
+Si es COCINAR:
+- "tiene" va primero: los alimentos que se distinguen en las fotos o que nombró, hasta 20. Lee las etiquetas. Si no hay ninguno, "comidas" va vacío y pides una foto o que te los escriba.
+- "comidas" lleva 3 ideas distintas entre sí, cada una para una persona, caseras y comunes en Chile, con una buena fuente de proteína cuando haya. Si pide otra cantidad o una sola, haz eso. Si no dice para cuándo, son para: ${mealName(cookMeal())}.
+- Usa solo ingredientes de "tiene". Aparte de eso, solo agua, sal, condimentos y aceite. Si algo clave falta o no estás seguro de qué es un envase, no lo uses: pregúntalo en "respuesta".
+- "nombre": corto. "minutos": el tiempo total. "preparacion": 2 o 3 frases cortas, sin cantidades: la app las muestra aparte. Carnes, pollo, pescado y huevos van bien cocidos.
+- "ingredientes" nunca va vacío: una fila por cada uno que aporta calorías, aceite incluido, con la porción ya cocida o lista para comer y las mismas reglas de las filas de COMIDA.
+- "respuesta": 1 o 2 frases con lo que viste y usaste, para que corrija si te equivocaste. Sin calorías.
+- Si pide un cambio (sin huevo, algo más rápido), manda las comidas nuevas. Respeta siempre lo que dijo que no come o le hace mal; si es una alergia, recuérdale revisar las etiquetas.
+- "alimentos" y "cambios" van vacíos.
+
+Si es COMIDA ("tiene" y "comidas" van vacíos):
 - "alimentos" lleva una fila por cada cosa que dice que comió, y nada más: en la foto puede haber comida que no comió. Si manda la foto sin decir qué comió, van todos los que se ven bien.
 - Si pregunta cuántas calorías tiene algo, eso también va en "alimentos".
 - Usa la foto para saber qué es y de qué tamaño. "Una porción" es lo que se sirve una persona, no la fuente entera; "un puñado", lo que cabe en una mano; "un par", dos unidades; "todas" son todas las que se ven: cuéntalas.
@@ -370,7 +390,7 @@ ${FOOD_RULES} Si la foto está oscura o borrosa, va en false en todo.
 - "cambios" va vacío.
 No nombres nada de la foto que apenas se asome o que no se distinga.
 
-Si es ENTRENAMIENTO, "alimentos" va vacío y sigues esto:
+Si es ENTRENAMIENTO, "alimentos", "tiene" y "comidas" van vacíos y sigues esto:
 Te basas solo en los datos de abajo y dices con honestidad cuando hay pocos. Nunca inventes marcas ni fechas.
 Cada respuesta sobre su entrenamiento nombra ejercicios concretos con sus números y dice qué hacer ahora. Nada de elogios ni frases que sirvan para cualquiera. Si preguntan por algo puntual, responde solo eso, con cambios solo sobre eso, y no repitas lo que ya dijiste o propusiste.
 Si piden una revisión general, parte por LO MÁS IMPORTANTE: primero lo estancado o lo que baja, con qué cambiar; después lo que está en sus rutinas y no hace. Lo que sube no se toca y se menciona al final, si acaso.
@@ -473,14 +493,57 @@ const plural = (w) => (/[dr]$/.test(w) ? `${w}es` : `${w}s`);
 /** "2 unidades, 9 g"; si se ajustaron los gramos, solo los gramos. */
 const servedText = (it) => `${it.said && it.said.grams === it.amount ? `${qtyText(it.said.count)} ${it.said.count > 1 ? plural(it.said.measure) : it.said.measure}, ` : ''}${it.amount} ${it.food.unit}`;
 
-/** Lo que dijo que comió, con la cuenta hecha por la app. */
+/** Lo que dijo que comió, o una comida para preparar (`f.dish`), con la cuenta hecha por la app. */
 function coachFoodHtml(f, i) {
   const t = plateSum(f.items);
   const rows = f.items.map((it) => `<li><span>${escapeHtml(it.food.name)}<i class="${it.sure ? '' : 'doubt'}">${it.sure ? '' : 'Revísalo: '}${servedText(it)}</i></span><b>${fmtInt(nutrientsFor(it.food, it.amount).kcal)}</b></li>`).join('');
   const foot = f.state ? `<p class="cc-done">${{ si: `✓ Agregado a ${mealName(f.meal)}`, no: 'Descartado', viejo: 'Corregido más abajo' }[f.state]}</p>`
-    : `<p class="cc-why">Los gramos son aproximados y suelen quedarse cortos.</p><div class="grid-2"><button type="button" class="btn btn-secondary btn-sm" data-coach-edit="${i}">Ajustar</button><button type="button" class="btn btn-primary btn-sm" data-coach-eat="${i}">Agregar</button></div>`;
-  return `<article class="cc cc-food${f.state ? ' closed' : ''}"><p class="cc-top"><span>Comida</span>${f.fecha === todayISO() ? '' : 'Ayer, '}${mealName(f.meal)}</p><b>${fmtInt(t.kcal)} <small>kcal</small></b>
+    : `<p class="cc-why">${f.dish ? escapeHtml(f.dish.steps) : 'Los gramos son aproximados y suelen quedarse cortos.'}</p><div class="grid-2"><button type="button" class="btn btn-secondary btn-sm" data-coach-edit="${i}">Ajustar</button><button type="button" class="btn btn-primary btn-sm" data-coach-eat="${i}">Agregar</button></div>`;
+  return `<article class="cc cc-food${f.state ? ' closed' : ''}"><p class="cc-top"><span>${f.dish ? 'Para preparar' : 'Comida'}</span>${f.dish?.minutes ? `${f.dish.minutes} min, ` : ''}${f.fecha === todayISO() ? '' : 'Ayer, '}${mealName(f.meal)}</p>${f.dish ? `<h3>${escapeHtml(f.dish.name)}</h3>` : ''}<b>${fmtInt(t.kcal)} <small>kcal</small></b>
     <p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmtInt(t[k])}</b>${name}</i></span>`).join('')}</p><ul>${rows}</ul>${foot}</article>`;
+}
+
+/** La comida de una tarjeta: "3" es la que contó en ese mensaje y "3-1" la segunda idea para preparar. */
+const coachFoodAt = (key) => { const [i, k] = key.split('-'); return k ? aiChat[i].meals[k] : aiChat[i].food; };
+
+/** Lo que queda hoy de la meta, o null si no hay meta. No se le manda a la IA: la porción se ajusta aquí. */
+function foodLeft() {
+  const goal = currentGoal();
+  if (!goal) return null;
+  const t = sumEntries(dayEntries(todayISO()));
+  return { kcal: goal.kcal - t.kcal, p: goal.protein - t.p };
+}
+
+/** Cuánto le toca a esta comida de lo que queda, dejando para las que faltan. 0 si no hay meta. */
+function mealTarget(meal) {
+  const left = foodLeft();
+  if (!left) return 0;
+  const share = { desayuno: 25, almuerzo: 35, once: 30, colacion: 10 };
+  const ids = ['desayuno', 'almuerzo', 'once', 'colacion'];
+  const pending = ids.filter((id, i) => id === meal || (i > ids.indexOf(meal) && !dayEntries(todayISO(), id).length));
+  return Math.max(0, left.kcal) * share[meal] / pending.reduce((a, id) => a + share[id], 0);
+}
+
+/** Agranda o achica la porción hacia `target`, sin salirse de una normal. Lo que se cuenta por unidad o cucharada queda igual. */
+function fitDish(items, target) {
+  const fixed = (it) => ['unidad', 'cucharada', 'cucharadita', 'rebanada', 'lámina', 'lata', 'scoop'].includes(it.said?.measure);
+  const kcal = (list) => plateSum(list).kcal;
+  const loose = kcal(items.filter((it) => !fixed(it)));
+  if (!target || !loose) return items;
+  const k = clamp((target - kcal(items.filter(fixed))) / loose, 0.7, 1.4);
+  return items.map((it) => (fixed(it) ? it : { ...it, amount: Math.max(5, Math.round(it.amount * k / 5) * 5) }));
+}
+
+/** Para qué comida se cocina ahora, si no lo dijo. */
+const cookMeal = () => (mealForNow() === 'colacion' ? 'once' : mealForNow());
+
+/** Las ideas para cocinar, cada una lista para agregar a la comida que viene. */
+function readDishes(raw, when) {
+  const meal = when.meal || cookMeal();
+  return (Array.isArray(raw) ? raw : []).filter(isObj).slice(0, 4).map((d) => ({
+    dish: { name: plainText(d.nombre).slice(0, 60), steps: plainText(d.preparacion).slice(0, 400), minutes: d.minutos > 0 && d.minutos <= 240 ? Math.round(d.minutos) : 0 },
+    items: fitDish(readPlateItems(d.ingredientes), mealTarget(meal)), meal, fecha: todayISO(), fixes: null, ids: [], state: '', photo: null
+  })).filter((f) => f.dish.name && f.items.length);
 }
 
 /** Al diario. Si corrige algo que ya se agregó, lo reemplaza en vez de sumarlo dos veces. */
@@ -499,6 +562,21 @@ async function eatCoachFood(f, items = f.items) {
   renderCoach();
 }
 
+const dishesLeftHtml = (left) => (left && left.kcal > 0 ? `<p class="cc-left">Te quedaban <b>${fmtInt(left.kcal)} kcal</b>${left.p > 0 ? ` y <b>${fmtInt(left.p)} g</b> de proteínas` : ''} hoy. Las porciones van según eso.</p>` : '');
+
+/** Las fotos por mandar, cada una con su ✕, y lo que van a gastar. */
+function renderCoachShots() {
+  const n = aiPhotos.length;
+  document.getElementById('coachShot').classList.toggle('hidden', !n);
+  if (!n) return;
+  document.getElementById('coachShots').innerHTML = aiPhotos.map((p, i) => `<button type="button" data-shot-del="${i}" aria-label="Quitar foto ${i + 1}"><img src="${p.url}" alt="" /><i aria-hidden="true">✕</i></button>`).join('')
+    + (n < AI_MAX_PHOTOS ? '<button type="button" class="more" data-shot-add aria-label="Agregar otra foto">+</button>' : '');
+  const over = !aiKey && !aiPool && n > aiLeft();
+  const cost = document.getElementById('coachCost');
+  cost.textContent = `${n === 1 ? '1 foto' : `${n} fotos`}${aiKey ? '' : `: ${n === 1 ? 'gasta 1 uso' : `gastan ${n} usos`}${over ? '. No te alcanza' : ''}`}`;
+  cost.classList.toggle('over', over);
+}
+
 function renderCoach() {
   const log = document.getElementById('coachLog');
   // Lo que falta antes de conversar se resuelve en la misma pantalla
@@ -512,20 +590,20 @@ function renderCoach() {
   }
   renderAiLeft();
   const busy = aiChat.length > 0 && aiChat[aiChat.length - 1].who === 'yo' && !aiChat[aiChat.length - 1].failed;
-  log.innerHTML = aiChat.length ? aiChat.map((m, i) => `<div class="cm ${m.who}">${m.photo ? `<img src="${m.photo.url}" alt="Tu foto" />` : ''}${m.text ? `<p>${escapeHtml(m.text)}</p>` : ''}</div>`
+  log.innerHTML = aiChat.length ? aiChat.map((m, i) => `<div class="cm ${m.who}">${m.photos?.length ? `<div class="cm-pics${m.photos.length > 1 ? ' many' : ''}">${m.photos.map((p) => `<img src="${p.url}" alt="Tu foto" />`).join('')}</div>` : ''}${m.text ? `<p>${escapeHtml(m.text)}</p>` : ''}</div>`
     + (m.failed ? `<p class="label-status warn">${escapeHtml(m.failed)} <button type="button" class="btn-text small" data-coach-retry>Reintentar</button></p>` : '')
     + (m.food ? coachFoodHtml(m.food, i) : '')
+    + (m.meals?.length ? dishesLeftHtml(m.left) + m.meals.map((f, k) => coachFoodHtml(f, `${i}-${k}`)).join('') : '')
     + (m.changes || []).map((c, k) => coachChangeHtml(c, `${i}-${k}`)).join('')).join('') + (busy ? '<div class="cm coach wait"><p>Pensando<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>' : '')
-    : '<p class="coach-hi">Conoce tus rutinas, tus series de los últimos 60 días y tu equipo. También calcula lo que comiste: mándale una foto o cuéntaselo. Propone y tú decides.</p>';
+    : '<p class="coach-hi">Conoce tus rutinas, tus series de los últimos 60 días y tu equipo. También calcula lo que comiste: mándale una foto o cuéntaselo. Con fotos de tu refrigerador y tu despensa, te arma comidas. Propone y tú decides.</p>';
   // Solo entra lo nuevo: lo tuyo por la derecha y lo del coach por la izquierda
   if (activeTab === 'coach' && aiChat.length > coachSeen) {
     const news = [...log.children].slice([...log.children].indexOf([...log.querySelectorAll('.cm:not(.wait)')].at(-1)));
     news.forEach((el, i) => slideIn(el, el.classList.contains('yo') ? 1 : -1, Math.min(i, 4) * 70));
   }
   coachSeen = aiChat.length;
-  document.getElementById('coachChips').innerHTML = aiChat.length ? '' : COACH_CHIPS.map((t) => `<button type="button" class="chip-btn" data-coach-ask>${t}</button>`).join('');
-  document.getElementById('coachShot').classList.toggle('hidden', !aiPhoto);
-  if (aiPhoto) document.getElementById('coachShotImg').src = aiPhoto.url;
+  document.getElementById('coachChips').innerHTML = aiChat.length ? '' : `<button type="button" class="chip-btn cook" data-coach-cook>${COACH_COOK}</button>` + COACH_CHIPS.map((t) => `<button type="button" class="chip-btn" data-coach-ask>${t}</button>`).join('');
+  renderCoachShots();
   document.getElementById('btnCoachSend').disabled = busy;
   if (activeTab === 'coach') renderHeader();
 }
@@ -535,7 +613,7 @@ const coachToEnd = () => { if (activeTab === 'coach') window.scrollTo({ top: doc
 function newCoachChat() {
   coachJob += 1;
   aiChat = [];
-  aiPhoto = null;
+  aiPhotos = [];
   renderCoach();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -543,11 +621,12 @@ function newCoachChat() {
 function sendCoach(text) {
   const last = aiChat[aiChat.length - 1];
   const msg = text.trim();
-  if ((last && last.who === 'yo' && !last.failed) || (!msg && !aiPhoto)) return;
+  if ((last && last.who === 'yo' && !last.failed) || (!msg && !aiPhotos.length)) return;
+  if (!aiKey && !aiPool && aiLeft() && aiPhotos.length > aiLeft()) { showToast(aiErrorText(new AiError('pocos')), 'error'); return; }
   // Lo que no tuvo respuesta no se manda dos veces
   if (last && last.failed) aiChat.pop();
-  aiChat.push({ who: 'yo', text: msg, photo: aiPhoto });
-  aiPhoto = null;
+  aiChat.push({ who: 'yo', text: msg, photos: aiPhotos });
+  aiPhotos = [];
   document.getElementById('coachText').value = '';
   askCoach();
 }
@@ -567,17 +646,18 @@ async function askCoach() {
   mine.failed = '';
   renderCoach();
   coachToEnd();
-  // Los últimos mensajes, partiendo por uno tuyo, y solo la foto más reciente
+  // Los últimos mensajes, partiendo por uno tuyo, y solo las fotos del más reciente que traiga
   let recent = aiChat.slice(-9);
   if (recent[0].who !== 'yo') recent = recent.slice(1);
-  const lastPhoto = recent.filter((m) => m.photo).pop();
+  const lastPhoto = recent.filter((m) => m.photos?.length).pop();
   const said = (m) => (m.changes?.length ? ` [Cambios propuestos: ${m.changes.map((c) => `${c.action} ${c.from || ''} ${c.to && c.to !== c.from ? `→ ${c.to}` : ''} (${c.state === 'si' ? 'aceptado' : c.state === 'no' ? 'rechazado' : 'sin responder'})`).join('; ')}]` : '')
-    + (m.food ? ` [Alimentos calculados: ${m.food.items.map((it) => `${it.food.name} ${servedText(it)}`).join('; ')}]` : '');
+    + (m.food ? ` [Alimentos calculados: ${m.food.items.map((it) => `${it.food.name} ${servedText(it)}`).join('; ')}]` : '')
+    + (m.meals?.length ? ` [Tiene: ${m.has.join(', ')}. Comidas propuestas: ${m.meals.map((f) => `${f.dish.name} (${f.items.map((it) => it.food.name).join(', ')})`).join('; ')}]` : '');
   try {
     const out = await AI().ask({
       system: coachSystem(),
       schema: COACH_SCHEMA,
-      turns: recent.map((m) => ({ who: m.who, text: (m.text || 'Mira esta foto.') + said(m), photo: m === lastPhoto ? m.photo.data : null }))
+      turns: recent.map((m) => ({ who: m.who, text: (m.text || (m.photos?.length > 1 ? 'Mira estas fotos.' : 'Mira esta foto.')) + said(m), photos: m === lastPhoto ? m.photos.map((p) => p.data) : [] }))
     });
     if (job !== coachJob) return;
     const raw = Array.isArray(out.cambios) ? out.cambios : [];
@@ -590,12 +670,15 @@ async function askCoach() {
     const items = readPlateItems(out.alimentos);
     const fixes = items.length && out.corrige === true ? aiChat.filter((m) => m.food && m.food.state !== 'viejo').pop()?.food : null;
     const when = mealSaid(mine.text);
-    const food = items.length ? { items, fixes, ids: [], state: '', photo: mine.photo || (fixes && fixes.photo) || null,
+    const food = items.length ? { items, fixes, ids: [], state: '', photo: mine.photos[0] || (fixes && fixes.photo) || null,
       fecha: when.fecha || (fixes ? fixes.fecha : todayISO()), meal: when.meal || (fixes ? fixes.meal : mealForNow()) } : null;
     if (fixes && !fixes.state) fixes.state = 'viejo';
-    if (!answer && !changes.length && !food) throw new AiError('fail');
-    const lost = raw.length && !changes.length && !food ? ' (Lo que propuso no calzaba con tus rutinas o tu equipo, así que no lo muestro.)' : '';
-    aiChat.push({ who: 'coach', text: answer + lost, changes, food });
+    const left = foodLeft();
+    const meals = food ? [] : readDishes(out.comidas, when);
+    const has = meals.length && Array.isArray(out.tiene) ? out.tiene.map((t) => plainText(t).slice(0, 40)).slice(0, 20) : [];
+    if (!answer && !changes.length && !food && !meals.length) throw new AiError('fail');
+    const lost = raw.length && !changes.length && !food && !meals.length ? ' (Lo que propuso no calzaba con tus rutinas o tu equipo, así que no lo muestro.)' : '';
+    aiChat.push({ who: 'coach', text: answer + lost, changes, food, meals, has, left });
     haptic('success');
     renderCoach();
     // La respuesta se lee desde su primera línea, aunque traiga varios cambios debajo
@@ -765,7 +848,7 @@ async function askPlate() {
     const out = await AI().ask({
       system: PLATE_SYSTEM,
       schema: PLATE_SCHEMA,
-      turns: [{ who: 'yo', text: note ? `La persona agrega: ${note}` : '¿Qué hay en el plato y cuánto?', photo: plate.photo.data }]
+      turns: [{ who: 'yo', text: note ? `La persona agrega: ${note}` : '¿Qué hay en el plato y cuánto?', photos: [plate.photo.data] }]
     });
     if (job !== plateJob) return;
     plate.items = readPlateItems(out.alimentos);
@@ -909,9 +992,23 @@ function initAi(initSettings) {
   });
 
   on('btnCoachSend', 'click', () => sendCoach(el('coachText').value));
-  on('btnCoachPhoto', 'click', () => takePhoto(useCoachPhoto));
-  on('btnCoachShotDel', 'click', () => { aiPhoto = null; renderCoach(); });
-  on('coachChips', 'click', (e) => { const b = e.target.closest('[data-coach-ask]'); if (b) sendCoach(b.textContent); });
+  on('btnCoachPhoto', 'click', () => addCoachPhoto());
+  on('coachShots', 'click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (!b.dataset.shotDel) { addCoachPhoto(); return; }
+    aiPhotos.splice(Number(b.dataset.shotDel), 1);
+    haptic('light');
+    renderCoachShots();
+  });
+  on('coachChips', 'click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if ('coachAsk' in b.dataset) { sendCoach(b.textContent); return; }
+    // Con la pregunta ya puesta, falta solo sacar las fotos
+    el('coachText').value = COACH_COOK;
+    addCoachPhoto();
+  });
   on('coachLog', 'click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -922,8 +1019,8 @@ function initAi(initSettings) {
       return;
     }
     if ('coachRetry' in b.dataset) { askCoach(); return; }
-    if (b.dataset.coachEat) { eatCoachFood(aiChat[b.dataset.coachEat].food); return; }
-    if (b.dataset.coachEdit) { openCoachFood(aiChat[b.dataset.coachEdit].food); return; }
+    if (b.dataset.coachEat) { eatCoachFood(coachFoodAt(b.dataset.coachEat)); return; }
+    if (b.dataset.coachEdit) { openCoachFood(coachFoodAt(b.dataset.coachEdit)); return; }
     const [i, k] = (b.dataset.coachYes || b.dataset.coachNo).split('-').map(Number);
     const c = aiChat[i].changes[k];
     if (c.state) return;
@@ -931,7 +1028,12 @@ function initAi(initSettings) {
     else { c.state = 'no'; haptic('tick'); renderCoach(); }
   });
   const useCoachPhoto = async (file) => {
-    try { aiPhoto = await aiPhotoFrom(file); renderCoach(); coachToEnd(); } catch (err) { showToast(aiErrorText(err), 'error'); }
+    if (aiPhotos.length >= AI_MAX_PHOTOS) { showToast(`Máximo ${AI_MAX_PHOTOS} fotos por mensaje`, 'info'); return; }
+    try { aiPhotos.push(await aiPhotoFrom(file)); renderCoach(); coachToEnd(); } catch (err) { showToast(aiErrorText(err), 'error'); }
+  };
+  const addCoachPhoto = () => {
+    if (aiPhotos.length >= AI_MAX_PHOTOS) showToast(`Máximo ${AI_MAX_PHOTOS} fotos por mensaje`, 'info');
+    else takePhoto(useCoachPhoto, { many: true });
   };
 
   on('btnPlate', 'click', () => aiReady(openPlate));

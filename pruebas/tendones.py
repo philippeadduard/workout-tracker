@@ -51,6 +51,13 @@ a.check('Progreso: nada se mueve y la figura es la misma', sitio(prog) == puesto
 ev("(()=>{window._r=records;records=[];renderMuscles()})()"); a.wait(300); a.check('sin datos: Sin rango, 0 y la escalera', 'SIN RANGO' in P.inner_text('#rankHead').upper() and P.inner_text('.or-pts b') == '0' and P.locator('.or-ladder li').count() == 8); ev("(()=>{records=_r;renderMuscles()})()"); a.wait(300)
 a.check('Progreso muestra los 19', P.locator('.tendon-row').count() == 19)
 P.locator('.tendon-row').first.click(); a.wait(300); a.check('abre un tendón', P.is_visible('.td-table')); ev("closeOverlay('sheetMuscle');toggleTendons()"); a.wait(300); a.check('y vuelve a los músculos', P.locator('.tendon-row').count() == 0)
+# Un ejercicio de tendones en Progreso: segundos, rango y molestia en vez de kilos y 1RM
+ev("()=>{window._r=records;window._p=tendonPain;records=[[9,40],[5,47],[2,52]].map(([d,s],i)=>({id:'tp'+i,fecha:shiftISO(todayISO(),-d),ejercicio:'Colgado Sostenido',peso:0,reps:s,createdAt:i+1}));tendonPain={[shiftISO(todayISO(),-2)]:1};selectedExerciseFilter='Colgado Sostenido';switchTab('progreso')}"); a.wait(400)
+a.check('Progreso de un tendón en segundos', P.inner_text('#kpiMaxPeso') == '52 s' and '5 s' in P.inner_text('#kpiDelta') and P.inner_text('#kpi1RM') == '1 de 10', P.inner_text('#kpiMaxPeso'))
+a.check('con su rango y sin 1RM', P.is_visible('#progressRank .pr-tier') and P.is_visible('#tendonMode') and not P.is_visible('[data-mode="rm_dia"]'))
+P.click('#btnOpenFilterPicker'); a.wait(300); P.click('#pickerFilters >> text=Tendones'); a.wait(200); a.check('filtro Tendones', P.locator('#sheetExercisePicker .pl-row').count() == 1); ev("closeOverlay('sheetExercisePicker')"); a.wait(300)
+P.click('.pr-link'); a.wait(300); a.check('la ficha del tendón trae sus ejercicios', P.locator('.td-mine .pl-row').count() == 1 and P.locator('#muscleSheetBody .ex-tile').count() > 3)
+ev("()=>{closeOverlay('sheetMuscle');progressMuscle='all';records=window._r;tendonPain=window._p;switchTab('musculos')}"); a.wait(300)
 P.reload(); a.wait(900); a.check('se guarda', ev("tendonRoutines.length===3&&Object.values(tendonPain)[0]===2"))
 P.click('.nav-btn[data-tab="entrenar"]'); a.wait(400); a.check('el turno de los músculos no cambia', ev("heroRoutine.id") == turno)
 a.end()

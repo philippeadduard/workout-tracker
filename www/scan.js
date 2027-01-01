@@ -150,6 +150,7 @@ function foodFromOff(p) {
         p: prot || 0,
         c: carb || 0,
         f: fat || 0,
+        fib: g('fiber'),
         unit: liquid ? 'ml' : 'g',
         portions,
         source: 'off',

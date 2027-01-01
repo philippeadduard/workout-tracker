@@ -19,10 +19,18 @@ def amount(t):
     if not m: return 0
     u = m[2].lower(); return float(m[1].replace(',', '.')) * (1000 if u in ('kg', 'l', 'lt', 'lts') or u.startswith('litro') else 10 if u == 'cl' else 1)
 n = lambda v: ('%.1f' % v).rstrip('0').rstrip('.')
+def fiber(name, k, p, c, f, raw):
+    """Fibra por 100 g, o '' si no hay un dato creíble: la app lo muestra como "sin dato", nunca como cero."""
+    if raw != '':
+        v = round(float(raw), 1); calc = 4 * p + 4 * c + 9 * f
+        fits = any(abs(calc + q * v - k) <= max(15, k * 0.15) for q in (0, 2, -2, -4))
+        odd = v == 0 and re.search('integral|avena|fibra|salvado|poroto|lenteja|garbanzo|granola|linaza|chia|almendra|nuez|nueces|mani\\b|cacao', fold(name))
+        if 0 <= v <= 60 and p + c + f + v <= 106 and fits and not odd: return n(v)
+    return '0' if k < 3 or (c == 0 and abs(4 * p + 9 * f - k) <= max(4, k * 0.05)) else ''
 out, seen, drop = [], {}, {}
 def bad(why): drop[why] = drop.get(why, 0) + 1
 for line in gzip.open(sys.argv[1], 'rt', encoding='utf-8'):
-    code, name, brand, qty, k, p, c, f, serv, sq, scans, where, cats, _ = line.rstrip('\n').split('\t')
+    code, name, brand, qty, k, p, c, f, serv, sq, scans, where, cats, _, fib = (line.rstrip('\n').split('\t') + [''])[:15]
     if where != 'cl': continue
     if not re.fullmatch(r'\d{8,14}', code): bad('código'); continue
     name = ' '.join(re.sub(r'[|*_"“”®™]+', ' ', SIZE.sub(' ', name.replace('&quot;', '').replace('&amp;', '&'))).split()).strip(' ,.-/()+')
@@ -36,6 +44,7 @@ for line in gzip.open(sys.argv[1], 'rt', encoding='utf-8'):
     k, p, c, f = map(float, (k, p, c, f))
     if k == 0 and not liquid(qty, serv) and not re.search('agua|zero|light|sin azucar|te |bebida|sal|stevia|edulcor|endulz', fold(name)): bad('cero sospechoso'); continue
     ml = liquid(qty, serv)
+    fib = fiber(name, k, p, c, f, fib)
     portions = []
     try: s = float(sq)
     except ValueError: s = 0
@@ -49,7 +58,7 @@ for line in gzip.open(sys.argv[1], 'rt', encoding='utf-8'):
     key = (fold(re.sub(r'[^\w% ]', '', name)), fold(brand), round(k / 6))
     key2 = (' '.join(sorted(set(key[0].split()))), key[1], key[2])
     if key2 in seen:
-        o = out[seen[key2]]; o[0] += ',' + code; o[9] += int(scans)
+        o = out[seen[key2]]; o[0] += ',' + code; o[9] += int(scans); o[10] = o[10] or fib
         mine = [x for x in o[8].split(';') if x and x != 'vaso:200']
         sizes = [float(x.rsplit(':', 1)[1]) for x in mine]
         mine += [x for x in portions if x != 'vaso:200' and all(abs(float(x.rsplit(':', 1)[1]) - z) > 5 for z in sizes)]
@@ -57,7 +66,7 @@ for line in gzip.open(sys.argv[1], 'rt', encoding='utf-8'):
         bad('repetido (se junta)'); continue
     if not code.startswith('78'): scans = int(scans) // 20   # lo popular afuera no lo es acá
     seen[key2] = len(out)
-    out.append([code, name, brand, n(k), n(p), n(c), n(f), 'l' if ml else '', ';'.join(portions), int(scans)])
+    out.append([code, name, brand, n(k), n(p), n(c), n(f), 'l' if ml else '', ';'.join(portions), int(scans), fib])
 out.sort(key=lambda r: -r[9])
 # Segunda pasada: el mismo producto con números casi iguales, y "ceros" de algo que sí tiene calorías
 brands = {}
@@ -72,7 +81,7 @@ for r in out:
     top = max((float(m[3]) for m in mates), default=0)
     if k < 3 and top > 15 and not re.search(r'zero|light|sin|0|diet|free|agua', key): bad('cero de algo con calorías'); continue
     same = next((m for m in mates if abs(float(m[3]) - k) <= max(4, k * 0.08)), None)
-    if same: same[0] += ',' + r[0]; same[8] = same[8] or r[8]; bad('casi igual (se junta)'); continue
+    if same: same[0] += ',' + r[0]; same[8] = same[8] or r[8]; same[10] = same[10] or r[10]; bad('casi igual (se junta)'); continue
     mates.append(r); keep.append(r)
 out = keep
 # Suplementos a mano: valen los de la etiqueta, así que sus códigos salen de los demás
@@ -81,8 +90,8 @@ codes = {c for x in mine for c in x[0].split(',')}
 for r in out: r[0] = ','.join(c for c in r[0].split(',') if c not in codes)
 out = [r for r in out if r[0]]
 for code, name, brand, g, *v, _ in mine:
-    out.append([code, name, brand, *(n(float(x) * 100 / float(g)) for x in v), '', f'porción:{g}'])
-text = '\n'.join('\t'.join(map(str, r[:9])).rstrip('\t') for r in out)
+    out.append([code, name, brand, *(n(float(x) * 100 / float(g)) for x in v), '', f'porción:{g}', 0, fiber(name, *(float(x) * 100 / float(g) for x in v), '')])
+text = '\n'.join('\t'.join(map(str, r[:9] + r[10:])).rstrip('\t') for r in out)
 with open(sys.argv[2], 'w', encoding='utf-8') as fh:
     fh.write("""'use strict';
 
@@ -93,7 +102,7 @@ with open(sys.argv[2], 'w', encoding='utf-8') as fh:
  * (https://opendatacommons.org/licenses/odbl/1-0/). Esta lista se comparte con la misma licencia.
  *
  * Una línea por producto, separada por tabulaciones:
- *   códigos, nombre, marca, kcal, proteína, carbohidratos y grasa por 100 g o ml, 'l' si es líquido, porciones
+ *   códigos, nombre, marca, kcal, proteína, carbohidratos y grasa por 100 g o ml, 'l' si es líquido, porciones y fibra (vacía si no hay dato)
  */
 window.WTProductos = """ + json.dumps(text, ensure_ascii=False).replace('\\t', '\\t') + ';\n')
 print(len(out), 'productos;', sum(r[0].count(',') + 1 for r in out), 'códigos;', drop)

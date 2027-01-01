@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.23.3';
+const APP_VERSION = '3.24.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -229,13 +229,17 @@ function formatVolume(val) {
 const isAssisted = (name) => Boolean(window.WTCatalog.findExercise(name)?.help);
 /** Cardio: `reps` son los minutos y `peso` los kilómetros (0 si no los anotó). Sin 1RM, volumen ni rango. */
 const isCardio = (name) => Boolean(window.WTCatalog.findExercise(name)?.cardio);
+/** Los de tendones se miden en segundos o repeticiones, con o sin kilos. Sin 1RM. */
+const isTendon = (name) => window.WTCatalog.tendonsOf(name).length > 0;
 const setRm = (r) => (isAssisted(r.ejercicio) || isCardio(r.ejercicio) ? null : calcular1RM(r.peso, r.reps));
 const setVolume = (r) => (isAssisted(r.ejercicio) || isCardio(r.ejercicio) ? 0 : r.peso * r.reps);
 const cardioMinutes = (rows) => rows.reduce((a, r) => a + (isCardio(r.ejercicio) ? r.reps : 0), 0);
 /** Una serie en texto: "60 kg × 8", "30 s" o, en cardio, "20 min, 3,5 km". */
 function setText(r) {
   if (isCardio(r.ejercicio)) return `${r.reps} min${r.peso > 0 ? `, ${formatKg(r.peso)} km` : ''}`;
-  return `${formatKg(r.peso)} kg × ${r.reps}${isTimed(r.ejercicio) ? ' s' : ''}`;
+  const timed = isTimed(r.ejercicio);
+  if (!r.peso && (timed || isTendon(r.ejercicio))) return `${r.reps} ${timed ? 's' : r.reps === 1 ? 'rep' : 'reps'}`;
+  return `${formatKg(r.peso)} kg × ${r.reps}${timed ? ' s' : ''}`;
 }
 /** "6 series, 20 min de cardio, 3.200 kg": lo que suma un grupo de series. */
 function setsText(rows) {
@@ -967,7 +971,9 @@ function renderProgress() {
 
   const cardio = isCardio(selectedExerciseFilter);
   document.getElementById('progresoContent').classList.toggle('cardio', cardio);
+  document.getElementById('progresoContent').classList.toggle('tendon', isTendon(selectedExerciseFilter));
   if (cardio) { renderCardioProgress(filtered); return; }
+  if (isTendon(selectedExerciseFilter)) { renderTendonProgress(selectedExerciseFilter, filtered); return; }
   document.querySelector('#kpi1RM').previousElementSibling.textContent = '1RM estimado';
   document.querySelector('#kpiTotalSets').previousElementSibling.textContent = 'Series';
 
@@ -1204,6 +1210,8 @@ function updateChartReadout(point, vibrar) {
 
   if (point.mode === 'cardio') {
     el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${point.min} min${point.km > 0 ? `, ${formatKg(point.km)} km, a ${fmt1(point.km / (point.kmMin / 60))} km/h` : ''}</span>`;
+  } else if (point.mode === 'tendon') {
+    el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${point.text}</span>`;
   } else if (point.mode === 'volumen_dia') {
     el.innerHTML = `<strong>${formatDateDMY(point.fecha)}</strong><span>${formatVolume(point.y)} en ${point.count} ${point.count === 1 ? 'serie' : 'series'}</span>`;
   } else {
@@ -1564,21 +1572,26 @@ function renderProgressList(listEl, statsList, qFold) {
   const ctx = rankContext();
   const best = bestByLift();
   const items = statsList
-    .filter((st) => (!qFold || matchesSearch({ name: st.name, equipment: [] }, qFold)) && (progressMuscle === 'all' || (progressMuscle === 'cardio' ? isCardio(st.name) : getExerciseMuscles(st.name).primary.includes(progressMuscle))))
-    .map((st) => ({ st, rank: exerciseRank(st.name, ctx, best) }));
+    .filter((st) => (!qFold || matchesSearch({ name: st.name, equipment: [] }, qFold)) && (progressMuscle === 'all' || (progressMuscle === 'cardio' ? isCardio(st.name) : progressMuscle === 'tendon' ? isTendon(st.name) : !isTendon(st.name) && getExerciseMuscles(st.name).primary.includes(progressMuscle))))
+    .map((st) => ({ st, rank: isTendon(st.name) ? tendonExerciseRank(st.name) : exerciseRank(st.name, ctx, best) }));
   if (progressSort === 'rango') items.sort((x, y) => (y.rank ? y.rank.score : -1) - (x.rank ? x.rank.score : -1));
   listEl.innerHTML = items.length ? '' : '<div class="empty-inline">No hay ejercicios que coincidan.</div>';
-  items.forEach(({ st, rank }) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `pl-row${st.name === selectedExerciseFilter ? ' selected' : ''}`;
-    if (rank) btn.style.setProperty('--tc', rank.tier.color);
-    btn.innerHTML = `${rankBadge(rank ? rank.tier : null, 38)}
+  items.forEach(({ st, rank }) => listEl.appendChild(progressRow(st, rank, () => selectExerciseFromPicker(st.name, false), st.name === selectedExerciseFilter)));
+}
+
+/** Un ejercicio tuyo en una línea: rango, última serie y, a la derecha, su 1RM o su mejor marca. */
+function progressRow(st, rank, onTap, selected = false) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `pl-row${selected ? ' selected' : ''}`;
+  if (rank) btn.style.setProperty('--tc', rank.tier.color);
+  const top = isTendon(st.name) ? tendonBest(st.name) : null;
+  const right = top ? [top.peso ? formatKg(top.peso) : top.reps, top.peso ? 'kg' : isTimed(st.name) ? 's' : 'reps'] : st.bestRM ? [st.bestRM.rm.toFixed(0), '1RM'] : null;
+  btn.innerHTML = `${rankBadge(rank ? rank.tier : null, 38)}
       <span class="pl-text"><b>${escapeHtml(st.name)}</b><small>${rank ? `<em>${rank.tier.name}</em>` : ''}${setText(st.last)}, ${formatDateFriendly(st.last.fecha).toLowerCase()}</small></span>
-      ${st.bestRM ? `<span class="pl-rm"><b>${st.bestRM.rm.toFixed(0)}</b><small>1RM</small></span>` : ''}`;
-    btn.addEventListener('click', () => selectExerciseFromPicker(st.name, false));
-    listEl.appendChild(btn);
-  });
+      ${right ? `<span class="pl-rm"><b>${right[0]}</b><small>${right[1]}</small></span>` : ''}`;
+  btn.addEventListener('click', onTap);
+  return btn;
 }
 
 async function selectExerciseFromPicker(name, isNew) {
@@ -1620,7 +1633,7 @@ function openEditSetSheet(record) {
   document.getElementById('editPeso').value = formatKg(record.peso);
   document.getElementById('editReps').value = String(record.reps);
   document.querySelector('label[for="editPeso"]').textContent = isCardio(record.ejercicio) ? 'Distancia (km)' : 'Peso (kg)';
-  document.querySelector('label[for="editReps"]').textContent = isCardio(record.ejercicio) ? 'Minutos' : 'Reps';
+  document.querySelector('label[for="editReps"]').textContent = isCardio(record.ejercicio) ? 'Minutos' : isTimed(record.ejercicio) ? 'Segundos' : 'Reps';
   document.getElementById('editReps').max = isCardio(record.ejercicio) ? MAX_MINUTES : MAX_REPS;
   openOverlay('sheetEditSet');
 }
@@ -1672,7 +1685,7 @@ function renderExerciseSets() {
   }
   list.dataset.key = key;
   list.innerHTML = [...days].map(([fecha, rows]) => `<section class="es-day" data-day="${fecha}">
-      <header><h4>${formatDateFriendly(fecha)}</h4><span>${isCardio(setsExercise) ? 'km' : 'kg'}</span><span>${isCardio(setsExercise) ? 'Min' : 'Reps'}</span></header>
+      <header><h4>${formatDateFriendly(fecha)}</h4><span>${isCardio(setsExercise) ? 'km' : 'kg'}</span><span>${isCardio(setsExercise) ? 'Min' : isTimed(setsExercise) ? 'Seg.' : 'Reps'}</span></header>
       ${rows.map((r, i) => `<div class="es-row" data-set="${escapeHtml(r.id)}"><b>Serie ${i + 1}</b>
         <input class="es-kg" type="text" inputmode="decimal" enterkeyhint="done" value="${formatKg(r.peso)}" aria-label="Peso de la serie ${i + 1}" />
         <input class="es-reps" type="text" inputmode="numeric" enterkeyhint="done" value="${r.reps}" aria-label="Reps de la serie ${i + 1}" />
@@ -1789,6 +1802,7 @@ function renderManageExercises() {
           records = records.filter((r) => r.ejercicio !== name);
           await window.WTDB.replaceAllRecords(records);
           await deleteExerciseMeta(name);
+          await saveExerciseNote(name, '');
           await removeCustomExercise(name);
           if (selectedExerciseEntry === name) selectedExerciseEntry = '';
           if (selectedExerciseFilter === name) selectedExerciseFilter = '';
@@ -1837,6 +1851,7 @@ function settingsBackup() {
     week_goal: weekGoal,
     week_goals: weekGoals,
     train_notes: trainNotes,
+    exercise_notes: exerciseNotes,
     profile,
     body_log: bodyLog,
     sleep_log: sleepLog
@@ -2065,6 +2080,10 @@ async function applySettingsBackup(s, { exact = false } = {}) {
     // Al importar, las notas de este teléfono mandan si el mismo día tiene dos
     trainNotes = exact ? readTrainNotes(s.train_notes) : { ...readTrainNotes(s.train_notes), ...trainNotes };
     await save('train_notes', trainNotes);
+  }
+  if (s.exercise_notes && typeof s.exercise_notes === 'object') {
+    exerciseNotes = exact ? readExerciseNotes(s.exercise_notes) : { ...readExerciseNotes(s.exercise_notes), ...exerciseNotes };
+    await save('exercise_notes', exerciseNotes);
   }
   if (Number(s.week_goal) >= 1 && Number(s.week_goal) <= 7) {
     weekGoal = Number(s.week_goal);

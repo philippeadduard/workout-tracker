@@ -3644,7 +3644,9 @@ body.keyboard-open #view-coach.active { min-height: calc(100dvh - var(--head-h) 
 .cm.coach { scroll-margin-top: calc(var(--head-h) + 14px); align-self: flex-start; border-left: 3px solid var(--accent); }
 .cm.wait p { color: var(--text-2); }
 .cm img { display: block; width: 180px; max-height: 200px; object-fit: cover; }
-.cm img + p { margin-top: 8px; }
+.cm-pics.many { display: grid; grid-template-columns: repeat(3, 84px); gap: 4px; }
+.cm-pics.many img { width: 84px; height: 84px; }
+.cm-pics + p { margin-top: 8px; }
 .cc { display: grid; gap: 4px; padding: 14px 16px; background: var(--plate); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
 .cc-top { display: flex; gap: 10px; margin: 0; color: var(--text-2); font-weight: 600; }
 .cc-top span { color: var(--accent); }
@@ -3656,8 +3658,14 @@ body.keyboard-open #view-coach.active { min-height: calc(100dvh - var(--head-h) 
 .cc.closed .cc-why { display: none; }
 .coach-foot { position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); z-index: 2; margin: 12px 0 -14px; padding: 10px 0 12px; background: var(--bg); }
 body.keyboard-open .coach-foot { bottom: 0; }
-.coach-shot { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.coach-shot img { width: 64px; height: 64px; object-fit: cover; }
+.coach-shot { margin-bottom: 10px; }
+.coach-shots { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); gap: 8px; }
+.coach-shots button { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--surface-3); color: var(--text); }
+.coach-shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.coach-shots i { position: absolute; top: 0; right: 0; width: 24px; height: 24px; background: rgba(0, 0, 0, 0.75); font-style: normal; font-size: 0.85rem; line-height: 24px; }
+.coach-shots .more { border: 1px dashed var(--line-strong); background: none; font-size: 1.7rem; }
+#coachCost { margin: 8px 0 0; font-weight: 600; }
+#coachCost.over { color: var(--gold); }
 .coach-bar { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; }
 .coach-bar button { display: grid; place-items: center; height: 48px; padding: 0; border: 0; background: var(--surface-3); color: var(--text); }
 .coach-bar #btnCoachSend { background: var(--accent-deep); color: #fff; }
@@ -3666,12 +3674,12 @@ body.keyboard-open .coach-foot { bottom: 0; }
 .coach-bar textarea:focus { outline: none; border-color: var(--accent); }
 #plateList:not(:empty) { margin: 12px 0; border-top: 1px solid var(--line); }
 #plateHint { margin-top: 12px; }
-.pl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; align-items: center; gap: 8px; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.pl-row .fe-sub b { font-weight: 500; }
-.pl-row .fe-sub.doubt { color: var(--gold); }
-.pl-row .btn-icon { width: 36px; height: 40px; }
-.pl-row input { width: 42px; padding: 0; border: 0; background: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; text-align: right; }
-.pl-row .mini-stepper i { margin-left: 3px; color: var(--muted); font-style: normal; font-size: 0.9rem; }
+#plateList .pl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; align-items: center; gap: 8px; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#plateList .pl-row .fe-sub b { font-weight: 500; }
+#plateList .pl-row .fe-sub.doubt { color: var(--gold); }
+#plateList .pl-row .btn-icon { width: 36px; height: 40px; }
+#plateList .pl-row input { width: 42px; padding: 0; border: 0; background: none; color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; text-align: right; }
+#plateList .pl-row .mini-stepper i { margin-left: 3px; color: var(--muted); font-style: normal; font-size: 0.9rem; }
 
 /* Comida deja ver las comidas al entrar */
 .fd-macros.plates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -3923,7 +3931,7 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .sheet-close, .fav-btn, .fp-item .picker-add, .btn-icon { width: 44px; height: 44px; }
 .toast-action { min-height: 44px; padding-inline: 8px; }
 .re-move .btn-icon { width: 40px; height: 44px; }
-.pl-row .btn-icon { width: 36px; height: 44px; }
+#plateList .pl-row .btn-icon { width: 36px; height: 44px; }
 .sx-row input, .sx-check { height: 44px; }
 .sx-check { width: 46px; }
 .sx-row.warm { grid-template-columns: 1fr 60px 50px 42px 42px; gap: 5px; min-height: 44px; }
@@ -3943,3 +3951,43 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .cc-food li i.doubt { color: var(--gold); }
 .cc-food li b { font-family: var(--font-num); font-weight: 700; font-size: 1.15rem; text-align: right; }
 .cc-food.closed ul { display: none; }
+
+/* Fibra del día y crudo o cocido */
+.plate.fd-fiber { --mc: var(--food); min-height: 0; margin-bottom: 8px; padding: 8px 14px 11px; }
+.fd-fiber > div:first-child { display: flex; align-items: baseline; gap: 9px; }
+.fd-fiber span { color: var(--text-2); font-size: 1.05rem; font-weight: 600; }
+.fd-fiber p { margin: 0; color: var(--text-2); font-family: var(--font-num); font-size: 1.12rem; font-weight: 600; }
+.fd-fiber p b { color: var(--mc); font-size: 1.75rem; line-height: 1; }
+.fd-fiber small { margin-left: auto; color: var(--text-2); font-size: 0.95rem; }
+.fd-fiber small.gap { margin: 6px 0 0; }
+.plate.fd-fiber .xp-bar.cells { height: 9px; margin: 5px 2px 0; }
+.fd-fiber .xp-bar i { background: var(--mc); box-shadow: none; }
+.fd-fiber .xp-bar i::after { display: none; }
+.fdn-fib { margin: 7px 4px 0; color: var(--text-2); font-size: 1rem; }
+.fdn-fib b { color: var(--text); font-weight: 600; }
+#foodWeighed .segmented { margin: 0; }
+#foodWeighedText { margin: 7px 2px 0; }
+
+/* Comidas con lo que hay en casa */
+.cc-food h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; }
+.cc-left { margin: 2px 0 0; color: var(--text-2); line-height: 1.4; }
+.cc-left b { color: var(--text); }
+
+/* Recuperación por músculo: misma forma que 7 y 30 días, con tres niveles */
+.or-ladder.work.rest { grid-template-columns: repeat(3, 1fr); }
+.or-ladder.work.rest li span { font-size: 0.95rem; }
+
+/* Nota fija de un ejercicio: se escribe ahí mismo */
+.ex-note[hidden], .ex-note-add[hidden] { display: none; }
+.ex-note { display: grid; gap: 2px; margin-top: 12px; padding: 8px 12px 9px; background: var(--surface-3); border-left: 3px solid var(--chalk); }
+.ex-note span { color: var(--text-2); font-size: 0.8rem; }
+.ex-note textarea { width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.05rem; line-height: 1.35; resize: none; overflow: hidden; }
+.ex-note textarea:focus { outline: none; }
+.ex-note:focus-within { border-left-color: var(--accent); }
+.ex-note-add { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Un ejercicio de tendones en Progreso: segundos y molestia, sin 1RM */
+#progresoContent:not(.tendon) #tendonMode, #progresoContent.tendon .segmented:not(#tendonMode) { display: none; }
+.pr-link { position: relative; justify-self: start; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: 1rem; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
+.pr-link::before { content: ''; position: absolute; inset: -8px -10px; }
+.td-mine { border-top: 1px solid var(--line); }

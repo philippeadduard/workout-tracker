@@ -325,7 +325,7 @@ function parseNutrition(boxes) {
   }
   const missing = LABEL_KEYS.filter((k) => pick[k] === undefined);
   if (missing.length > 2) return null;
-  return { basis, grams: grams > 0 && grams <= 2000 ? grams : null, ...pick, missing, checked, fiber, has100: x100 !== null, twice: twoCols && have.length === 4 && have.every((k) => cols[k].sure) };
+  return { basis, grams: grams > 0 && grams <= 2000 ? grams : null, ...pick, missing, checked, fiber, hasFiber: Boolean(found.fib?.length) && fib <= 60, has100: x100 !== null, twice: twoCols && have.length === 4 && have.every((k) => cols[k].sure) };
 }
 
 const energyFits = (r) => [0, 2, -2, -4].some((q) => Math.abs(4 * r.p + 4 * r.c + 9 * r.f + q * (r.fiber || 0) - r.kcal) <= Math.max(9, r.kcal * 0.12));
@@ -440,6 +440,8 @@ async function useLabelPhoto(file) {
     const el = document.getElementById(id);
     el.value = res[k] === undefined ? '' : formatKg(res[k]);
   });
+  // La fibra no se puede comprobar con las calorías: se llena solo si lo demás calzó
+  document.getElementById('foodFormFib').value = res.checked && res.hasFiber ? formatKg(res.fiber) : '';
   if (res.grams) document.getElementById('foodFormGrams').value = formatKg(res.grams);
   syncFoodForm();
   haptic(res.checked ? 'success' : 'light');

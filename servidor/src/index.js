@@ -7,7 +7,8 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 // Lo que da un código para un amigo, en vez del tope de siempre
 const FRIEND = 30;
 const CODE_DAYS = 7;
-const MAX_BODY = 1500000;
+const MAX_BODY = 4000000;
+const MAX_PHOTOS = 5;
 const MAX_TEXT = 60000;
 // Espacio Económico Europeo, Suiza y Reino Unido: ahí Google exige el plan pagado
 const NO_FREE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH GB'.split(' '));
@@ -119,22 +120,24 @@ export class Cupo extends DurableObject {
   }
 
   /**
-   * limits: [[quién, tope, motivo]], la persona primero. Suma uno a cada uno, o devuelve el motivo del que llegó al tope.
+   * limits: [[quién, tope, motivo]], la persona primero. Suma n a cada uno, o devuelve { why, left }: el motivo del que no
+   * alcanza y cuántos le quedan.
    * rights: a la persona sin tope solo se la cuenta; la que tiene un código llega hasta el suyo.
    */
-  take(day, limits, { free = false, cap = 0 } = {}) {
+  take(day, limits, { free = false, cap = 0 } = {}, n = 1) {
     this.close(day, limits[0][1]);
     for (const [who, max, why] of free ? limits.slice(1) : limits) {
       const [row] = this.sql.exec('SELECT n FROM usos WHERE dia = ? AND quien = ?', day, who).toArray();
-      if (row && row.n >= (who === limits[0][0] && cap ? cap : max)) return why;
+      const left = Math.max(0, (who === limits[0][0] && cap ? cap : max) - (row?.n || 0));
+      if (left < n) return { why, left };
     }
-    for (const [who] of limits) this.sql.exec('INSERT INTO usos VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', day, who);
-    return '';
+    for (const [who] of limits) this.sql.exec('INSERT INTO usos VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n', day, who, n);
+    return null;
   }
 
   /** Lo que no tuvo respuesta no se cobra. */
-  giveBack(day, limits) {
-    for (const [who] of limits) this.sql.exec('UPDATE usos SET n = n - 1 WHERE dia = ? AND quien = ? AND n > 0', day, who);
+  giveBack(day, limits, n = 1) {
+    for (const [who] of limits) this.sql.exec('UPDATE usos SET n = MAX(0, n - ?) WHERE dia = ? AND quien = ?', n, day, who);
   }
 }
 
@@ -144,18 +147,21 @@ async function sha256(text) {
 }
 const fingerprint = async (text) => (await sha256(text)).slice(0, 24);
 
+/** Las fotos de un mensaje: varias en `photos`, o una en `photo`, como la mandan las versiones anteriores a la 3.24. */
+const photosOf = (t) => (Array.isArray(t.photos) ? t.photos : t.photo ? [t.photo] : []);
+
 /** Lo que manda la app → lo que pide Gemini, o null si no tiene la forma esperada. */
 function toGemini(body) {
   const { system, turns, schema } = body || {};
   if (typeof system !== 'string' || system.length > MAX_TEXT || !Array.isArray(turns) || !turns.length || turns.length > 12) return null;
   if (!schema || typeof schema !== 'object' || JSON.stringify(schema).length > 4000) return null;
-  if (!turns.every((t) => t && typeof t.text === 'string' && t.text.length <= 6000 && (!t.photo || typeof t.photo === 'string'))) return null;
-  if (turns.filter((t) => t.photo).length > 1) return null;
+  if (!turns.every((t) => t && typeof t.text === 'string' && t.text.length <= 6000 && photosOf(t).every((p) => p && typeof p === 'string'))) return null;
+  if (turns.flatMap(photosOf).length > MAX_PHOTOS) return null;
   return JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: turns.map((t) => ({
       role: t.who === 'yo' ? 'user' : 'model',
-      parts: [...(t.photo ? [{ inlineData: { mimeType: 'image/jpeg', data: t.photo } }] : []), { text: t.text }]
+      parts: [...photosOf(t).map((data) => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: t.text }]
     })),
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'low' } }
   });
@@ -269,12 +275,14 @@ export default {
       ...free ? [] : [[`c:${from}`, Number(env.POR_CONEXION) || 100, 'persona']],
       ['todos', perDay(env), 'todos']
     ];
-    const full = await cupo.take(day, limits, rights);
+    // Un uso por foto del mensaje nuevo; las de antes, que van de nuevo para seguir la conversación, ya se contaron
+    const cost = Math.max(1, photosOf(body.turns.at(-1)).length);
+    const full = await cupo.take(day, limits, rights, cost);
     // El uso ya se contó: si el cupo no se puede leer, la respuesta sale igual
     const extra = async () => (free ? await pool().catch(() => ({})) : cap ? { tope: cap } : {});
-    if (full) return say(429, { error: full, ...await extra() });
+    if (full) return say(429, { error: full.why, ...full.left ? { quedan: full.left } : {}, ...await extra() });
     const out = await askGemini(ask, env.GEMINI_KEY);
-    if (out.error && out.error !== 'bloqueado') await cupo.giveBack(day, limits);
+    if (out.error && out.error !== 'bloqueado') await cupo.giveBack(day, limits, cost);
     if (out.error === 'todos') await cupo.noteGoogle(day);
     return say(!out.error ? 200 : out.error === 'todos' || out.error === 'espera' ? 429 : 502, { ...out, ...await extra() });
   }
