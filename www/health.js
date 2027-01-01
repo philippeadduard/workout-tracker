@@ -174,9 +174,9 @@ function renderSteps() {
   const past = days.slice(0, 6).filter((d) => val(d));
   const avg = past.length ? past.reduce((a, d) => a + val(d), 0) / past.length : 0;
   const best = Math.max(...Object.values(health.steps));
-  el.innerHTML = `<section class="pb" aria-label="Pasos">${blockHead('Pasos', `<b>${fmtInt(val(today))}</b> hoy`)}
+  el.innerHTML = `<section class="pb hl-block steps" aria-label="Pasos">${healthHead('steps', 'pasos', 'Pasos', '<span>7 días</span>')}
     <div class="st-bars">${days.map((d) => `<div class="${d === today ? 'now' : ''}"><b>${val(d) ? (val(d) >= 1000 ? `${fmt1(val(d) / 1000)}k` : val(d)) : ''}</b><i><em style="height:${val(d) ? Math.max(4, Math.round((val(d) / max) * 100)) : 0}%"></em></i><span>${DAY_LETTERS[(parseISODate(d).getDay() + 6) % 7]}</span></div>`).join('')}</div>
-    <div class="pb-grid">${numBox(avg ? fmtInt(avg) : '—', 'promedio al día')}${numBox(fmtInt(days.reduce((a, d) => a + val(d), 0)), 'en 7 días')}${numBox(fmtInt(best), 'tu mejor día')}</div>
+    <div class="hl-facts">${[['Hoy', fmtInt(val(today))], ['Promedio', avg ? fmtInt(avg) : '—'], ['Tu mejor día', fmtInt(best)]].map(([name, v]) => `<p><span>${name}</span><b>${v}</b></p>`).join('')}</div>
   </section>`;
 }
 
