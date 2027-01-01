@@ -1,6 +1,7 @@
 """De los candidatos (scripts/productos.py) a www/productos.js: solo Chile, sin repetidos y con nombres ordenados.
 Uso: python3 scripts/productos-lista.py candidatos.tsv.gz www/productos.js
-Al final van los suplementos de scripts/suplementos.tsv."""
+Al final van los suplementos de scripts/suplementos.tsv y los productos de scripts/etiquetas.tsv.
+Para sumar solo esos, sin bajar nada: python3 scripts/productos-lista.py www/productos.js www/productos.js"""
 import gzip, json, re, sys, unicodedata
 fold = lambda s: ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if not unicodedata.combining(c))
 SIZE = re.compile(r'\b(x\s*)?\d+([.,]\d+)?\s*(kg|g|gr|grs|gramos|ml|cc|cl|l|lt|lts|litros?|oz|un|und|unid|unidades)\b\.?', re.I)
@@ -29,7 +30,8 @@ def fiber(name, k, p, c, f, raw):
     return '0' if k < 3 or (c == 0 and abs(4 * p + 9 * f - k) <= max(4, k * 0.05)) else ''
 out, seen, drop = [], {}, {}
 def bad(why): drop[why] = drop.get(why, 0) + 1
-for line in gzip.open(sys.argv[1], 'rt', encoding='utf-8'):
+ready = sys.argv[1].endswith('.js')   # la lista ya armada: solo se ponen al día los agregados a mano
+for line in [] if ready else gzip.open(sys.argv[1], 'rt', encoding='utf-8'):
     code, name, brand, qty, k, p, c, f, serv, sq, scans, where, cats, _, fib = (line.rstrip('\n').split('\t') + [''])[:15]
     if where != 'cl': continue
     if not re.fullmatch(r'\d{8,14}', code): bad('código'); continue
@@ -84,20 +86,26 @@ for r in out:
     if same: same[0] += ',' + r[0]; same[8] = same[8] or r[8]; same[10] = same[10] or r[10]; bad('casi igual (se junta)'); continue
     mates.append(r); keep.append(r)
 out = keep
+if ready:
+    rows = json.loads(re.search(r'window\.WTProductos = (".*");', open(sys.argv[1], encoding='utf-8').read())[1]).split('\n')
+    out = [(x.split('\t') + [''] * 9)[:9] + [0, (x.split('\t') + [''] * 9)[9]] for x in rows]
 # Suplementos a mano: valen los de la etiqueta, así que sus códigos salen de los demás
 mine = [x.rstrip('\n').split('\t') for x in open(__file__.replace('productos-lista.py', 'suplementos.tsv'), encoding='utf-8') if x.strip() and x[0] != '#']
-codes = {c for x in mine for c in x[0].split(',')}
+labels = [x.rstrip('\n').split('\t') for x in open(__file__.replace('productos-lista.py', 'etiquetas.tsv'), encoding='utf-8') if x.strip() and x[0] != '#']
+if ready: mine = []   # ya están en la lista, con su fibra
+codes = {c for x in mine + labels for c in x[0].split(',')}
 for r in out: r[0] = ','.join(c for c in r[0].split(',') if c not in codes)
 out = [r for r in out if r[0]]
 for code, name, brand, g, *v, _ in mine:
     out.append([code, name, brand, *(n(float(x) * 100 / float(g)) for x in v), '', f'porción:{g}', 0, fiber(name, *(float(x) * 100 / float(g) for x in v), '')])
+for code, name, brand, k, p, c, f, fib, ml, portions, _ in labels: out.append([code, name, brand, k, p, c, f, ml, portions, 0, fib])
 text = '\n'.join('\t'.join(map(str, r[:9] + r[10:])).rstrip('\t') for r in out)
 with open(sys.argv[2], 'w', encoding='utf-8') as fh:
     fh.write("""'use strict';
 
 /**
  * Productos envasados que se venden en Chile, los más escaneados primero. No editar a mano: la arma
- * scripts/productos-lista.py desde la exportación de Open Food Facts, más scripts/suplementos.tsv.
+ * scripts/productos-lista.py desde la exportación de Open Food Facts, más scripts/suplementos.tsv y scripts/etiquetas.tsv.
  * Fuente: © colaboradores de Open Food Facts (https://world.openfoodfacts.org), con licencia ODbL 1.0
  * (https://opendatacommons.org/licenses/odbl/1-0/). Esta lista se comparte con la misma licencia.
  *

@@ -1,0 +1,33 @@
+# Productos que se venden en Chile y que Open Food Facts no tiene o tiene sin su tabla. Se edita a mano.
+# Los valores son por 100 g y salen de la etiqueta que publica el supermercado (última columna); lo que no se pudo verificar no va.
+# El código de barras sale de la dirección del producto en lider.cl (12 números) más su dígito verificador. Sin código conocido va
+# una clave que parte con letras: se encuentra por nombre, no con el escáner. scripts/productos-lista.py los suma al final.
+# código, nombre, marca, kcal, proteína, carbohidratos, grasa, fibra (vacía sin dato), 'l' si es líquido, porciones, fuente
+7801220701011	Habas	Minuto Verde	103	10.2	14.8	0.3	5.9		½ taza:85	tabla en jumbo.cl; código en lider.cl
+7801220002446	Habas peladas	Minuto Verde	80	9.2	10.2	0.3	4.6		½ taza:85	tabla en jumbo.cl; código en lider.cl
+7801220000831	Mix para carbonada	Minuto Verde	44	2	7.5	0.5			½ taza:85	tabla en jumbo.cl; código en lider.cl
+7801220006109	Salteado Thai	Minuto Verde	19	1.2	3.5	0			taza:85;envase:400	tabla en jumbo.cl; código en lider.cl
+7801220004037	Sofrito con ajo	Minuto Verde	38	1.3	8.3	0.5			taza:85;envase:150	tabla en jumbo.cl; código en lider.cl
+mv2071580	Sofrito sin ajo	Minuto Verde	24	1.2	3.4	0			porción:85;envase:150	tabla en jumbo.cl
+7801220801254	Mix porotos granados	Minuto Verde	87	4.9	12.4	0.4			porción:85	tabla en jumbo.cl; código en lider.cl
+7801220002415	Choclo tierno	Minuto Verde	102	4	15.8	0.6	4.3		porción:85;envase:400	tabla en jumbo.cl; código en lider.cl
+7801220004402	Choclo en trozos	Minuto Verde	79	3.4	15.7	0.3			trozo:51	tabla en jumbo.cl; código en lider.cl
+7801220004068	Fondos de alcachofa	Minuto Verde	45	3.1	4.6	0.5	7.4		porción:40;envase:400	tabla en jumbo.cl; código en lider.cl
+7801220801261	Cebolla picada	Minuto Verde	40	1.1	7.6	0.1			porción:30;envase:250	tabla en jumbo.cl; código en lider.cl
+7801220000640	Papas pre fritas (bolsa de 1 kg)	Minuto Verde	120	2.4	19.9	3.1			porción:85	tabla en jumbo.cl; código en lider.cl
+7801220005768	Pulpa limón jengibre	Minuto Verde	26	0.2	7.4	0.1			porción:67;envase:335	tabla en jumbo.cl; código en lider.cl
+7801220005720	Pulpa mango maracuyá	Minuto Verde	74	0.5	17.7	0.2			porción:67;envase:335	tabla en jumbo.cl; código en lider.cl
+mv1993691	Pulpa maracuyá	Minuto Verde	72	1.1	16.3	0.3			porción:67;envase:335	tabla en jumbo.cl
+mv1993692	Pulpa mango	Minuto Verde	63	0.8	14.3	0.4			porción:67;envase:335	tabla en jumbo.cl
+mv1993275	Pulpa frambuesa	Minuto Verde	72	1	16.3	0.3			porción:67;envase:335	tabla en jumbo.cl
+mv1993274	Pulpa frutilla	Minuto Verde	48	1	10.2	0.4			porción:67;envase:335	tabla en jumbo.cl
+mv1988950	Pulpa frutilla mango naranja	Minuto Verde	58	0.6	13.7	0.3			porción:67;envase:335	tabla en jumbo.cl
+mv350e	Espinaca	Minuto Verde	20	2.3	2.1	0.3			½ taza:85;envase:350	tabla en jumbo.cl
+mv350s	Espárragos	Minuto Verde	12	1.8	0.3	0.2			porción:85;envase:350	tabla en jumbo.cl
+mv500p	Piña en trozos	Minuto Verde	50	0.5	11.7	0.1			porción:85	tabla en jumbo.cl
+mv2019571	Papas Loop	Minuto Verde	166	3.5	20.3	7			porción:100	tabla en jumbo.cl
+mv2019570	Papas Canoa	Minuto Verde	126	2.3	18.7	3.1			porción:85	tabla en jumbo.cl
+mv2044552	Pizza Americana	Minuto Verde	213	9.7	25.4	8.2			trozo:79	tabla en jumbo.cl
+mv2044544	Pizza Napolitana	Minuto Verde	194	9.3	25	6.4			trozo:80	tabla en jumbo.cl
+mv2046598	Pizza Vegetariana	Minuto Verde	184	8	25.4	5.7			trozo:81	tabla en jumbo.cl
+mv2049654	Tortilla de poroto verde	Minuto Verde	68	3	4.1	4.4			porción:175;envase:350	tabla en jumbo.cl

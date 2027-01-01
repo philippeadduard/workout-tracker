@@ -1931,7 +1931,7 @@
       const list = codes.split(',');
       const food = {
         id: `off:${list[0]}`, name, brand: brand || '', cat: '', kcal: Number(kcal), p: Number(p), c: Number(c), f: Number(f), fib: fib ? Number(fib) : null,
-        unit: liquid ? 'ml' : 'g', basis: 100, portions: parsePortions(portions), alias: '', source: 'off', barcode: list[0], packed: true
+        unit: liquid ? 'ml' : 'g', basis: 100, portions: parsePortions(portions), alias: '', source: 'off', barcode: /^\d/.test(list[0]) ? list[0] : '', packed: true
       };
       list.forEach((code) => byCode.set(bare(code), food));
       return food;
