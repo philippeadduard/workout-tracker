@@ -76,6 +76,7 @@ const suyo = await view('persona-uno');
 check('el panel dice quién es, y no cuenta como lleno', suyo.libre === true && (await view('persona-dos')).libre === false && suyo.hoy.llenos === 1, JSON.stringify(suyo));
 await mf.setOptions(options({ ADMIN_KEY: KEY })); check('el tope entre todos también le vale', (await send('persona-uno'))[1].error === 'todos');
 await mf.setOptions(options({ ADMIN_KEY: KEY, ENTRE_TODOS: '30' }));
+check('cuánto usó cada uno, sin huellas', suyo.lista.length === suyo.hoy.personas && suyo.lista.filter((x) => x.tu).length === 1 && suyo.lista[0].tu && suyo.lista.reduce((t, x) => t + x.n, 0) === suyo.hoy.usos && suyo.lista.every((x) => Object.keys(x).every((k) => ['n', 'tu'].includes(k))), JSON.stringify(suyo.lista));
 await free('persona-tres', true); check('es uno solo', (await view('persona-uno')).libre === false && (await view('persona-tres')).libre === true);
 await free('persona-tres', false); check('se puede devolver el tope', (await view('persona-tres')).libre === false && !(await pool('persona-tres')).cupo && (await send('persona-uno'))[1].error === 'persona');
 const antes = (await view('persona-uno')).hoy;

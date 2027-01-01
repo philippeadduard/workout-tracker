@@ -68,6 +68,12 @@ export class Cupo extends DurableObject {
     };
   }
 
+  /** Los usos de hoy de cada persona, de más a menos. Sin huellas: solo el número y si es la de quien mira. */
+  people(day, me) {
+    return this.sql.exec("SELECT quien, n FROM usos WHERE dia = ? AND quien LIKE 'p:%' AND n > 0 ORDER BY n DESC", day).toArray()
+      .map(({ quien, n }) => (quien === me ? { n, tu: true } : { n }));
+  }
+
   /** Google dijo que se acabó el día: el cupo de verdad puede ser menor que el tope de aquí. */
   noteGoogle(day) {
     this.sql.exec("INSERT INTO usos VALUES (?, 'google', 1) ON CONFLICT DO UPDATE SET n = n + 1", day);
@@ -164,9 +170,10 @@ async function admin(req, env) {
     return say(200, { libre });
   }
   const phone = req.headers.get('x-telefono') || '';
-  const libre = validId(phone) && await counter(env).isFree(await person(phone));
+  const me = validId(phone) ? await person(phone) : '';
+  const libre = Boolean(me) && await counter(env).isFree(me);
   const day = quotaDay();
-  return say(200, { libre, ...await counter(env).summary(day, perPerson(env)), topes: { todos: perDay(env), persona: perPerson(env) }, renueva: quotaRenews(day) });
+  return say(200, { libre, lista: await counter(env).people(day, me), ...await counter(env).summary(day, perPerson(env)), topes: { todos: perDay(env), persona: perPerson(env) }, renueva: quotaRenews(day) });
 }
 
 export default {
