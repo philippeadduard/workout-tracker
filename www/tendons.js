@@ -332,8 +332,146 @@ function openTendonSheet(id) {
       <ol class="td-table">${goals.map(({ tier, g }) => `<li class="${ok && compared && r.tier === tier ? 'now' : ''}" style="--tc:${tier.color}">${rankBadge(tier, 24)}<span>${tier.name}</span><b>${g ? WTTendons.goalText(g) : 'Fuera de escala'}</b></li>`).join('')}</ol>
       <p class="caption">${data.note} <a href="${data.url}" target="_blank" rel="noopener">${data.from}</a>.</p></section>` : ''}
     <p class="caption">${ok && !compared ? 'Un punto por cada día con dos series o más, y dos extra si mejoras una marca. ' : ''}Cuentan hasta 3 días por semana, con uno de descanso entre medio. Si molestó más de ${WTTendons.PAIN_MAX} de 10, ese día no suma. No busques tu máximo en cada sesión: con una vez al mes basta.</p>`;
+  renderTendonExercises(id);
   openOverlay('sheetMuscle');
   rankSheetMotion();
+}
+
+/** En la ficha de un tendón: los que ya hiciste abren su progreso; los demás, para entrenarlos. */
+function renderTendonExercises(id) {
+  const body = document.getElementById('muscleSheetBody');
+  const mine = getExercisesSortedByRecent().filter((st) => st.last && CAT().tendonsOf(st.name).some((t) => t.id === id));
+  const done = new Set(mine.map((st) => st.name));
+  const rest = CAT().TENDON_EXERCISES.filter((e) => e.tendons.includes(id) && !done.has(e.name) && (hasEquipment(e) || e.equipment[0] === 'corporal'))
+    .sort((a, b) => a.tendons.indexOf(id) - b.tendons.indexOf(id));
+  const section = (title, cls, nodes) => {
+    const sec = document.createElement('section');
+    sec.className = 'ms-section';
+    sec.innerHTML = `<div class="ms-section-head"><h4>${title}</h4><span class="caption">${nodes.length}</span></div><div class="${cls}"></div>`;
+    nodes.forEach((n) => sec.lastElementChild.appendChild(n));
+    return sec;
+  };
+  if (mine.length) body.prepend(section('Tus ejercicios', 'td-mine', mine.map((st) => progressRow(st, tendonExerciseRank(st.name), () => {
+    closeOverlay('sheetMuscle');
+    selectedExerciseFilter = st.name;
+    switchTab('progreso');
+  }))));
+  if (rest.length) body.appendChild(section(mine.length ? 'Otros para este tendón' : 'Ejercicios para este tendón', 'ex-grid', rest.map((e) => exTile(e.name, {
+    role: e.tendons[0] === id ? 'primary' : 'secondary', sub: isTimed(e.name) ? 'Sostenido' : 'Lento', color: 'var(--accent)', isNew: true
+  }))));
+}
+
+// ---------- Un ejercicio de tendones en Progreso ----------
+
+/** La mejor serie: la de más kilos y, a igual peso, la más larga. */
+const tendonBest = (name) => records.filter((r) => r.ejercicio === name).reduce((m, r) => (!m || r.peso > m.peso || (r.peso === m.peso && r.reps > m.reps) ? r : m), null);
+
+/** Rango de un ejercicio por su mejor serie comparable, o null si no hay con qué comparar. */
+function tendonExerciseRank(name, c = tendonContext()) {
+  let top = null;
+  records.forEach((r) => {
+    if (r.ejercicio !== name || tendonPain[r.fecha] > WTTendons.PAIN_MAX) return;
+    const score = WTTendons.score(name, r.peso, r.reps, c);
+    if (score !== null && (!top || score > top.score)) top = { score, rec: r };
+  });
+  return top && { ...top, tier: STD().tierFor(top.score) };
+}
+
+let tendonMode = '';           // el gráfico de un tendón: 'kg' | 'best' | 'total' | 'pain'
+
+/** Lo mismo que un ejercicio de músculos, pero en segundos o repeticiones, con la molestia en vez del 1RM. */
+function renderTendonProgress(name, rows) {
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  const timed = isTimed(name);
+  const unit = timed ? 's' : 'reps';
+  const days = new Map();
+  rows.forEach((r) => {
+    const d = days.get(r.fecha) || { ts: r.ts, fecha: r.fecha, top: r, best: 0, total: 0, count: 0, pain: tendonPain[r.fecha] };
+    if (r.peso > d.top.peso || (r.peso === d.top.peso && r.reps > d.top.reps)) d.top = r;
+    d.kg = d.top.peso;
+    d.best = Math.max(d.best, r.reps);
+    d.total += r.reps;
+    d.count += 1;
+    days.set(r.fecha, d);
+  });
+  const list = [...days.values()].sort((a, b) => a.ts - b.ts);
+  const weighted = rows.some((r) => r.peso > 0);
+  const best = tendonBest(name);
+
+  renderProgressNext(name);
+  set('kpiMaxPesoLabel', 'Mejor marca');
+  set('kpiMaxPeso', best.peso ? `${formatKg(best.peso)} kg` : `${best.reps} ${unit}`);
+  set('kpiMaxPesoSub', best.peso ? `× ${best.reps} ${unit}` : formatDateFriendly(best.fecha));
+  const delta = document.getElementById('kpiDelta');
+  delta.classList.toggle('hidden', list.length < 2);
+  if (list.length > 1) {
+    const [prev, last] = list.slice(-2).map((d) => d.top);
+    const byKg = last.peso !== prev.peso;
+    const diff = byKg ? last.peso - prev.peso : last.reps - prev.reps;
+    delta.className = `diff ${!diff ? '' : diff > 0 ? 'up' : 'down'}`;
+    delta.innerHTML = `<b>${diff ? `${formatKg(Math.abs(diff))} ${byKg ? 'kg' : unit}` : 'Igual'}</b><span>vs anterior</span>`;
+  }
+  const goal = renderTendonExerciseRank(name, best);
+
+  const hurt = list.filter((d) => d.pain !== undefined);
+  const lastPain = hurt.at(-1);
+  document.querySelector('#kpi1RM').previousElementSibling.textContent = 'Molestia';
+  set('kpi1RM', lastPain ? `${lastPain.pain} de 10` : '—');
+  set('kpi1RMSub', lastPain ? formatDateFriendly(lastPain.fecha) : 'Se anota al terminar el día');
+  document.querySelector('#kpiTotalSets').previousElementSibling.textContent = 'Series';
+  set('kpiTotalSets', String(rows.length));
+  set('kpiDeltaSub', `en ${list.length} ${list.length === 1 ? 'sesión' : 'sesiones'}`);
+  document.getElementById('rmInfo').classList.add('hidden');
+
+  const modes = [weighted && ['kg', 'Peso'], ['best', timed ? 'Segundos' : 'Reps'], ['total', 'Total'], hurt.length && ['pain', 'Molestia']].filter(Boolean);
+  const mode = modes.some(([id]) => id === tendonMode) ? tendonMode : modes[0][0];
+  const box = document.getElementById('tendonMode');
+  box.innerHTML = modes.map(([id, label]) => `<button class="seg-btn${id === mode ? ' active' : ''}" type="button" data-tendon-mode="${id}">${label}</button>`).join('');
+  box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tendonMode = b.dataset.tendonMode; haptic('tick'); renderProgress(); }));
+
+  const text = (d) => {
+    const pain = d.pain === undefined ? '' : `, molestia ${d.pain}`;
+    if (mode === 'total') return `${d.total} ${unit} en ${d.count} ${d.count === 1 ? 'serie' : 'series'}${pain}`;
+    return `${setText(mode === 'best' ? rows.find((r) => r.fecha === d.fecha && r.reps === d.best) : d.top)}${pain}`;
+  };
+  const line = mode === 'pain' ? { y: WTTendons.PAIN_MAX, label: `HASTA ${WTTendons.PAIN_MAX} ESTÁ BIEN`, color: '#8b94a0' }
+    : goal && (mode === 'kg' ? goal.g.kg : mode === 'best' && !goal.g.kg && !weighted) ? { y: goal.g.kg || goal.g.reps, label: `${goal.tier.name.toUpperCase()} ${WTTendons.goalText(goal.g)}`, color: goal.tier.color } : null;
+  progressChart?.setData({
+    mode, unit: mode === 'pain' ? '' : mode === 'kg' ? 'kg' : unit, goal: line, bySession: true, noPr: mode === 'pain', fromZero: mode === 'total',
+    points: (mode === 'pain' ? hurt : list).map((d) => ({ ...d, y: d[mode], mode: 'tendon', text: text(d), shortDate: formatDateShort(d.fecha) }))
+  });
+}
+
+/** El rango en Progreso: el del ejercicio si se puede comparar; si no, el del tendón por su avance. Devuelve la próxima meta. */
+function renderTendonExerciseRank(name, best) {
+  const el = document.getElementById('progressRank');
+  const c = tendonContext();
+  const t = CAT().tendonsOf(name)[0];
+  const mine = tendonExerciseRank(name, c);
+  const r = mine || tendonRank(t.id, c);
+  const own = !mine;
+  el.classList.toggle('hidden', !c);
+  if (!c) { el.innerHTML = ''; return null; }
+  const next = STD().TIERS.find((x) => x.min > r.score) || null;
+  const pct = next ? Math.max(4, Math.min(100, Math.round(((r.score - r.tier.min) / (next.min - r.tier.min)) * 100))) : 100;
+  const g = !own && next ? WTTendons.goal(name, next.min, c) : null;
+  // En los talones con las dos piernas, la meta es a una sola
+  const one = WTTendons.USE[name]?.[0] === 'talon' && !WTTendons.USE[name][1].one;
+  const points = own && next && r.kind === 'avance' ? WTTendons.pointsFor(next.min) - r.own.points : 0;
+  const foot = !next ? '<span>Rango máximo</span>'
+    : g ? `${!g.kg && !one && !best.peso && g.reps > best.reps ? `<b>+${g.reps - best.reps} ${g.unit}</b>` : ''}<span>${!g.kg && !one ? 'para' : 'Para'} ${next.name}: ${WTTendons.goalText(g)}${one ? ' a una pierna' : ''}</span>`
+    : points ? `<b>+${points} ${points === 1 ? 'punto' : 'puntos'}</b><span>para ${next.name}</span>` : '';
+  el.style.setProperty('--tc', r.tier.color);
+  el.innerHTML = `
+    ${rankBadge(r.tier, 72)}
+    <div class="pr-body">
+      <p class="pr-tier">${r.tier.name}</p>
+      <div class="pr-line"><div class="xp-bar tier"><i style="width:${pct}%;--b1:${r.tier.color};--b2:${r.tier.color}"></i></div>${next ? rankBadge(next, 26) : ''}</div>
+      <p class="pr-next">${foot}</p>
+      <button type="button" class="pr-link">${own ? 'Rango del tendón: ' : 'Ver '}${escapeHtml(t.name)}</button>
+    </div>`;
+  el.querySelector('.pr-link').addEventListener('click', () => openTendonSheet(t.id));
+  return g && !one ? { tier: next, g } : null;
 }
 
 /** Al terminar un día con tendones, cuánto molestó. */
