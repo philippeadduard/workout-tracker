@@ -437,22 +437,32 @@ function changeOf(field) {
 }
 
 /** De qué está hecho tu peso. El músculo se anota a mano, o llega con la app acompañante: por Health Connect no viene. */
+/** % de músculo de una medición: con el peso de ese mismo día si lo hay. */
+function muscleShare(e) {
+  const p = bodyLog.filter((x) => x.fecha <= e.fecha && Number.isFinite(x.peso)).sort(newestFirst)[0] || latestWith('peso');
+  return (e.musculo / p.peso) * 100;
+}
+
+/** Lo que se calcula con tu peso, tu grasa y tu estatura; null si falta algo. Lo usan Progreso y Salud. */
+function bodyMath() {
+  const w = latestWith('peso');
+  const f = latestWith('grasa');
+  const fat = w && f ? w.peso * (f.grasa / 100) : null;
+  const lean = fat === null ? null : w.peso - fat;
+  return { fat, lean, imc: w ? bmi(w.peso, profile.heightCm) : null, ffmi: lean && profile.heightCm ? lean / Math.pow(profile.heightCm / 100, 2) : null };
+}
+
 function renderBodyComp() {
   const el = document.getElementById('bodyComp');
   const w = latestWith('peso');
   const f = latestWith('grasa');
   const m = latestWith('musculo');
   if (!w) { el.innerHTML = ''; return; }
-  const fat = f ? w.peso * (f.grasa / 100) : null;
-  const lean = f ? w.peso - fat : null;
-  const imc = bmi(w.peso, profile.heightCm);
-  const ffmi = lean && profile.heightCm ? lean / Math.pow(profile.heightCm / 100, 2) : null;
+  const { fat, lean, imc, ffmi } = bodyMath();
   const latest = latestBody();
   const old = m && latest.fecha > m.fecha;
-  // % de músculo: con el peso de ese mismo día si lo hay
-  const share = (e) => { const p = bodyLog.filter((x) => x.fecha <= e.fecha && Number.isFinite(x.peso)).sort(newestFirst)[0] || w; return (e.musculo / p.peso) * 100; };
   const [m1, m0] = bodyLog.filter((e) => Number.isFinite(e.musculo)).sort(newestFirst);
-  const pct = m1 ? share(m1) : null;
+  const pct = m1 ? muscleShare(m1) : null;
   const moved = (d) => (d ? `<i>${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</i>` : '');
   const plate = (cls, name, value, move, under) => `<button type="button" class="plate ${cls}" data-muscle><span>${name}${moved(move)}</span><p><b>${fmt1(value)}</b> %</p><div class="xp-bar cells"><i style="width:${Math.min(100, value)}%"></i></div><small>${under}</small></button>`;
   const empty = (cls, name) => `<button type="button" class="plate ${cls} add" data-muscle><span>${name}</span><p><b>+</b> Anotar</p></button>`;
@@ -463,7 +473,7 @@ function renderBodyComp() {
   ].filter(Boolean);
   const names = [lean ? 'Masa magra' : '', ffmi ? 'FFMI' : '', imc ? 'IMC' : ''].filter(Boolean);
   el.innerHTML = `<section class="plates" aria-label="Composición">
-    ${m ? plate('mus', 'Músculo', pct, m0 ? round1(pct - share(m0)) : 0, `${fmt1(m.musculo)} kg${old ? `, ${formatDateShort(m.fecha)}` : ''}`) : empty('mus', 'Músculo')}
+    ${m ? plate('mus', 'Músculo', pct, m0 ? round1(pct - muscleShare(m0)) : 0, `${fmt1(m.musculo)} kg${old ? `, ${formatDateShort(m.fecha)}` : ''}`) : empty('mus', 'Músculo')}
     ${f ? plate('gra', 'Grasa', f.grasa, changeOf('grasa'), `${fmt1(fat)} kg`) : empty('gra', '% de grasa')}
     ${old && Number.isFinite(latest.grasa) ? `<button type="button" class="mc-btn ask" data-muscle>Anota tu músculo del ${formatDateShort(latest.fecha)}</button>` : ''}
     ${more.length ? `<details class="plate wide more"><summary>${names.join(', ').replace(/, ([^,]*)$/, ' e $1')}</summary><div class="pb-grid">${more.join('')}</div></details>` : ''}

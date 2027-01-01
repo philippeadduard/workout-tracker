@@ -300,6 +300,7 @@ function initSleep(initSettings) {
     else if ('healthLink' in d) connectHealth();
     else if ('vitalsLink' in d) connectHealth({ more: true });
     else if ('vitalsApp' in d) { healthTried = 0; healthBridge().bodyOpen(); }
+    else if ('muscle' in d) openMuscleEntry();
     else if ('goBody' in d) goHealthProgress('bodyComp');
     else if ('weigh' in d) openBodyEntry(null);
     else if ('goSteps' in d) goHealthProgress('bodySteps');

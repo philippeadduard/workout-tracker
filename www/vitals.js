@@ -169,23 +169,33 @@ function activityHtml() {
   return facts.length ? `<section class="pb hl-block steps vt-act" aria-label="Movimiento de hoy">${healthHead('steps', 'aire', 'Movimiento', '<span>hoy</span>')}${factsHtml(facts)}</section>` : '';
 }
 
-/** De qué está hecho tu peso, con la última medición completa. La evolución está en Progreso, Salud. */
+/**
+ * Tu cuerpo: lo último de cada medida que ya está en Progreso, sin anotarla otra vez. Músculo y grasa van grandes;
+ * si una medida es más antigua que las demás, dice de cuándo es. La evolución sigue en Progreso, Salud.
+ */
 function compositionHtml() {
+  const w = latestWith('peso');
+  if (!w) return '';
   const f = latestWith('grasa');
   const m = latestWith('musculo');
-  const w = latestWith('peso');
-  if (!f || !m || !w) return '';
+  const c = latestWith('cintura');
   const water = lastVital('water', VITAL_DAYS);
   const basal = lastVital('basal', VITAL_DAYS);
-  const fat = w.peso * (f.grasa / 100);
-  const pct = (kg) => (kg / w.peso) * 100;
-  const facts = [['Músculo', `${fmt1(m.musculo)} kg`, 'mus'], ['Grasa', `${fmt1(f.grasa)} %`, 'gra'], water && ['Agua', `${fmt1(water.water)} L`], basal && ['Metabolismo', `${fmtInt(basal.basal)} kcal`]].filter(Boolean);
-  return `<section class="pb hl-block weight" aria-label="Composición corporal">${healthHead('weight', 'persona', 'Tu cuerpo', `<span>${formatDateFriendly(m.fecha).toLowerCase()}</span><button type="button" class="btn-text small" data-go-body>Ver evolución</button>`)}
-    <div class="cells vt-mix" aria-hidden="true"><em class="mus" style="width:${pct(m.musculo)}%"></em><em class="gra" style="width:${pct(fat)}%"></em></div>
-    <div class="hl-facts n${facts.length}">${facts.map(([name, v, cls]) => `<p class="${cls || ''}"><span>${name}</span><b>${v}</b></p>`).join('')}</div></section>`;
+  const { fat, lean, imc, ffmi } = bodyMath();
+  const share = m ? muscleShare(m) : 0;
+  const fecha = [f, m, c].filter(Boolean).map((e) => e.fecha).sort().at(-1);
+  const since = (e) => (e.fecha < fecha ? `, ${formatDateShort(e.fecha)}` : '');
+  const main = (cls, name, e, big, unit, small) => (e ? `<button type="button" class="${cls}" data-muscle><span>${name}</span><p><b>${big}</b> ${unit}</p><small>${small}${since(e)}</small></button>`
+    : `<button type="button" class="${cls} add" data-muscle><span>${name}</span><p><b>+</b> Anotar</p></button>`);
+  const facts = [lean && ['Masa magra', `${fmt1(lean)} kg`], water && ['Agua', `${fmt1(water.water)} L`], c && [`Cintura${since(c)}`, `${fmt1(c.cintura)} cm`],
+    imc && ['IMC', fmt1(imc)], ffmi && ['FFMI', fmt1(ffmi)], basal && ['Metabolismo', `${fmtInt(basal.basal)} kcal`]].filter(Boolean);
+  return `<section class="pb hl-block weight" aria-label="Tu cuerpo">${healthHead('weight', 'persona', 'Tu cuerpo', `${fecha ? `<span>${formatDateFriendly(fecha).toLowerCase()}</span>` : ''}<button type="button" class="btn-text small" data-go-body>Ver evolución</button>`)}
+    <div class="vt-two">${main('mus', 'Músculo', m, m && fmt1(m.musculo), 'kg', `${fmt1(share)} % de tu peso`)}${main('gra', 'Grasa', f, f && fmt1(f.grasa), '%', `${fmt1(fat || 0)} kg`)}</div>
+    ${m || f ? `<div class="cells vt-mix" aria-hidden="true"><em class="mus" style="width:${share}%"></em><em class="gra" style="width:${f ? f.grasa : 0}%"></em></div>` : ''}
+    ${facts.length ? factsHtml(facts) : ''}</section>`;
 }
 
-const vitalsHtml = () => pulseHtml() + vitalPlates() + activityHtml() + vitalsLinkHtml() + compositionHtml();
+const vitalsHtml = () => compositionHtml() + pulseHtml() + vitalPlates() + activityHtml() + vitalsLinkHtml();
 
 // =====================================================================
 // PROGRESO, SALUD
