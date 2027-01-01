@@ -3477,6 +3477,9 @@ html[data-zone="comida"], html[data-zone="progreso"] { background: var(--pit); }
 .wl-num small { color: var(--text-2); font-size: 1.6rem; }
 .wl-target { margin-top: 6px; text-align: center; }
 .wl-target > div { display: flex; align-items: center; justify-content: space-between; }
+.target-why b { color: var(--text); }
+#goalTargetWhy { margin: 10px 0 8px; }
+.wl-target .target-why { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line-strong); color: var(--text-2); font-size: 1.08rem; line-height: 1.4; text-align: left; }
 .wl-target button { width: 60px; height: 60px; background: var(--surface-3); font-size: 2rem; text-align: center; }
 .wl-kcal .wl-num { color: var(--food); }
 .wl-when .wl-num { font-size: 3rem; }

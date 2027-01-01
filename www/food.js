@@ -350,6 +350,29 @@ function targetRange(objective, x) {
   return { min: Math.ceil((x.bw + 0.5) * 2) / 2, max: Math.floor((x.bw + 30) * 2) / 2 };
 }
 
+/** Peso meta que se propone: un primer paso (7 % menos o 5 % más), nunca bajo el límite saludable. No es un peso ideal. */
+function suggestedTarget(objective, x) {
+  const t = targetRange(objective, x);
+  return clamp(Math.round(x.bw * (objective === 'bajar' ? 0.93 : 1.05) * 2) / 2, t.min, t.max);
+}
+
+/** Por qué ese peso meta, en palabras simples. Cambia si la persona lo ajusta. */
+function targetWhy(g, x) {
+  const down = g.objective === 'bajar';
+  const low = lowestTarget(x);
+  const first = suggestedTarget(g.objective, x);
+  const pct = Math.round((Math.abs(x.bw - g.target) / x.bw) * 100);
+  const diff = `${pct < 1 ? 'menos de 1' : pct} % ${down ? 'menos' : 'más'} que tu peso de hoy`;
+  const floor = down && g.target <= low;
+  const why = floor ? 'es lo más bajo dentro del peso saludable para tu estatura.'
+    : g.target === first ? `es ${diff}, un primer paso ${down ? 'para bajar' : 'para subir'} de a poco. No es tu peso ideal: cámbialo si quieres.`
+      : `es ${diff}. La app te sugería ${formatKg(first)} kg.`;
+  // Al ganar músculo el rango por estatura confunde, salvo que hoy esté bajo él
+  const range = down || x.bw < low
+    ? `<br>Para ${(x.cm / 100).toFixed(2).replace('.', ',')} m, el peso saludable va de ${formatKg(low)} a ${formatKg(Math.floor(24.9 * Math.pow(x.cm / 100, 2) * 2) / 2)}&nbsp;kg. Con mucho músculo puedes pesar más.` : '';
+  return `<b>¿Por qué ${formatKg(g.target)} kg?</b> ${why[0].toUpperCase()}${why.slice(1)}${range}`;
+}
+
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 /** Deja objetivo, ritmo y peso meta dentro de lo que corresponde para esta persona. */
@@ -361,8 +384,7 @@ function fitGoal(g, x) {
   const r = rateRange(out.objective, x);
   out.rates[out.objective] = clamp(out.rates[out.objective] || OBJECTIVES[out.objective].rate, r.min, r.max);
   const t = targetRange(out.objective, x);
-  const base = out.objective === 'bajar' ? x.bw * 0.93 : x.bw * 1.05;
-  const wanted = out.target && (out.objective === 'bajar' ? out.target < x.bw : out.target > x.bw) ? out.target : Math.round(base * 2) / 2;
+  const wanted = out.target && (out.objective === 'bajar' ? out.target < x.bw : out.target > x.bw) ? out.target : suggestedTarget(out.objective, x);
   out.target = clamp(wanted, t.min, t.max);
   return out;
 }
@@ -1628,6 +1650,7 @@ function renderGoalPlan() {
       <p class="caption" id="goalRateText"></p>
       ${x.age < 18 ? '' : `<div class="goal-row goal-target"><label for="goalTarget">Peso meta</label>
         <div class="goal-ctl"><button type="button" class="wk-step" data-goal-target="-0.5" aria-label="Medio kilo menos">−</button><b><input id="goalTarget" type="text" inputmode="decimal" value="${formatKg(goalDraft.target)}"><small> kg</small></b><button type="button" class="wk-step" data-goal-target="0.5" aria-label="Medio kilo más">+</button></div></div>
+        <p class="caption target-why" id="goalTargetWhy"></p>
         <p class="caption">El peso meta cambia la fecha. Las calorías dependen de la agresividad y de tus datos.</p>`}` : ''}`;
   renderGoalLive();
 }
@@ -1687,6 +1710,8 @@ function renderGoalLive() {
     document.getElementById('goalRateName').textContent = name;
     document.getElementById('goalRateText').textContent = `${formatKg(rate)} % de tu peso por semana, unos ${formatKg(Math.round(rate * x.bw * 10) / 1000)} kg. ${text}`;
   }
+  const whyBox = document.getElementById('goalTargetWhy');
+  if (whyBox) whyBox.innerHTML = targetWhy(goalDraft, x);
   const diff = goalDraft.kcal - s.maintenance;
   const r = macroRanges(goalDraft.kcal, goalDraft.protein, x, goalDraft);
   const p = projectWeight(goalDraft);

@@ -39,6 +39,7 @@ function openWelcome(only = false) {
   // Quien parte de cero trae todo encendido de fábrica: mejor partir por lo que hay en un gimnasio
   if (!only && !routines.length) wl.equipment = new Set(WL_PRESETS[0][1].concat('corporal'));
   if (!only) wl.objective = foodGoal ? goal.objective : '';
+  goal.targetSet = Boolean(foodGoal) && !goal.reached;
   renderWelcome();
   openOverlay('welcome');
 }
@@ -88,11 +89,12 @@ const WL_VIEW = {
     const obj = wl.objective;
     let target = '';
     if (x && x.age >= 18 && (obj === 'bajar' || obj === 'ganar')) {
-      wl.goal = fitGoal({ ...wl.goal, objective: obj }, x);
+      // Si no lo tocó, se vuelve a proponer: pudo corregir su peso o cambiar de objetivo
+      wl.goal = fitGoal({ ...wl.goal, objective: obj, target: wl.goal.targetSet ? wl.goal.target : 0 }, x);
       const left = Math.abs(x.bw - wl.goal.target);
       target = `<div class="wl-box wl-target"><span>Peso meta</span><div>
         <button type="button" data-wl-target="-0.5" aria-label="Medio kilo menos">−</button><p class="wl-num">${formatKg(wl.goal.target)}<small> kg</small></p><button type="button" data-wl-target="0.5" aria-label="Medio kilo más">+</button></div>
-        <span>${obj === 'bajar' ? 'Bajas' : 'Subes'} ${formatKg(round1(left))} kg</span></div>`;
+        <span>${obj === 'bajar' ? 'Bajas' : 'Subes'} ${formatKg(round1(left))} kg</span><p class="target-why">${targetWhy(wl.goal, x)}</p></div>`;
     }
     const why = blocked ? `<p class="wl-note">${blocked === 'menor' ? 'Con menos de 18 años la app no calcula bajar de peso. Si lo necesitas, hazlo con un nutricionista.' : 'Ya estás en el límite bajo del peso saludable para tu estatura, así que bajar no está disponible.'}</p>` : '';
     return ['¿Qué buscas?', 'Lo puedes cambiar cuando quieras.', WL_OBJECTIVES.map(([id, n, d]) => wlTile(`data-wl-obj="${id}"`, n, d, obj === id, { off: id === 'bajar' && Boolean(blocked) })).join('') + why + target, 'Seguir'];
@@ -263,13 +265,17 @@ async function wlClick(e) {
     return;
   }
   if (d.wlSex) { wlReadMe(false); wl.goal.me.sex = d.wlSex; }
-  else if (d.wlObj) wl.objective = d.wlObj;
+  else if (d.wlObj) {
+    if (d.wlObj !== wl.objective) wl.goal.targetSet = false;
+    wl.objective = d.wlObj;
+  }
   else if (d.wlTarget) {
     const x = goalInputs(wl.goal);
     const t = targetRange(wl.objective, x);
     const next = wl.goal.target + Number(d.wlTarget);
     if (wl.objective === 'bajar' && next < t.min) showToast(`${formatKg(t.min)} kg es lo más bajo dentro del peso saludable para tu estatura`, 'info');
     wl.goal.target = clamp(next, t.min, t.max);
+    wl.goal.targetSet = true;
   } else if (d.wlDaily) wl.goal.daily = d.wlDaily;
   else if (d.wlDays) {
     wl.goal.trainDays = Number(d.wlDays);
