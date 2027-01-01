@@ -64,8 +64,24 @@ reply['status'] = 429; P.fill('#coachText', 'Más'); P.click('#btnCoachSend'); a
 reply['status'] = 200; P.click('[data-coach-retry]'); a.wait(600); a.check('reintentar sirve', P.locator('.cm.coach').count() == 4)
 P.click('.nav-btn[data-tab="progreso"]'); tab(); a.check('la conversación sigue al volver', P.locator('.cm.coach').count() == 4); P.click('#headerStreak'); a.wait(200); a.check('empezar de nuevo la borra', ev("aiChat.length") == 0 and P.locator('#coachChips button').count() == 3)
 
-# Foto del plato
+# Comida contada al coach: la app saca la cuenta y se agrega con un toque
 N = lambda nombre, g, kcal, p, c, f, s=True: {'nombre': nombre, 'cantidad': g, 'unidad': 'g', 'kcal': kcal, 'proteinas': p, 'carbohidratos': c, 'grasas': f, 'seguro': s}
+FL = "foodLog.map(e=>e.name+' '+e.amount)"; antes = ev(FL)
+reply['out'] = {'alimentos': [N('Papas fritas de bolsa', 50, 536, 6, 53, 34), N('Picoteo raro', 40, 480, 20, 40, 25, False)], 'respuesta': '¿Era ese picoteo?', 'cambios': []}
+P.click('#btnCoachPhoto'); a.wait(400); P.set_input_files('#inputGallery', foto); a.wait(400); P.fill('#coachText', 'anoche cené una porción de papas y de eso'); P.click('#btnCoachSend'); a.wait(600)
+a.check('calcula lo que dice que comió', ev("aiChat.at(-1).food.items.length") == 2 and 'Once o cena' in P.inner_text('.cc-food') and 'Revísalo' in P.inner_text('.cc-food') and ev(FL) == antes, P.inner_text('.cc-food')); a.shot('ia-coach-comida')
+M = lambda n, c, m, g, k: ev(f"readPlateItem({json.dumps({'nombre': n, 'cuantas': c, 'medida': m, 'cantidad': g, 'kcal': k, 'unidad': 'g', 'proteinas': 1, 'carbohidratos': 1, 'grasas': 1, 'seguro': True})}).amount")
+pesos = [M('aceitunas verdes', 2, 'unidad', 30, 145), M('cerezas', 18, 'unidad', 100, 55), M('papas fritas de paquete', 1, 'puñado', 50, 536), M('palta', .5, 'unidad', 75, 160), M('huevo duro', 2, 'unidad', 90, 150), M('marraqueta con palta', 1, 'unidad', 170, 220)]
+a.check('unidades y medidas pesan lo del catálogo', pesos == [9, 144, 28, 70, 100, 200], pesos); a.check('no confunde snacks de maní con galletas ni chocolate', ev("plateMatch('snacks de maní','g',500)") is None and ev("plateMatch('papas fritas','g',536).id+plateMatch('té','ml',1).id") == 'b:papas-chipsb:te'); a.check('sin medida, o muy lejos, queda lo estimado', [M('palta', 0, '', 62, 160), M('cerezas', 1, 'taza', 20, 55), M('cosa rara', 2, 'unidad', 60, 200)] == [60, 20, 60])
+D = lambda t: ev(f"(()=>{{const m=mealSaid({json.dumps(t)});return m.meal+(m.fecha?' ayer':'')}})()"); dichos = [D('ayer almorcé cazuela'), D('anoche 2 completos'), D('tomé once: té'), D('once aceitunas'), D('un puñado de papas'), D('desayuné huevos')]
+a.check('en qué comida y qué día, según lo escrito', dichos == ['almuerzo ayer', 'once ayer', 'once', '', '', 'desayuno'] and 'Ayer, Once o cena' in P.inner_text('.cc-food'), dichos)
+P.click('[data-coach-edit]'); a.wait(300); a.shot('ia-coach-ajustar'); a.check('ajustar trae solo los gramos', P.locator('#plateList .pl-row').count() == 2 and not P.is_visible('#btnPlateCamera') and not P.is_visible('#btnPlateAgain') and not P.is_visible('#plateNote'))
+P.locator('#plateList [data-plate-step][data-d="10"]').first.click(); P.click('#btnPlateSave'); a.wait(500); a.check('en Comida quedan las mismas calorías y macros', ev("(()=>{const f=aiChat.filter(m=>m.food).pop().food,l=foodLog.filter(e=>f.ids.includes(e.id)),t=sumEntries(l),c=plateSum(f.items);return l.length===f.items.length&&['kcal','p','c','f'].every(k=>Math.abs(t[k]-c[k])<0.5)&&l.every(e=>e.meal==='once'&&e.fecha===shiftISO(todayISO(),-1))})()")); a.check('queda en el diario con lo ajustado', len(ev(FL)) == len(antes) + 2 and ev(FL)[-2].endswith(' 60') and 'Agregado' in P.inner_text('.cc-food'), ev(FL))
+reply['out'] = {'alimentos': [N('Papas fritas de bolsa', 30, 536, 6, 53, 34)], 'corrige': True, 'respuesta': 'Corregido.', 'cambios': []}
+P.fill('#coachText', 'eran menos papas'); P.click('#btnCoachSend'); a.wait(600); a.check('le recuerda lo calculado', 'Alimentos calculados' in json.dumps(sent[-1][1])); P.click('[data-coach-eat]'); a.wait(500); a.check('corregir reemplaza, no suma', len(ev(FL)) == len(antes) + 1, ev(FL))
+P.click('#toastAction'); a.wait(500); a.check('deshacer devuelve lo de antes', len(ev(FL)) == len(antes) + 2 and P.is_visible('[data-coach-eat]'), ev(FL)); ev("(async()=>{await removeEntries(foodLog.filter(e=>e.name.startsWith('Papas fritas')||e.name==='Picoteo raro').map(e=>e.id));newCoachChat()})()"); a.wait(200)
+
+# Foto del plato
 P.click('.nav-btn[data-tab="comida"]'); a.wait(300); ev("openFoodPicker('almuerzo')"); a.shot('ia-buscador')
 reply['out'] = {'alimentos': [N('arr&oacute;z blanco cocido', 183, 130, 2.7, 28, .3), N('pechuga de pollo a la plancha', 150, 165, 31, 0, 3.6), N('Puré de arvejas de la casa', 90, 95, 5, 14, 2, False), N('Imposible', 100, 5000, 1, 1, 1)]}
 P.click('#btnPlate'); a.wait(300); a.check('avisa el error antes de la foto', '30 %' in P.inner_text('#plateError')); a.shot('ia-error'); plato(foto); a.wait(900)

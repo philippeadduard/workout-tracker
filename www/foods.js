@@ -830,7 +830,7 @@
     ["r-te-con-leche", "Té con leche", "bebida", 18, 1, 1.4, 1, "ml", "taza:200", "", "a", "", "Café, té y leche"],
     ["r-te-con-azucar", "Té con azúcar", "bebida", 15, 0, 3.9, 0, "ml", "taza:208", "2 cucharaditas", "a", "", "Café, té y leche"],
     ["r-cafe-con-azucar", "Café con azúcar", "bebida", 15, 0, 3.9, 0, "ml", "taza:208", "2 cucharaditas", "a", "", "Café, té y leche"],
-    ["cerveza", "Cerveza", "bebida", 43, 0.5, 3.6, 0, "ml", "lata:350;lata grande:473;schop:500;botella:330", "beer", "u", "", "Con alcohol"],
+    ["cerveza", "Cerveza", "bebida", 43, 0.5, 3.6, 0, "ml", "lata:350;lata grande:473;schop:500;botella:330", "beer schop chop", "u", "", "Con alcohol"],
     ["cerveza-light", "Cerveza light", "bebida", 29, 0.2, 1.6, 0, "ml", "lata:350", "", "u", "", "Con alcohol"],
     ["vino-tinto", "Vino tinto", "bebida", 84, 0.1, 2.6, 0, "ml", "copa:150;1/2 botella:375", "", "u", "", "Con alcohol"],
     ["vino-blanco", "Vino blanco", "bebida", 81, 0.1, 2.6, 0, "ml", "copa:150", "espumante champagne", "u", "", "Con alcohol"],
