@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión inyectada automáticamente por GitHub Actions desde el tag vX.Y.Z
-const APP_VERSION = '3.25.0';
+const APP_VERSION = '3.26.0';
 const DEFAULT_REPO = 'philippeadduard/workout-tracker';
 
 // Límite de reps para registrar una serie (abdominales, gemelos, flexiones…).
@@ -37,8 +37,6 @@ const TAB_META = {
   ajustes: { title: 'Perfil', up: true }
 };
 const lastSection = { progreso: 'musculos' }; // sección a la que vuelve Progreso
-const TRAIN_SECTIONS = ['musculos', 'progreso']; // las dos de Progreso, Entrenamiento
-let lastTrainSection = 'musculos';
 
 let records = [];
 let settings = {
@@ -477,7 +475,6 @@ const BACK_EXIT_MS = 2000;
  * con dos toques. Salir solo manda la app al fondo: el entrenamiento en curso sigue ahí.
  */
 function handleBack() {
-  if (toggleHeaderMenu(false)) return true;
   if (overlayStack.at(-1) === 'sheetFoodPicker' && foodPickerBack()) return true;
   if (closeTopOverlay()) return true;
   if (activeTab === 'entrenar' && trainMode === 'suelta' && !session) {
@@ -725,6 +722,29 @@ const scrollKey = () => {
   return activeTab === 'comida' ? `comida ${viewDate()}` : activeTab;
 };
 
+/** La sección elegida en Progreso. Tendones usa la misma pantalla que Músculos, con la otra figura. */
+function markSubtab() {
+  const now = activeTab === 'musculos' && tendonView ? 'tendones' : activeTab;
+  document.querySelectorAll('[data-subtab]').forEach((b) => {
+    const on = b.dataset.subtab === now;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+
+function openSubtab(name) {
+  if (name !== 'musculos' && name !== 'tendones') { switchTab(name, { keep: true }); return; }
+  const tendons = name === 'tendones';
+  if (activeTab === 'musculos') {
+    if (tendonView === tendons) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    toggleTendons();
+    return;
+  }
+  tendonView = tendons;
+  switchTab('musculos', { keep: true });
+}
+
 /** `keep`: se vuelve a la pestaña donde estaba (barra de abajo, secciones, atrás). Los accesos directos abren arriba. */
 function switchTab(tabName, { back = false, keep = back } = {}) {
   if (!TAB_META[tabName]) return;
@@ -748,14 +768,7 @@ function switchTab(tabName, { back = false, keep = back } = {}) {
   const navTab = tabName === 'musculos' && multiFromTrain ? 'entrenar' : navOf(tabName);
   if (lastSection[navTab]) lastSection[navTab] = tabName;
   document.documentElement.dataset.zone = tabName === 'ayuno' ? 'ayuno' : navTab; // color de luz de la pantalla
-  const training = TRAIN_SECTIONS.includes(tabName);
-  if (training) lastTrainSection = tabName;
-  document.getElementById('trainSubnav').classList.toggle('hidden', !training);
-  document.querySelectorAll('[data-subtab]').forEach((b) => {
-    const on = b.dataset.subtab === tabName || (training && b.dataset.subtab === 'entreno');
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
+  markSubtab();
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     const isAct = btn.dataset.tab === navTab;
     btn.classList.toggle('active', isAct);
@@ -2495,7 +2508,7 @@ async function init() {
   // --- EVENTOS ---
 
   // Bottom tabs
-  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.subtab === 'entreno' ? lastTrainSection : b.dataset.subtab, { keep: true })));
+  document.querySelectorAll('[data-subtab]').forEach((b) => b.addEventListener('click', () => openSubtab(b.dataset.subtab)));
   document.querySelectorAll('.nav-btn, .hd-user').forEach((btn) => {
     // Progreso vuelve a la última sección que usaste
     btn.addEventListener('click', () => {

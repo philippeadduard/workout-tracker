@@ -22,7 +22,7 @@ ev("(()=>{switchTrainKind();tendonRoutines=_t;renderTrain()})()"); a.wait(600)
 ev("switchTrainKind()"); a.wait(400); a.check('Entrenar pasa a tendones', ev("heroRoutine.tendon===true&&tendonRoutines.length===3"))
 # Mismo camino que en músculos: cambiar split, el tuyo, por tendones, libre y serie suelta
 txt = lambda q: P.inner_text(q).upper()
-a.check('un solo botón para los días: Cambiar split', 'CAMBIAR SPLIT' in txt('.sp-switch') and 'ADMINISTRAR' not in txt('#trainHero') and ev("typeof openTendonActions") == 'undefined')
+a.check('un solo botón para los días: Cambiar split', 'CAMBIAR' in txt('.sp-switch') and 'ADMINISTRAR' not in txt('#trainHero') and ev("typeof openTendonActions") == 'undefined')
 mus = ev("JSON.stringify(routines)+weekGoal"); P.click('.sp-switch'); a.wait(300)
 a.check('cuatro splits de tendones y el tuyo', P.locator('#splitList .sp-row').count() == 5 and 'LA QUE USAS' in txt('[data-split="t-zonas"]')); a.shot('tendon-split')
 ev("chooseSplit(CAT().tendonSplits(settings.equipment)[1])"); a.wait(200); ev("applySplit(CAT().tendonSplits(settings.equipment)[1],true)"); a.wait(400)

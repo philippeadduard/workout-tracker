@@ -4,7 +4,7 @@ a=App(sys.argv[1],sys.argv[2],w=384,h=832); P,ev=a.page,a.ev
 ev("switchTab('comida')"); a.wait(300)
 # racha: 3 semanas atrás con 5 días cada una
 ev("""async()=>{const m=isoOf(weekStart(todayISO())); const l=[]; for(let w=1;w<=3;w++)for(let d=0;d<5;d++)l.push(makeEntry(FOODS().find('b:pechuga'),{fecha:shiftISO(m,-7*w+d),meal:'almuerzo',amount:700,portion:null,qty:700})); await addEntries(l); renderFood();}""")
-a.check('racha de 3 semanas', '3 semanas' in P.inner_text('#headerStreak'), P.inner_text('#headerStreak')); a.shot('m1-diario')
+a.check('racha de 3 semanas', '3 sem' in P.inner_text('#headerStreak'), P.inner_text('#headerStreak')); a.shot('m1-diario')
 ev("openFoodGoal()"); a.wait(300); a.check('parte por los datos', P.is_visible('#goalFat') and P.input_value('#goalAge')==str(ev('currentAge()'))); a.shot('m2-datos')
 P.click('[data-goal-daily="mixto"]'); P.click('[data-goal-days="1"]'); P.fill('#goalFat','18');
 x=ev('goalInputs(goalDraft)'); a.check('usa el % de grasa', x['fat']==18); r=ev('suggestGoal(goalDraft)'); a.check('Katch-McArdle', abs(r['rest']-(370+21.6*x['bw']*.82))<=6, r)

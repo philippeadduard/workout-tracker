@@ -88,10 +88,10 @@ ev("(async()=>{closeOverlay('sheetMusclePick');dropMuscleSelection();customExerc
 
 # --- Progreso
 P.click('[data-subtab="musculos"]')
-def rango(r): P.click('#headerMenu'); a.wait(100); P.click(f'[data-range="{r}"]'); a.wait(300)
+def rango(r): P.click(f'[data-range="{r}"]'); a.wait(300)
 rango('rank'); vista="(() => { const l=document.querySelector('#groupLegend .or-ladder').getBoundingClientRect(), n=document.querySelector('.bottom-nav').getBoundingClientRect(); return scrollY===0 && l.top>0 && l.bottom<=n.top+1; })()"
 a.check('los 8 rangos se ven sin bajar', ev(vista))
-P.click('#headerMenu'); a.check('el menú se abre', P.is_visible('#headerMenuList')); back(); a.check('atrás cierra el menú y no sale', not P.is_visible('#headerMenuList') and ev('activeTab')=='musculos')
+P.click('[data-subtab="tendones"]'); a.wait(400); a.check('Tendones, al lado de Músculos', ev('tendonView') and P.locator('.subnav-btn.active').inner_text()=='Tendones' and not P.is_visible('[data-range="rank"]')); P.click('[data-subtab="progreso"]'); P.click('[data-subtab="musculos"]'); rango('7'); a.check('de Tendones a Músculos', not ev('tendonView') and P.locator('.subnav-btn.active').inner_text()=='Músculos' and ev("!document.querySelector('#bodyMap').classList.contains('bm-on')")); a.check('las cinco secciones caben', ev("(()=>{const s=document.querySelector('.subnav');return s.scrollWidth<=s.clientWidth&&[...s.children].every((b,i,l)=>!i||b.offsetLeft>=l[i-1].offsetLeft+l[i-1].offsetWidth)})()")); rango('rank')
 c1=ev("[...document.querySelectorAll('#bodyMap .bm-muscle')].map((e)=>e.getAttribute('style')+e.innerHTML.slice(0,80)).join().length"); a.check('una sola figura', P.locator('#bodyMap > svg.bodymap-svg').count()==1, P.locator('#bodyMap > svg.bodymap-svg').count())
 a.check('rango, escalera y lo que te frena', P.is_visible('.or-tier') and P.locator('.or-ladder li').count()==8 and P.locator('#rankLow .rank-row').count()==3 and P.locator('#rankLow .low-miss').count()==3 and '+' in P.inner_text('#rankLow'))
 h1=ev("document.getElementById('bodyMap').innerHTML"); rango('7'); a.check('7 días cambia la misma figura', ev("document.getElementById('bodyMap').innerHTML")!=h1 and P.locator('.or-ladder.work li').count()==4 and P.is_visible('#muscleHelp') and ev(vista))
@@ -200,7 +200,7 @@ P.click('#btnMySplitSave'); a.check('no deja un día vacío', ev('routines.lengt
 for i,ps in enumerate((['Pecho','Tríceps'],['Espalda','Bíceps'],['Piernas','Abdominales'])):
     for q in ps: P.click(f'.ms-day[data-day="{i}"] [data-part="{q}"]')
 P.fill('#mySplitName','Mi <b>split'); a.check('Haz tu split sin desborde', ev('document.documentElement.scrollWidth-innerWidth')<=0)
-P.click('#btnMySplitSave'); a.wait(200); P.click('text=Cambiar a Mi'); a.wait(200); P.click('text="Cambiar"'); a.wait(400)
+P.click('#btnMySplitSave'); a.wait(200); P.click('text=Cambiar a Mi'); a.wait(200); P.click('#btnConfirmYes'); a.wait(400)
 a.check('la semana sigue los días del split', ev("weekGoal")==3)
 # --- cada split con sus días: la semana los sigue, la racha no se corta y el que ya usas cambia solo los días
 racha = ev("()=>{const s=weekStats();const m=s.days[0];records=records.filter(r=>r.fecha<m);weekGoals=[];weekGoal=1;return weekStats().streak}")

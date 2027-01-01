@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Workout" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="app-version" content="3.25.0" />
+  <meta name="app-version" content="3.26.0" />
   <title>Workout Tracker</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -27,29 +27,19 @@
         <input id="headerDate" class="hd-date hidden" type="date" aria-label="Elegir otro día" />
         <h1 id="headerTitle">Comida</h1>
         <p id="headerSubtitle" class="subtitle"></p>
-        <button id="headerMenu" class="hd-menu hidden" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="headerMenuList"></button>
       </div>
       <button id="headerStreak" class="hd-chip hidden" type="button"></button>
       <button id="btnPerfil" class="hd-user" type="button" data-tab="ajustes" aria-label="Perfil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="nv-user"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g><path class="nv-down" d="M12 3v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
       <div id="foodSticky" class="food-sticky" aria-hidden="true"></div>
     </header>
 
-    <div id="headerMenuList" class="hd-menu-list hidden" role="group" aria-label="Qué muestra la figura">
-      <button type="button" data-range="rank"><b>Rango</b><span>Qué tan fuerte es cada músculo</span></button>
-      <button type="button" data-range="rest"><b>Listos</b><span>Qué músculos ya descansaron</span></button>
-      <button type="button" data-range="7"><b>7 días</b><span>Cuánto trabajaste cada músculo</span></button>
-      <button type="button" data-range="30"><b>30 días</b><span>Cuánto trabajaste cada músculo</span></button>
-    </div>
-
     <div class="subnavs hidden" data-subnav="progreso">
       <div class="subnav" role="tablist" aria-label="Secciones de Progreso">
-        <button class="subnav-btn" type="button" role="tab" data-subtab="entreno">Entrenamiento</button>
+        <button class="subnav-btn" type="button" role="tab" data-subtab="musculos">Músculos</button>
+        <button class="subnav-btn" type="button" role="tab" data-subtab="tendones">Tendones</button>
+        <button class="subnav-btn" type="button" role="tab" data-subtab="progreso">Ejercicios</button>
         <button class="subnav-btn" type="button" role="tab" data-subtab="nutricion">Comida</button>
         <button class="subnav-btn" type="button" role="tab" data-subtab="cuerpo">Salud</button>
-      </div>
-      <div id="trainSubnav" class="subnav-in" role="tablist" aria-label="Entrenamiento">
-        <button type="button" role="tab" data-subtab="musculos">Músculos</button>
-        <button type="button" role="tab" data-subtab="progreso">Ejercicios</button>
       </div>
     </div>
 
@@ -73,13 +63,12 @@
         <div id="trainHome">
           <div id="paneRutinas" class="pane">
             <div class="hero-wrap"><div id="trainHero" class="train-hero"></div><div id="slabStage" class="slab-stage" aria-hidden="true" inert></div></div>
-            <div class="section-head"><h2>Otro entrenamiento</h2></div>
+            <div class="section-head"><h2>Otro entrenamiento</h2><button id="btnNewRoutine" class="btn-text small" type="button">Crear rutina</button></div>
             <div class="alt-row" role="group" aria-label="Otro entrenamiento">
-              <button id="btnGoBuildSession" type="button"><b>Por músculos</b><i id="altBody" aria-hidden="true"></i></button>
-              <button id="btnFreeSession" type="button"><b>Libre</b></button>
-              <button type="button" data-train-mode="suelta"><b>Serie suelta</b></button>
-              <button id="btnCardio" type="button"><b>Cardio</b></button>
-              <button id="btnNewRoutine" type="button"><b>Nueva rutina</b><span aria-hidden="true">+</span></button>
+              <button id="btnGoBuildSession" type="button"><span><b>Por músculos</b><small>Eliges qué trabajar</small></span><i id="altBody" aria-hidden="true"></i></button>
+              <button id="btnFreeSession" type="button"><span><b>Libre</b><small>Agregas sobre la marcha</small></span></button>
+              <button id="btnCardio" type="button"><span><b>Cardio</b><small>Minutos y distancia</small></span></button>
+              <button type="button" data-train-mode="suelta"><span><b>Serie suelta</b><small>Anotas una y listo</small></span></button>
             </div>
             <div class="section-head">
               <h2>Últimas sesiones</h2>
@@ -184,6 +173,13 @@
 
       <!-- ==================== MÚSCULOS (dentro de Progreso) ==================== -->
       <section id="view-musculos" class="view" aria-label="Músculos">
+        <div id="figurePick" class="fig-pick" role="group" aria-label="Qué muestra la figura">
+          <button type="button" data-range="rank">Rango</button>
+          <button type="button" data-range="rest">Listos</button>
+          <button type="button" data-range="7">7 días</button>
+          <button type="button" data-range="30">30 días</button>
+          <p>Rango propio, aparte del de tus músculos</p>
+        </div>
         <div id="rankHead"></div>
         <div class="bodymap-wrap">
           <div id="bodyMap" class="bodymap"></div>
@@ -209,7 +205,7 @@
       <section id="view-cuerpo" class="view" aria-label="Salud">
         <div class="body-hero pb hero">
           <div id="bodyHero"></div>
-          <button id="btnAddBodyEntry" class="mc-btn add" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
+          <button id="btnAddBodyEntry" class="mc-btn add" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Anotar</button>
         </div>
         <div id="bodyComp"></div>
         <div id="bodyGoal"></div>
@@ -392,6 +388,7 @@
           </div>
         </details>
         <button id="pfSemana" class="pf pf-link" type="button" data-emblem="rayo" data-tint="semana"><span class="pf-t">Mi semana</span><span id="pfSemanaSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <h2 class="pf-group">Entrenamiento</h2>
         <details id="pfEquipo" class="pf" data-emblem="pesa" data-tint="equipo">
           <summary><span class="pf-t">Mi equipo</span><span id="pfEquipoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
@@ -409,6 +406,7 @@
             </div>
           </div>
         </details>
+        <h2 class="pf-group">Conexiones e IA</h2>
         <details id="pfSalud" class="pf hidden" data-emblem="corazon" data-tint="salud">
           <summary><span class="pf-t">Conectar salud</span><span id="pfSaludSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
@@ -439,6 +437,17 @@
             <p class="caption">Responde Gemini, de Google, solo para mayores de 18. Recibe tus rutinas, series y pesos levantados, lo que le escribas y las fotos que elijas. En el plan gratis puede usarlos para mejorar sus productos, y puede leerlos una persona. La app no manda tu nombre, tus medidas ni tus comidas anotadas.</p>
           </div>
         </details>
+
+        <details id="pfCodigo" class="pf" data-emblem="chispa" data-tint="respaldo">
+          <summary><span class="pf-t">Código</span><span id="pfCodigoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <div class="pf-body">
+            <div id="aiCodeForm" class="stack">
+              <div class="field"><label for="aiCodeInput">Tu código</label><input id="aiCodeInput" style="text-transform:uppercase" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Escríbelo aquí" /></div>
+              <button id="btnAiCode" class="btn btn-secondary btn-full" type="button">Usar código</button>
+            </div>
+            <p id="aiCodeUsed" class="caption hidden">Tu código está en uso en este teléfono.</p>
+          </div>
+        </details>
         <details id="pfFitia" class="pf" data-emblem="descarga" data-tint="comida">
           <summary><span class="pf-t">Fitia</span><span id="pfFitiaSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
@@ -451,18 +460,6 @@
             </div>
           </div>
         </details>
-        <details id="pfCodigo" class="pf" data-emblem="chispa" data-tint="respaldo">
-          <summary><span class="pf-t">Código</span><span id="pfCodigoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
-          <div class="pf-body">
-            <div id="aiCodeForm" class="stack">
-              <div class="field"><label for="aiCodeInput">Tu código</label><input id="aiCodeInput" style="text-transform:uppercase" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Escríbelo aquí" /></div>
-              <button id="btnAiCode" class="btn btn-secondary btn-full" type="button">Usar código</button>
-            </div>
-            <p id="aiCodeUsed" class="caption hidden">Tu código está en uso en este teléfono.</p>
-          </div>
-        </details>
-        <button id="pfAyuno" class="pf pf-link" type="button" data-emblem="luna" data-tint="ayuno"><span class="pf-t">Ayuno</span><span id="pfAyunoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-
         <h2 class="pf-group">La app</h2>
         <details id="pfRespaldo" class="pf" data-emblem="escudo" data-tint="respaldo">
           <summary><span class="pf-t">Respaldo</span><span id="pfRespaldoSub" class="pf-s"></span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
@@ -484,7 +481,7 @@
           </div>
         </details>
         <details id="pfUpdate" class="pf" data-emblem="descarga" data-tint="update">
-          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.25.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
+          <summary><span class="pf-t">Actualizar la app</span><span id="pfUpdateSub" class="pf-s">v3.26.0</span><svg class="pf-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary>
           <div class="pf-body">
             <button id="btnBuscarUpdate" class="btn btn-primary btn-full" type="button">Buscar actualización</button>
             <div id="updateStatus" class="update-status hidden"></div>
@@ -575,17 +572,17 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
         <span>Entrenar</span>
       </button>
-      <button id="navCoach" class="nav-btn" type="button" data-tab="coach">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l1.9 6.1L18 12l-6.1 1.9L10 20l-1.9-6.1L2 12l6.1-1.9zM19 3v4M17 5h4"/></svg>
-        <span>Coach</span>
+      <button class="nav-btn" type="button" data-tab="salud">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C6.5 16.7 3 13.4 3 9.3A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.3c0 4.1-3.5 7.4-9 11.2Z"/><path d="M6.5 12h2.8l1.5-2.8 2.4 5 1.5-2.2h2.8"/></svg>
+        <span>Salud</span>
       </button>
       <button class="nav-btn" type="button" data-tab="progreso">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Progreso</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="salud">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C6.5 16.7 3 13.4 3 9.3A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.3c0 4.1-3.5 7.4-9 11.2Z"/><path d="M6.5 12h2.8l1.5-2.8 2.4 5 1.5-2.2h2.8"/></svg>
-        <span>Salud</span>
+      <button id="navCoach" class="nav-btn" type="button" data-tab="coach">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l1.9 6.1L18 12l-6.1 1.9L10 20l-1.9-6.1L2 12l6.1-1.9zM19 3v4M17 5h4"/></svg>
+        <span>Coach</span>
       </button>
     </nav>
   </div>

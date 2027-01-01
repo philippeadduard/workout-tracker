@@ -901,14 +901,14 @@ function renderMeals() {
     const shown = list.length > MEAL_SHOWN + 1 ? list.slice(0, MEAL_SHOWN) : list;
     const rest = list.length - shown.length;
     return `<article class="mc${list.length ? '' : ' empty'}">
-      <button type="button" class="mc-head" ${list.length ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b class="mc-name">${m.name}</b><span class="mc-kcal"><b>${fmtInt(t.kcal)}</b> kcal</span></button>
+      <div class="mc-top">
+        <button type="button" class="mc-head" ${list.length ? `data-meal="${m.id}"` : `data-add-meal="${m.id}"`}><b class="mc-name">${m.name}</b><span class="mc-kcal"><b>${fmtInt(t.kcal)}</b> kcal</span></button>
+        <button type="button" class="mc-btn dots" data-menu="${m.id}" aria-label="Copiar, pegar, repetir o vaciar ${m.name}">${MORE_ICON}</button>
+        <button type="button" class="mc-btn add" data-add-meal="${m.id}" aria-label="Agregar a ${m.name}">${PLUS_ICON}</button>
+      </div>
       ${list.length ? `<p class="mc-macros">${MACROS.map(([cls, name, k]) => `<span class="${cls}"><i><b>${fmtInt(t[k])}</b>${name}</i></span>`).join('')}</p>
       <div class="mc-list">${shown.map((e) => `<button type="button" class="mc-food" data-entry="${escapeHtml(e.id)}"><span>${escapeHtml(e.name)} <small>${escapeHtml(amountText(e))}</small></span><b>${fmtInt(e.kcal)}</b></button>`).join('')}
         ${rest ? `<button type="button" class="mc-food more" data-meal="${m.id}">Ver ${rest} más</button>` : ''}</div>` : ''}
-      <div class="mc-acts">
-        <button type="button" class="mc-btn add" data-add-meal="${m.id}" aria-label="Agregar a ${m.name}">${PLUS_ICON}Agregar</button>
-        <button type="button" class="mc-btn dots" data-menu="${m.id}" aria-label="Copiar, pegar, repetir o vaciar ${m.name}">${MORE_ICON}</button>
-      </div>
     </article>`;
   }).join('');
   // Lo recién anotado entra en su comida y el total sube desde donde estaba

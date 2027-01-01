@@ -32,11 +32,10 @@ function renderWater() {
   const ml = waterLog[iso] || 0;
   const n = Math.round(ml / GLASS_ML);
   box.innerHTML = `<article class="mc wa${n ? '' : ' empty'}" aria-label="Agua">
-    <div class="mc-head"><b class="mc-name">Agua</b><span class="mc-kcal" aria-live="polite"><b>${n}</b> ${n === 1 ? 'vaso' : 'vasos'}</span></div>
-    <div class="mc-acts">
-      <button type="button" class="mc-btn add" data-water="1">${PLUS_ICON}Un vaso</button>
+    <div class="mc-top">
+      <div class="mc-head"><b class="mc-name">Agua</b><span class="mc-kcal" aria-live="polite"><b>${n}</b> ${n === 1 ? 'vaso' : 'vasos'}</span><span class="wa-ml">${ml ? mlText(ml) : '250 ml cada uno'}</span></div>
       ${ml ? '<button type="button" class="mc-btn less" data-water="-1" aria-label="Quitar un vaso">−</button>' : ''}
-      <p class="wa-ml">${ml ? mlText(ml) : '250 ml cada uno'}</p>
+      <button type="button" class="mc-btn add" data-water="1" aria-label="Agregar un vaso">${PLUS_ICON}</button>
     </div>
   </article>`;
 }

@@ -28,7 +28,7 @@ try:
     a.check('parte en Hoy', tab() == 'comida' and P.inner_text('#headerTitle') == 'Comida')
     P.click('[data-today="fast"]'); a.check('Ayuno se abre desde Hoy, con flecha', tab() == 'ayuno' and P.is_visible('#btnHeaderBack') and not P.is_visible('[data-subnav]'))
     P.click('#btnHeaderBack'); a.check('la flecha vuelve a Hoy', tab() == 'comida')
-    P.click('#btnPerfil'); P.click('#pfAyuno'); a.check('Ayuno desde Perfil', tab() == 'ayuno')
+    P.click('#btnPerfil'); a.check('Perfil ya no repite el Ayuno', P.locator('#pfAyuno').count() == 0); ev("switchTab('ayuno')")
     back(); a.check('atrás: Ayuno → Perfil', tab() == 'ajustes'); back(); a.check('atrás: Perfil → Hoy', tab() == 'comida', tab())
     P.click('.nav-btn[data-tab="entrenar"]'); P.click('#btnAllHistory'); P.click('.nav-btn[data-tab="progreso"]'); P.click('[data-subtab="cuerpo"]')
     P.click('.nav-btn[data-tab="entrenar"]'); P.click('.nav-btn[data-tab="progreso"]'); a.check('Progreso vuelve a la última sección', tab() == 'cuerpo', tab())

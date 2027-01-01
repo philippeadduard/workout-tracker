@@ -9,31 +9,39 @@
 // ENCABEZADO
 // =====================================================================
 
+const streakShort = (n) => `${n} sem`;      // el encabezado es angosto; la hoja lo dice completo
+
 /** Lo de la derecha: la racha de la pantalla o, mirando otro día, el atajo para volver a hoy. */
 function headerChip() {
   if (activeTab === 'comida') {
     if (viewDate() !== todayISO()) return { mode: 'today', text: 'Ir a hoy' };
     const s = foodStreaks().log;
-    return { mode: 'streak', on: s.streak > 0, text: s.streak ? streakText(s.streak) : `${s.now} de ${foodDays} ${foodDays === 1 ? 'día' : 'días'}` };
+    return { mode: 'streak', on: s.streak > 0, text: s.streak ? streakShort(s.streak) : `${s.now} de ${foodDays} ${foodDays === 1 ? 'día' : 'días'}` };
   }
   if (activeTab === 'entrenar' && !session && trainMode === 'rutinas') {
     const { streak } = weekStats();
-    return { mode: 'streak', on: streak > 0, text: streak ? streakText(streak) : 'Rachas' };
+    return { mode: 'streak', on: streak > 0, text: streak ? streakShort(streak) : 'Rachas' };
   }
   if (activeTab === 'coach' && aiChat.length) return { mode: 'chat', text: 'Empezar de nuevo' };
-  if (activeTab === 'musculos' && !multiMode) return { mode: 'tendons', text: tendonView ? 'Músculos' : 'Tendones' };
   return null;
 }
 
-/** Menú al lado del título: en Progreso, Músculos elige qué muestra la figura. */
-function toggleHeaderMenu(open) {
-  const list = document.getElementById('headerMenuList');
-  const was = !list.classList.contains('hidden');
-  list.classList.toggle('hidden', !open);
-  document.getElementById('headerMenu').setAttribute('aria-expanded', String(open));
-  if (open) list.style.top = `${document.querySelector('.app-header').getBoundingClientRect().bottom + 6}px`;
-  if (open) motion(list, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
-  return was;
+let textZoom = 1;            // cuánto agranda la letra el teléfono; lo usan los títulos que se ajustan al ancho
+
+/** Letra grande del teléfono: lo que va de a tres en fila pasa a ir en lista, para que nada se corte. */
+function checkBigText() {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;font:20px/1 monospace;white-space:nowrap';
+  probe.textContent = 'MMMMMMMMMM';
+  document.body.append(probe);
+  // El lienzo no crece con la letra del teléfono; el texto de la página sí
+  const pen = document.createElement('canvas').getContext('2d');
+  if (!pen) { probe.remove(); return; }
+  pen.font = '20px monospace';
+  const zoom = probe.offsetWidth / pen.measureText(probe.textContent).width;
+  probe.remove();
+  textZoom = zoom > 1.02 ? zoom : 1;
+  document.documentElement.classList.toggle('big-text', zoom > 1.12);
 }
 
 function renderHeader() {
@@ -53,10 +61,6 @@ function renderHeader() {
   document.querySelector('[data-subnav]').classList.toggle('hidden', navOf(activeTab) !== 'progreso' || picking);
   el('headerDate').classList.toggle('hidden', !today);
   if (today) el('headerDate').value = viewDate();
-  const menu = activeTab === 'musculos' && !multiMode && !tendonView;
-  el('headerMenu').classList.toggle('hidden', !menu);
-  el('headerMenu').textContent = muscleRange === 'rank' ? 'Rango' : muscleRange === 'rest' ? 'Listos' : `${muscleRange} días`;
-  if (!menu) toggleHeaderMenu(false);
   renderSessionBar();
   const chip = single ? null : headerChip();
   const b = el('headerStreak');
@@ -64,7 +68,7 @@ function renderHeader() {
   if (!chip) return;
   b.dataset.mode = chip.mode;
   b.classList.toggle('on', Boolean(chip.on));
-  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'chat' ? 'Empezar de nuevo' : chip.mode === 'tendons' ? `Ver ${chip.text.toLowerCase()}` : `Racha: ${chip.text}. Ver rachas`);
+  b.setAttribute('aria-label', chip.mode === 'today' ? 'Volver a hoy' : chip.mode === 'chat' ? 'Empezar de nuevo' : `Racha: ${chip.text}. Ver rachas`);
   b.innerHTML = `${chip.mode === 'streak' ? FAIL_ICON : ''}${chip.text}`;
 }
 
@@ -156,7 +160,6 @@ function renderPerfil() {
   set('pfSemanaSub', `${weekGoal} ${weekGoal === 1 ? 'entreno' : 'entrenos'}, ${foodDays} ${foodDays === 1 ? 'día' : 'días'} de registro`);
   set('pfEquipoSub', equipmentText() || 'Nada elegido');
   set('pfRutinasSub', `${routines.length} ${routines.length === 1 ? 'rutina' : 'rutinas'}, ${getExerciseStats().size || 0} ejercicios con series`);
-  set('pfAyunoSub', `${planName(fastPlan())}${fasting.remind ? `, recordatorio a las ${fasting.from}` : ', sin recordatorio'}`);
   set('pfUpdateSub', isWeb() ? `Versión ${APP_VERSION}, se actualiza sola` : `Versión instalada ${APP_VERSION}`);
   set('pfPantallaSub', `${settings.keepAwake ? 'Encendida al entrenar' : 'Se apaga sola'}${isWeb() && !navigator.vibrate ? '' : `, ${settings.haptics ? 'con' : 'sin'} vibración`}`);
   renderHealthRow();
@@ -184,12 +187,11 @@ function initHome() {
   const on = (id, ev, fn) => el(id).addEventListener(ev, fn);
 
   paintEmblems();
+  checkBigText();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBigText(); });
   on('sessionBar', 'click', () => switchTab('entrenar', { keep: true }));
   on('btnHeaderBack', 'click', () => { haptic('tick'); handleBack(); });
-  on('headerMenu', 'click', () => toggleHeaderMenu(document.getElementById('headerMenuList').classList.contains('hidden')));
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#headerMenuList, #headerMenu')) toggleHeaderMenu(false); });
   on('headerStreak', 'click', () => {
-    if (el('headerStreak').dataset.mode === 'tendons') { toggleTendons(); return; }
     if (el('headerStreak').dataset.mode === 'chat') { newCoachChat(); return; }
     if (el('headerStreak').dataset.mode === 'today') setFoodDate(todayISO());
     else openStreaks();
@@ -209,7 +211,6 @@ function initHome() {
 
   for (const id of ['pfGoal', 'bodyGoal']) on(id, 'click', (e) => { if (e.target.closest('[data-food-goal]')) openFoodGoal(); });
   on('pfSemana', 'click', openStreaks);
-  on('pfAyuno', 'click', () => switchTab('ayuno'));
   // Una sección abierta a la vez, también en WebView antiguos que no conocen <details name>
   document.querySelectorAll('details.pf').forEach((d) => d.addEventListener('toggle', () => {
     if (d.open) document.querySelectorAll('details.pf[open]').forEach((x) => { if (x !== d) x.open = false; });

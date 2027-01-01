@@ -12,6 +12,15 @@ App móvil offline (HTML/CSS/JS + Capacitor), sin dependencias externas y con co
 - **Copia automática**: antes de reemplazar el historial, importar, guardar la tabla, renombrar o eliminar un ejercicio se guarda una copia que se puede restaurar desde Perfil, en Respaldo.
 - **Buscador de parches dentro de la app**: consulta la última release en tu repo de GitHub y te muestra la descarga del APK nuevo.
 
+## Novedades de la v3.26.0
+
+- **Menús más simples:** abajo van Comida, Entrenar, Salud, Progreso y Coach. Progreso tiene una sola fila: Músculos, Tendones, Ejercicios, Comida y Salud.
+- **Comida:** el + y los tres puntos van en el título de cada comida, y las vacías ocupan una sola franja.
+- **Entrenando:** las series van primero; los músculos y el video, debajo. Tu nota fija se ve arriba.
+- **Otro entrenamiento:** cada opción dice qué es. "Crear rutina" va aparte.
+- **Perfil:** ordenado por temas.
+- **Letra grande:** con la letra agrandada en el teléfono, los textos ya no se montan ni se cortan.
+
 ## Novedades de la v3.25.0
 
 - **Menú de cada comida:** los tres puntos abren Copiar, Pegar, Repetir comida y Vaciar. Copias una comida a otra o a otro día, o eliges una de los últimos 60 días para repetirla. Pegar, repetir y vaciar se pueden deshacer.

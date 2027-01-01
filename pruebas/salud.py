@@ -11,9 +11,8 @@ P.click('#btnPerfil'); a.check('Perfil se abre arriba, con flecha', tab() == 'aj
 back(); a.check('atrás: Perfil → Salud', tab() == 'salud')
 for _ in range(3): P.click('#btnPerfil'); P.click('.nav-btn[data-tab="entrenar"]')
 back(); back(); back(); a.check('entrar varias veces a Perfil no alarga el atrás', tab() == 'comida', tab())
-P.click('.nav-btn[data-tab="progreso"]'); a.check('Progreso parte en Entrenamiento, Músculos', tab() == 'musculos' and P.is_visible('#trainSubnav'))
-P.click('[data-subtab="progreso"]'); P.click('[data-subtab="nutricion"]'); a.check('Comida sin la segunda fila', not P.is_visible('#trainSubnav'))
-P.click('[data-subtab="entreno"]'); a.check('Entrenamiento vuelve a la que mirabas', tab() == 'progreso')
+P.click('.nav-btn[data-tab="progreso"]'); a.check('Progreso parte en Músculos, con una sola fila de secciones', tab() == 'musculos' and P.locator('.subnav-btn:visible').count() == 5 and P.is_visible('#figurePick'))
+P.click('[data-subtab="progreso"]'); P.click('[data-subtab="nutricion"]'); a.check('el selector de la figura queda en Músculos', not P.is_visible('#figurePick'))
 P.click('[data-subtab="cuerpo"]'); a.wait(200); a.check('Salud conserva el peso', P.is_visible('#btnAddBodyEntry') and P.is_visible('#bodyLogList'))
 
 # --- A mano

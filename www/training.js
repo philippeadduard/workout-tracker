@@ -901,7 +901,7 @@ function slabTitleSize(name, width, max = 86) {
   const line = fit(name);
   const words = name.trim().split(/\s+/);
   const size = line >= 46 || words.length < 2 ? line : Math.min(60, ...words.map(fit));
-  return Math.floor(Math.max(28, Math.min(max, size)));
+  return Math.floor(Math.max(28, Math.min(max, size)) / textZoom);
 }
 
 let pickedRoutine = '';      // franja elegida a mano; vacío = la que toca
@@ -980,9 +980,9 @@ function renderTrainHero(moved = false) {
   const el = document.getElementById('trainHero');
   const w = weekStats();
   const tendon = trainKind === 'tendon';
-  const kind = `<button class="sp-kind${tendon ? ' on' : ''}" type="button"><span>${tendon ? 'Músculos' : 'Tendones'}</span></button>`;
+  const kind = `<button class="sp-kind${tendon ? ' on' : ''}" type="button" aria-label="Cambiar entre músculos y tendones"><span>Músculos</span><span>Tendones</span></button>`;
   const next = nextRoutine();
-  const bar = `<div class="sp-bar"><button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span>Cambiar split</span></button>
+  const bar = `<div class="sp-bar"><button class="sp-switch" type="button"><b>${escapeHtml(currentSplit()?.name || 'Mis rutinas')}</b><span class="sp-chg">Cambiar</span></button>
       ${kind}</div>`;
   if (!next) {
     heroRoutine = null;
@@ -1017,7 +1017,6 @@ function renderTrainHero(moved = false) {
     if (kept.lastElementChild.textContent !== r.name) kept.lastElementChild.textContent = r.name;
     el.querySelector('.sp-switch b').textContent = fresh.querySelector('.sp-switch b').textContent;
     el.querySelector('.sp-kind').classList.toggle('on', tendon);
-    el.querySelector('.sp-kind span').textContent = fresh.querySelector('.sp-kind span').textContent;
   } else {
     el.innerHTML = html;
     el.querySelector('.sp-switch').addEventListener('click', openSplitSheet);
@@ -2135,6 +2134,11 @@ function renderSessionExercise(ex, exIdx) {
   const doneCount = ex.sets.filter((s) => s.done).length;
   if (ex.sets.length > 0 && doneCount === ex.sets.length) card.classList.add('complete');
   const tags = muscleTagsHtml(ex.name, { compact: true });
+  // Las series van arriba; los músculos y la técnica, debajo. En tendones se lee antes cómo se hace
+  const infoHtml = `<div class="sx-info">
+      <div class="sx-zone"></div>
+      <div><div class="muscle-tags">${tags}</div>${CAT().findExercise(ex.name)?.how ? `<p class="td-how">${CAT().findExercise(ex.name).how}</p>` : ''}${tendonNote(ex.name)}<p>${stepHint(ex, prev, step)}</p>${step?.harder && !doneCount ? '<button class="chip-btn sx-harder" type="button">Cambiar a esa versión</button>' : ''}${videoLink(ex.name)}</div>
+    </div>`;
   card.innerHTML = `
     <header class="sx-head">
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
@@ -2146,10 +2150,7 @@ function renderSessionExercise(ex, exIdx) {
       <button class="btn-icon sx-more" type="button" aria-label="Opciones de ${escapeHtml(ex.name)}">⋯</button>
       ${card.classList.contains('complete') ? `<p class="sx-next">${nextTimeText(ex)}</p>` : ''}
     </header>
-    <div class="sx-info">
-      <div class="sx-zone"></div>
-      <div><div class="muscle-tags">${tags}</div>${CAT().findExercise(ex.name)?.how ? `<p class="td-how">${CAT().findExercise(ex.name).how}</p>` : ''}${tendonNote(ex.name)}<p>${stepHint(ex, prev, step)}</p>${step?.harder && !doneCount ? '<button class="chip-btn sx-harder" type="button">Cambiar a esa versión</button>' : ''}${videoLink(ex.name)}</div>
-    </div>
+    ${CAT().tendonsOf(ex.name).length ? infoHtml : ''}
     ${planHtml(ex, step)}
     ${isTimed(ex.name) && CAT().tendonsOf(ex.name).length && ex.sets.some((s) => !s.done) ? `<button class="sx-hold" type="button">Aguantar <span>serie ${ex.sets.findIndex((s) => !s.done) + 1}</span></button>` : ''}
     <div class="sx-warm"></div>
@@ -2162,7 +2163,8 @@ function renderSessionExercise(ex, exIdx) {
     <div class="sx-foot">
       <button class="chip-btn sx-add" type="button">${cardio ? 'Otra vez' : 'Agregar serie'}</button>
       <button class="chip-btn sx-remove" type="button" ${ex.sets.length ? '' : 'disabled'}>${cardio ? 'Quitar' : 'Quitar serie'}</button>
-    </div>`;
+    </div>
+    ${CAT().tendonsOf(ex.name).length ? '' : infoHtml}`;
 
   const mu = getExerciseMuscles(ex.name);
   const zone = card.querySelector('.sx-zone');
@@ -2175,7 +2177,8 @@ function renderSessionExercise(ex, exIdx) {
   const [noteAdd, noteBox] = exerciseNoteField(ex.name);
   const info = card.querySelector('.sx-info');
   info.lastElementChild.append(noteAdd);
-  info.after(noteBox);
+  // La nota ya escrita se ve antes de empezar: es un ajuste del banco o del agarre
+  card.querySelector('.sx-head').after(noteBox);
 
   const grid = card.querySelector('.sx-grid');
   if (!cardio) renderWarmup(card, ex, prev, step);
@@ -2991,11 +2994,19 @@ function toggleTendons() {
   if (tendonView) renderTendonRank();
   else renderMuscles(true);
   window.WTBodyMap.showTendons(document.getElementById('bodyMap'), tendonView, !calmMotion());
-  renderHeader();
+  syncMuscleControls();
 }
 
 function syncMuscleControls() {
-  document.querySelectorAll('[data-range]').forEach((b) => b.classList.toggle('active', String(b.dataset.range) === String(muscleRange)));
+  document.querySelectorAll('[data-range]').forEach((b) => {
+    const on = b.dataset.range === String(muscleRange);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  document.getElementById('figurePick').classList.toggle('hidden', multiMode);
+  // En Tendones va una línea del mismo alto: al cambiar, la figura no salta
+  document.getElementById('figurePick').classList.toggle('tendon', tendonView);
+  markSubtab();
   renderHeader();
   document.getElementById('multiBar').classList.toggle('hidden', !multiMode);
   document.getElementById('muscleHelp').classList.toggle('hidden', multiMode || !Number(muscleRange));
@@ -3567,9 +3578,9 @@ function initTraining(initSettings) {
   on('btnMusclePickCreate', 'click', createSessionFromMusclePick);
   on('btnRestoreRoutines', 'click', restoreSuggestedRoutines);
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => {
-    muscleRange = Number(b.dataset.range) || b.dataset.range;
+    const range = Number(b.dataset.range) || b.dataset.range;
+    muscleRange = range;
     haptic('tick');
-    toggleHeaderMenu(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
     renderMuscles();
     enterMotion(document.getElementById('view-musculos'));

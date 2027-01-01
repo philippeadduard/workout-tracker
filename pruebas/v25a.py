@@ -24,7 +24,7 @@ if __name__=='__main__':
     P=a.page
     P.click('.nav-btn[data-tab="entrenar"]'); a.shot('02-entrenar'); a.shot('02b-entrenar',full=True)
     P.click('.nav-btn[data-tab="progreso"]'); a.shot('03-rango'); a.shot('03b-rango',full=True)
-    P.click('#headerMenu'); P.click('[data-range="7"]'); a.shot('04-semana')
+    P.click('[data-range="7"]'); a.shot('04-semana')
     P.click('[data-subtab="progreso"]'); a.shot('05-ejercicios')
     P.click('[data-subtab="cuerpo"]'); a.shot('06-peso',full=True)
     P.click('#btnPerfil'); a.shot('07-perfil',full=True)

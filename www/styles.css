@@ -4018,3 +4018,88 @@ html[data-zone="salud"] { --zone: var(--sleep); --zone-2: var(--sleep); backgrou
 .pr-link { position: relative; justify-self: start; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: 1rem; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 .pr-link::before { content: ''; position: absolute; inset: -8px -10px; }
 .td-mine { border-top: 1px solid var(--line); }
+
+
+/* =====================================================================
+   v4 — orden: cada comida en una franja, series primero, Progreso en una fila
+   ===================================================================== */
+.mc { padding: 0 0 4px; }
+.mc.empty, .mc.wa { padding: 0; }
+.mc-top { display: flex; align-items: stretch; }
+.mc-top .mc-head { flex: 1 1 0; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 1px 12px; width: auto; min-width: 0; min-height: 64px; margin: 0; padding: 8px 20px 8px 16px; }
+.mc-top .mc-head::before { clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%); }
+.mc-top .mc-head::after { display: none; }
+.mc-top .mc-name { flex: 0 0 100%; font-size: 1.62rem; text-align: left; }
+.mc-top .mc-kcal { color: #fff; font-size: 1rem; line-height: 1.1; }
+.mc-top .mc-kcal b { color: #fff; font-size: 1.28rem; }
+.mc.empty .mc-top .mc-kcal { display: none; }
+.mc-top .mc-btn { flex: 0 0 52px; min-height: 64px; padding: 0; background: none; clip-path: none; }
+.mc-top .mc-btn.add svg { box-sizing: content-box; width: 22px; height: 22px; padding: 9px; background: color-mix(in srgb, var(--food) 22%, var(--surface)); color: var(--food); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.mc-top .mc-btn.add { flex-basis: 60px; padding-right: 8px; }
+.mc-top .mc-btn:active { background: var(--surface-3); }
+.mc-macros { margin: 12px 18px 4px; }
+.mc-list { padding: 0 16px; }
+.wa .mc-head { align-items: baseline; }
+.wa-ml { min-width: 0; color: var(--text-2); font-size: 1rem; text-align: left; }
+.wa:not(.empty) .wa-ml { color: #fff; }
+
+/* Fibra, en una línea */
+.fd-fiber.plate { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; column-gap: 12px; padding-block: 9px; }
+.fd-fiber > div:first-child { display: contents; }
+.fd-fiber > div:first-child span { grid-column: 1; grid-row: 1; }
+.fd-fiber > div:first-child p { grid-column: 1; grid-row: 1; margin-left: 52px; }
+.fd-fiber > div:first-child small { grid-column: 3; grid-row: 1; }
+.fd-fiber .xp-bar { grid-column: 2; grid-row: 1; margin: 0; }
+.fd-fiber small.gap { grid-column: 1 / -1; }
+
+/* Progreso: una sola fila de secciones y, en Músculos, qué muestra la figura */
+.subnav { grid-template-columns: repeat(5, auto); justify-content: space-between; }
+.subnav-btn { padding-inline: 2px; font-size: 1.08rem; }
+.fig-pick { display: flex; gap: 4px; margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+.fig-pick::-webkit-scrollbar { display: none; }
+.fig-pick button { flex: 1 0 auto; min-height: 44px; padding: 0 11px; border: 0; background: var(--surface); color: var(--text-2); font-family: var(--font-num); font-weight: 700; font-size: 1.02rem; white-space: nowrap; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.fig-pick p { display: none; align-items: center; min-height: 44px; margin: 0; color: var(--text-2); font-size: 1rem; }
+.fig-pick.tendon p { display: flex; }
+.fig-pick.tendon button { display: none; }
+.fig-pick button.active { background: var(--surface-3); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* Entrenar: músculos o tendones, los dos a la vista */
+.sp-kind { display: flex; align-items: center; }
+.sp-kind span { padding: 7px 12px 8px; background: var(--surface); color: var(--muted); font-size: 1.02rem; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.sp-kind span + span { margin-left: -4px; }
+.sp-kind:not(.on) span:first-child, .sp-kind.on span:last-child { background: var(--surface-3); color: #fff; }
+.sp-bar { gap: 8px; }
+.sp-bar .sp-switch { gap: 9px; }
+.sp-bar .sp-switch b { font-size: 1.2rem; }
+
+/* Otro entrenamiento: cada uno dice qué es */
+.alt-row span { display: grid; gap: 5px; min-width: 0; }
+.alt-row small { color: var(--text-2); font-size: 0.95rem; line-height: 1.15; }
+#btnGoBuildSession small { color: #fff; }
+.alt-row #btnCardio { min-height: 84px; margin: -10px 0 0 -4px; padding-left: 26px; background: var(--surface-2); clip-path: polygon(10px 8px, 100% 0, 100% calc(100% - 16px), 0 calc(100% - 8px)); }
+.alt-row [data-train-mode] { grid-column: 1 / -1; min-height: 78px; margin: -10px 0 0; padding-left: 20px; background: var(--surface); clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); }
+#btnNewRoutine { grid-column: auto; min-height: 44px; margin: 0; background: none; clip-path: none; }
+
+/* Sesión: las series primero */
+.sx-foot + .sx-info { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+
+/* Las mismas esquinas en botones y filtros */
+.chip-btn, .date-chip, .filter-chip, .filter-row.pieces .filter-chip, .sheet-close, .btn-icon, .stepper-btn, .rest-body .chip-btn { border-radius: 3px; }
+
+/* Letra grande del teléfono */
+.big-text .hd-chip { padding: 0 9px; }
+.big-text .header-titles { gap: 7px; }
+.big-text .header-titles h1 { font-size: 1.7rem; }
+.big-text .fd-macros.plates { grid-template-columns: 1fr; gap: 6px; }
+.big-text .fd-macro.plate { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; column-gap: 12px; padding: 7px 14px 10px; }
+.big-text .fd-macro.plate > .xp-bar { grid-column: 1 / -1; grid-row: 2; }
+.big-text .fd-macro.plate > small { grid-column: 2; grid-row: 1; margin: 0; }
+.big-text .fd-macro.plate > p { grid-column: 3; grid-row: 1; }
+.big-text .fd-macro.plate > p b { font-size: 1.5rem; }
+.big-text .mc-macros span { padding-inline: 7px; font-size: 0.8rem; }
+.big-text .sp-bar .sp-switch .sp-chg { display: none; }
+.big-text .sp-bar .sp-switch b { font-size: 1.05rem; }
+.big-text .sp-kind span { padding-inline: 9px; font-size: 0.88rem; }
+.big-text .subnav-btn { font-size: 0.86rem; }
+.big-text .fd-fiber > div:first-child p { margin-left: 64px; }
+.big-text .or-ladder li span { font-size: 0.56rem; }
