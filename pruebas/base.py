@@ -1,6 +1,8 @@
 """Arranque común para capturas: abre la app con historial, perfil y peso de ejemplo."""
 import json, random
 from datetime import date, timedelta
+import os, time
+os.environ['TZ'] = 'America/Santiago'; time.tzset()  # la misma fecha que el navegador: de noche en Chile ya es mañana en UTC
 from playwright.sync_api import sync_playwright
 
 def seed():

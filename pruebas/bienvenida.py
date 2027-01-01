@@ -11,7 +11,7 @@ sin = lambda t: a.check(f'{t} sin desborde', ev("document.querySelector('#welcom
 a.check('al instalar sale la bienvenida', P.is_visible('#welcome') and page() == 'yo'); go(); a.check('pide los datos', page() == 'yo')
 P.click('[data-wl-sex="male"]'); P.fill('#wlAge', '28'); P.fill('#wlCm', '175'); P.fill('#wlKg', '82'); sin('datos'); a.shot(n+'b1'); go()
 a.check('no elige el objetivo por ti', page() == 'meta' and ev("!document.querySelector('.wl-t.on')")); go(); a.check('y lo pide', page() == 'meta')
-why = lambda: P.inner_text('.wl-target .target-why')
+why = lambda: P.inner_text('.wl-target .target-why').replace('\xa0', ' ')
 P.click('[data-wl-obj="ganar"]'); a.check('explica el peso al ganar', '¿Por qué 86 kg? Es 5 % más' in why() and 'saludable' not in why(), why()); a.shot(n+'b2g')
 P.click('[data-wl-obj="bajar"]'); a.check('explica el peso meta', ev('wl.goal.target') == 76.5 and '¿Por qué 76,5 kg? Es 7 % menos' in why() and 'No es tu peso ideal' in why() and 'de 57 a 76 kg' in why(), why()); sin('objetivo'); a.shot(n+'b2')
 ev("()=>{wl.goal.me.bw=90;renderWelcome()}"); a.check('si corrige su peso, se vuelve a proponer', ev('wl.goal.target') == 83.5); ev("()=>{wl.goal.me.bw=82;renderWelcome()}")
