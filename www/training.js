@@ -1939,7 +1939,7 @@ function renderSessionExercise(ex, exIdx) {
   card.className = 'sx';
   const doneCount = ex.sets.filter((s) => s.done).length;
   if (ex.sets.length > 0 && doneCount === ex.sets.length) card.classList.add('complete');
-  const tags = muscleTagsHtml(ex.name, { max: 2, compact: true });
+  const tags = muscleTagsHtml(ex.name, { compact: true });
   card.innerHTML = `
     <header class="sx-head">
       <span class="sx-num" aria-hidden="true">${exIdx + 1}</span>
@@ -1974,7 +1974,7 @@ function renderSessionExercise(ex, exIdx) {
   if (mu.primary.length) {
     const td = CAT().tendonsOf(ex.name);
     if (td.length) window.WTBodyMap.renderTendonPart(zone, td[0].part, td.flatMap((t) => t.figs));
-    else window.WTBodyMap.renderPart(zone, mu.primary, 'var(--accent)');
+    else window.WTBodyMap.renderPart(zone, mu.primary, 'var(--accent)', mu.secondary);
   } else zone.remove();
 
   const grid = card.querySelector('.sx-grid');
