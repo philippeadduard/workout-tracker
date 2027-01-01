@@ -527,10 +527,10 @@
     return container.firstElementChild;
   }
 
-  /** Solo la parte del cuerpo del músculo principal, sin ningún otro músculo. */
-  function renderPart(container, ids, color) {
+  /** Solo la parte del cuerpo del músculo principal. Los de `soft` (secundarios) que caen ahí van apagados. */
+  function renderPart(container, ids, color, soft = []) {
     const [base, muscles] = body().PARTS[PART_OF[ids[0]] || 'front'];
-    const lit = muscles.filter(([id]) => ids.includes(id));
+    const lit = muscles.filter(([id]) => ids.includes(id) || soft.includes(id));
     const all = base.concat(lit.map(([, p]) => p)).flat();
     const xs = all.map((p) => p[0]);
     const ys = all.map((p) => p[1]);
@@ -538,7 +538,7 @@
     const y = Math.min(...ys) - 3;
     container.innerHTML = `<svg class="bodymap-svg" viewBox="${x} ${y} ${Math.max(...xs) + 3 - x} ${Math.max(...ys) + 3 - y}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${
       bodyPolys(base, (p) => p, 'bm-outline')}${bodyPolys(base, (p) => p)}${allPolys(lit, (p) => p)}</svg>`;
-    paint(container.firstElementChild, { fill: () => ({ color, opacity: 1 }) });
+    paint(container.firstElementChild, { fill: (id) => ({ color, opacity: ids.includes(id) ? 1 : 0.42 }) });
   }
 
   /** Una pierna o un brazo con sus tendones: encendidos los de `figs`, los demás apagados. */
