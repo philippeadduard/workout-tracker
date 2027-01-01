@@ -479,7 +479,47 @@
     const tleg = (v, foot) => [LEG_BASE.concat(foot).map(leg), wrap(BONES[v].leg, leg), turn(TENDONS[v].leg, leg).concat(Object.values(TENDONS[v]).flat().filter(([id]) => HIP_CORDS.includes(id)))];
     const TPARTS = { armFront: tarm('front'), armBack: tarm('back'), legFront: tleg('front', FOOT_FRONT), legBack: tleg('back', FOOT_BACK),
       back: [bust(TORSO_BACK), BONES.back.torso.flatMap((p) => [p, mx(p)]).concat(BONES.back.core), both(TENDONS.back.torso)] };
-    return { figure, PARTS, TPARTS };
+
+    /**
+     * La misma figura en piezas sueltas, para la de Progreso: cada una gira en su articulación y se ve igual
+     * que `figure` cuando está quieta. De atrás hacia adelante: [articulación, lado, dibujo, puntos].
+     */
+    function pieces(view, tendonsOnly) {
+      const front = view === 'front';
+      const out = [];
+      const add = (joint, mirror, groups) => out.push([joint, mirror, groups.map(([cls, list]) => `<g class="${cls}">${list.map((x) => (typeof x[0] === 'string' ? (x[1].length ? (cls === 'bm-tendons' ? `<polygon class="bm-tendon" data-tendon="${x[0]}" points="${pts(x[1])}"/>` : poly(x[1], 'bm-muscle', x[0])) : '') : poly(x, cls === 'bm-bones' ? 'bm-bone' : ''))).join('')}</g>`).join(''),
+        groups.flatMap(([, list]) => list.flatMap((x) => (typeof x[0] === 'string' ? x[1] : x)))]);
+      const pair = (fn) => [false, true].forEach((m) => fn(m, m ? mx : (q) => q));
+      const all = (list, f) => list.map((x) => (typeof x[0] === 'string' ? [x[0], f(x[1])] : f(x)));
+      const torso = front ? TORSO : TORSO_BACK;
+      const hair = female ? (front ? F.hairFront : F.hairBack) : [];
+      const isDelt = ([id]) => id.startsWith('delt');
+      const core = front ? FRONT_TORSO : BACK_TORSO;
+      const sides = (list) => list.flatMap(([id, q, central]) => (central ? [[id, q]] : [[id, q], [id, mx(q)]]));
+      const muscles = (list) => (tendonsOnly ? [] : list);
+      const legBase = LEG_BASE.concat(front ? FOOT_FRONT : FOOT_BACK);
+      add('torso', false, [['bm-outline', [NECK, torso, HEAD, ...hair]]]);
+      pair((m, k) => add('delt', m, [['bm-outline', [k(CAP)]]]));
+      pair((m, k) => add('upper', m, [['bm-outline', all(UPPER_BASE, (q) => k(upper(q)))]]));
+      pair((m, k) => add('leg', m, [['bm-outline', all(legBase, (q) => k(leg(q)))], ['bm-body', all(legBase, (q) => k(leg(q)))],
+        ['bm-facet', all(front ? FRONT_KNEE.concat(FOOT_FRONT_FACET) : FOOT_BACK_FACET, (q) => k(leg(q)))], ['', all(muscles(front ? FRONT_LEG : BACK_LEG), (q) => k(leg(q)))]]));
+      pair((m, k) => add('fore', m, [['bm-outline', all(FORE_BASE, (q) => k(fore(q)))], ['bm-body', all(FORE_BASE, (q) => k(fore(q)))], ['', all(muscles(FOREARM), (q) => k(fore(q)))]]));
+      pair((m, k) => add('delt', m, [['bm-body', [k(CAP)]]]));
+      pair((m, k) => add('upper', m, [['bm-body', all(UPPER_BASE, (q) => k(upper(q)))], ['bm-facet', front ? [] : all(ELBOW_FACET, (q) => k(upper(q)))], ['', all(muscles(front ? BICEPS : TRICEPS), (q) => k(upper(q)))]]));
+      add('torso', false, [['bm-body', [NECK, torso, HEAD]], ['', muscles(sides(core.filter((x) => !isDelt(x))))],
+        ...(female ? [['bm-hair', front ? F.faceFront : F.hairBack.concat(F.hairLines)]] : [])]);
+      if (!tendonsOnly) { pair((m, k) => add('delt', m, [['', all(core.filter(isDelt), k)]])); return out; }
+      const v = front ? 'front' : 'back';
+      const B = BONES[v];
+      const C = TENDONS[v];
+      add('torso', false, [['bm-bones', [...B.core, ...B.torso, ...B.torso.map(mx)]], ['bm-tendons', [...C.core, ...C.torso, ...all(C.torso, mx)]]]);
+      pair((m, k) => add('leg', m, [['bm-bones', all(B.leg, (q) => k(leg(q)))], ['bm-tendons', all(C.leg, (q) => k(leg(q)))]]));
+      pair((m, k) => add('fore', m, [['bm-bones', all(BONES.fore, (q) => k(fore(q)))], ['bm-tendons', all(C.fore, (q) => k(fore(q)))]]));
+      pair((m, k) => add('upper', m, [['bm-bones', all(BONES.upper, (q) => k(upper(q)))], ['bm-tendons', all(C.upper, (q) => k(upper(q)))]]));
+      return out;
+    }
+    const joints = { shoulder: SHOULDER, elbow: upper([ELBOW])[0], foot: [leg([[104, 480]])[0][0], FLOOR - 8] };
+    return { stage, figure, pieces, joints, PARTS, TPARTS };
   }
 
   // Cada cuerpo se arma una vez, la primera que se usa. Sin sexo en el perfil, el hombre.
@@ -496,6 +536,65 @@
     deltRear: 'back', dorsales: 'back', trapecio: 'back', lumbares: 'back'
   };
 
+  // ------------------------------------------------------------------
+  // Figura viva (Progreso): respira, se balancea y posa. Cada pieza es una capa ya pintada y solo cambia
+  // su `transform`, así el teléfono no vuelve a dibujar nada. La coreografía se escribe una vez como CSS.
+  // ------------------------------------------------------------------
+  const LOOP = 18;                  // segundos; la espalda va medio ciclo después, para no chocar los codos
+  const PELVIS = [CX, 232];
+  // segundo, balanceo, giro del torso, respiración, hombro, codo, hinchado del brazo, largo a la vista del antebrazo
+  const MOVES = [
+    [0, 0, 0, 0, 0, 0, 1, 1], [0.7, 0, 0, 2, -3, 4, 1, 1], [1.25, 0, 0, 2.3, 26, 74, 1.02, 0.42], [1.8, 0, 0, 2.5, 72, 112, 1.05, 1], [2.4, 0, 0, 3, 74, 124, 1.13, 1],
+    [3, 0, 0, 2, 72, 113, 1.05, 1], [3.6, 0, 0, 3, 74, 125, 1.13, 1], [4.1, 0, 0, 3, 74, 124, 1.12, 1], [4.7, 0, 0, 1.5, 26, 72, 1.02, 0.45], [5.4, 0, 0, 0, 2, 2, 1, 1],
+    [6.8, 4, 1.1, 2, 4, 0, 1, 1], [8.5, -4, -1.1, 0, 0, 0, 1, 1], [9.9, 0, 0, 2, 2, 2, 1, 1], [10.8, 0, 0, 3, 22, -56, 1.03, 1], [11.7, 0, 0, 5, 25, -60, 1.07, 1],
+    [12.6, 0, 0, 4, 22, -56, 1.03, 1], [13.6, 0, 0, 0, 2, 0, 1, 1], [15.2, 4, 1.1, 2, 4, 0, 1, 1], [16.7, -3, -0.9, 0, 0, 0, 1, 1], [18, 0, 0, 0, 0, 0, 1, 1]];
+
+  /** Dónde queda una pieza en cada momento. Siempre la misma lista de giros, para que el arco salga exacto. */
+  function posture(joint, mirror, at, size, origin, [, sway, lean, breath, arm, elbow, pump, reach]) {
+    const out = mirror ? -1 : 1;
+    const X = (p) => (mirror ? [FW - p[0], p[1]] : p);
+    const spot = ([x, y]) => `${(((x - origin[0]) / size[0]) * 100).toFixed(2)}%,${(((y - origin[1]) / size[1]) * 100).toFixed(2)}%`;
+    const back = ([x, y]) => `${((-(x - origin[0]) / size[0]) * 100).toFixed(2)}%,${((-(y - origin[1]) / size[1]) * 100).toFixed(2)}%`;
+    const about = (p, turn) => `translate(${spot(p)}) ${turn} translate(${back(p)})`;
+    const shift = (x, y) => `translate(${((x / size[0]) * 100).toFixed(2)}%,${((y / size[1]) * 100).toFixed(2)}%)`;
+    // Los pies no se mueven: la pierna gira en el tobillo lo justo para seguir a la cadera
+    if (joint === 'leg') return about(X(at.foot), `rotate(${((sway / 250) * 57.3).toFixed(2)}deg)`);
+    const trunk = `${shift(sway, 0)} ${about(PELVIS, `rotate(${lean}deg)`)}`;
+    if (joint === 'torso') return `${trunk} ${about(PELVIS, `scale(${(1 + breath * 0.003).toFixed(4)},${(1 + breath * 0.0045).toFixed(4)})`)}`;
+    const lift = shift(-out * breath * 0.16, -breath * 0.6);
+    const turn = (deg) => `rotate(${(out * deg).toFixed(2)}deg)`;
+    if (joint === 'delt') return `${trunk} ${lift} ${about(X(at.shoulder), turn(Math.max(0, arm) * 0.5))}`;
+    const upper = `${trunk} ${lift} ${about(X(at.shoulder), turn(arm))}`;
+    return joint === 'upper' ? `${upper} ${about(X([(at.shoulder[0] + at.elbow[0]) / 2, (at.shoulder[1] + at.elbow[1]) / 2]), `scale(${pump})`)}` : `${upper} ${about(X(at.elbow), `${turn(elbow)} scale(1,${reach})`)}`;
+  }
+
+  const rigs = {};                  // por sexo: la figura en piezas y sus movimientos, hechos una vez
+  function rig(tendonsOnly) {
+    const sex = typeof profile !== 'undefined' && profile.sex === 'female' ? 'female' : 'male';
+    const key = `${sex}${tendonsOnly ? 'T' : ''}`;
+    if (rigs[key]) return rigs[key];
+    const { pieces, joints } = body(sex);
+    const W = FW * 2 + 3 * PAD;
+    const css = [];
+    const html = ['front', 'back'].map((view, v) => pieces(view, tendonsOnly).map(([joint, mirror, draw, points], i) => {
+      if (!points.length) return '';
+      const xs = points.map((q) => q[0]);
+      const ys = points.map((q) => q[1]);
+      const origin = [Math.min(...xs) - 3, Math.min(...ys) - 3];
+      const size = [Math.max(...xs) + 3 - origin[0], Math.max(...ys) + 3 - origin[1]];
+      const name = `rg-${key}-${v}-${i}`;
+      css.push(`@keyframes ${name}{${MOVES.map((m) => `${((m[0] / LOOP) * 100).toFixed(2)}%{transform:${posture(joint, mirror, joints, size, origin, m)}}`).join('')}}`);
+      const left = origin[0] + PAD + v * (FW + PAD);
+      const pct = (n, of) => `${((n / of) * 100).toFixed(3)}%`;
+      return `<svg class="bodymap-svg rg-p" style="left:${pct(left, W)};top:${pct(origin[1], H)};width:${pct(size[0], W)};height:${pct(size[1], H)};animation-name:${name}${v ? `;animation-delay:-${LOOP / 2}s` : ''}" viewBox="${origin.map(r1).join(' ')} ${size.map(r1).join(' ')}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${draw}</svg>`;
+    }).join('')).join('');
+    const sheet = document.createElement('style');
+    sheet.textContent = css.join('\n');
+    document.head.appendChild(sheet);
+    rigs[key] = `<div class="rg">${html}</div>`;
+    return rigs[key];
+  }
+
   /**
    * opts.fill(id) → { color, opacity, role? }   role: 'primary' | 'secondary'
    * opts.selected: Set de ids con contorno
@@ -510,10 +609,18 @@
     const view = `viewBox="0 0 ${FW * 2 + 3 * PAD} ${H}"`;
     const both = (staged, tendons) => figure('front', 0, staged, tendons) + figure('back', FW + PAD, staged, tendons);
     const over = opts.tendons ? `<svg class="bodymap-svg" ${view} aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${both(false, true)}</svg>` : '';
+    if (opts.stage) {
+      const top = opts.tendons ? rig(true) : '';
+      const ground = `<g transform="translate(${PAD} 0)">${body().stage()}</g><g transform="translate(${FW + 2 * PAD} 0)">${body().stage()}</g>`;
+      container.classList.toggle('bm-duo', opts.tendons === true);
+      container.classList.remove('bm-on', 'bm-arm');
+      container.innerHTML = `<div class="rg-box"><svg class="bodymap-svg" ${view} role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">${BEAM}${ground}${labels}</svg>${
+        opts.tendons === 'only' ? top : rig(false)}</div>${opts.tendons === true ? `<div class="bm-wipe"><div class="bm-in">${top}</div></div><i class="bm-line"></i>` : ''}`;
+    }
     container.classList.toggle('bm-duo', opts.tendons === true);
     container.classList.remove('bm-on', 'bm-arm');
     // Solo tendones: una figura. `tendons: true`: la de los músculos y, encima, la de los tendones, para pasar de una a otra
-    container.innerHTML = opts.tendons === 'only' ? over
+    if (!opts.stage) container.innerHTML = opts.tendons === 'only' ? over
       : `<svg class="bodymap-svg" ${view} role="group" aria-label="Figura del cuerpo, frente y espalda" xmlns="http://www.w3.org/2000/svg">
       ${opts.stage ? BEAM : ''}${both(opts.stage)}${labels}
     </svg>${over ? `<div class="bm-wipe"><div class="bm-in">${over}</div></div><i class="bm-line"></i>` : ''}`;
@@ -566,7 +673,7 @@
   function paint(el, opts) {
     if (opts.lit) {
       el.querySelectorAll('.bm-tendon').forEach((p) => p.classList.toggle('lit', opts.lit.includes(p.dataset.tendon)));
-      el.querySelector('.bm-tendons')?.closest('svg').classList.add('picked');
+      el.querySelectorAll('.bm-tendons').forEach((g) => g.closest('svg').classList.add('picked'));
     }
     if (opts.fill) el.querySelectorAll('.bm-muscle').forEach((p) => {
       const id = p.dataset.muscle;

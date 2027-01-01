@@ -913,7 +913,7 @@ function renderMeals() {
   // Lo recién anotado entra en su comida y el total sube desde donde estaba
   if (activeTab !== 'comida' || seen.iso !== iso) return;
   box.querySelectorAll('[data-entry]').forEach((el) => { if (!seen.ids.has(el.dataset.entry)) slideIn(el, -1, 80); });
-  box.querySelectorAll('.mc').forEach((el) => { if ([...el.querySelectorAll('[data-entry]')].some((x) => !seen.ids.has(x.dataset.entry))) pourMeal(el.querySelector('.mc-head')); });
+  box.querySelectorAll('.mc').forEach((el) => { if ([...el.querySelectorAll('[data-entry]')].some((x) => !seen.ids.has(x.dataset.entry))) biteMeal(el.querySelector('.mc-head')); });
   if (kcals().length === was.length) kcals().forEach((el, i) => countUp(el, was[i]));
 }
 

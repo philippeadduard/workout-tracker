@@ -501,7 +501,7 @@
             <div class="setting-row">
               <div class="setting-text">
                 <span class="setting-title">Movimiento constante</span>
-                <span class="setting-desc">Agua, pulso, sueño y emblemas se mueven solos. Descansan si no tocas la pantalla</span>
+                <span class="setting-desc">La figura, el agua, el pulso y los emblemas se mueven solos. Descansan si no tocas la pantalla</span>
               </div>
               <label class="switch"><input id="toggleAmbient" type="checkbox" checked /><span class="slider"></span></label>
             </div>
@@ -538,10 +538,10 @@
     </main>
 
     <div id="restTimer" class="rest-timer hidden" role="timer" aria-live="off">
-      <div class="liq rest-tank" aria-hidden="true"><div id="restFill"><i></i><i></i></div></div>
+      <div class="rest-track" aria-hidden="true"><i id="restFill"></i></div>
+      <div class="rest-top"><div id="restBar" class="rb" aria-hidden="true"></div><span id="restTime" class="rest-time">1:30</span></div>
       <div class="rest-body">
         <span id="restLabel" class="rest-label">Descanso</span>
-        <span id="restTime" class="rest-time">1:30</span>
         <button id="btnRestMinus" class="chip-btn" type="button">−15 s</button>
         <button id="btnRestPlus" class="chip-btn" type="button">+15 s</button>
         <button id="btnRestSkip" class="chip-btn" type="button">Saltar</button>
@@ -551,7 +551,7 @@
     <div id="holdTimer" class="hold-timer hidden" role="timer" aria-live="off">
       <p id="holdLabel"></p>
       <b id="holdTime">0</b>
-      <div class="liq hold-tank" aria-hidden="true"><div id="holdFill"><i></i><i></i></div><u id="holdLow"></u></div>
+      <canvas id="holdCord" class="hold-cord" aria-hidden="true"></canvas>
       <div class="hold-btns">
         <button id="btnHoldCancel" class="btn btn-secondary" type="button">Cancelar</button>
         <button id="btnHoldDone" class="btn btn-primary" type="button">Listo</button>

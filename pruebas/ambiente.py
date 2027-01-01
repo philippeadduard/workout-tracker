@@ -7,7 +7,7 @@ ev("""async () => { const T = todayISO(); sleepLog = readSleepLog([0, 1, 2].map(
 # Lo que se repite sin fin, a la vista y andando
 LOOP = """[...new Set(document.getAnimations().filter((x) => x instanceof CSSAnimation && x.playState === 'running' && x.effect.getTiming().iterations === Infinity && x.effect.target.checkVisibility()).map((x) => x.animationName))]"""
 go = lambda t: (ev(f"switchTab('{t}')"), a.wait(700))
-for tab, want in {'comida': 'wave', 'salud': 'tide', 'musculos': 'coin', 'coach': 'turn', 'ajustes': 'coin'}.items():
+for tab, want in {'comida': 'wave', 'salud': 'moonSpin', 'musculos': 'coin', 'coach': 'turn', 'ajustes': 'coin'}.items():
     go(tab); got = ev(LOOP); ck(f'{tab} se mueve sola', want in got, got)
 W = "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) <= innerWidth"
 wide = [t for t in ('comida', 'entrenar', 'salud', 'musculos', 'coach', 'ajustes') if not (go(t), ev(W))[1]]
@@ -39,13 +39,15 @@ ev("async () => { await startSession({ name: 'Push', items: [{ name: 'Press Banc
 ck('en la sesión no se mueve nada', not ev(LOOP), ev(LOOP))
 ev("switchTab('comida')"); a.wait(700); ck('la franja avisa que sigue abierta', 'rep' in ev(LOOP), ev(LOOP))
 ev("switchTab('entrenar')"); a.wait(500)
-# El descanso: el nivel baja parejo, los botones lo mueven y el número siempre es el que toca
-lvl = "(() => { const t = document.querySelector('.rest-tank').getBoundingClientRect(), f = document.getElementById('restFill').getBoundingClientRect(); return Math.round(100 - ((f.top - t.top) / t.height) * 100); })()"
+# El descanso: la línea baja pareja, los discos entran de a pares y los botones mueven el reloj
+line = "(() => { const m = new DOMMatrix(getComputedStyle(document.getElementById('restFill')).transform); return Math.round(m.a * 100); })()"
+discs = "[...document.querySelectorAll('.rb-disc')].filter((d) => Math.abs(new DOMMatrix(getComputedStyle(d).transform).e) < 6).length"
 txt = "document.getElementById('restTime').textContent"
-ev("startRest(20)"); a.wait(1100); full = ev(lvl); a.wait(4000); mid = ev(lvl)
-ck('el líquido del descanso baja parejo', 90 <= full <= 97 and 68 <= mid <= 78, [full, mid])
-ev("document.getElementById('btnRestMinus').click()"); a.wait(1000); ck('menos 15 acaba el descanso', ev("document.getElementById('restTimer').classList.contains('hidden')"))
-ev("startRest(20)"); a.wait(900); ev("document.getElementById('btnRestPlus').click()"); a.wait(1000); ck('más 15 suma', ev(txt) in ('0:33', '0:34') and ev(lvl) >= 90, [ev(txt), ev(lvl)])
+ev("startRest(20)"); a.wait(1000); full = [ev(line), ev(discs)]; a.wait(4000); mid = [ev(line), ev(discs)]
+ck('el descanso baja parejo y carga la barra', 92 <= full[0] <= 97 and full[1] == 0 and 70 <= mid[0] <= 78 and mid[1] == 2, [full, mid])
+ev("document.getElementById('btnRestPlus').click()"); a.wait(600); ck('más 15 suma y no saca los discos', ev(txt) in ('0:29', '0:30') and ev(discs) == 2, [ev(txt), ev(discs)])
+for _ in range(2): ev("document.getElementById('btnRestMinus').click()")
+a.wait(700); ck('menos 15 acaba el descanso', ev("document.getElementById('restTimer').classList.contains('hidden')"))
 ev("startRest(4)"); a.wait(1200); ck('los últimos segundos se agrandan', ev("document.getElementById('restTimer').classList.contains('last')") and ev(txt) in ('0:03', '0:02'), ev(txt)); ev("stopRest()")
 ev("async () => { session = null; await saveSession(); switchTab('comida'); }"); a.wait(400)
 
@@ -55,10 +57,26 @@ for _ in range(3): ev("addWater(1)")
 a.wait(1000); ev("addWater(-3)"); a.wait(1000)
 ck('sumar y quitar vasos deja el total igual', before == ev("document.querySelector('#foodWater .mc-kcal b').textContent"), before)
 
-# Al anotar una comida sube el líquido en su franja, y no queda nada puesto
+# Aguantar: el tendón se dibuja solo mientras corre el reloj
+ev("async () => { await startSession({ name: 'Tendones', items: [{ name: 'Pared Sostenida Sin Peso', sets: 2, reps: '8–12', rest: 60 }] }); switchTab('entrenar'); startHold(session.exercises[0]); hold.start = Date.now() - 9000; }"); a.wait(300)
+red = "(() => { const c = document.getElementById('holdCord'), d = c.getContext('2d').getImageData(0, Math.round(c.height / 2) - 12, c.width, 24).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 100) n++; return n; })()"
+ck('lo que llevas se pinta en el tendón', ev(red) > 500 and ev("cordRun > 0"), ev(red))
+ev("document.getElementById('btnHoldCancel').click()"); a.wait(150); ck('al cerrar deja de dibujar', ev("cordRun === 0"))
+ev("async () => { session = null; await saveSession(); switchTab('comida'); }"); a.wait(400)
+
+# Al anotar una comida, el mordisco va solo en su franja y no queda nada puesto
 ev("async () => { await addEntries([makeEntry(FOODS().find('b:pechuga'), { fecha: todayISO(), meal: 'once', amount: 100, portion: null, qty: 100 })]); refreshFood(); }"); a.wait(200)
-ck('el líquido pasa solo por esa comida', ev("document.querySelectorAll('#foodMeals .pour').length") == 1 and ev("Boolean(document.querySelector('#foodMeals [data-meal=\"once\"] .pour'))")); a.wait(1800)
-ck('y se va', ev("document.querySelectorAll('#foodMeals .pour').length") == 0)
+ck('el mordisco va solo en esa comida', ev("document.querySelectorAll('#foodMeals .bite').length") == 1 and ev("Boolean(document.querySelector('#foodMeals [data-meal=\"once\"] .bite'))")); a.wait(1100)
+ck('y se va', ev("document.querySelectorAll('#foodMeals .bite').length") == 0)
+
+# La figura viva: quieta es la misma de siempre, al posar se mueven los brazos y cada músculo se puede tocar
+go('musculos')
+pose = """(t) => { document.getAnimations().filter((x) => (x.animationName || '').startsWith('rg-')).forEach((x) => { x.pause(); x.currentTime = t; }); const box = document.querySelector('.rg-box').getBoundingClientRect(); return ['biceps', 'antebrazos', 'gemelos'].map((id) => { const r = document.querySelector(`.rg-box [data-muscle="${id}"]`).getBoundingClientRect(); return Math.round(((r.top - box.top) / box.height) * 100); }); }"""
+still, flex = P.evaluate(pose, 0), P.evaluate(pose, 2400)
+ck('al posar sube el brazo y los pies no se mueven', flex[1] < still[1] - 20 and abs(flex[2] - still[2]) <= 1, [still, flex])
+ck('frente y espalda, con todas sus piezas', ev("document.querySelectorAll('.rg-box .bm-muscle').length") == ev("(() => { const d = document.createElement('div'); WTBodyMap.render(d, { fill: () => ({ color: 'red', opacity: 1 }) }); return d.querySelectorAll('.bm-muscle').length; })()"))
+hit = P.evaluate("""(() => { const r = document.querySelector('.rg-box [data-muscle="biceps"]').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.dataset.muscle; })()""")
+ck('se toca el músculo donde está ahora', hit == 'biceps', hit)
 
 # El Coach pensando: el emblema, no su código
 ev("() => { aiChat = [{ who: 'yo', text: 'Hola' }]; switchTab('coach'); renderCoach(); }"); a.wait(300)

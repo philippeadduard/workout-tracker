@@ -2548,7 +2548,7 @@ function startRest(secs, next = '') {
   document.body.classList.add('resting');
   clearInterval(rest.timer);
   document.getElementById('restTime').textContent = '';
-  pourRest(true);
+  loadBar(true);
   tickRest();
   rest.timer = setInterval(tickRest, 250);
 }
@@ -2564,7 +2564,7 @@ function tickRest() {
   const left = Math.max(0, (rest.end - Date.now()) / 1000);
   rollRest(formatRest(Math.ceil(left)));
   document.getElementById('restTimer').classList.toggle('last', left > 0 && left <= 5);
-  if (calmMotion()) document.getElementById('restFill').style.transform = `translateY(${restLevel(left)}%)`;
+  if (!moves(document.getElementById('restFill'))) document.getElementById('restFill').style.transform = `scaleX(${restPart(left)})`;
   if (left <= 0) {
     stopRest();
     haptic('success');
@@ -2617,10 +2617,7 @@ function tickHold() {
   el('holdTimer').classList.toggle('ready', ready);
   el('holdLabel').textContent = side + (ready ? 'Prepárate' : secs >= hold.top ? 'Llegaste a la meta' : secs >= hold.low ? `Ya cuenta, sigue hasta ${hold.top}` : `Aguanta al menos ${hold.low} s`);
   el('holdTime').textContent = String(Math.abs(secs));
-  // Sube parejo: cada segundo va hacia donde estará en el siguiente
-  el('holdFill').style.transform = `translateY(${ready ? 110 : 100 - Math.min(1, (secs + (calmMotion() ? 0 : 1)) / hold.top) * 100}%)`;
-  el('holdLow').style.top = `${100 - (hold.low / hold.top) * 100}%`;
-  el('holdLow').dataset.s = hold.low < hold.top ? `${hold.low} s` : '';
+  drawCord();
   el('btnHoldDone').disabled = secs < 1;
   const mark = ready ? 0 : secs >= hold.top ? 3 : secs >= hold.low ? 2 : 1;
   if (mark > hold.mark) { hold.mark = mark; buzz([0, [80], [120], [160, 80, 160]][mark]); }
@@ -3571,8 +3568,8 @@ function initTraining(initSettings) {
   on('btnHoldCancel', 'click', () => { haptic('tick'); closeHold(); });
   on('btnHoldDone', 'click', finishHold);
   on('btnRestSkip', 'click', () => { haptic('tick'); stopRest(); });
-  on('btnRestPlus', 'click', () => { rest.end += 15000; rest.total += 15; haptic('tick'); pourRest(); tickRest(); });
-  on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); pourRest(); tickRest(); });
+  on('btnRestPlus', 'click', () => { rest.end += 15000; rest.total += 15; haptic('tick'); loadBar(); tickRest(); });
+  on('btnRestMinus', 'click', () => { rest.end -= 15000; haptic('tick'); loadBar(); tickRest(); });
 
   on('btnAllHistory', 'click', () => { historyOpen.clear(); switchTab('historial'); });
   on('btnCardio', 'click', () => openExercisePicker('entry', 'cardio'));
